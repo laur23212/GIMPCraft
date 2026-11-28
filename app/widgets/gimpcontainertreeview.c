@@ -30,8 +30,10 @@
 
 #include "widgets-types.h"
 
+#include "core/gimpchannel.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
+#include "core/gimplayer.h"
 #include "core/gimpviewable.h"
 
 #include "gimpaction.h"
@@ -1690,6 +1692,27 @@ gimp_container_tree_view_button (GtkWidget             *widget,
                   g_free (path_str);
                 }
             }
+        }
+
+      /* Photoshop-style Ctrl+click on a layer or channel preview
+       * thumbnail loads the item's alpha as a selection. The
+       * multi-selection toggle happens on button press, but the
+       * selection op only runs on release (pre_clicked), so keep
+       * GTK's default handler from seeing the press; the release
+       * performs the op once. Keep in sync with
+       * gimp_item_tree_view_item_pre_clicked(), which gates the
+       * same combinations. The preview cell (not the mask cell)
+       * is the target, so clicks on the mask keep today's behavior.
+       */
+      if (bevent->button == 1 && is_button_press && clicked_cell &&
+          clicked_cell == (GimpCellRendererViewable *) tree_view->renderer_cell &&
+          (modifiers & GDK_CONTROL_MASK) &&
+          ! (modifiers & GDK_MOD1_MASK) &&
+          ! (modifiers & ~(GDK_MOD1_MASK | GDK_SHIFT_MASK | GDK_CONTROL_MASK)) &&
+          (GIMP_IS_LAYER (renderer->viewable) ||
+           GIMP_IS_CHANNEL (renderer->viewable)))
+        {
+          handled = TRUE;
         }
 
       g_object_unref (tree_view);

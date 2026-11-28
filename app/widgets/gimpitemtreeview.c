@@ -35,6 +35,7 @@
 #include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
+#include "core/gimpchannel.h"
 #include "core/gimp-utils.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
@@ -43,6 +44,7 @@
 #include "core/gimpitem.h"
 #include "core/gimpitem-exclusive.h"
 #include "core/gimpitemundo.h"
+#include "core/gimplayer.h"
 #include "core/gimplist.h"
 #include "core/gimptreehandler.h"
 
@@ -2127,8 +2129,11 @@ gimp_item_tree_view_item_pre_clicked (GimpCellRendererViewable *cell,
 
   path = gtk_tree_path_new_from_string (path_str);
 
-  /* Alt modifier at least and none other than Alt, Shift and Ctrl. */
-  if ((modifiers & GDK_MOD1_MASK)                                          &&
+  /* Alt modifier at least, or a Ctrl combination (Photoshop-style
+   * thumbnail click to load the item's alpha as a selection);
+   * none other than Alt, Shift and Ctrl.
+   */
+  if ((modifiers & (GDK_MOD1_MASK | GDK_CONTROL_MASK))                     &&
       ! (modifiers & ~(GDK_MOD1_MASK | GDK_SHIFT_MASK | GDK_CONTROL_MASK)) &&
       gtk_tree_model_get_iter (tree_view->model, &iter, path))
     {
@@ -2141,16 +2146,40 @@ gimp_item_tree_view_item_pre_clicked (GimpCellRendererViewable *cell,
       if (renderer)
         {
           GimpItem       *item = GIMP_ITEM (renderer->viewable);
-          GimpChannelOps  op   = gimp_modifiers_to_channel_op (state);
+          GimpChannelOps  op;
 
-          gimp_item_to_selection (item, op,
-                                  TRUE, FALSE, 0.0, 0.0);
-          gimp_image_flush (image);
+          /* The Ctrl combinations are scoped to layers and channels;
+           * paths keep Alt-only thumbnail selection. Keep in sync
+           * with the press swallow in gimp_container_tree_view_button().
+           */
+          if ((modifiers & GDK_MOD1_MASK) ||
+              GIMP_IS_LAYER (item) || GIMP_IS_CHANNEL (item))
+            {
+              if ((modifiers & GDK_CONTROL_MASK) &&
+                  ! (modifiers & GDK_MOD1_MASK))
+                {
+                  /* Photoshop-style Ctrl+click: Ctrl is the trigger,
+                   * not the subtract modifier, so
+                   * gimp_modifiers_to_channel_op() would misread
+                   * Ctrl-only as SUBTRACT and Ctrl+Shift as INTERSECT.
+                   */
+                  op = (modifiers & GDK_SHIFT_MASK) ?
+                    GIMP_CHANNEL_OP_ADD : GIMP_CHANNEL_OP_REPLACE;
+                }
+              else
+                {
+                  op = gimp_modifiers_to_channel_op (state);
+                }
+
+              gimp_item_to_selection (item, op,
+                                      TRUE, FALSE, 0.0, 0.0);
+              gimp_image_flush (image);
+
+              /* Don't select the clicked layer */
+              handled = TRUE;
+            }
 
           g_object_unref (renderer);
-
-          /* Don't select the clicked layer */
-          handled = TRUE;
         }
     }
 
