@@ -740,13 +740,11 @@ choose_format (GeglBuffer          *buffer,
     case GIMP_SELECT_CRITERION_RGB_GREEN:
     case GIMP_SELECT_CRITERION_RGB_BLUE:
     case GIMP_SELECT_CRITERION_ALPHA:
-      format = babl_format ("R'G'B'A float");
-      break;
-
+    /* babl is very slow at converting to HSV, pixel_difference() does it. */
     case GIMP_SELECT_CRITERION_HSV_HUE:
     case GIMP_SELECT_CRITERION_HSV_SATURATION:
     case GIMP_SELECT_CRITERION_HSV_VALUE:
-      format = babl_format ("HSVA float");
+      format = babl_format ("R'G'B'A float");
       break;
 
     case GIMP_SELECT_CRITERION_LCH_LIGHTNESS:
@@ -831,6 +829,31 @@ sample_area (GeglBuffer *buffer,
   g_free (rgba);
 }
 
+/* Same conversion as babl's "HSV" model. */
+static inline void
+rgb_to_hsv (const gfloat *rgb,
+            gfloat       *hsv)
+{
+  gfloat value  = MAX (MAX (rgb[0], rgb[1]), rgb[2]);
+  gfloat chroma = value - MIN (MIN (rgb[0], rgb[1]), rgb[2]);
+
+  hsv[0] = 0.0;
+  hsv[1] = value > 1e-10 ? chroma / value : 0.0;
+  hsv[2] = value;
+
+  if (hsv[1] > 1e-10)
+    {
+      if (value == rgb[0])
+        hsv[0] = (rgb[1] - rgb[2]) / chroma + (rgb[1] < rgb[2] ? 6.0 : 0.0);
+      else if (value == rgb[1])
+        hsv[0] = (rgb[2] - rgb[0]) / chroma + 2.0;
+      else
+        hsv[0] = (rgb[0] - rgb[1]) / chroma + 4.0;
+
+      hsv[0] /= 6.0;
+    }
+}
+
 static gfloat
 pixel_difference (const gfloat        *col1,
                   const gfloat        *col2,
@@ -853,11 +876,24 @@ pixel_difference (const gfloat        *col1,
     }
   else
     {
+      gfloat hsv1[3];
+      gfloat hsv2[3];
       gfloat diff;
       gint   b;
 
       if (has_alpha)
         n_components--;
+
+      if (select_criterion == GIMP_SELECT_CRITERION_HSV_HUE        ||
+          select_criterion == GIMP_SELECT_CRITERION_HSV_SATURATION ||
+          select_criterion == GIMP_SELECT_CRITERION_HSV_VALUE)
+        {
+          rgb_to_hsv (col1, hsv1);
+          rgb_to_hsv (col2, hsv2);
+
+          col1 = hsv1;
+          col2 = hsv2;
+        }
 
       switch (select_criterion)
         {
