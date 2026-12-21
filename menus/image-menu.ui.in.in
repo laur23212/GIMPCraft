@@ -890,6 +890,19 @@
             <item><attribute name="action">app.tools-convolve</attribute></item>
             <item><attribute name="action">app.tools-smudge</attribute></item>
             <item><attribute name="action">app.tools-dodge-burn</attribute></item>
+            <item><attribute name="action">app.tools-sponge</attribute></item>
+            <item><attribute name="action">app.tools-history-brush</attribute></item>
+            <item><attribute name="action">app.tools-color-replace</attribute></item>
+            <item><attribute name="action">app.tools-background-eraser</attribute></item>
+            <item><attribute name="action">app.tools-magic-eraser</attribute></item>
+          </submenu>
+          <submenu>
+            <attribute name="label" translatable="yes" context="tools-action">_Retouch Tools</attribute>
+            <item><attribute name="action">app.tools-spot-heal</attribute></item>
+            <item><attribute name="action">app.tools-remove</attribute></item>
+            <item><attribute name="action">app.tools-patch</attribute></item>
+            <item><attribute name="action">app.tools-content-move</attribute></item>
+            <item><attribute name="action">app.tools-red-eye</attribute></item>
           </submenu>
           <submenu>
             <attribute name="label" translatable="yes" context="tools-action">_Transform Tools</attribute>

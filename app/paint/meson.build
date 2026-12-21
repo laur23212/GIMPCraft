@@ -49,10 +49,13 @@ libapppaint_sources = [
   'gimppenciloptions.c',
   'gimpperspectiveclone.c',
   'gimpperspectivecloneoptions.c',
+  'gimpretouchcore.c',
+  'gimpretouchoptions.c',
   'gimpsmudge.c',
   'gimpsmudgeoptions.c',
   'gimpsourcecore.c',
   'gimpsourceoptions.c',
+  'gimpspotheal.c',
 
   'paint-enums.c',
   stamp_paint_enums,

@@ -341,6 +341,77 @@ static const OptionItem dodge_items[] =
   { ITEM_END }
 };
 
+static const OptionItem spot_heal_items[] =
+{
+  { ITEM_CHECK,     "hard",               NULL },
+  { ITEM_CHECK,     "sample-merged",      N_("Sample All Layers") },
+  { ITEM_END }
+};
+
+static const OptionItem patch_items[] =
+{
+  { ITEM_CHECK,     "to-destination",     N_("Drag Good Pixels onto the Flaw") },
+  { ITEM_PERCENT,   "adaptation",         N_("Color:") },
+  { ITEM_END }
+};
+
+static const OptionItem content_move_items[] =
+{
+  { ITEM_CHECK,     "keep-original",      N_("Extend") },
+  { ITEM_PERCENT,   "adaptation",         N_("Color:") },
+  { ITEM_END }
+};
+
+static const OptionItem red_eye_items[] =
+{
+  { ITEM_PERCENT,   "red-threshold",      N_("Threshold:") },
+  { ITEM_PERCENT,   "darken",             N_("Darken Amount:") },
+  { ITEM_END }
+};
+
+static const OptionItem color_replace_items[] =
+{
+  { ITEM_COMBO,     "replace-mode",       N_("Mode:") },
+  { ITEM_COMBO,     "sampling",           N_("Sampling:") },
+  { ITEM_COMBO,     "limits",             N_("Limits:") },
+  { ITEM_SPIN,      "tolerance",          N_("Tolerance:") },
+  { ITEM_END }
+};
+
+static const OptionItem history_brush_items[] =
+{
+  { ITEM_SEPARATOR },
+  { ITEM_COMBO,     "history-source",     N_("Source:") },
+  { ITEM_END }
+};
+
+static const OptionItem background_eraser_items[] =
+{
+  { ITEM_COMBO,     "sampling",           N_("Sampling:") },
+  { ITEM_COMBO,     "limits",             N_("Limits:") },
+  { ITEM_SPIN,      "tolerance",          N_("Tolerance:") },
+  { ITEM_CHECK,     "protect-foreground", N_("Protect Foreground Color") },
+  { ITEM_END }
+};
+
+static const OptionItem magic_eraser_items[] =
+{
+  { ITEM_SPIN,      "threshold",          N_("Tolerance:") },
+  { ITEM_CHECK,     "antialias",          N_("Anti-alias") },
+  { ITEM_CHECK,     "contiguous",         N_("Contiguous") },
+  { ITEM_CHECK,     "sample-merged",      N_("Sample All Layers") },
+  { ITEM_SEPARATOR },
+  { ITEM_END }
+};
+
+static const OptionItem sponge_items[] =
+{
+  { ITEM_COMBO,     "sponge-mode",        N_("Mode:") },
+  { ITEM_SPIN,      "flow",               N_("Flow:") },
+  { ITEM_CHECK,     "vibrance",           N_("Vibrance") },
+  { ITEM_END }
+};
+
 static const OptionItem path_items[] =
 {
   { ITEM_COMBO,     "path-edit-mode",   N_("Mode:") },
@@ -430,6 +501,16 @@ static const ToolItems tool_items[] =
   { "gimp-convolve-tool",          { brush_items, convolve_items, opacity_items } },
   { "gimp-smudge-tool",            { brush_items, smudge_items } },
   { "gimp-dodge-burn-tool",        { brush_items, dodge_items } },
+  { "gimp-sponge-tool",            { brush_items, sponge_items } },
+  { "gimp-spot-heal-tool",         { brush_items, spot_heal_items } },
+  { "gimp-remove-tool",            { brush_items, spot_heal_items } },
+  { "gimp-patch-tool",             { patch_items } },
+  { "gimp-content-move-tool",      { content_move_items } },
+  { "gimp-red-eye-tool",           { red_eye_items } },
+  { "gimp-color-replace-tool",     { brush_items, color_replace_items } },
+  { "gimp-history-brush-tool",     { brush_items, opacity_items, history_brush_items } },
+  { "gimp-background-eraser-tool", { brush_items, background_eraser_items } },
+  { "gimp-magic-eraser-tool",      { magic_eraser_items, opacity_items } },
   { "gimp-path-tool",              { path_items, outline_items } },
   { "gimp-shape-tool",             { outline_items } },
   { "gimp-text-tool",              { text_items } },

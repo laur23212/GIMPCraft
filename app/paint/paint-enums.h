@@ -69,6 +69,64 @@ typedef enum /*< pdb-skip >*/
 } GimpSourceAlignMode;
 
 
+#define GIMP_TYPE_SPONGE_MODE (gimp_sponge_mode_get_type ())
+
+GType gimp_sponge_mode_get_type (void);
+
+typedef enum /*< pdb-skip >*/
+{
+  GIMP_SPONGE_DESATURATE,  /*< desc="Desaturate" >*/
+  GIMP_SPONGE_SATURATE     /*< desc="Saturate"   >*/
+} GimpSpongeMode;
+
+
+#define GIMP_TYPE_COLOR_REPLACE_MODE (gimp_color_replace_mode_get_type ())
+
+GType gimp_color_replace_mode_get_type (void);
+
+typedef enum /*< pdb-skip >*/
+{
+  GIMP_COLOR_REPLACE_COLOR,       /*< desc="Color"      >*/
+  GIMP_COLOR_REPLACE_HUE,         /*< desc="Hue"        >*/
+  GIMP_COLOR_REPLACE_SATURATION,  /*< desc="Saturation" >*/
+  GIMP_COLOR_REPLACE_LUMINOSITY   /*< desc="Luminosity" >*/
+} GimpColorReplaceMode;
+
+
+#define GIMP_TYPE_RETOUCH_SAMPLING (gimp_retouch_sampling_get_type ())
+
+GType gimp_retouch_sampling_get_type (void);
+
+typedef enum /*< pdb-skip >*/
+{
+  GIMP_RETOUCH_SAMPLING_CONTINUOUS,  /*< desc="Continuous"       >*/
+  GIMP_RETOUCH_SAMPLING_ONCE,        /*< desc="Once"             >*/
+  GIMP_RETOUCH_SAMPLING_BACKGROUND   /*< desc="Background color" >*/
+} GimpRetouchSampling;
+
+
+#define GIMP_TYPE_RETOUCH_LIMITS (gimp_retouch_limits_get_type ())
+
+GType gimp_retouch_limits_get_type (void);
+
+typedef enum /*< pdb-skip >*/
+{
+  GIMP_RETOUCH_LIMITS_CONTIGUOUS,    /*< desc="Contiguous"    >*/
+  GIMP_RETOUCH_LIMITS_DISCONTIGUOUS  /*< desc="Discontiguous" >*/
+} GimpRetouchLimits;
+
+
+#define GIMP_TYPE_HISTORY_SOURCE (gimp_history_source_get_type ())
+
+GType gimp_history_source_get_type (void);
+
+typedef enum /*< pdb-skip >*/
+{
+  GIMP_HISTORY_SOURCE_OLDEST,  /*< desc="Oldest state" >*/
+  GIMP_HISTORY_SOURCE_MARKED   /*< desc="Marked state" >*/
+} GimpHistorySource;
+
+
 /*
  * non-registered enums; register them if needed
  */

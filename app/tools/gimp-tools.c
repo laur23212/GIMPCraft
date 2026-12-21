@@ -69,6 +69,7 @@
 #include "gimpiscissorstool.h"
 #include "gimplevelstool.h"
 #include "gimpoperationtool.h"
+#include "gimppatchtool.h"
 #include "gimppathtool.h"
 #include "gimpmagnifytool.h"
 #include "gimpmeasuretool.h"
@@ -83,12 +84,14 @@
 #include "gimpperspectivetool.h"
 #include "gimpthresholdtool.h"
 #include "gimprectangleselecttool.h"
+#include "gimpretouchtools.h"
 #include "gimprotatetool.h"
 #include "gimpscaletool.h"
 #include "gimpseamlessclonetool.h"
 #include "gimpshapetool.h"
 #include "gimpsheartool.h"
 #include "gimpsmudgetool.h"
+#include "gimpspottools.h"
 #include "gimptexttool.h"
 #include "gimptransform3dtool.h"
 #include "gimpunifiedtransformtool.h"
@@ -192,6 +195,19 @@ gimp_tools_init (Gimp *gimp)
     gimp_convolve_tool_register,
     gimp_smudge_tool_register,
     gimp_dodge_burn_tool_register,
+
+    /*  retouch tools  */
+
+    gimp_spot_heal_tool_register,
+    gimp_remove_tool_register,
+    gimp_patch_tool_register,
+    gimp_content_move_tool_register,
+    gimp_red_eye_tool_register,
+    gimp_color_replace_tool_register,
+    gimp_history_brush_tool_register,
+    gimp_background_eraser_tool_register,
+    gimp_magic_eraser_tool_register,
+    gimp_sponge_tool_register,
 
     /*  filter tools  */
 
@@ -727,6 +743,30 @@ gimp_tools_register (GType                   tool_type,
   else if (tool_type == GIMP_TYPE_MYBRUSH_TOOL)
     {
       paint_core_name = "gimp-mybrush";
+    }
+  else if (tool_type == GIMP_TYPE_SPOT_HEAL_TOOL)
+    {
+      paint_core_name = "gimp-spot-heal";
+    }
+  else if (tool_type == GIMP_TYPE_REMOVE_TOOL)
+    {
+      paint_core_name = "gimp-remove";
+    }
+  else if (tool_type == GIMP_TYPE_COLOR_REPLACE_TOOL)
+    {
+      paint_core_name = "gimp-color-replace";
+    }
+  else if (tool_type == GIMP_TYPE_HISTORY_BRUSH_TOOL)
+    {
+      paint_core_name = "gimp-history-brush";
+    }
+  else if (tool_type == GIMP_TYPE_BACKGROUND_ERASER_TOOL)
+    {
+      paint_core_name = "gimp-background-eraser";
+    }
+  else if (tool_type == GIMP_TYPE_SPONGE_TOOL)
+    {
+      paint_core_name = "gimp-sponge";
     }
   else
     {
