@@ -614,13 +614,13 @@ def _download(url, target, sha256, progress, cancelled):
     os.replace(part, target)
 
 
-def download_file(folder, repo, pattern, progress, cancelled, api='https://huggingface.co'):
+def download_file(folder, repo, pattern, progress, cancelled, api='https://huggingface.co', save_as=None):
     """The file of a Hugging Face model whose name matches, checked against the SHA-256 published for it."""
     info = get_json('%s/api/models/%s?blobs=true' % (api, repo), timeout=30)
     for file in info.get('siblings', []):
         name, sha = file.get('rfilename', ''), (file.get('lfs') or {}).get('sha256')
         if re.search(pattern, name) and sha:
-            target = os.path.join(folder, os.path.basename(name))
+            target = os.path.join(folder, save_as or os.path.basename(name))
             _download('%s/%s/resolve/%s/%s' % (api, repo, info['sha'], name), target, sha, progress, cancelled)
             return target
     raise LocalAiError('The model was not found on Hugging Face.')

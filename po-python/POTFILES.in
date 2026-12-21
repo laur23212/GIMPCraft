@@ -8,6 +8,8 @@ plug-ins/python/foggify.py
 plug-ins/python/gimp-agent-bridge/gimp-agent-bridge.py
 plug-ins/python/gradients-save-as-css.py
 plug-ins/python/histogram-export.py
+plug-ins/python/local-ai/ai_fill.py
+plug-ins/python/local-ai/fill_engine.py
 plug-ins/python/local-ai/local-ai.py
 plug-ins/python/palette-export-as-kpl.py
 plug-ins/python/palette-offset.py

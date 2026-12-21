@@ -38,16 +38,30 @@ SD_TAG = 'master-920-2f88688'
 def N_(message): return message
 
 
-# file: (pattern of a usable file, Hugging Face repository, file to download, GB)
+# file: (pattern of a usable file, Hugging Face repository, file to download, GB, name to save it as)
 PARTS = {
     'flux': (r'flux-?2-klein-4b[^/\\]*\.(gguf|safetensors)$', 'leejet/FLUX.2-klein-4B-GGUF',
-             r'-Q8_0\.gguf$', 4.3),
+             r'-Q8_0\.gguf$', 4.3, None),
     'qwen': (r'qwen_?3-4b(?!.*(embed|rerank|vl|guard))[^/\\]*\.(gguf|safetensors)$', 'unsloth/Qwen3-4B-GGUF',
-             r'^Qwen3-4B-Q4_K_M\.gguf$', 2.5),
+             r'^Qwen3-4B-Q4_K_M\.gguf$', 2.5, None),
     'flux-vae': (r'flux2[-_](vae|ae)\.safetensors$', 'Comfy-Org/flux2-klein-4B',
-                 r'vae/flux2-vae\.safetensors$', 0.34),
+                 r'vae/flux2-vae\.safetensors$', 0.34, None),
 }
+# The parts of a Stable Diffusion model have the same names in every repository.
+for _key, _repo, _path, _size in (
+        ('sdxl-unet', 'diffusers/stable-diffusion-xl-1.0-inpainting-0.1',
+         'unet/diffusion_pytorch_model.fp16', 5.14),
+        ('sdxl-clip-l', 'diffusers/stable-diffusion-xl-1.0-inpainting-0.1', 'text_encoder/model.fp16', 0.25),
+        ('sdxl-clip-g', 'diffusers/stable-diffusion-xl-1.0-inpainting-0.1', 'text_encoder_2/model.fp16', 1.39),
+        ('sdxl-vae', 'madebyollin/sdxl-vae-fp16-fix', 'sdxl_vae', 0.33),
+        ('dreamshaper-unet', 'Lykon/dreamshaper-8-inpainting', 'unet/diffusion_pytorch_model.fp16', 1.72),
+        ('dreamshaper-clip', 'Lykon/dreamshaper-8-inpainting', 'text_encoder/model.fp16', 0.25),
+        ('dreamshaper-vae', 'Lykon/dreamshaper-8-inpainting', 'vae/diffusion_pytorch_model.fp16', 0.17)):
+    _name = 'fill-%s.safetensors' % _key
+    PARTS[_key] = ('^%s$' % re.escape(_name), _repo, '^%s$' % re.escape(_path + '.safetensors'), _size, _name)
 ENGINE_GB = 0.03
+
+SD_NEGATIVE = ['-n', 'text, watermark, frame, blurry, deformed, low quality']
 
 # files: {sd-cli option: PARTS key}. edits: also give the model the picture as it is, to work from.
 # area: pixels it works on; more is slower and needs more memory. empty: the prompt that removes.
@@ -60,6 +74,18 @@ MODELS = {
         ['--cfg-scale', '1', '--sampling-method', 'euler'],
         'Remove the object. Fill the area with the background that surrounds it, '
         'continuing its textures, lines and light.'),
+    'sdxl': Model(
+        'SDXL Inpainting', N_("An older model made for filling. For graphics cards with 8 GB."),
+        {'--diffusion-model': 'sdxl-unet', '--clip_l': 'sdxl-clip-l', '--clip_g': 'sdxl-clip-g',
+         '--vae': 'sdxl-vae'}, False, 1024 * 1024, 25,
+        ['--cfg-scale', '6', '--sampling-method', 'dpm++2m', '--scheduler', 'karras'] + SD_NEGATIVE,
+        'empty background, seamless continuation of the surroundings'),
+    'dreamshaper': Model(
+        'DreamShaper 8 Inpainting', N_("The smallest and fastest. For graphics cards with 4 GB."),
+        {'--diffusion-model': 'dreamshaper-unet', '--clip_l': 'dreamshaper-clip', '--vae': 'dreamshaper-vae'},
+        False, 640 * 640, 25,
+        ['--cfg-scale', '6', '--sampling-method', 'dpm++2m', '--scheduler', 'karras'] + SD_NEGATIVE,
+        'empty background, seamless continuation of the surroundings'),
 }
 
 MIN_CROP = 512
@@ -168,8 +194,9 @@ def download_missing(own_dir, model, progress, cancelled, **api):
             qe.download_release(os.path.join(own_dir, 'fill-engine'), SD_REPO, SD_TAG,
                                 engine_asset_pattern(qe.vram_gb() >= 4), report, cancelled, **api)
         else:
-            _pattern, repo, file, _size = PARTS[name]
-            qe.download_file(os.path.join(own_dir, 'models'), repo, file, report, cancelled, **api)
+            _pattern, repo, file, _size, save_as = PARTS[name]
+            qe.download_file(os.path.join(own_dir, 'models'), repo, file, report, cancelled,
+                             save_as=save_as, **api)
         before += size
 
 

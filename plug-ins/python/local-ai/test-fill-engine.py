@@ -70,7 +70,7 @@ class Engine(unittest.TestCase):
                  'flux-vae': 'flux2-vae.safetensors'}
         os.makedirs(os.path.join(self.own, 'models'), exist_ok=True)
         for part in fe.MODELS[model].files.values():
-            name = names.get(part) or os.path.basename(fe.PARTS[part][2]).replace('\\', '').strip('^$')
+            name = fe.PARTS[part][4] or names[part]
             open(os.path.join(self.own, 'models', name), 'w').close()
         exe = os.path.join(self.own, 'fill-engine', 'bin', fe.SD_EXE)
         os.makedirs(os.path.dirname(exe), exist_ok=True)
