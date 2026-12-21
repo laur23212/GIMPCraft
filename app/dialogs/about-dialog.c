@@ -444,11 +444,7 @@ about_dialog_load_logo (void)
   GInputStream *input;
 
   file = gimp_data_directory_file ("images",
-#ifdef GIMP_UNSTABLE
-                                   "gimp-devel-logo.png",
-#else
-                                   "gimp-logo.png",
-#endif
+                                   "gimpcraft-logo.png",
                                    NULL);
 
   input = G_INPUT_STREAM (g_file_read (file, NULL, NULL));
