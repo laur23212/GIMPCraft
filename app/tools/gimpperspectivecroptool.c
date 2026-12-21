@@ -312,7 +312,13 @@ gimp_perspective_crop_tool_button_press (GimpTool            *tool,
     {
       if (tool->display == display && crop->n_points == 4 &&
           is_inside (crop->points, coords->x, coords->y))
-        gimp_tool_control (tool, GIMP_TOOL_ACTION_COMMIT, display);
+        {
+          /*  end the drag of the second press  */
+          crop->drag = DRAG_NONE;
+          gimp_overlay_tool_end (GIMP_OVERLAY_TOOL (tool));
+
+          gimp_tool_control (tool, GIMP_TOOL_ACTION_COMMIT, display);
+        }
 
       return;
     }

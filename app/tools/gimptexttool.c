@@ -1924,7 +1924,7 @@ gimp_text_tool_create_layer (GimpTextTool *text_tool,
       text_tool->proxy->base_dir != GIMP_TEXT_DIRECTION_TTB_LTR_UPRIGHT)
     {
       g_object_set (text_tool->proxy,
-                    "base-direction", GIMP_TEXT_DIRECTION_TTB_RTL,
+                    "base-direction", GIMP_TEXT_DIRECTION_TTB_RTL_UPRIGHT,
                     NULL);
     }
 

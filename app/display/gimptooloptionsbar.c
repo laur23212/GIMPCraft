@@ -78,7 +78,7 @@ typedef struct
 typedef struct
 {
   const gchar      *tool;
-  const OptionItem *groups[4];
+  const OptionItem *groups[5];  /*  the last one is always NULL  */
 } ToolItems;
 
 struct _GimpToolOptionsBar

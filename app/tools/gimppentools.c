@@ -900,13 +900,19 @@ gimp_curvature_pen_tool_draw (GimpDrawTool *draw_tool)
       GArray     *points  = g_array_copy (pen->points);
       GArray     *corners = g_array_copy (pen->corners);
       GimpCoords  hover   = GIMP_OVERLAY_TOOL (pen)->hover;
+      GimpCoords  last    = POINT (pen, pen->points->len - 1);
       gboolean    no      = FALSE;
       gboolean    closed;
       GimpStroke *stroke;
       GArray     *line;
 
-      g_array_append_val (points,  hover);
-      g_array_append_val (corners, no);
+      /*  right after a click, the pointer still is at the last point  */
+      if (hypot (hover.x - last.x, hover.y - last.y) >
+          gimp_overlay_tool_get_reach (GIMP_OVERLAY_TOOL (pen), REACH))
+        {
+          g_array_append_val (points,  hover);
+          g_array_append_val (corners, no);
+        }
 
       stroke = gimp_bezier_stroke_new_smooth ((GimpCoords *) points->data,
                                               (gboolean *) corners->data,

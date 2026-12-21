@@ -260,7 +260,9 @@ add_scale (GtkWidget   *vbox,
 
   /*  the slider is for common values, larger ones can be typed  */
   if (max > 0.0)
-    gimp_spin_scale_set_scale_limits (GIMP_SPIN_SCALE (scale), 0.0, max);
+    gimp_spin_scale_set_scale_limits (GIMP_SPIN_SCALE (scale),
+                                      gtk_adjustment_get_lower (gtk_spin_button_get_adjustment (GTK_SPIN_BUTTON (scale))),
+                                      max);
 
   gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
 }

@@ -78,6 +78,7 @@ struct _GimpMarkTool
   gint             selected;   /*  index, or -1                           */
   gint             drag;
   gboolean         moved;
+  gboolean         edit;       /*  open the dialog on button release      */
   gdouble          start_x;
   gdouble          start_y;
   GeglRectangle    start_rect;
@@ -327,28 +328,31 @@ gimp_mark_tool_button_press (GimpTool            *tool,
   gint               index;
   gint               drag;
 
-  gimp_overlay_tool_begin (GIMP_OVERLAY_TOOL (tool), coords, display);
-
-  marks = gimp_image_get_marks (image, klass->type);
-  index = gimp_mark_tool_pick (mark_tool, marks, coords, &drag);
-
+  /*  this follows a normal press, whose drag is still going on  */
   if (press_type == GIMP_BUTTON_PRESS_DOUBLE)
     {
-      g_ptr_array_unref (marks);
-      gimp_overlay_tool_end (GIMP_OVERLAY_TOOL (tool));
-
-      if (index >= 0 && klass->type == GIMP_MARK_SLICE)
-        gimp_mark_tool_edit_text (mark_tool, display, index);
+      if (mark_tool->drag != DRAG_NONE && mark_tool->drag != DRAG_NEW &&
+          klass->type == GIMP_MARK_SLICE)
+        mark_tool->edit = TRUE;
 
       return;
     }
 
+  gimp_overlay_tool_begin (GIMP_OVERLAY_TOOL (tool), coords, display);
+
+  mark_tool->edit = FALSE;
+
+  marks = gimp_image_get_marks (image, klass->type);
+  index = gimp_mark_tool_pick (mark_tool, marks, coords, &drag);
+
   gimp_draw_tool_pause (GIMP_DRAW_TOOL (tool));
 
   /*  Alt or Ctrl and a click removes  */
-  if (index >= 0 && (state & (GDK_MOD1_MASK | gimp_get_toggle_behavior_mask ())))
+  if (state & (GDK_MOD1_MASK | gimp_get_toggle_behavior_mask ()))
     {
-      gimp_mark_tool_remove (mark_tool, image, index);
+      if (index >= 0)
+        gimp_mark_tool_remove (mark_tool, image, index);
+
       g_ptr_array_unref (marks);
 
       mark_tool->drag = DRAG_NONE;
@@ -519,6 +523,9 @@ gimp_mark_tool_button_release (GimpTool              *tool,
           changed = FALSE;
         }
 
+      if (mark_tool->edit && ! changed)
+        edit = mark_tool->selected;
+
       if (changed)
         {
           gimp_image_set_marks (image, klass->type, marks,
@@ -533,6 +540,7 @@ gimp_mark_tool_button_release (GimpTool              *tool,
     }
 
   mark_tool->drag = DRAG_NONE;
+  mark_tool->edit = FALSE;
 
   if (edit < 0)
     g_clear_pointer (&mark_tool->marks, g_ptr_array_unref);
@@ -878,7 +886,12 @@ gimp_mark_tool_edit_text (GimpMarkTool *mark_tool,
       gtk_entry_set_activates_default (GTK_ENTRY (entry), TRUE);
     }
 
-  gtk_container_set_border_width (GTK_CONTAINER (widget), 12);
+  g_object_set (widget,
+                "margin-start",  12,
+                "margin-end",    12,
+                "margin-top",    12,
+                "margin-bottom", 12,
+                NULL);
   gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
                       widget, TRUE, TRUE, 0);
   gtk_widget_show_all (widget);
