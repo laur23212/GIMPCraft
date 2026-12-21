@@ -7005,7 +7005,7 @@ msgstr "Selectează stratul cel mai de jos"
 #: app/actions/layers-actions.c:575
 msgctxt "layers-action"
 msgid "Select _Previous Layers"
-msgstr ""
+msgstr "Selectează straturile _precedente"
 
 #: app/actions/layers-actions.c:577
 msgctxt "layers-action"
@@ -7017,7 +7017,7 @@ msgstr ""
 #: app/actions/layers-actions.c:583
 msgctxt "layers-action"
 msgid "Select _Next Layers"
-msgstr ""
+msgstr "Selectează straturile _următoare"
 
 #: app/actions/layers-actions.c:585
 msgctxt "layers-action"
@@ -10431,7 +10431,7 @@ msgstr "Poziționează filele în partea din dreapta"
 
 #: app/actions/windows-actions.c:278 app/actions/windows-actions.c:280
 msgid "Single-window mode disabled"
-msgstr ""
+msgstr "Modul cu o singură fereastră este dezactivat"
 
 #. TRANSLATORS: label for an action allowing to show (i.e. raise the image
 #. * tab or window above others) specific images or views of image. The part
@@ -23581,7 +23581,7 @@ msgstr ""
 #: app/tools/gimpperspectiveclonetool.c:224 app/tools/gimpthresholdtool.c:160
 #: app/tools/gimptransformgridtool.c:351
 msgid "No selected drawables."
-msgstr ""
+msgstr "Nu este selectat niciun strat sau canal."
 
 #: app/tools/gimpbucketfilltool.c:619 app/tools/gimpforegroundselecttool.c:309
 #: app/tools/gimppaintselecttool.c:380
@@ -23591,7 +23591,7 @@ msgstr "Stratul activ nu este vizibil."
 #: app/tools/gimpbucketfilltool.c:626 app/tools/gimpeditselectiontool.c:1310
 #: app/tools/gimpgradienttool.c:283 app/tools/gimpmovetool.c:349
 msgid "The selected layer's pixels are locked."
-msgstr ""
+msgstr "Pixelii stratului selectat sunt blocați."
 
 #: app/tools/gimpbucketfilltool.c:635
 msgid "No valid line art source selected."
@@ -25298,7 +25298,7 @@ msgstr "%s pentru a preleva o culoare"
 
 #: app/tools/gimppainttool.c:309
 msgid "Cannot paint on multiple layers. Select only one layer."
-msgstr ""
+msgstr "Nu se poate picta pe mai multe straturi. Selectați un singur strat."
 
 #: app/tools/gimppainttool.c:324
 msgid "Cannot paint on layer groups."
@@ -25323,7 +25323,7 @@ msgstr ""
 
 #: app/tools/gimppainttool.c:993
 msgid "The selected layer's alpha channel is locked."
-msgstr ""
+msgstr "Canalul alfa al stratului selectat este blocat."
 
 #: app/tools/gimppathoptions.c:138
 msgid "Enable Fill"
@@ -30211,3 +30211,797 @@ msgstr "Meniul prestabilirilor de instrument"
 msgctxt "edit-action"
 msgid "Undo History Menu"
 msgstr "Meniul de istoric"
+
+msgctxt "dialogs-action"
+msgid "Colo_r Dialog"
+msgstr "Dialog Culoa_re"
+
+msgctxt "dialogs-action"
+msgid "Colo_r"
+msgstr "Culoa_re"
+
+msgctxt "dialogs-action"
+msgid "Swatch_es Dialog"
+msgstr "Dialog _Mostre de culoare"
+
+msgctxt "dialogs-action"
+msgid "Swatch_es"
+msgstr "_Mostre de culoare"
+
+msgctxt "dialogs-action"
+msgid "_History Dialog"
+msgstr "Dialog _Istoric"
+
+msgctxt "dialogs-action"
+msgid "_History"
+msgstr "_Istoric"
+
+msgctxt "dialogs-action"
+msgid "_Properties Dialog"
+msgstr "Dialog _Proprietăți"
+
+msgctxt "dialogs-action"
+msgid "_Properties"
+msgstr "_Proprietăți"
+
+msgctxt "dialogs-action"
+msgid "_Recent Files Dialog"
+msgstr "Dialog Fișiere _recente"
+
+msgctxt "dialogs-action"
+msgid "_Recent Files"
+msgstr "Fișiere _recente"
+
+msgctxt "edit-action"
+msgid "Paste _Special"
+msgstr "Lipire _specială"
+
+msgctxt "edit-action"
+msgid "Tr_ansform"
+msgstr "Tr_ansformare"
+
+msgctxt "filters-action"
+msgid "Fil_ter"
+msgstr "Fil_tru"
+
+msgctxt "image-action"
+msgid "Image _Rotation"
+msgstr "_Rotire imagine"
+
+msgctxt "image-action"
+msgid "Merge _Visible..."
+msgstr "Îmbină straturile _vizibile..."
+
+msgctxt "image-action"
+msgid "Re_veal All"
+msgstr "Dez_văluie tot"
+
+msgctxt "image-action"
+msgid "T_rim"
+msgstr "_Taie marginile goale"
+
+msgctxt "image-action"
+msgid "_Adjustments"
+msgstr "_Ajustări"
+
+msgctxt "image-action"
+msgid "_Image Size..."
+msgstr "Dimensiune _imagine..."
+
+msgctxt "layers-action"
+msgid "A_rrange"
+msgstr "A_ranjare"
+
+msgctxt "layers-action"
+msgid "Layer _Mask"
+msgstr "_Mască de strat"
+
+msgctxt "layers-action"
+msgid "New _Group"
+msgstr "_Grup nou"
+
+msgctxt "layers-action"
+msgid "Put the selected layers in a new layer group"
+msgstr "Pune straturile selectate într-un grup de straturi nou"
+
+msgctxt "layers-action"
+msgid "_Group Layers"
+msgstr "_Grupează straturile"
+
+msgctxt "layers-action"
+msgid "_New"
+msgstr "_Nou"
+
+msgctxt "plug-in-action"
+msgid "_Plugins"
+msgstr "_Pluginuri"
+
+msgctxt "select-action"
+msgid "_Contract..."
+msgstr "_Contractare..."
+
+msgctxt "select-action"
+msgid "_Deselect"
+msgstr "_Deselectare"
+
+msgctxt "select-action"
+msgid "_Expand..."
+msgstr "_Extindere..."
+
+msgctxt "select-action"
+msgid "_Inverse"
+msgstr "_Inversare"
+
+msgctxt "select-action"
+msgid "_Modify"
+msgstr "_Modificare"
+
+msgctxt "text-tool-action"
+msgid "T_ype"
+msgstr "Te_xt"
+
+msgctxt "tool"
+msgid "Hand"
+msgstr "Mână"
+
+msgctxt "tools-action"
+msgid "Color _Range..."
+msgstr "Inte_rval de culori..."
+
+msgctxt "view-action"
+msgid "Fi_ll Screen"
+msgstr "Ump_le ecranul"
+
+msgctxt "view-action"
+msgid "_Fit on Screen"
+msgstr "_Potrivește pe ecran"
+
+msgctxt "windows-action"
+msgid "Show Tool _Options Bar"
+msgstr "Arată bara de _opțiuni a uneltei"
+
+msgctxt "windows-action"
+msgid "When enabled, a bar with the options of the active tool is shown below the menu."
+msgstr "Când este activată, sub meniu apare o bară cu opțiunile uneltei active."
+
+msgctxt "windows-action"
+msgid "_Window"
+msgstr "_Fereastră"
+
+msgid "Open an image or drop it here"
+msgstr "Deschide o imagine sau trage-o aici"
+
+msgid "Align To:"
+msgstr "Aliniere la:"
+
+msgid "Aligned:"
+msgstr "Aliniat:"
+
+msgid "All Layers"
+msgstr "Toate straturile"
+
+msgid "Anti-alias"
+msgstr "Antialias"
+
+msgid "Area:"
+msgstr "Zonă:"
+
+msgid "Auto-Select"
+msgstr "Selectare automată"
+
+msgid "Average, radius:"
+msgstr "Medie, rază:"
+
+msgid "Brush Tool: Paint smooth strokes using a brush"
+msgstr "Unealta Pensulă: pictează tușe netede cu o pensulă"
+
+msgid "Clipping:"
+msgstr "Decupare:"
+
+msgid "Clone Stamp Tool: Selectively copy from an image or pattern, using a brush"
+msgstr "Unealta Ștampilă de clonare: copiază selectiv dintr-o imagine sau un model, cu o pensulă"
+
+msgid "Clone Stamp"
+msgstr "Ștampilă de clonare"
+
+msgid "Delete Cropped Pixels"
+msgstr "Șterge pixelii decupați"
+
+msgid "Direction:"
+msgstr "Direcție:"
+
+msgid "Dither"
+msgstr "Dithering"
+
+msgid "Elliptical Marquee Tool: Select an elliptical region"
+msgstr "Unealta Selecție eliptică: selectează o regiune eliptică"
+
+msgid "Elliptical Marquee"
+msgstr "Selecție eliptică"
+
+msgid "Engine:"
+msgstr "Motor:"
+
+msgid "Exposure:"
+msgstr "Expunere:"
+
+msgid "Eyedropper Tool: Set colors from image pixels"
+msgstr "Unealta Pipetă: preia culori din pixelii imaginii"
+
+msgid "Eyedropper"
+msgstr "Pipetă"
+
+msgid "Feather:"
+msgstr "Estompare:"
+
+msgid "Fill Screen"
+msgstr "Umple ecranul"
+
+msgid "Fill:"
+msgstr "Umplere:"
+
+msgid "Fit Screen"
+msgstr "Potrivește pe ecran"
+
+msgid "Fixed:"
+msgstr "Fix:"
+
+msgid "Flow:"
+msgstr "Flux:"
+
+msgid "Free Transform Tool: "
+msgstr "Unealta Transformare liberă: "
+
+msgid "Free Transform"
+msgstr "Transformare liberă"
+
+msgid "Gray"
+msgstr "Gri"
+
+msgid "Group selected layers"
+msgstr "Grupează straturile selectate"
+
+msgid "H:"
+msgstr "Î:"
+
+msgid "Hand Tool: Drag to move the image inside its window"
+msgstr "Unealta Mână: trage pentru a muta imaginea în fereastră"
+
+msgid "Hardness:"
+msgstr "Duritate:"
+
+msgid "Healing Brush Tool: Heal image irregularities"
+msgstr "Unealta Pensulă de retușare: repară neregularitățile imaginii"
+
+msgid "Healing Brush"
+msgstr "Pensulă de retușare"
+
+msgid "Interpolation:"
+msgstr "Interpolare:"
+
+msgid "Lasso"
+msgstr "Lasou"
+
+msgid "Magic Wand Tool: Select a contiguous region on the basis of color"
+msgstr "Unealta Baghetă magică: selectează o regiune continuă după culoare"
+
+msgid "Magic Wand"
+msgstr "Baghetă magică"
+
+msgid "Magic _Wand"
+msgstr "_Baghetă magică"
+
+msgid "Magnetic Lasso Tool: Select shapes using intelligent edge-fitting"
+msgstr "Unealta Lasou magnetic: selectează forme urmărind inteligent marginile"
+
+msgid "Magnetic Lasso"
+msgstr "Lasou magnetic"
+
+msgid "Object Selection Tool: Select a region containing foreground objects"
+msgstr "Unealta Selecție obiecte: selectează o regiune care conține obiecte din prim-plan"
+
+msgid "Object Selection"
+msgstr "Selecție obiecte"
+
+msgid "Opacity:"
+msgstr "Opacitate:"
+
+msgid "Paint Bucket Tool: Fill selected area with a color or pattern"
+msgstr "Unealta Găleată de vopsea: umple zona selectată cu o culoare sau un model"
+
+msgid "Paint Bucket"
+msgstr "Găleată de vopsea"
+
+msgid "Paint _Bucket"
+msgstr "_Găleată de vopsea"
+
+msgid "Pen Tool: Create and edit paths"
+msgstr "Unealta Stilou: creează și editează trasee"
+
+msgid "Pen dynamics"
+msgstr "Dinamica stiloului"
+
+msgid "Pen"
+msgstr "Stilou"
+
+msgid "Perspective Clone Stamp"
+msgstr "Ștampilă de clonare în perspectivă"
+
+msgid "Properties"
+msgstr "Proprietăți"
+
+msgid "Quick Selection Tool: Select objects by painting roughly"
+msgstr "Unealta Selecție rapidă: selectează obiecte pictând aproximativ peste ele"
+
+msgid "Quick Selection"
+msgstr "Selecție rapidă"
+
+msgid "Radius:"
+msgstr "Rază:"
+
+msgid "Range:"
+msgstr "Interval:"
+
+msgid "Rate:"
+msgstr "Rată:"
+
+msgid "Recent"
+msgstr "Recente"
+
+msgid "Rectangular Marquee Tool: Select a rectangular region"
+msgstr "Unealta Selecție dreptunghiulară: selectează o regiune dreptunghiulară"
+
+msgid "Rectangular Marquee"
+msgstr "Selecție dreptunghiulară"
+
+msgid "Resize Window to Fit"
+msgstr "Redimensionează fereastra"
+
+msgid "Ruler Tool: Measure distances and angles"
+msgstr "Unealta Riglă: măsoară distanțe și unghiuri"
+
+msgid "Ruler"
+msgstr "Riglă"
+
+msgid "Sample All Layers"
+msgstr "Eșantionează toate straturile"
+
+msgid "Search all actions"
+msgstr "Caută în toate acțiunile"
+
+msgid "Sh_ape"
+msgstr "_Formă"
+
+msgid "Show all options of this tool"
+msgstr "Arată toate opțiunile acestei unelte"
+
+msgid "Show the most used options of the active tool in a bar below the menu."
+msgstr "Arată cele mai folosite opțiuni ale uneltei active într-o bară sub meniu."
+
+msgid "Smoothing:"
+msgstr "Netezire:"
+
+msgid "Strength:"
+msgstr "Intensitate:"
+
+msgid "Stroke:"
+msgstr "Contur:"
+
+msgid "Swatches"
+msgstr "Mostre"
+
+msgid "Target:"
+msgstr "Țintă:"
+
+msgid "Tolerance:"
+msgstr "Toleranță:"
+
+msgid "Type Tool: Create or edit text layers"
+msgstr "Unealta Text: creează sau editează straturi de text"
+
+msgid "Type:"
+msgstr "Tip:"
+
+msgid "W:"
+msgstr "L:"
+
+msgid "Warp"
+msgstr "Deformare"
+
+msgid "Warp: Deform with different tools"
+msgstr "Deformare: deformează cu diferite unelte"
+
+msgid "Welcome screen"
+msgstr "Ecran de întâmpinare"
+
+msgid "_Clone Stamp"
+msgstr "Ștampilă de _clonare"
+
+msgid "_Elliptical Marquee"
+msgstr "Selecție _eliptică"
+
+msgid "_Eyedropper"
+msgstr "_Pipetă"
+
+msgid "_Free Transform"
+msgstr "Transformare _liberă"
+
+msgid "_Hand"
+msgstr "_Mână"
+
+msgid "_Healing Brush"
+msgstr "Pensulă de _retușare"
+
+msgid "_Lasso"
+msgstr "_Lasou"
+
+msgid "_Magnetic Lasso"
+msgstr "Lasou _magnetic"
+
+msgid "_Object Selection"
+msgstr "Selecție _obiecte"
+
+msgid "_Pen"
+msgstr "_Stilou"
+
+msgid "_Perspective Clone Stamp"
+msgstr "Ștampilă de clonare în _perspectivă"
+
+msgid "_Quick Selection"
+msgstr "Selecție _rapidă"
+
+msgid "_Rectangular Marquee"
+msgstr "Selecție _dreptunghiulară"
+
+msgid "_Ruler"
+msgstr "_Riglă"
+
+msgid "_Type"
+msgstr "_Text"
+
+msgid "_Warp"
+msgstr "_Deformare"
+
+msgid "This tool does not operate on indexed layers."
+msgstr "Acest instrument nu lucrează pe straturi indexate."
+
+msgid "Sponge"
+msgstr "Burete"
+
+msgid "History Brush"
+msgstr "Pensulă istoric"
+
+msgid "No state is marked in this image. Mark one in the tool options first."
+msgstr "În această imagine nu este marcată nicio stare. Marcați întâi una în opțiunile instrumentului."
+
+msgid "Color Replacement"
+msgstr "Înlocuire culoare"
+
+msgid "Background Eraser"
+msgstr "Radieră de fundal"
+
+msgid "How strongly each stroke changes the saturation"
+msgstr "Cât de puternic schimbă saturația fiecare trăsătură"
+
+msgid "Vibrance"
+msgstr "Vibranță"
+
+msgid "Change colors less that are already saturated, or already gray"
+msgstr "Schimbă mai puțin culorile care sunt deja saturate sau deja gri"
+
+msgid "Replace"
+msgstr "Înlocuiește"
+
+msgid "What to take from the foreground color"
+msgstr "Ce se preia din culoarea de prim-plan"
+
+msgid "Sampling"
+msgstr "Eșantionare"
+
+msgid "Which color to change: the one under the center of the brush at any time, the one where the stroke started, or the background color"
+msgstr "Ce culoare se schimbă: cea aflată mereu sub centrul pensulei, cea de unde a început trăsătura sau culoarea de fundal"
+
+msgid "Limits"
+msgstr "Limite"
+
+msgid "Change only pixels connected to the center of the brush, or all similar pixels under the brush"
+msgstr "Schimbă doar pixelii legați de centrul pensulei sau toți pixelii asemănători de sub pensulă"
+
+msgid "Tolerance"
+msgstr "Toleranță"
+
+msgid "How different the colors can be"
+msgstr "Cât de diferite pot fi culorile"
+
+msgid "Protect foreground color"
+msgstr "Protejează culoarea de prim-plan"
+
+msgid "Do not erase pixels in the foreground color"
+msgstr "Nu șterge pixelii care au culoarea de prim-plan"
+
+msgid "Paint with"
+msgstr "Pictează cu"
+
+msgid "The state in the undo history to paint with"
+msgstr "Starea din istoricul de anulare cu care se pictează"
+
+msgid "Look at all visible layers, and paint the result on the selected layer"
+msgstr "Ține cont de toate straturile vizibile și pictează rezultatul pe stratul selectat"
+
+msgid "Spot Healing"
+msgstr "Corectare pete"
+
+msgid "Remove"
+msgstr "Eliminare"
+
+msgid "Color adaptation"
+msgstr "Adaptare culoare"
+
+msgid "How much the moved pixels take on the colors around their new place"
+msgstr "Cât de mult preiau pixelii mutați culorile din jurul noului loc"
+
+msgid "How red a pixel has to be to be part of the pupil"
+msgstr "Cât de roșu trebuie să fie un pixel ca să facă parte din pupilă"
+
+msgid "Darken amount"
+msgstr "Grad de întunecare"
+
+msgid "How much to darken the pupil"
+msgstr "Cât de mult se întunecă pupila"
+
+msgid "Contiguous"
+msgstr "Contiguu"
+
+msgid "Erase only pixels that are connected to the clicked one"
+msgstr "Șterge doar pixelii legați de cel pe care s-a făcut clic"
+
+msgid "Compare the colors of all visible layers"
+msgstr "Compară culorile din toate straturile vizibile"
+
+msgid "Patch"
+msgstr "Petic"
+
+msgid "Drag good pixels onto a flaw"
+msgstr "Trage pixeli buni peste un defect"
+
+msgid "Drag a flaw onto good pixels"
+msgstr "Trage un defect peste pixeli buni"
+
+msgid "Extend"
+msgstr "Extinde"
+
+msgid "Patch Tool: Select a flaw and drag it onto pixels that should replace it"
+msgstr "Instrumentul petic: selectează un defect și trage-l peste pixelii care să îl înlocuiască"
+
+msgid "Pa_tch"
+msgstr "Pe_tic"
+
+msgid "Content-Aware Move"
+msgstr "Mutare în funcție de conținut"
+
+msgid "Content-Aware Move Tool: Move a part of the image and fill the place it came from"
+msgstr "Instrumentul de mutare în funcție de conținut: mută o parte a imaginii și umple locul din care a plecat"
+
+msgid "Content-A_ware Move"
+msgstr "M_utare în funcție de conținut"
+
+msgid "Click-Drag to patch the selected area"
+msgstr "Clic și tragere pentru a petici zona selectată"
+
+msgid "Click-Drag to move the selected area"
+msgstr "Clic și tragere pentru a muta zona selectată"
+
+msgid "The selection does not cover any pixels of the layer."
+msgstr "Selecția nu acoperă niciun pixel al stratului."
+
+msgid "Click-Drag to draw around an area"
+msgstr "Clic și tragere pentru a înconjura o zonă"
+
+msgid "This tool does not work on indexed layers."
+msgstr "Acest instrument nu lucrează pe straturi indexate."
+
+#, c-format
+msgid "Mode  (%s)"
+msgstr "Mod  (%s)"
+
+msgid "Sponge Tool: Make colors stronger or weaker using a brush"
+msgstr "Instrumentul burete: întărește sau slăbește culorile cu o pensulă"
+
+msgid "Spon_ge"
+msgstr "_Burete"
+
+msgid "Click to desaturate"
+msgstr "Clic pentru a desatura"
+
+msgid "Click to desaturate the line"
+msgstr "Clic pentru a desatura linia"
+
+#, c-format
+msgid "%s to saturate"
+msgstr "%s pentru a satura"
+
+msgid "Click to saturate"
+msgstr "Clic pentru a satura"
+
+msgid "Click to saturate the line"
+msgstr "Clic pentru a satura linia"
+
+#, c-format
+msgid "%s to desaturate"
+msgstr "%s pentru a desatura"
+
+msgid "_Mark Current State"
+msgstr "_Marchează starea curentă"
+
+msgid "Use the image as it is now as the source of the history brush"
+msgstr "Folosește imaginea așa cum este acum ca sursă pentru pensula istoric"
+
+msgid "History Brush Tool: Paint an earlier state of the image back in"
+msgstr "Instrumentul pensulă istoric: pictează înapoi o stare anterioară a imaginii"
+
+msgid "Histor_y Brush"
+msgstr "Pensulă _istoric"
+
+msgid "Click to paint with the earlier state"
+msgstr "Clic pentru a picta cu starea anterioară"
+
+msgid "Click to paint the line with the earlier state"
+msgstr "Clic pentru a picta linia cu starea anterioară"
+
+msgid "Color Replacement Tool: Paint a new color over an old one, and keep its light and shadow"
+msgstr "Instrumentul de înlocuire a culorii: pictează o culoare nouă peste una veche și îi păstrează luminile și umbrele"
+
+msgid "Color _Replacement"
+msgstr "Î_nlocuire culoare"
+
+msgid "Click to replace the color"
+msgstr "Clic pentru a înlocui culoarea"
+
+msgid "Click to replace the color along the line"
+msgstr "Clic pentru a înlocui culoarea de-a lungul liniei"
+
+msgid "Background Eraser Tool: Erase the color under the center of the brush, and leave other colors"
+msgstr "Instrumentul radieră de fundal: șterge culoarea de sub centrul pensulei și lasă celelalte culori"
+
+msgid "_Background Eraser"
+msgstr "Radieră de _fundal"
+
+msgid "Click to erase the color under the pointer"
+msgstr "Clic pentru a șterge culoarea de sub indicator"
+
+msgid "Click to erase along the line"
+msgstr "Clic pentru a șterge de-a lungul liniei"
+
+msgid "Spot Healing Brush"
+msgstr "Pensulă de corectare pete"
+
+msgid "Spot Healing Brush Tool: Paint over a flaw to replace it by its surroundings"
+msgstr "Instrumentul pensulă de corectare pete: pictează peste un defect pentru a-l înlocui cu ce este în jurul lui"
+
+msgid "Sp_ot Healing Brush"
+msgstr "Pensulă de c_orectare pete"
+
+msgid "Remove Tool: Paint over an object to remove it from the image"
+msgstr "Instrumentul de eliminare: pictează peste un obiect pentru a-l elimina din imagine"
+
+msgid "Re_move"
+msgstr "_Eliminare"
+
+msgid "Click to heal a spot"
+msgstr "Clic pentru a corecta o pată"
+
+msgid "Click to heal the line"
+msgstr "Clic pentru a corecta linia"
+
+msgid "Paint over the object to remove"
+msgstr "Pictați peste obiectul de eliminat"
+
+msgid "Click to remove what is under the line"
+msgstr "Clic pentru a elimina ce este sub linie"
+
+msgid "Red Eye"
+msgstr "Ochi roșii"
+
+msgid "Red Eye Tool: Remove red pupils caused by a flash"
+msgstr "Instrumentul ochi roșii: elimină pupilele roșii cauzate de bliț"
+
+msgid "Re_d Eye"
+msgstr "Ochi _roșii"
+
+msgid "There is no red pupil here. Drag a rectangle around the eye, or lower the threshold."
+msgstr "Aici nu este nicio pupilă roșie. Trageți un dreptunghi în jurul ochiului sau micșorați pragul."
+
+msgid "Click a red pupil, or drag a rectangle around the eye"
+msgstr "Clic pe o pupilă roșie sau trageți un dreptunghi în jurul ochiului"
+
+msgid "Magic Eraser"
+msgstr "Radieră magică"
+
+msgid "Magic Eraser Tool: Erase all similar pixels with one click"
+msgstr "Instrumentul radieră magică: șterge toți pixelii asemănători cu un singur clic"
+
+msgid "Ma_gic Eraser"
+msgstr "Radieră ma_gică"
+
+msgid "Only layers can be made transparent."
+msgstr "Doar straturile pot deveni transparente."
+
+msgid "There is nothing to erase here."
+msgstr "Aici nu este nimic de șters."
+
+msgid "Click to erase similar pixels"
+msgstr "Clic pentru a șterge pixelii asemănători"
+
+msgctxt "sponge-mode"
+msgid "Desaturate"
+msgstr "Desaturează"
+
+msgctxt "sponge-mode"
+msgid "Saturate"
+msgstr "Saturează"
+
+msgctxt "color-replace-mode"
+msgid "Color"
+msgstr "Culoare"
+
+msgctxt "color-replace-mode"
+msgid "Hue"
+msgstr "Nuanță"
+
+msgctxt "color-replace-mode"
+msgid "Saturation"
+msgstr "Saturație"
+
+msgctxt "color-replace-mode"
+msgid "Luminosity"
+msgstr "Luminozitate"
+
+msgctxt "retouch-sampling"
+msgid "Continuous"
+msgstr "Continuu"
+
+msgctxt "retouch-sampling"
+msgid "Once"
+msgstr "O dată"
+
+msgctxt "retouch-sampling"
+msgid "Background color"
+msgstr "Culoare de fundal"
+
+msgctxt "retouch-limits"
+msgid "Contiguous"
+msgstr "Contiguu"
+
+msgctxt "retouch-limits"
+msgid "Discontiguous"
+msgstr "Necontiguu"
+
+msgctxt "history-source"
+msgid "Oldest state"
+msgstr "Cea mai veche stare"
+
+msgctxt "history-source"
+msgid "Marked state"
+msgstr "Starea marcată"
+
+msgid "Drag Good Pixels onto the Flaw"
+msgstr "Trage pixeli buni peste defect"
+
+msgid "Threshold:"
+msgstr "Prag:"
+
+msgid "Darken Amount:"
+msgstr "Grad de întunecare:"
+
+msgid "Sampling:"
+msgstr "Eșantionare:"
+
+msgid "Limits:"
+msgstr "Limite:"
+
+msgid "Protect Foreground Color"
+msgstr "Protejează culoarea de prim-plan"
+
+msgctxt "tools-action"
+msgid "_Retouch Tools"
+msgstr "Instrumente de _retuș"

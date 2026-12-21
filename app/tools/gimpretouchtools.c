@@ -283,7 +283,7 @@ gimp_history_brush_tool_register (GimpToolRegisterCallback  callback,
                 _("History Brush"),
                 _("History Brush Tool: Paint an earlier state of the image "
                   "back in"),
-                N_("Histor_y Brush"), "<shift>Y",
+                N_("Histor_y Brush"), "Y",
                 NULL, GIMP_HELP_TOOL_HISTORY_BRUSH,
                 "gimp-tool-history-brush",
                 data);
@@ -499,10 +499,10 @@ gimp_spot_heal_tool_register (GimpToolRegisterCallback  callback,
                 gimp_spot_heal_options_gui,
                 GIMP_PAINT_OPTIONS_CONTEXT_MASK,
                 "gimp-spot-heal-tool",
-                _("Spot Healing"),
-                _("Spot Healing Tool: Paint over a flaw to replace it by its "
+                _("Spot Healing Brush"),
+                _("Spot Healing Brush Tool: Paint over a flaw to replace it by its "
                   "surroundings"),
-                N_("Sp_ot Healing"), "<shift>J",
+                N_("Sp_ot Healing Brush"), "<shift>J",
                 NULL, GIMP_HELP_TOOL_SPOT_HEAL,
                 "gimp-tool-spot-heal",
                 data);

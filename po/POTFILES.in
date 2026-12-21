@@ -280,6 +280,7 @@ app/display/gimpimagewindow.c
 app/display/gimpmodifiersmanager.c
 app/display/gimpnavigationeditor.c
 app/display/gimpstatusbar.c
+app/display/gimptooloptionsbar.c
 app/display/gimptoolcompass.c
 app/display/gimptoolfocus.c
 app/display/gimptoolgyroscope.c
@@ -495,6 +496,7 @@ app/tools/gimpgradienttool-editor.c
 app/tools/gimpguidetool.c
 app/tools/gimphandletransformoptions.c
 app/tools/gimphandletransformtool.c
+app/tools/gimphandtool.c
 app/tools/gimphealtool.c
 app/tools/gimphistogramoptions.c
 app/tools/gimpinkoptions-gui.c

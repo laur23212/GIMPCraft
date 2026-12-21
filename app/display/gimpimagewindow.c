@@ -93,9 +93,11 @@
 #include "gimpdisplayshell-scale.h"
 #include "gimpdisplayshell-scroll.h"
 #include "gimpdisplayshell-tool-events.h"
+#include "gimpdisplayshell-title.h"
 #include "gimpdisplayshell-transform.h"
 #include "gimpimagewindow.h"
 #include "gimpstatusbar.h"
+#include "gimptooloptionsbar.h"
 
 #include "gimp-log.h"
 #include "gimp-priorities.h"
@@ -140,6 +142,7 @@ struct _GimpImageWindowPrivate
 
   GtkWidget         *main_vbox;
   GtkWidget         *menubar;
+  GtkWidget         *tool_options_bar;
   GtkWidget         *hbox;
   GtkWidget         *left_hpane;
   GtkWidget         *left_docks;
@@ -256,6 +259,8 @@ static void      gimp_image_window_session_update      (GimpImageWindow     *win
                                                         GdkMonitor          *monitor);
 static const gchar *
                  gimp_image_window_config_to_entry_id  (GimpGuiConfig       *config);
+static void      gimp_image_window_update_tool_options_bar
+                                                       (GimpImageWindow     *window);
 static void      gimp_image_window_show_tooltip        (GimpUIManager       *manager,
                                                         const gchar         *tooltip,
                                                         GimpImageWindow     *window);
@@ -305,7 +310,6 @@ static void      gimp_image_window_shell_title_notify  (GimpDisplayShell    *she
 static GtkWidget *
                  gimp_image_window_create_tab_label    (GimpImageWindow     *window,
                                                         GimpDisplayShell    *shell);
-static void      gimp_image_window_update_tab_labels   (GimpImageWindow     *window);
 
 static void      gimp_image_window_configure_pad       (GimpImageWindow     *window,
                                                         GimpDeviceInfo      *info);
@@ -549,6 +553,7 @@ gimp_image_window_constructed (GObject *object)
       if (config->custom_title_bar)
         {
           GtkWidget *headerbar;
+          GtkWidget *icon;
 
           headerbar = gtk_header_bar_new ();
           gtk_window_set_titlebar (GTK_WINDOW (window), headerbar);
@@ -559,8 +564,20 @@ gimp_image_window_constructed (GObject *object)
           gtk_header_bar_set_has_subtitle (GTK_HEADER_BAR (headerbar), FALSE);
 
           gtk_header_bar_set_show_close_button (GTK_HEADER_BAR (headerbar), TRUE);
+
+          icon = gtk_image_new_from_icon_name ("gimp", GTK_ICON_SIZE_MENU);
+          gtk_image_set_pixel_size (GTK_IMAGE (icon), 18);
+          gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), icon);
+          gtk_widget_set_visible (icon, TRUE);
+
           gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), private->menubar);
           gtk_widget_set_visible (headerbar, TRUE);
+
+          /* The image tabs already show the title, so leave the space
+           * empty. The window manager still gets the full title.
+           */
+          gtk_header_bar_set_custom_title (GTK_HEADER_BAR (headerbar),
+                                           gtk_label_new (NULL));
 
 #ifdef G_OS_WIN32
           {
@@ -582,13 +599,6 @@ gimp_image_window_constructed (GObject *object)
               }
           }
 #endif
-
-          /* XXX There are competing propositions on how the title should be
-           * aligned. GTK is trying to center it (relatively to the window) as
-           * much as it can. But some people seem to thing it should be centered
-           * relatively to the remaining empty space after the menu.
-           * I am personally unsure so leaving GTK's defaults for now.
-           */
         }
       else
         {
@@ -614,6 +624,14 @@ gimp_image_window_constructed (GObject *object)
                                     G_MENU_MODEL (app_menu_model));
     }
 #endif
+
+  /* Create the tool options bar */
+  private->tool_options_bar =
+    gimp_tool_options_bar_new (gimp_get_user_context (private->gimp),
+                               menubar_manager);
+  gtk_box_pack_start (GTK_BOX (private->main_vbox), private->tool_options_bar,
+                      FALSE, FALSE, 0);
+  gimp_image_window_update_tool_options_bar (window);
 
   /* Create the hbox that contains docks and images */
   private->hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
@@ -682,6 +700,9 @@ gimp_image_window_constructed (GObject *object)
                            window, G_CONNECT_SWAPPED);
   g_signal_connect_object (config, "notify::show-tabs",
                            G_CALLBACK (gimp_image_window_config_notify),
+                           window, G_CONNECT_SWAPPED);
+  g_signal_connect_object (config, "notify::tool-options-bar",
+                           G_CALLBACK (gimp_image_window_update_tool_options_bar),
                            window, G_CONNECT_SWAPPED);
   g_signal_connect_object (config, "notify::hide-docks",
                            G_CALLBACK (gimp_image_window_config_notify),
@@ -2183,6 +2204,18 @@ gimp_image_window_update_tabs (GimpImageWindow *window)
 /*  private functions  */
 
 static void
+gimp_image_window_update_tool_options_bar (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
+
+  gtk_widget_set_visible (private->tool_options_bar,
+                          config->single_window_mode &&
+                          config->tool_options_bar   &&
+                          ! config->hide_docks);
+}
+
+static void
 gimp_image_window_show_tooltip (GimpUIManager   *manager,
                                 const gchar     *tooltip,
                                 GimpImageWindow *window)
@@ -2221,6 +2254,7 @@ gimp_image_window_config_notify (GimpImageWindow *window,
           gimp_image_window_keep_canvas_pos (window);
           gtk_widget_set_visible (private->left_docks, show_docks);
           gtk_widget_set_visible (private->right_docks, show_docks);
+          gimp_image_window_update_tool_options_bar (window);
 
           /* If docks are being shown, and we are in multi-window-mode,
            * and this is the window of the active display, try to set
@@ -2447,7 +2481,6 @@ gimp_image_window_switch_page (GtkNotebook     *notebook,
 
   gimp_image_window_update_ui_manager (window);
 
-  gimp_image_window_update_tab_labels (window);
 }
 
 static void
@@ -2601,24 +2634,10 @@ gimp_image_window_image_notify (GimpDisplay      *display,
                                 const GParamSpec *pspec,
                                 GimpImageWindow  *window)
 {
-  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
-  GtkWidget              *tab_label;
-  GList                  *children;
-  GtkWidget              *view;
-
   gimp_image_window_session_update (window,
                                     display,
                                     NULL /*new_entry_id*/,
                                     gimp_widget_get_monitor (GTK_WIDGET (window)));
-
-  tab_label = gtk_notebook_get_tab_label (GTK_NOTEBOOK (private->notebook),
-                                          GTK_WIDGET (gimp_display_get_shell (display)));
-  children  = gtk_container_get_children (GTK_CONTAINER (tab_label));
-  view      = GTK_WIDGET (children->data);
-  g_list_free (children);
-
-  gimp_view_set_viewable (GIMP_VIEW (view),
-                          GIMP_VIEWABLE (gimp_display_get_image (display)));
 
   gimp_image_window_update_ui_manager (window);
 #ifdef GDK_WINDOWING_QUARTZ
@@ -2841,31 +2860,42 @@ gimp_image_window_shell_close_button_callback (GimpDisplayShell *shell)
     gimp_display_shell_close (shell, FALSE);
 }
 
+static void
+gimp_image_window_update_tab_title (GimpDisplayShell *shell,
+                                    const GParamSpec *pspec,
+                                    GtkLabel         *label)
+{
+  gchar *title;
+
+  if (! shell->display)
+    return;
+
+  title = gimp_display_shell_title_get_short (shell);
+  gtk_label_set_text (label, title);
+  g_free (title);
+}
+
 static GtkWidget *
 gimp_image_window_create_tab_label (GimpImageWindow  *window,
                                     GimpDisplayShell *shell)
 {
   GtkWidget *hbox;
-  GtkWidget *view;
-  GimpImage *image;
+  GtkWidget *label;
   GtkWidget *button;
   GtkWidget *gtk_image;
 
-  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 2);
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
   gtk_widget_set_visible (hbox, TRUE);
 
-  view = gimp_view_new_by_types (gimp_get_user_context (shell->display->gimp),
-                                 GIMP_TYPE_VIEW, GIMP_TYPE_IMAGE,
-                                 GIMP_VIEW_SIZE_LARGE, 0, FALSE);
-  gtk_widget_set_size_request (view, GIMP_VIEW_SIZE_LARGE, -1);
-  gimp_view_renderer_set_color_config (GIMP_VIEW (view)->renderer,
-                                       gimp_display_shell_get_color_config (shell));
-  gtk_box_pack_start (GTK_BOX (hbox), view, FALSE, FALSE, 0);
-  gtk_widget_set_visible (view, TRUE);
+  label = gtk_label_new (NULL);
+  gtk_box_pack_start (GTK_BOX (hbox), label, FALSE, FALSE, 0);
+  gtk_widget_set_visible (label, TRUE);
 
-  image = gimp_display_get_image (shell->display);
-  if (image)
-    gimp_view_set_viewable (GIMP_VIEW (view), GIMP_VIEWABLE (image));
+  /*  the window title contains the name, zoom, type and dirty state too  */
+  g_signal_connect_object (shell, "notify::title",
+                           G_CALLBACK (gimp_image_window_update_tab_title),
+                           label, 0);
+  gimp_image_window_update_tab_title (shell, NULL, GTK_LABEL (label));
 
   button = gtk_button_new ();
   gtk_widget_set_can_focus (button, FALSE);
@@ -2885,40 +2915,6 @@ gimp_image_window_create_tab_label (GimpImageWindow  *window,
   g_object_set_data (G_OBJECT (hbox), "close-button", button);
 
   return hbox;
-}
-
-static void
-gimp_image_window_update_tab_labels (GimpImageWindow *window)
-{
-  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
-  GList                  *children;
-  GList                  *list;
-
-  children = gtk_container_get_children (GTK_CONTAINER (private->notebook));
-
-  for (list = children; list; list = g_list_next (list))
-    {
-      GtkWidget *shell = list->data;
-      GtkWidget *tab_widget;
-      GtkWidget *close_button;
-
-      tab_widget = gtk_notebook_get_tab_label (GTK_NOTEBOOK (private->notebook),
-                                               shell);
-
-      close_button = g_object_get_data (G_OBJECT (tab_widget), "close-button");
-
-      if (gimp_context_get_display (gimp_get_user_context (private->gimp)) ==
-          GIMP_DISPLAY_SHELL (shell)->display)
-        {
-          gtk_widget_set_visible (close_button, TRUE);
-        }
-      else
-        {
-          gtk_widget_set_visible (close_button, FALSE);
-        }
-    }
-
-  g_list_free (children);
 }
 
 static void

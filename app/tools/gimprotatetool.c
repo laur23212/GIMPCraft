@@ -102,7 +102,7 @@ gimp_rotate_tool_register (GimpToolRegisterCallback  callback,
                 "gimp-rotate-tool",
                 _("Rotate"),
                 _("Rotate Tool: Rotate the layer, selection or path"),
-                N_("_Rotate"), "<shift>R",
+                N_("_Rotate"), NULL,
                 NULL, GIMP_HELP_TOOL_ROTATE,
                 GIMP_ICON_TOOL_ROTATE,
                 data);

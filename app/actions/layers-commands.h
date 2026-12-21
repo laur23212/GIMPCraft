@@ -44,6 +44,9 @@ void   layers_new_from_visible_cmd_callback   (GimpAction *action,
 void   layers_new_group_cmd_callback          (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
+void   layers_group_cmd_callback              (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
 
 void   layers_select_cmd_callback             (GimpAction *action,
                                                GVariant   *value,

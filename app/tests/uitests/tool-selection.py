@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 #
 # boots real gimp under hermetic dogtail, closes welcome dialog, new 64x64
-# image (white bg), clicks Bucket Fill in the actual toolbox (not the Tools
+# image (white bg), clicks Paint Bucket in the actual toolbox (not the Tools
 # menu), fullscreen, single click on canvas, export to png, check the whole
 # thing flooded to fg color.
 #
 # single click not a drag, drags flaked out under headless mutter, plain
-# click is fine (already leaned on for warmup clicks elsewhere). bucket fill
+# click is fine (already leaned on for warmup clicks elsewhere). paint bucket
 # on a flat canvas floods the whole thing in one hit so no need to guess
 # where the click landed, corner pixel tells the story either way.
 #
@@ -219,24 +219,24 @@ try:
         ok_btn.do_action_named("click")
         time.sleep(2)
 
-        # --- step 3: click Bucket Fill in the toolbox itself --------------------
+        # --- step 3: click Paint Bucket in the toolbox itself --------------------
 
         # toolbox tool buttons have empty name and empty description - checked
         # every attribute on a live run, nothing usable there. the tooltip text
-        # ("Bucket Fill Tool: ...") actually sits on the *panel wrapping* the
+        # ("Paint Bucket Tool: ...") actually sits on the *panel wrapping* the
         # button, not the button itself. so: find the panel by its description,
         # then grab the one toggle button inside it.
         bucket_fill_panel = wait_for(
             lambda: find_first(app, lambda n: n.roleName == "panel"
-                               and "bucket fill" in (n.description or "").lower(),
+                               and "paint bucket" in (n.description or "").lower(),
                                max_depth=30),
             15)
         if bucket_fill_panel is None:
-            fail_with_dump("Bucket Fill tool panel not found in toolbox via AT-SPI",
+            fail_with_dump("Paint Bucket tool panel not found in toolbox via AT-SPI",
                            dump_tree(app, max_depth=20))
         bucket_fill = find_first(bucket_fill_panel, lambda n: n.roleName == "toggle button")
         if bucket_fill is None:
-            fail_with_dump("Bucket Fill panel has no toggle-button child",
+            fail_with_dump("Paint Bucket panel has no toggle-button child",
                            dump_tree(bucket_fill_panel))
         bucket_fill.do_action_named("click")
         time.sleep(0.3)
@@ -323,16 +323,16 @@ try:
         if (w, h) != (WANT_W, WANT_H):
             fail("exported png is %dx%d, expected %dx%d" % (w, h, WANT_W, WANT_H))
 
-        # bucket fill on a flat white canvas floods the whole thing to the
+        # paint bucket on a flat white canvas floods the whole thing to the
         # default foreground (black) - check a corner, no need to guess where
         # the click landed.
         corner = pixel(0, 0)
         if sum(corner) > 300:
-            fail("corner pixel (0,0) is %r after Bucket Fill click, expected it "
+            fail("corner pixel (0,0) is %r after Paint Bucket click, expected it "
                  "flooded dark - toolbox button may not have selected the tool"
                  % (corner,))
 
-        sys.stderr.write("bucket fill flooded %dx%d png, corner now %r, ok\n"
+        sys.stderr.write("paint bucket flooded %dx%d png, corner now %r, ok\n"
                          % (w, h, corner))
 finally:
     shutil.rmtree(out_dir, ignore_errors=True)
