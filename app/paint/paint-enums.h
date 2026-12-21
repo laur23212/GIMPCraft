@@ -127,6 +127,23 @@ typedef enum /*< pdb-skip >*/
 } GimpHistorySource;
 
 
+#define GIMP_TYPE_ART_HISTORY_STYLE (gimp_art_history_style_get_type ())
+
+GType gimp_art_history_style_get_type (void);
+
+typedef enum /*< pdb-skip >*/
+{
+  GIMP_ART_HISTORY_TIGHT_SHORT,   /*< desc="Tight short"  >*/
+  GIMP_ART_HISTORY_TIGHT_MEDIUM,  /*< desc="Tight medium" >*/
+  GIMP_ART_HISTORY_TIGHT_LONG,    /*< desc="Tight long"   >*/
+  GIMP_ART_HISTORY_LOOSE_MEDIUM,  /*< desc="Loose medium" >*/
+  GIMP_ART_HISTORY_LOOSE_LONG,    /*< desc="Loose long"   >*/
+  GIMP_ART_HISTORY_DAB,           /*< desc="Dab"          >*/
+  GIMP_ART_HISTORY_TIGHT_CURL,    /*< desc="Tight curl"   >*/
+  GIMP_ART_HISTORY_LOOSE_CURL     /*< desc="Loose curl"   >*/
+} GimpArtHistoryStyle;
+
+
 /*
  * non-registered enums; register them if needed
  */

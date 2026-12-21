@@ -50,6 +50,9 @@ struct _GimpRetouchCore
   GeglBuffer    *history;
   gint           history_offset_x;
   gint           history_offset_y;
+
+  /*  which of the symmetric strokes the dab belongs to  */
+  gint           stroke_index;
 };
 
 struct _GimpRetouchCoreClass

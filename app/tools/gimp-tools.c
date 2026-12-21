@@ -59,6 +59,7 @@
 #include "gimpfliptool.h"
 #include "gimpfreeselecttool.h"
 #include "gimpforegroundselecttool.h"
+#include "gimpframetools.h"
 #include "gimpfuzzyselecttool.h"
 #include "gimpgegltool.h"
 #include "gimpgradienttool.h"
@@ -68,10 +69,13 @@
 #include "gimpinktool.h"
 #include "gimpiscissorstool.h"
 #include "gimplevelstool.h"
+#include "gimplineselecttools.h"
 #include "gimpoperationtool.h"
+#include "gimppaintertools.h"
 #include "gimppatchtool.h"
 #include "gimppathtool.h"
 #include "gimpmagnifytool.h"
+#include "gimpmarktools.h"
 #include "gimpmeasuretool.h"
 #include "gimpmovetool.h"
 #include "gimpmybrushtool.h"
@@ -80,7 +84,9 @@
 #include "gimppaintbrushtool.h"
 #include "gimppaintselecttool.h"
 #include "gimppenciltool.h"
+#include "gimppentools.h"
 #include "gimpperspectiveclonetool.h"
+#include "gimpperspectivecroptool.h"
 #include "gimpperspectivetool.h"
 #include "gimpthresholdtool.h"
 #include "gimprectangleselecttool.h"
@@ -91,6 +97,7 @@
 #include "gimpshapetool.h"
 #include "gimpsheartool.h"
 #include "gimpsmudgetool.h"
+#include "gimptextmasktools.h"
 #include "gimpspottools.h"
 #include "gimptexttool.h"
 #include "gimptransform3dtool.h"
@@ -208,6 +215,25 @@ gimp_tools_init (Gimp *gimp)
     gimp_background_eraser_tool_register,
     gimp_magic_eraser_tool_register,
     gimp_sponge_tool_register,
+    gimp_mixer_brush_tool_register,
+    gimp_adjustment_brush_tool_register,
+    gimp_art_history_tool_register,
+
+    /*  selection, type, pen and layout tools  */
+
+    gimp_row_select_tool_register,
+    gimp_column_select_tool_register,
+    gimp_vertical_text_tool_register,
+    gimp_text_mask_tool_register,
+    gimp_vertical_text_mask_tool_register,
+    gimp_freeform_pen_tool_register,
+    gimp_curvature_pen_tool_register,
+    gimp_perspective_crop_tool_register,
+    gimp_slice_tool_register,
+    gimp_frame_tool_register,
+    gimp_artboard_tool_register,
+    gimp_note_tool_register,
+    gimp_count_tool_register,
 
     /*  filter tools  */
 
@@ -763,6 +789,18 @@ gimp_tools_register (GType                   tool_type,
   else if (tool_type == GIMP_TYPE_BACKGROUND_ERASER_TOOL)
     {
       paint_core_name = "gimp-background-eraser";
+    }
+  else if (tool_type == GIMP_TYPE_ADJUSTMENT_BRUSH_TOOL)
+    {
+      paint_core_name = "gimp-adjustment-brush";
+    }
+  else if (tool_type == GIMP_TYPE_ART_HISTORY_TOOL)
+    {
+      paint_core_name = "gimp-art-history";
+    }
+  else if (tool_type == GIMP_TYPE_MIXER_BRUSH_TOOL)
+    {
+      paint_core_name = "gimp-mixer-brush";
     }
   else if (tool_type == GIMP_TYPE_SPONGE_TOOL)
     {

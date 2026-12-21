@@ -251,6 +251,47 @@ gimp_history_source_get_type (void)
   return type;
 }
 
+GType
+gimp_art_history_style_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_ART_HISTORY_TIGHT_SHORT, "GIMP_ART_HISTORY_TIGHT_SHORT", "tight-short" },
+    { GIMP_ART_HISTORY_TIGHT_MEDIUM, "GIMP_ART_HISTORY_TIGHT_MEDIUM", "tight-medium" },
+    { GIMP_ART_HISTORY_TIGHT_LONG, "GIMP_ART_HISTORY_TIGHT_LONG", "tight-long" },
+    { GIMP_ART_HISTORY_LOOSE_MEDIUM, "GIMP_ART_HISTORY_LOOSE_MEDIUM", "loose-medium" },
+    { GIMP_ART_HISTORY_LOOSE_LONG, "GIMP_ART_HISTORY_LOOSE_LONG", "loose-long" },
+    { GIMP_ART_HISTORY_DAB, "GIMP_ART_HISTORY_DAB", "dab" },
+    { GIMP_ART_HISTORY_TIGHT_CURL, "GIMP_ART_HISTORY_TIGHT_CURL", "tight-curl" },
+    { GIMP_ART_HISTORY_LOOSE_CURL, "GIMP_ART_HISTORY_LOOSE_CURL", "loose-curl" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_ART_HISTORY_TIGHT_SHORT, NC_("art-history-style", "Tight short"), NULL },
+    { GIMP_ART_HISTORY_TIGHT_MEDIUM, NC_("art-history-style", "Tight medium"), NULL },
+    { GIMP_ART_HISTORY_TIGHT_LONG, NC_("art-history-style", "Tight long"), NULL },
+    { GIMP_ART_HISTORY_LOOSE_MEDIUM, NC_("art-history-style", "Loose medium"), NULL },
+    { GIMP_ART_HISTORY_LOOSE_LONG, NC_("art-history-style", "Loose long"), NULL },
+    { GIMP_ART_HISTORY_DAB, NC_("art-history-style", "Dab"), NULL },
+    { GIMP_ART_HISTORY_TIGHT_CURL, NC_("art-history-style", "Tight curl"), NULL },
+    { GIMP_ART_HISTORY_LOOSE_CURL, NC_("art-history-style", "Loose curl"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpArtHistoryStyle", values);
+      gimp_type_set_translation_context (type, "art-history-style");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
 
 /* Generated data ends here */
 

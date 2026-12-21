@@ -102,6 +102,14 @@ struct _GimpTextTool
   GtkWidget          *proxy_text_view;
 
   GtkWidget          *editor_dialog;
+
+  /* set by the subclasses in gimptextmasktools.c */
+
+  gboolean            vertical;    /* new text runs from top to bottom     */
+  gboolean            type_mask;   /* the text turns into a selection      */
+  GimpLayer          *mask_layer;  /* the temporary layer of the type mask */
+  GimpUndo           *mask_undo;   /* the undo step before that layer      */
+  gboolean            mask_discard;
 };
 
 struct _GimpTextToolClass

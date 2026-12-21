@@ -42,6 +42,8 @@
 #include "core/gimpimage-crop.h"
 #include "core/gimpimage-duplicate.h"
 #include "core/gimpimage-flip.h"
+#include "core/gimpimage-frames.h"
+#include "core/gimpimage-marks.h"
 #include "core/gimpimage-merge.h"
 #include "core/gimpimage-resize.h"
 #include "core/gimpimage-rotate.h"
@@ -1010,6 +1012,226 @@ image_flatten_image_cmd_callback (GimpAction *action,
     }
 
   gimp_image_flush (image);
+}
+
+void
+image_slices_from_guides_cmd_callback (GimpAction *action,
+                                       GVariant   *value,
+                                       gpointer    data)
+{
+  GimpImage *image;
+  GPtrArray *slices;
+  return_if_no_image (image, data);
+
+  slices = gimp_image_get_slices_from_guides (image);
+
+  if (slices->len > 1)
+    {
+      gimp_image_set_marks (image, GIMP_MARK_SLICE, slices,
+                            C_("undo-type", "Slices from Guides"));
+      gimp_image_flush (image);
+    }
+  else
+    {
+      gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_WARNING,
+                            _("Drag guides from the rulers first. The image "
+                              "is divided along them."));
+    }
+
+  g_ptr_array_unref (slices);
+}
+
+static void
+image_export_marks_response (GtkWidget *dialog,
+                             gint       response,
+                             GimpImage *image)
+{
+  GPtrArray *marks  = g_object_get_data (G_OBJECT (dialog), "marks");
+  GFile     *folder = NULL;
+
+  if (response == GTK_RESPONSE_OK)
+    folder = gtk_file_chooser_get_file (GTK_FILE_CHOOSER (dialog));
+
+  if (folder)
+    {
+      GError *error = NULL;
+      gint    n     = gimp_image_export_marks (image, marks, folder, &error);
+
+      if (n < 0)
+        {
+          gimp_message_literal (image->gimp, G_OBJECT (dialog),
+                                GIMP_MESSAGE_ERROR,
+                                error ? error->message : _("Export failed."));
+          g_clear_error (&error);
+          g_object_unref (folder);
+          return;
+        }
+
+      gimp_message (image->gimp, NULL, GIMP_MESSAGE_INFO,
+                    ngettext ("%d file was saved in '%s'.",
+                              "%d files were saved in '%s'.", n),
+                    n, gimp_file_get_utf8_name (folder));
+
+      g_object_unref (folder);
+    }
+
+  gtk_widget_destroy (dialog);
+}
+
+/*  Takes over the reference to @marks  */
+static void
+image_export_marks (GimpImage   *image,
+                    GtkWidget   *parent,
+                    GPtrArray   *marks,
+                    const gchar *title)
+{
+  GtkWidget *toplevel = gtk_widget_get_toplevel (parent);
+  GtkWidget *dialog;
+
+  dialog = gtk_file_chooser_dialog_new (title,
+                                        GTK_IS_WINDOW (toplevel) ?
+                                        GTK_WINDOW (toplevel) : NULL,
+                                        GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
+
+                                        _("_Cancel"), GTK_RESPONSE_CANCEL,
+                                        _("_Export"), GTK_RESPONSE_OK,
+
+                                        NULL);
+
+  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
+  gimp_dialog_set_alternative_button_order (GTK_DIALOG (dialog),
+                                            GTK_RESPONSE_OK,
+                                            GTK_RESPONSE_CANCEL,
+                                            -1);
+  gtk_window_set_modal (GTK_WINDOW (dialog), TRUE);
+  gtk_window_set_destroy_with_parent (GTK_WINDOW (dialog), TRUE);
+
+  g_object_set_data_full (G_OBJECT (dialog), "marks", marks,
+                          (GDestroyNotify) g_ptr_array_unref);
+  g_object_set_data_full (G_OBJECT (dialog), "image", g_object_ref (image),
+                          g_object_unref);
+
+  g_signal_connect (dialog, "response",
+                    G_CALLBACK (image_export_marks_response),
+                    image);
+
+  gtk_window_present (GTK_WINDOW (dialog));
+}
+
+void
+image_export_slices_cmd_callback (GimpAction *action,
+                                  GVariant   *value,
+                                  gpointer    data)
+{
+  GimpImage *image;
+  GtkWidget *widget;
+  GPtrArray *slices;
+  return_if_no_image (image, data);
+  return_if_no_widget (widget, data);
+
+  slices = gimp_image_get_marks (image, GIMP_MARK_SLICE);
+
+  if (slices->len == 0)
+    {
+      gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_WARNING,
+                            _("The image has no slices. Draw them with the "
+                              "Slice tool first."));
+      g_ptr_array_unref (slices);
+      return;
+    }
+
+  image_export_marks (image, widget, slices, _("Export Slices"));
+}
+
+void
+image_export_artboards_cmd_callback (GimpAction *action,
+                                     GVariant   *value,
+                                     gpointer    data)
+{
+  GimpImage *image;
+  GtkWidget *widget;
+  GPtrArray *marks;
+  GList     *artboards;
+  GList     *list;
+  return_if_no_image (image, data);
+  return_if_no_widget (widget, data);
+
+  marks     = g_ptr_array_new_with_free_func ((GDestroyNotify) gimp_mark_free);
+  artboards = gimp_image_get_artboards (image);
+
+  for (list = artboards; list; list = g_list_next (list))
+    {
+      GeglRectangle rect;
+
+      if (gimp_frame_get_rect (list->data, &rect))
+        g_ptr_array_add (marks,
+                         gimp_mark_new (rect.x, rect.y,
+                                        rect.width, rect.height,
+                                        gimp_object_get_name (list->data)));
+    }
+
+  g_list_free (artboards);
+
+  if (marks->len == 0)
+    {
+      gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_WARNING,
+                            _("The image has no artboards. Draw them with the "
+                              "Artboard tool first."));
+      g_ptr_array_unref (marks);
+      return;
+    }
+
+  image_export_marks (image, widget, marks, _("Export Artboards"));
+}
+
+static void
+image_clear_marks (GimpImage    *image,
+                   GimpMarkType  type,
+                   const gchar  *undo_desc)
+{
+  GPtrArray *marks = gimp_image_get_marks (image, type);
+
+  if (marks->len > 0)
+    {
+      g_ptr_array_set_size (marks, 0);
+      gimp_image_set_marks (image, type, marks, undo_desc);
+      gimp_image_flush (image);
+    }
+
+  g_ptr_array_unref (marks);
+}
+
+void
+image_clear_slices_cmd_callback (GimpAction *action,
+                                 GVariant   *value,
+                                 gpointer    data)
+{
+  GimpImage *image;
+  return_if_no_image (image, data);
+
+  image_clear_marks (image, GIMP_MARK_SLICE, C_("undo-type", "Clear Slices"));
+}
+
+void
+image_clear_counts_cmd_callback (GimpAction *action,
+                                 GVariant   *value,
+                                 gpointer    data)
+{
+  GimpImage *image;
+  return_if_no_image (image, data);
+
+  image_clear_marks (image, GIMP_MARK_COUNT, C_("undo-type", "Clear Counts"));
+}
+
+void
+image_clear_notes_cmd_callback (GimpAction *action,
+                                GVariant   *value,
+                                gpointer    data)
+{
+  GimpImage *image;
+  return_if_no_image (image, data);
+
+  image_clear_marks (image, GIMP_MARK_NOTE, C_("undo-type", "Clear Notes"));
 }
 
 void

@@ -57,6 +57,7 @@ typedef struct _GimpInkOptions              GimpInkOptions;
 typedef struct _GimpMybrushOptions          GimpMybrushOptions;
 typedef struct _GimpPencilOptions           GimpPencilOptions;
 typedef struct _GimpPerspectiveCloneOptions GimpPerspectiveCloneOptions;
+typedef struct _GimpPainterOptions          GimpPainterOptions;
 typedef struct _GimpRetouchOptions          GimpRetouchOptions;
 typedef struct _GimpSmudgeOptions           GimpSmudgeOptions;
 

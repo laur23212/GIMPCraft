@@ -1165,6 +1165,8 @@ gimp_display_shell_canvas_tool_events (GtkWidget        *canvas,
               case GDK_KEY_KP_Enter:
               case GDK_KEY_ISO_Enter:
               case GDK_KEY_BackSpace:
+              case GDK_KEY_Delete:
+              case GDK_KEY_KP_Delete:
               case GDK_KEY_Escape:
                 if (! gimp_image_is_empty (image))
                   return_val = tool_manager_key_press_active (gimp,

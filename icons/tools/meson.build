@@ -4,16 +4,32 @@
 tool_icons = []
 
 foreach tool : [
+  'adjustment-brush',
+  'art-history',
+  'artboard',
   'background-eraser',
   'color-replace',
+  'column-select',
   'content-move',
+  'count',
+  'curvature-pen',
+  'frame',
+  'freeform-pen',
   'history-brush',
   'magic-eraser',
+  'mixer-brush',
+  'note',
   'patch',
+  'perspective-crop',
   'red-eye',
   'remove',
+  'row-select',
+  'slice',
   'sponge',
   'spot-heal',
+  'text-mask',
+  'vertical-text',
+  'vertical-text-mask',
 ]
   tool_icons += [
     'gimp-tool-@0@.svg'.format(tool),

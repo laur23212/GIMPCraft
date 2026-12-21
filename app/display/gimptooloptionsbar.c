@@ -78,7 +78,7 @@ typedef struct
 typedef struct
 {
   const gchar      *tool;
-  const OptionItem *groups[4];
+  const OptionItem *groups[5];  /*  the last one is always NULL  */
 } ToolItems;
 
 struct _GimpToolOptionsBar
@@ -412,6 +412,85 @@ static const OptionItem sponge_items[] =
   { ITEM_END }
 };
 
+static const OptionItem mixer_items[] =
+{
+  { ITEM_SPIN,         "wet",                N_("Wet:") },
+  { ITEM_SPIN,         "load",               N_("Load:") },
+  { ITEM_SPIN,         "mix",                N_("Mix:") },
+  { ITEM_SPIN,         "mix-flow",           N_("Flow:") },
+  { ITEM_CHECK,        "load-brush",         N_("Load Brush") },
+  { ITEM_CHECK,        "clean-brush",        N_("Clean Brush") },
+  { ITEM_END }
+};
+
+static const OptionItem adjustment_items[] =
+{
+  { ITEM_SPIN,         "exposure",           N_("Exposure:") },
+  { ITEM_SPIN,         "contrast",           N_("Contrast:") },
+  { ITEM_SPIN,         "saturation",         N_("Saturation:") },
+  { ITEM_SPIN,         "temperature",        N_("Temperature:") },
+  { ITEM_END }
+};
+
+static const OptionItem art_history_items[] =
+{
+  { ITEM_COMBO,        "style",              N_("Style:") },
+  { ITEM_SPIN,         "area",               N_("Area:") },
+  { ITEM_SPIN,         "difference",         N_("Tolerance:") },
+  { ITEM_END }
+};
+
+static const OptionItem perspective_crop_items[] =
+{
+  { ITEM_SPIN,         "crop-width",         N_("W:") },
+  { ITEM_SPIN,         "crop-height",        N_("H:") },
+  { ITEM_CHECK,        "show-grid",          N_("Show Grid") },
+  { ITEM_END }
+};
+
+static const OptionItem frame_items[] =
+{
+  { ITEM_CHECK,        "frame-ellipse",      N_("Ellipse") },
+  { ITEM_CHECK,        "frame-selected-layer",N_("Frame the Selected Layer") },
+  { ITEM_END }
+};
+
+static const OptionItem artboard_items[] =
+{
+  { ITEM_SPIN,         "artboard-width",     N_("W:") },
+  { ITEM_SPIN,         "artboard-height",    N_("H:") },
+  { ITEM_CHECK,        "artboard-white",     N_("White Background") },
+  { ITEM_ACTION,    "image-export-artboards", N_("Export Artboards...") },
+  { ITEM_END }
+};
+
+static const OptionItem slice_items[] =
+{
+  { ITEM_ACTION,    "image-slices-from-guides", N_("Slices from Guides") },
+  { ITEM_ACTION,    "image-export-slices", N_("Export Slices...") },
+  { ITEM_ACTION,    "image-clear-slices", N_("Clear") },
+  { ITEM_END }
+};
+
+static const OptionItem note_items[] =
+{
+  { ITEM_ACTION,    "image-clear-notes", N_("Clear All") },
+  { ITEM_END }
+};
+
+static const OptionItem count_items[] =
+{
+  { ITEM_SPIN,         "label-size",         N_("Label Size:") },
+  { ITEM_ACTION,    "image-clear-counts", N_("Clear") },
+  { ITEM_END }
+};
+
+static const OptionItem freeform_pen_items[] =
+{
+  { ITEM_SPIN,         "curve-fit",          N_("Curve Fit:") },
+  { ITEM_END }
+};
+
 static const OptionItem path_items[] =
 {
   { ITEM_COMBO,     "path-edit-mode",   N_("Mode:") },
@@ -511,6 +590,21 @@ static const ToolItems tool_items[] =
   { "gimp-history-brush-tool",     { brush_items, opacity_items, history_brush_items } },
   { "gimp-background-eraser-tool", { brush_items, background_eraser_items } },
   { "gimp-magic-eraser-tool",      { magic_eraser_items, opacity_items } },
+  { "gimp-mixer-brush-tool",     { brush_items, mixer_items } },
+  { "gimp-adjustment-brush-tool",{ brush_items, opacity_items, adjustment_items } },
+  { "gimp-art-history-tool",     { brush_items, opacity_items, history_brush_items, art_history_items } },
+  { "gimp-row-select-tool",      { selection_items } },
+  { "gimp-column-select-tool",   { selection_items } },
+  { "gimp-perspective-crop-tool",{ perspective_crop_items } },
+  { "gimp-frame-tool",           { frame_items } },
+  { "gimp-artboard-tool",        { artboard_items } },
+  { "gimp-count-tool",           { count_items } },
+  { "gimp-slice-tool",             { slice_items } },
+  { "gimp-note-tool",              { note_items } },
+  { "gimp-freeform-pen-tool",    { freeform_pen_items } },
+  { "gimp-vertical-text-tool",   { text_items } },
+  { "gimp-text-mask-tool",       { text_items } },
+  { "gimp-vertical-text-mask-tool",{ text_items } },
   { "gimp-path-tool",              { path_items, outline_items } },
   { "gimp-shape-tool",             { outline_items } },
   { "gimp-text-tool",              { text_items } },
@@ -696,8 +790,9 @@ gimp_tool_options_bar_activate (GtkWidget          *button,
 
   if (bar->ui_manager)
     gimp_ui_manager_activate_action (bar->ui_manager,
-                                     g_str_has_prefix (action, "view-") ?
-                                     "view" : "dialogs",
+                                     g_str_has_prefix (action, "view-")  ? "view"  :
+                                     g_str_has_prefix (action, "image-") ? "image" :
+                                                                           "dialogs",
                                      action);
 }
 
