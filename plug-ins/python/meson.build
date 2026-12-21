@@ -19,6 +19,7 @@ if not stable or not release
   ]
 endif
 
+subdir('gimp-agent-bridge')
 subdir('python-console')
 subdir('tests')
 
