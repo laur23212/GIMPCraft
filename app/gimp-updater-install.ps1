@@ -584,7 +584,15 @@ Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
 # ---- 3. The installer (the Windows permission prompt first, if it needs one) -------------------
 # The file was checked when it was downloaded, but that may be days ago.
 $sha256 = ''
-try { $sha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256 -ErrorAction Stop).Hash } catch {}
+# Not with Get-FileHash: Windows PowerShell does not find it when GIMP was started from the newer
+# PowerShell, whose modules it is then given.
+try {
+    $stream = [System.IO.File]::OpenRead($installer)
+    try {
+        $hasher = [System.Security.Cryptography.SHA256]::Create()
+        $sha256 = [System.BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '')
+    } finally { $stream.Dispose() }
+} catch {}
 if ($sha256 -ne $config.sha256) {
     Set-Result 'failed:changed'
     Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
