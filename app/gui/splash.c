@@ -77,6 +77,7 @@ typedef struct
   gdouble         last_time;
 
   gboolean        release_splash;
+  gboolean        text_below_logo;
   gboolean        alt;
   guint           alt_timeout_id;
   gint32          alt_x;
@@ -118,7 +119,8 @@ static GdkPixbufAnimation *
                                                 gint            max_width,
                                                 gint            max_height,
                                                 gboolean        be_verbose,
-                                                gboolean       *release_splash);
+                                                gboolean       *release_splash,
+                                                gboolean       *own_picture);
 static GdkPixbufAnimation *
                    splash_image_load_from_file (GFile          *file,
                                                 gint            max_width,
@@ -149,6 +151,7 @@ splash_create (Gimp         *gimp,
   gint                max_width;
   gint                max_height;
   gboolean            release_splash;
+  gboolean            own_picture;
 #ifdef G_OS_WIN32
   STARTUPINFO         StartupInfo;
 
@@ -189,7 +192,8 @@ splash_create (Gimp         *gimp,
       max_width  = workarea.width  / 2;
       max_height = workarea.height / 2;
     }
-  pixbuf = splash_image_load (gimp, max_width, max_height, be_verbose, &release_splash);
+  pixbuf = splash_image_load (gimp, max_width, max_height, be_verbose, &release_splash,
+                              &own_picture);
 
   if (! pixbuf)
     return;
@@ -228,6 +232,12 @@ splash_create (Gimp         *gimp,
                             GINT_TO_POINTER (0));
 
   splash->release_splash = release_splash;
+
+  /*  The pictures of GIMPCraft have their logo at the left, and nothing but
+   *  dark sky below it. That is the best place for the text.
+   */
+  splash->text_below_logo = own_picture;
+
   splash->alt            = FALSE;
   splash->alt_x          = -1;
   splash->alt_y          = -1;
@@ -418,6 +428,73 @@ splash_update (const gchar *text1,
 }
 
 
+/**
+ * splash_get_picture:
+ *
+ * Picks one of the installed startup pictures, but never the one of the
+ * previous start. Further calls return the same picture.
+ *
+ * Returns: (transfer none) (nullable): the file, or %NULL if there is none.
+ */
+GFile *
+splash_get_picture (void)
+{
+  static gboolean  picked  = FALSE;
+  static GFile    *picture = NULL;
+  GFile           *dir;
+  GDir            *entries;
+  GPtrArray       *names;
+  const gchar     *name;
+  gchar           *last_path;
+  gchar           *last    = NULL;
+
+  if (picked)
+    return picture;
+
+  picked = TRUE;
+
+  dir     = gimp_data_directory_file ("splashes", NULL);
+  entries = g_dir_open (g_file_peek_path (dir), 0, NULL);
+  names   = g_ptr_array_new_with_free_func (g_free);
+
+  if (entries)
+    {
+      while ((name = g_dir_read_name (entries)))
+        if (name[0] != '.')
+          g_ptr_array_add (names, g_strdup (name));
+
+      g_dir_close (entries);
+    }
+
+  last_path = g_build_filename (gimp_directory (), "last-splash", NULL);
+
+  if (names->len > 1 && g_file_get_contents (last_path, &last, NULL, NULL))
+    {
+      guint i;
+
+      if (g_ptr_array_find_with_equal_func (names, last, g_str_equal, &i))
+        g_ptr_array_remove_index_fast (names, i);
+    }
+
+  if (names->len > 0)
+    {
+      name = g_ptr_array_index (names, g_random_int_range (0, names->len));
+
+      picture = g_file_get_child (dir, name);
+
+      /*  this fails at the very first start, which does not matter  */
+      g_file_set_contents (last_path, name, -1, NULL);
+    }
+
+  g_free (last);
+  g_free (last_path);
+  g_ptr_array_unref (names);
+  g_object_unref (dir);
+
+  return picture;
+}
+
+
 /*  private functions  */
 
 static gboolean
@@ -526,6 +603,18 @@ splash_window_focus (GtkWidget        *window,
   return FALSE;
 }
 
+static gint
+splash_center_text (GimpSplash *splash,
+                    gint        text_width)
+{
+  gint center = splash->width / 2;
+
+  if (splash->text_below_logo)
+    center = splash->width * 21 / 100;
+
+  return MAX (center - text_width / 2, splash->width / 50);
+}
+
 /* area returns the union of the previous and new ink rectangles */
 static void
 splash_position_layouts (GimpSplash   *splash,
@@ -549,7 +638,7 @@ splash_position_layouts (GimpSplash   *splash,
       pango_layout_get_pixel_extents (splash->upper,
                                       &upper_ink, &upper_logical);
 
-      splash->upper_x = (splash->width - upper_ink.width) / 2;
+      splash->upper_x = splash_center_text (splash, upper_ink.width);
       text_height += upper_ink.height;
     }
 
@@ -565,7 +654,7 @@ splash_position_layouts (GimpSplash   *splash,
       pango_layout_get_pixel_extents (splash->lower,
                                       &lower_ink, &lower_logical);
 
-      splash->lower_x = (splash->width - lower_ink.width) / 2;
+      splash->lower_x = splash_center_text (splash, lower_ink.width);
       text_height += lower_ink.height;
     }
 
@@ -585,7 +674,8 @@ splash_position_layouts (GimpSplash   *splash,
   if (text1)
     {
       splash->upper_y = MIN (splash->height - text_height,
-                             splash->height * 13 / 16 -
+                             splash->height *
+                             (splash->text_below_logo ? 14 : 13) / 16 -
                              upper_logical.height / 2);
 
       if (area)
@@ -693,13 +783,15 @@ splash_image_load (Gimp     *gimp,
                    gint      max_width,
                    gint      max_height,
                    gboolean  be_verbose,
-                   gboolean *release_splash)
+                   gboolean *release_splash,
+                   gboolean *own_picture)
 {
   GdkPixbufAnimation *animation = NULL;
   GFile              *file;
   GList              *list;
 
   *release_splash = FALSE;
+  *own_picture    = FALSE;
 
   /* Random image in splash extensions. */
   g_object_get (gimp->extension_manager,
@@ -719,6 +811,22 @@ splash_image_load (Gimp     *gimp,
   g_object_unref (file);
   if (animation)
     return animation;
+
+  /* Random picture of GIMPCraft. It comes before the personal splashes/
+   * directory, which often only holds what was copied from another GIMP.
+   */
+  file = splash_get_picture ();
+  if (file)
+    {
+      animation = splash_image_load_from_file (file,
+                                               max_width, max_height,
+                                               be_verbose);
+      if (animation)
+        {
+          *own_picture = TRUE;
+          return animation;
+        }
+    }
 
   /* Random image under splashes/ directory in personal config dir. */
   file = gimp_directory_file ("splashes", NULL);
@@ -740,17 +848,7 @@ splash_image_load (Gimp     *gimp,
   if (animation)
     {
       *release_splash = TRUE;
-      return animation;
     }
-
-  /* Random release image in installed splashes/ directory. */
-  file = gimp_data_directory_file ("splashes", NULL);
-  list = NULL;
-  list = g_list_prepend (list, file);
-  animation = splash_image_pick_from_dirs (list,
-                                           max_width, max_height,
-                                           be_verbose);
-  g_list_free_full (list, g_object_unref);
 
   return animation;
 }
