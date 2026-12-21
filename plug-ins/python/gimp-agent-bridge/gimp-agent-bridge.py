@@ -969,6 +969,30 @@ class Bridge:
             raise BridgeError(f"{proc.get_name()} returned {status.value_nick}: {message}".strip())
         return {"status": status.value_nick, "values": out}
 
+    # AI fill --------------------------------------------------------------------------
+
+    def op_ai_fill(self, params):
+        """The Local AI plug-in does the work: see plug-ins/python/local-ai/ai_fill.py."""
+        image = _get_image(params["image_id"])
+        proc = Gimp.get_pdb().lookup_procedure("python-fu-ai-fill")
+        if proc is None:
+            raise BridgeError("AI Fill is not installed in this GIMP (the local-ai plug-in is missing)")
+        config = proc.create_config()
+        config.set_property("run-mode", Gimp.RunMode.NONINTERACTIVE)
+        config.set_property("image", image)
+        config.set_property("prompt", str(params.get("prompt") or ""))
+        config.set_property("variations", max(1, min(4, int(params.get("variations") or 1))))
+        config.set_property("model", str(params.get("model") or ""))
+        if params.get("seed") is not None:
+            config.set_property("seed", int(params["seed"]))
+        before = {layer.get_id() for layer in image.get_layers()}
+        values = proc.run(config)
+        error = Gimp.get_pdb().get_last_error()     # the next call to GIMP clears it
+        self._flush()
+        if values.index(0) != Gimp.PDBStatusType.SUCCESS:
+            raise BridgeError(error or "AI Fill failed")
+        return {"layers": [_item_info(layer) for layer in image.get_layers() if layer.get_id() not in before]}
+
     # GEGL filters ---------------------------------------------------------------
 
     def op_filter_search(self, params):

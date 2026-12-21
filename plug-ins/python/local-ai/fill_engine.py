@@ -1,0 +1,263 @@
+#   This program is free software: you can redistribute it and/or modify
+#   it under the terms of the GNU General Public License as published by
+#   the Free Software Foundation; either version 3 of the License, or
+#   (at your option) any later version.
+#
+#   This program is distributed in the hope that it will be useful,
+#   but WITHOUT ANY WARRANTY; without even the implied warranty of
+#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#   GNU General Public License for more details.
+#
+#   You should have received a copy of the GNU General Public License
+#   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+"""Runs the image models behind AI Fill, on this computer. Does not use GIMP.
+
+The person picks one of MODELS. All of them are run by one program, stable-diffusion.cpp's sd-cli, so
+there is no Python environment or server to set up. Files that are already on this computer are used
+where they are. Nothing is downloaded unless download_missing() is called.
+"""
+
+import collections
+import glob
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import threading
+
+import qwen_engine as qe
+from qwen_engine import Cancelled, LocalAiError
+
+SD_EXE = 'sd-cli.exe' if qe.WINDOWS else 'sd-cli'
+SD_REPO = 'leejet/stable-diffusion.cpp'
+SD_TAG = 'master-920-2f88688'
+
+def N_(message): return message
+
+
+# file: (pattern of a usable file, Hugging Face repository, file to download, GB)
+PARTS = {
+    'flux': (r'flux-?2-klein-4b[^/\\]*\.(gguf|safetensors)$', 'leejet/FLUX.2-klein-4B-GGUF',
+             r'-Q8_0\.gguf$', 4.3),
+    'qwen': (r'qwen_?3-4b(?!.*(embed|rerank|vl|guard))[^/\\]*\.(gguf|safetensors)$', 'unsloth/Qwen3-4B-GGUF',
+             r'^Qwen3-4B-Q4_K_M\.gguf$', 2.5),
+    'flux-vae': (r'flux2[-_](vae|ae)\.safetensors$', 'Comfy-Org/flux2-klein-4B',
+                 r'vae/flux2-vae\.safetensors$', 0.34),
+}
+ENGINE_GB = 0.03
+
+# files: {sd-cli option: PARTS key}. edits: also give the model the picture as it is, to work from.
+# area: pixels it works on; more is slower and needs more memory. empty: the prompt that removes.
+Model = collections.namedtuple('Model', 'title about files edits area steps options empty')
+
+MODELS = {
+    'flux': Model(
+        'FLUX.2 klein 4B', N_("Best results. For graphics cards with 8 GB."),
+        {'--diffusion-model': 'flux', '--llm': 'qwen', '--vae': 'flux-vae'}, True, 1024 * 1024, 4,
+        ['--cfg-scale', '1', '--sampling-method', 'euler'],
+        'Remove the object. Fill the area with the background that surrounds it, '
+        'continuing its textures, lines and light.'),
+}
+
+MIN_CROP = 512
+MAX_UPSCALE = 2.0
+
+
+# ---- Geometry ---------------------------------------------------------------
+
+def crop_for(bounds, width, height, area):
+    """The part of the image the model sees: the selection and enough around it to match.
+
+    Returns (x, y, crop width, crop height, model width, model height).
+    """
+    x1, y1, x2, y2 = bounds
+    margin = max(64, round(0.5 * max(x2 - x1, y2 - y1)))
+
+    def span(low, high, limit):
+        size = min(limit, max(high - low + 2 * margin, MIN_CROP))
+        start = min(max(0, (low + high - size) // 2), limit - size)
+        return start, size
+
+    x, w = span(x1, x2, width)
+    y, h = span(y1, y2, height)
+    scale = min(MAX_UPSCALE, math.sqrt(area / (w * h)))
+    return x, y, w, h, max(64, round(w * scale / 16) * 16), max(64, round(h * scale / 16) * 16)
+
+
+# ---- What is on this computer -----------------------------------------------
+
+def _folders(own_dir):
+    home = os.path.expanduser('~')
+    local = os.environ.get('LOCALAPPDATA') or ''
+    folders = [folder for _source, folder in qe.model_folders(own_dir)]
+    folders += [folder for _id, folder in qe.dafin_addons()]
+    folders += glob.glob(os.path.join(home, 'ComfyUI*', 'models'))
+    folders += glob.glob(os.path.join(home, 'Documents', 'ComfyUI*', 'models'))
+    if local:
+        folders.append(os.path.join(local, 'Programs', 'ComfyUI', 'models'))
+    return folders
+
+
+def find_parts(own_dir):
+    """{PARTS key: path} of the model files that are here."""
+    found = {}
+    for folder in _folders(own_dir):
+        for root, _dirs, files in os.walk(folder):
+            for file in sorted(files):
+                for name, (pattern, *_rest) in PARTS.items():
+                    if name not in found and re.search(pattern, file, re.I):
+                        found[name] = os.path.join(root, file)
+    return found
+
+
+def find_engine(own_dir):
+    for folder, _dirs, files in os.walk(os.path.join(own_dir, 'fill-engine')):
+        if SD_EXE in files:
+            return os.path.join(folder, SD_EXE)
+    return shutil.which('sd-cli')
+
+
+def missing(own_dir, model):
+    """(what the model still needs: PARTS keys and "engine", GB to download)."""
+    here = find_parts(own_dir)
+    names = [name for name in MODELS[model].files.values() if name not in here]
+    size = sum(PARTS[name][3] for name in names)
+    if not find_engine(own_dir):
+        names.append('engine')
+        size += ENGINE_GB
+    return names, size
+
+
+def pick_model(own_dir):
+    """The model used last, then one that is installed, then the best one."""
+    try:
+        with open(os.path.join(own_dir, 'fill.json'), encoding='utf-8') as f:
+            saved = json.load(f).get('model')
+    except (OSError, ValueError, AttributeError):
+        saved = None
+    installed = [key for key in MODELS if not missing(own_dir, key)[0]]
+    return saved if saved in installed else (installed or list(MODELS))[0]
+
+
+def save_choice(own_dir, model):
+    with open(os.path.join(own_dir, 'fill.json'), 'w', encoding='utf-8') as f:
+        json.dump({'model': model}, f)
+
+
+def engine_asset_pattern(gpu):
+    if qe.WINDOWS:
+        return r'-bin-win-%s-x64\.zip$' % ('vulkan' if gpu else 'cpu')
+    return r'-bin-Linux-Ubuntu-[\d.]+-x86_64%s\.zip$' % ('-vulkan' if gpu else '')
+
+
+def download_missing(own_dir, model, progress, cancelled, **api):
+    """progress gets one fraction for all the files together."""
+    names, total = missing(own_dir, model)
+    before = 0
+    for name in names:
+        size = ENGINE_GB if name == 'engine' else PARTS[name][3]
+
+        def report(done, whole):
+            progress((before + size * done / whole) / total if whole else 0)
+
+        if name == 'engine':
+            os.makedirs(own_dir, exist_ok=True)
+            qe.download_release(os.path.join(own_dir, 'fill-engine'), SD_REPO, SD_TAG,
+                                engine_asset_pattern(qe.vram_gb() >= 4), report, cancelled, **api)
+        else:
+            _pattern, repo, file, _size = PARTS[name]
+            qe.download_file(os.path.join(own_dir, 'models'), repo, file, report, cancelled, **api)
+        before += size
+
+
+# ---- Running ----------------------------------------------------------------
+
+def _plain_path(path, folder):
+    """A path sd-cli can open. On Windows it cannot open one with letters such as "ț" in it."""
+    if not qe.WINDOWS:
+        return path
+    try:
+        relative = os.path.relpath(path, folder)
+        if relative.isascii() and not relative.startswith('..'):
+            return relative
+    except ValueError:                          # another drive
+        pass
+    if path.isascii():
+        return path
+    import ctypes
+    buffer = ctypes.create_unicode_buffer(1024)
+    if ctypes.windll.kernel32.GetShortPathNameW(path, buffer, len(buffer)) and buffer.value.isascii():
+        return buffer.value
+    raise LocalAiError('The AI cannot open this file because of the letters in its path: %s' % path)
+
+
+class Filler:
+    """One fill at a time. The model is loaded for each one, so it keeps no memory afterwards."""
+
+    def __init__(self, own_dir):
+        self.own_dir = own_dir
+        self.log_path = os.path.join(own_dir, 'sd-cli.log')
+        self._process = None
+        self._stopping = threading.Event()
+
+    def stop(self):
+        """Safe from any thread."""
+        self._stopping.set()
+        process = self._process
+        if process and process.poll() is None:
+            process.kill()
+
+    def run(self, model, picture, mask, size, prompt, count, seed, folder, progress=lambda fraction: None):
+        """picture and mask are PNG files in folder; white in mask is what to fill. Returns PNG paths."""
+        self._stopping.clear()
+        engine, here = find_engine(self.own_dir), find_parts(self.own_dir)
+        if missing(self.own_dir, model)[0]:
+            raise LocalAiError('The image model is not installed.')
+        model = MODELS[model]
+        paths = [(option, here[name]) for option, name in model.files.items()]
+        paths += [('-i', picture), ('--mask', mask), ('-o', os.path.join(folder, 'fill-%d.png'))]
+        if model.edits:
+            paths.append(('-r', picture))
+        args = [engine]
+        for option, path in paths:
+            args += [option, _plain_path(path, self.own_dir)]
+        args += ['-p', prompt.strip() or model.empty, '-W', str(size[0]), '-H', str(size[1]),
+                 '-b', str(count), '-s', str(seed), '--steps', str(model.steps), '--strength', '1',
+                 '--diffusion-fa', '--offload-to-cpu'] + model.options
+        more = qe._no_window()
+        if not qe.WINDOWS:
+            more['preexec_fn'] = qe._set_pdeathsig
+            more['env'] = dict(os.environ, LD_LIBRARY_PATH=os.pathsep.join(
+                filter(None, [os.path.dirname(engine), os.environ.get('LD_LIBRARY_PATH')])))
+            if not os.access(engine, os.X_OK):
+                os.chmod(engine, 0o755)
+        tail = b''
+        with open(self.log_path, 'wb') as log:
+            self._process = subprocess.Popen(args, cwd=self.own_dir, stdin=subprocess.DEVNULL,
+                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **more)
+            job = qe._die_with_us(self._process)    # noqa: F841  kept until the process ends
+            done, pending = 0, b''
+            while block := self._process.stdout.read1(4096):
+                log.write(block)
+                tail = (tail + block)[-4000:]
+                pending += block                # the progress bar: "|=====>   | 2/4 - 1.21s/it"
+                steps = list(re.finditer(rb'\b[1-9]\d*/%d - ' % model.steps, pending))
+                if steps:
+                    done += len(steps)
+                    pending = pending[steps[-1].end():]
+                    progress(min(1.0, done / (model.steps * count)))
+                pending = pending[-200:]
+            self._process.stdout.close()
+            code = self._process.wait()
+        if self._stopping.is_set():
+            raise Cancelled()
+        results = [os.path.join(folder, 'fill-%d.png' % i) for i in range(count)]
+        results = [path for path in results if os.path.isfile(path)]
+        if code or not results:
+            lines = [line for line in tail.decode('utf-8', 'replace').splitlines() if 'ERROR' in line]
+            raise LocalAiError('The image model failed. %s' % (lines[-1].strip() if lines else
+                                                               'See %s' % self.log_path))
+        return results

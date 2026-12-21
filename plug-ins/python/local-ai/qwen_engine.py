@@ -614,17 +614,22 @@ def _download(url, target, sha256, progress, cancelled):
     os.replace(part, target)
 
 
-def download_model(own_dir, progress, cancelled, api='https://huggingface.co'):
-    """The default model, checked against the SHA-256 Hugging Face publishes for it."""
-    info = get_json('%s/api/models/%s?blobs=true' % (api, DEFAULT_MODEL_REPO), timeout=30)
+def download_file(folder, repo, pattern, progress, cancelled, api='https://huggingface.co'):
+    """The file of a Hugging Face model whose name matches, checked against the SHA-256 published for it."""
+    info = get_json('%s/api/models/%s?blobs=true' % (api, repo), timeout=30)
     for file in info.get('siblings', []):
         name, sha = file.get('rfilename', ''), (file.get('lfs') or {}).get('sha256')
-        if re.search(DEFAULT_MODEL_FILE, name) and sha:
-            target = os.path.join(own_dir, 'models', os.path.basename(name))
-            _download('%s/%s/resolve/%s/%s' % (api, DEFAULT_MODEL_REPO, info['sha'], name),
-                      target, sha, progress, cancelled)
+        if re.search(pattern, name) and sha:
+            target = os.path.join(folder, os.path.basename(name))
+            _download('%s/%s/resolve/%s/%s' % (api, repo, info['sha'], name), target, sha, progress, cancelled)
             return target
     raise LocalAiError('The model was not found on Hugging Face.')
+
+
+def download_model(own_dir, progress, cancelled, api='https://huggingface.co'):
+    """The default Qwen model."""
+    return download_file(os.path.join(own_dir, 'models'), DEFAULT_MODEL_REPO, DEFAULT_MODEL_FILE,
+                         progress, cancelled, api)
 
 
 def engine_asset_pattern(gpu):
@@ -633,19 +638,18 @@ def engine_asset_pattern(gpu):
     return r'^llama-.+-bin-ubuntu-%sx64\.(tar\.gz|zip)$' % ('vulkan-' if gpu else '')
 
 
-def download_engine(own_dir, gpu, progress, cancelled, api='https://api.github.com'):
-    """llama.cpp's own release build, checked against the SHA-256 GitHub publishes for it."""
-    release = get_json('%s/repos/%s/releases/tags/%s' % (api, LLAMA_REPO, LLAMA_TAG), timeout=30,
+def download_release(target, repo, tag, pattern, progress, cancelled, api='https://api.github.com'):
+    """Unpacks the file of a GitHub release whose name matches, checked against the SHA-256 GitHub publishes."""
+    release = get_json('%s/repos/%s/releases/tags/%s' % (api, repo, tag), timeout=30,
                        headers={'User-Agent': 'GIMPCraft'})
     for asset in release.get('assets', []):
         digest = asset.get('digest') or ''
-        if re.search(engine_asset_pattern(gpu), asset.get('name', '')) and digest.startswith('sha256:'):
+        if re.search(pattern, asset.get('name', '')) and digest.startswith('sha256:'):
             break
     else:
-        raise LocalAiError('llama.cpp has no build for this computer.')
-    archive = os.path.join(own_dir, asset['name'])
+        raise LocalAiError('%s has no build for this computer.' % repo.split('/')[1])
+    archive = os.path.join(os.path.dirname(target), asset['name'])
     _download(asset['browser_download_url'], archive, digest[len('sha256:'):], progress, cancelled)
-    target = os.path.join(own_dir, 'engine')
     shutil.rmtree(target, ignore_errors=True)
     if archive.endswith('.zip'):
         with zipfile.ZipFile(archive) as bundle:
@@ -655,3 +659,9 @@ def download_engine(own_dir, gpu, progress, cancelled, api='https://api.github.c
         with tarfile.open(archive) as bundle:
             bundle.extractall(target, filter='data')
     os.remove(archive)
+
+
+def download_engine(own_dir, gpu, progress, cancelled, api='https://api.github.com'):
+    """llama.cpp's own release build."""
+    download_release(os.path.join(own_dir, 'engine'), LLAMA_REPO, LLAMA_TAG, engine_asset_pattern(gpu),
+                     progress, cancelled, api)
