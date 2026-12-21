@@ -31972,3 +31972,130 @@ msgid_plural "%d objects counted"
 msgstr[0] "%d obiect numărat"
 msgstr[1] "%d obiecte numărate"
 msgstr[2] "%d de obiecte numărate"
+
+msgctxt "image-action"
+msgid "New from _Template..."
+msgstr "Nou după șa_blon..."
+
+msgctxt "image-action"
+msgid "Start with a ready-made design"
+msgstr "Începe de la un design gata făcut"
+
+msgctxt "image-action"
+msgid "Save to Te_mplate Gallery..."
+msgstr "Salvează în galeria de șa_bloane..."
+
+msgctxt "image-action"
+msgid "Keep a copy of this image in the template gallery"
+msgstr "Păstrează o copie a acestei imagini în galeria de șabloane"
+
+msgid "The template is now in File > New from Template, under \"My templates\"."
+msgstr "Șablonul este acum în Fișier > Nou după șablon, la „Șabloanele mele”."
+
+msgid "The template could not be saved."
+msgstr "Șablonul nu a putut fi salvat."
+
+msgid "My template"
+msgstr "Șablonul meu"
+
+msgid "Save to Template Gallery"
+msgstr "Salvează în galeria de șabloane"
+
+msgid "Name of the template:"
+msgstr "Numele șablonului:"
+
+msgid "All"
+msgstr "Toate"
+
+msgid "Instagram post"
+msgstr "Postare Instagram"
+
+msgid "Story"
+msgstr "Story"
+
+msgid "Video thumbnail"
+msgstr "Miniatură video"
+
+msgid "Poster"
+msgstr "Afiș"
+
+msgid "My templates"
+msgstr "Șabloanele mele"
+
+msgid "Summer sale"
+msgstr "Reduceri de vară"
+
+msgid "Quote"
+msgstr "Citat"
+
+msgid "New product"
+msgstr "Produs nou"
+
+msgid "New video"
+msgstr "Video nou"
+
+msgid "Questions"
+msgstr "Întrebări"
+
+msgid "Opening"
+msgstr "Deschidere"
+
+msgid "Travel"
+msgstr "Călătorie"
+
+msgid "Tutorial"
+msgstr "Tutorial"
+
+msgid "Comparison"
+msgstr "Comparație"
+
+msgid "Live music"
+msgstr "Muzică live"
+
+msgid "Open day"
+msgstr "Ziua porților deschise"
+
+msgid "Flea market"
+msgstr "Târg de vechituri"
+
+msgid "Template"
+msgstr "Șablon"
+
+msgid "Could not create the folder '%s'."
+msgstr "Dosarul „%s” nu a putut fi creat."
+
+msgid "The preview could not be made."
+msgstr "Previzualizarea nu a putut fi creată."
+
+msgid "New from Template"
+msgstr "Nou după șablon"
+
+msgid "Search templates"
+msgstr "Caută șabloane"
+
+msgid "_Add a PSD or XCF File..."
+msgstr "_Adaugă un fișier PSD sau XCF..."
+
+msgid "_Find More Online"
+msgstr "_Găsește mai multe online"
+
+msgid "Download a PSD file there, then add it here. Each website has its own license, so check what it allows."
+msgstr "Descărcați de acolo un fișier PSD, apoi adăugați-l aici. Fiecare site are propria licență, deci verificați ce permite."
+
+msgid "Click a photo area with the Frame tool to put your own picture in it."
+msgstr "Faceți clic pe o zonă foto cu instrumentul Cadru pentru a pune imaginea dumneavoastră."
+
+msgid "Delete the template '%s'?"
+msgstr "Ștergeți șablonul „%s”?"
+
+msgid "Add a Template"
+msgstr "Adaugă un șablon"
+
+msgid "Templates (PSD, XCF)"
+msgstr "Șabloane (PSD, XCF)"
+
+msgid "Start with a Design"
+msgstr "Începeți cu un design"
+
+msgid "New from _Template"
+msgstr "Nou după șa_blon"

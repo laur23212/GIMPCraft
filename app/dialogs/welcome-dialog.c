@@ -32,6 +32,7 @@
 #include "config/gimprc.h"
 
 #include "core/gimp.h"
+#include "core/gimpcontainer.h"
 #include "core/gimpimagefile.h"
 
 #include "file/file-open.h"
@@ -88,6 +89,8 @@ static void   welcome_dialog_create_personalize_page (Gimp           *gimp,
 static void   welcome_dialog_create_contribute_page  (Gimp           *gimp,
                                                       GtkWidget      *welcome_dialog,
                                                       GtkWidget      *main_vbox);
+static void   welcome_dialog_template_dialog         (GtkWidget      *button,
+                                                      GtkWidget      *welcome_dialog);
 static void   welcome_dialog_create_creation_page    (Gimp           *gimp,
                                                       GimpConfig     *config,
                                                       GtkWidget      *welcome_dialog,
@@ -789,6 +792,17 @@ welcome_dialog_create_creation_page (Gimp       *gimp,
                     G_CALLBACK (welcome_dialog_new_image_dialog),
                     welcome_dialog);
 
+  vbox = prefs_frame_new (_("Start with a Design"), GTK_CONTAINER (hbox),
+                          FALSE);
+
+  button = gtk_button_new_with_mnemonic (_("New from _Template"));
+  gtk_widget_set_margin_end (button, 12);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+  gtk_widget_set_visible (button, TRUE);
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (welcome_dialog_template_dialog),
+                    welcome_dialog);
+
   vbox = prefs_frame_new (_("Open an Existing Image"), GTK_CONTAINER (hbox),
                           FALSE);
 
@@ -1118,6 +1132,46 @@ welcome_dialog_create_release_page (Gimp      *gimp,
 }
 
 /* Actions */
+/*  Opening a template destroys the gallery, and so does canceling it. Only the
+ *  first one leaves an image behind.
+ */
+static void
+welcome_dialog_template_closed (GtkWidget *dialog,
+                                GtkWidget *welcome_dialog)
+{
+  Gimp *gimp = g_object_get_data (G_OBJECT (welcome_dialog), "gimp");
+
+  if (gimp_container_get_n_children (gimp->images) >
+      GPOINTER_TO_INT (g_object_get_data (G_OBJECT (welcome_dialog),
+                                          "n-images")))
+    gtk_widget_destroy (welcome_dialog);
+  else
+    gtk_widget_set_visible (welcome_dialog, TRUE);
+}
+
+static void
+welcome_dialog_template_dialog (GtkWidget *button,
+                                GtkWidget *welcome_dialog)
+{
+  Gimp          *gimp    = g_object_get_data (G_OBJECT (welcome_dialog), "gimp");
+  GimpUIManager *manager = menus_get_image_manager_singleton (gimp);
+  GtkWidget     *dialog;
+
+  if (gimp_ui_manager_activate_action (manager, "image",
+                                       "image-new-from-template") &&
+      (dialog = gimp_dialog_factory_find_widget (gimp_dialog_factory_get_singleton (),
+                                                 "gimp-template-gallery-dialog")))
+    {
+      g_object_set_data (G_OBJECT (welcome_dialog), "n-images",
+                         GINT_TO_POINTER (gimp_container_get_n_children (gimp->images)));
+      gtk_widget_set_visible (welcome_dialog, FALSE);
+
+      g_signal_connect_object (dialog, "destroy",
+                               G_CALLBACK (welcome_dialog_template_closed),
+                               welcome_dialog, 0);
+    }
+}
+
 static void
 welcome_dialog_new_image_dialog (GtkWidget *button,
                                  GtkWidget *welcome_dialog)

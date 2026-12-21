@@ -17,6 +17,8 @@
 
 #include "config.h"
 
+#include <string.h>
+
 #include <gegl.h>
 #include <gtk/gtk.h>
 
@@ -73,6 +75,7 @@
 #include "dialogs/image-scale-dialog.h"
 #include "dialogs/print-size-dialog.h"
 #include "dialogs/resize-dialog.h"
+#include "dialogs/template-gallery-dialog.h"
 
 #include "actions.h"
 #include "image-commands.h"
@@ -218,6 +221,82 @@ image_new_cmd_callback (GimpAction *action,
 
       gtk_window_present (GTK_WINDOW (dialog));
     }
+}
+
+void
+image_new_from_template_cmd_callback (GimpAction *action,
+                                      GVariant   *value,
+                                      gpointer    data)
+{
+  GtkWidget *widget;
+  GtkWidget *dialog;
+  return_if_no_widget (widget, data);
+
+  dialog = gimp_dialog_factory_dialog_new (gimp_dialog_factory_get_singleton (),
+                                           gimp_widget_get_monitor (widget),
+                                           NULL /*ui_manager*/,
+                                           widget,
+                                           "gimp-template-gallery-dialog", -1,
+                                           FALSE);
+
+  if (dialog)
+    gtk_window_present (GTK_WINDOW (dialog));
+}
+
+static void
+image_save_as_template_callback (GtkWidget   *box,
+                                 const gchar *name,
+                                 gpointer     data)
+{
+  GimpImage *image = data;
+  GError    *error = NULL;
+
+  if (template_gallery_save_image (image,
+                                   gimp_get_user_context (image->gimp), NULL,
+                                   name, &error))
+    gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_INFO,
+                          _("The template is now in File > New from Template, "
+                            "under \"My templates\"."));
+  else
+    gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_ERROR,
+                          error ? error->message :
+                          _("The template could not be saved."));
+
+  g_clear_error (&error);
+}
+
+void
+image_save_as_template_cmd_callback (GimpAction *action,
+                                     GVariant   *value,
+                                     gpointer    data)
+{
+  GimpImage *image;
+  GtkWidget *widget;
+  GtkWidget *dialog;
+  gchar     *name;
+  gchar     *dot;
+  return_if_no_image (image, data);
+  return_if_no_widget (widget, data);
+
+  if (gimp_image_get_file (image))
+    name = g_file_get_basename (gimp_image_get_file (image));
+  else
+    name = g_strdup (_("My template"));
+
+  dot = strrchr (name, '.');
+  if (dot && dot != name)
+    *dot = '\0';
+
+  dialog = gimp_query_string_box (_("Save to Template Gallery"),
+                                  gtk_widget_get_toplevel (widget),
+                                  gimp_standard_help_func, GIMP_HELP_FILE_NEW,
+                                  _("Name of the template:"), name,
+                                  G_OBJECT (image), "disconnect",
+                                  image_save_as_template_callback,
+                                  image, NULL);
+  g_free (name);
+
+  gtk_window_present (GTK_WINDOW (dialog));
 }
 
 void

@@ -2159,6 +2159,7 @@ subdir('app/tests/uitests')
 
 # GIMPCraft icons (after gimp-data, whose application icons they replace)
 subdir('branding')
+subdir('design-templates')
 
 # Docs
 subdir('docs')

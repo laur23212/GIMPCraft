@@ -57,6 +57,18 @@ static const GimpActionEntry image_actions[] =
     image_new_cmd_callback,
     GIMP_HELP_FILE_NEW },
 
+  { "image-new-from-template", GIMP_ICON_DOCUMENT_NEW,
+    NC_("image-action", "New from _Template..."), NULL, { NULL },
+    NC_("image-action", "Start with a ready-made design"),
+    image_new_from_template_cmd_callback,
+    GIMP_HELP_FILE_NEW },
+
+  { "image-save-as-template", NULL,
+    NC_("image-action", "Save to Te_mplate Gallery..."), NULL, { NULL },
+    NC_("image-action", "Keep a copy of this image in the template gallery"),
+    image_save_as_template_cmd_callback,
+    GIMP_HELP_FILE_NEW },
+
   { "image-duplicate", GIMP_ICON_OBJECT_DUPLICATE,
     NC_("image-action", "_Duplicate"), NULL, { NULL },
     NC_("image-action", "Create a duplicate of this image"),
@@ -620,6 +632,7 @@ image_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("image-clear-slices",        image);
   SET_SENSITIVE ("image-clear-counts",        image);
   SET_SENSITIVE ("image-clear-notes",         image);
+  SET_SENSITIVE ("image-save-as-template",    image);
   SET_SENSITIVE ("image-configure-grid",      image);
   SET_SENSITIVE ("image-properties",          image);
 
