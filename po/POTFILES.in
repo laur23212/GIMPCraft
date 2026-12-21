@@ -358,10 +358,13 @@ app/paint/gimppaintcore.c
 app/paint/gimppaintoptions.c
 app/paint/gimppencil.c
 app/paint/gimpperspectiveclone.c
+app/paint/gimpretouchcore.c
+app/paint/gimpretouchoptions.c
 app/paint/gimpsmudge.c
 app/paint/gimpsmudgeoptions.c
 app/paint/gimpsourcecore.c
 app/paint/gimpsourceoptions.c
+app/paint/gimpspotheal.c
 app/paint/paint-enums.c
 
 app/path/gimppath.c
@@ -516,6 +519,8 @@ app/tools/gimppaintoptions-gui.c
 app/tools/gimppaintselectoptions.c
 app/tools/gimppaintselecttool.c
 app/tools/gimppainttool.c
+app/tools/gimppatchoptions.c
+app/tools/gimppatchtool.c
 app/tools/gimppathoptions.c
 app/tools/gimppathtool.c
 app/tools/gimppenciltool.c
@@ -526,6 +531,7 @@ app/tools/gimprectangleselectoptions.c
 app/tools/gimprectangleselecttool.c
 app/tools/gimpregionselectoptions.c
 app/tools/gimpregionselecttool.c
+app/tools/gimpretouchtools.c
 app/tools/gimprotatetool.c
 app/tools/gimpsamplepointtool.c
 app/tools/gimpscaletool.c
@@ -537,6 +543,7 @@ app/tools/gimpshapeoptions.c
 app/tools/gimpshapetool.c
 app/tools/gimpsheartool.c
 app/tools/gimpsmudgetool.c
+app/tools/gimpspottools.c
 app/tools/gimptextoptions.c
 app/tools/gimptexttool.c
 app/tools/gimptexttool-editor.c

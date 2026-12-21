@@ -39,7 +39,9 @@
 #include "gimppaintbrush.h"
 #include "gimppencil.h"
 #include "gimpperspectiveclone.h"
+#include "gimpretouchcore.h"
 #include "gimpsmudge.h"
+#include "gimpspotheal.h"
 
 
 /*  local function prototypes  */
@@ -59,6 +61,12 @@ gimp_paint_init (Gimp *gimp)
 {
   GimpPaintRegisterFunc register_funcs[] =
   {
+    gimp_background_eraser_register,
+    gimp_color_replace_register,
+    gimp_history_brush_register,
+    gimp_remove_register,
+    gimp_sponge_register,
+    gimp_spot_heal_register,
     gimp_dodge_burn_register,
     gimp_smudge_register,
     gimp_convolve_register,

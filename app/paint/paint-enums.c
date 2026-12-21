@@ -100,6 +100,157 @@ gimp_source_align_mode_get_type (void)
   return type;
 }
 
+GType
+gimp_sponge_mode_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_SPONGE_DESATURATE, "GIMP_SPONGE_DESATURATE", "desaturate" },
+    { GIMP_SPONGE_SATURATE, "GIMP_SPONGE_SATURATE", "saturate" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_SPONGE_DESATURATE, NC_("sponge-mode", "Desaturate"), NULL },
+    { GIMP_SPONGE_SATURATE, NC_("sponge-mode", "Saturate"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpSpongeMode", values);
+      gimp_type_set_translation_context (type, "sponge-mode");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
+GType
+gimp_color_replace_mode_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_COLOR_REPLACE_COLOR, "GIMP_COLOR_REPLACE_COLOR", "color" },
+    { GIMP_COLOR_REPLACE_HUE, "GIMP_COLOR_REPLACE_HUE", "hue" },
+    { GIMP_COLOR_REPLACE_SATURATION, "GIMP_COLOR_REPLACE_SATURATION", "saturation" },
+    { GIMP_COLOR_REPLACE_LUMINOSITY, "GIMP_COLOR_REPLACE_LUMINOSITY", "luminosity" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_COLOR_REPLACE_COLOR, NC_("color-replace-mode", "Color"), NULL },
+    { GIMP_COLOR_REPLACE_HUE, NC_("color-replace-mode", "Hue"), NULL },
+    { GIMP_COLOR_REPLACE_SATURATION, NC_("color-replace-mode", "Saturation"), NULL },
+    { GIMP_COLOR_REPLACE_LUMINOSITY, NC_("color-replace-mode", "Luminosity"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpColorReplaceMode", values);
+      gimp_type_set_translation_context (type, "color-replace-mode");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
+GType
+gimp_retouch_sampling_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_RETOUCH_SAMPLING_CONTINUOUS, "GIMP_RETOUCH_SAMPLING_CONTINUOUS", "continuous" },
+    { GIMP_RETOUCH_SAMPLING_ONCE, "GIMP_RETOUCH_SAMPLING_ONCE", "once" },
+    { GIMP_RETOUCH_SAMPLING_BACKGROUND, "GIMP_RETOUCH_SAMPLING_BACKGROUND", "background" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_RETOUCH_SAMPLING_CONTINUOUS, NC_("retouch-sampling", "Continuous"), NULL },
+    { GIMP_RETOUCH_SAMPLING_ONCE, NC_("retouch-sampling", "Once"), NULL },
+    { GIMP_RETOUCH_SAMPLING_BACKGROUND, NC_("retouch-sampling", "Background color"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpRetouchSampling", values);
+      gimp_type_set_translation_context (type, "retouch-sampling");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
+GType
+gimp_retouch_limits_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_RETOUCH_LIMITS_CONTIGUOUS, "GIMP_RETOUCH_LIMITS_CONTIGUOUS", "contiguous" },
+    { GIMP_RETOUCH_LIMITS_DISCONTIGUOUS, "GIMP_RETOUCH_LIMITS_DISCONTIGUOUS", "discontiguous" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_RETOUCH_LIMITS_CONTIGUOUS, NC_("retouch-limits", "Contiguous"), NULL },
+    { GIMP_RETOUCH_LIMITS_DISCONTIGUOUS, NC_("retouch-limits", "Discontiguous"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpRetouchLimits", values);
+      gimp_type_set_translation_context (type, "retouch-limits");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
+GType
+gimp_history_source_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_HISTORY_SOURCE_OLDEST, "GIMP_HISTORY_SOURCE_OLDEST", "oldest" },
+    { GIMP_HISTORY_SOURCE_MARKED, "GIMP_HISTORY_SOURCE_MARKED", "marked" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_HISTORY_SOURCE_OLDEST, NC_("history-source", "Oldest state"), NULL },
+    { GIMP_HISTORY_SOURCE_MARKED, NC_("history-source", "Marked state"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpHistorySource", values);
+      gimp_type_set_translation_context (type, "history-source");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
 
 /* Generated data ends here */
 
