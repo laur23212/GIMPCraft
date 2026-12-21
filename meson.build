@@ -1993,6 +1993,7 @@ subdir('themes')
 
 # gimp-data submodule part 1
 subdir('gimp-data')
+subdir('icons')
 
 # Libraries (order here is important!)
 subdir('libgimpcolor')

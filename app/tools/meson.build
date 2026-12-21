@@ -65,6 +65,7 @@ libapptools_sources = [
   'gimpguidetool.c',
   'gimphandletransformoptions.c',
   'gimphandletransformtool.c',
+  'gimphandtool.c',
   'gimphealtool.c',
   'gimphistogramoptions.c',
   'gimpinkoptions-gui.c',

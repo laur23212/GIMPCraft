@@ -57,6 +57,10 @@
 #include "gimp-intl.h"
 
 
+/*  follows the columns of GimpItemTreeView  */
+#define FILTERS_COLUMN 3
+
+
 struct _GimpDrawableTreeViewPrivate
 {
   GtkWidget       *filters_header_image;
@@ -227,7 +231,7 @@ gimp_drawable_tree_view_constructed (GObject *object)
                               "item-effect-header-icon");
   gtk_tree_view_column_set_widget (column, view->priv->filters_header_image);
   gtk_widget_set_visible (view->priv->filters_header_image, TRUE);
-  gtk_tree_view_insert_column (tree_view->view, column, 2);
+  gtk_tree_view_insert_column (tree_view->view, column, FILTERS_COLUMN);
 
   view->priv->filters_cell = gimp_cell_renderer_toggle_new (GIMP_ICON_EFFECT);
   g_object_set (view->priv->filters_cell,
@@ -653,7 +657,7 @@ gimp_drawable_tree_view_filters_cell_clicked (GtkCellRendererToggle *toggle,
       g_object_unref (renderer);
 
       gtk_tree_view_get_cell_area (GIMP_CONTAINER_TREE_VIEW (view)->view, path,
-                                   gtk_tree_view_get_column (GIMP_CONTAINER_TREE_VIEW (view)->view, 2),
+                                   gtk_tree_view_get_column (GIMP_CONTAINER_TREE_VIEW (view)->view, FILTERS_COLUMN),
                                    &rect);
       gtk_tree_view_convert_bin_window_to_widget_coords (GIMP_CONTAINER_TREE_VIEW (view)->view,
                                                          rect.x, rect.y, &rect.x, &rect.y);

@@ -111,6 +111,10 @@ struct _GimpItemTreeViewPrivate
   gint             block_selection_changed;
 };
 
+/*  the columns are: visibility, name, lock  */
+#define LOCK_COLUMN 2
+
+
 typedef struct
 {
   GtkWidget        *toggle;
@@ -478,8 +482,11 @@ gimp_item_tree_view_constructed (GObject *object)
   image = gtk_image_new_from_icon_name (GIMP_ICON_LOCK, button_icon_size);
   gtk_tree_view_column_set_widget (column, image);
   gtk_widget_set_visible (image, TRUE);
-  gtk_tree_view_insert_column (tree_view->view, column, 1);
+  gtk_tree_view_insert_column (tree_view->view, column, LOCK_COLUMN);
   item_view->priv->lock_header_image = image;
+
+  /*  the locks follow the names, at the right side of the view  */
+  gtk_tree_view_column_set_expand (tree_view->main_column, TRUE);
 
   item_view->priv->lock_cell = gimp_cell_renderer_toggle_new (GIMP_ICON_LOCK_MULTI);
   g_object_set (item_view->priv->lock_cell,
@@ -1020,7 +1027,7 @@ void
 gimp_item_tree_view_blink_lock (GimpItemTreeView *view,
                                 GimpItem         *item)
 {
-  gimp_item_tree_view_blink_item_column (view, item, 1);
+  gimp_item_tree_view_blink_item_column (view, item, LOCK_COLUMN);
 }
 
 void
@@ -1954,7 +1961,7 @@ gimp_item_tree_view_lock_clicked (GtkCellRendererToggle *toggle,
 
       /* Change popover position. */
       gtk_tree_view_get_cell_area (GIMP_CONTAINER_TREE_VIEW (view)->view, path,
-                                   gtk_tree_view_get_column (GIMP_CONTAINER_TREE_VIEW (view)->view, 1),
+                                   gtk_tree_view_get_column (GIMP_CONTAINER_TREE_VIEW (view)->view, LOCK_COLUMN),
                                    &rect);
       gtk_tree_view_convert_bin_window_to_widget_coords (GIMP_CONTAINER_TREE_VIEW (view)->view,
                                                          rect.x, rect.y, &rect.x, &rect.y);
@@ -2236,7 +2243,7 @@ gimp_item_tree_view_popover_button_press (GtkWidget        *widget,
        * should only toggle-hide the lock box.
        */
       if (gtk_tree_path_compare (path, view->priv->lock_box_path) != 0 ||
-          column != gtk_tree_view_get_column (GIMP_CONTAINER_TREE_VIEW (view)->view, 1))
+          column != gtk_tree_view_get_column (GIMP_CONTAINER_TREE_VIEW (view)->view, LOCK_COLUMN))
         {
           /* Propagate the press event to the tree view. */
           new_event = gdk_event_copy (event);

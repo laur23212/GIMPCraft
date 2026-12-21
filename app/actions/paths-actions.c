@@ -249,7 +249,7 @@ static const GimpEnumActionEntry paths_to_selection_actions[] =
     GIMP_HELP_PATH_SELECTION_REPLACE },
 
   { "paths-selection-from-paths", GIMP_ICON_SELECTION_REPLACE,
-    NC_("paths-action", "Selection Fr_om Paths"), NULL, { "<shift>V", NULL },
+    NC_("paths-action", "Selection Fr_om Paths"), NULL, { "<primary>Return", NULL },
     NC_("paths-action", "Replace selection with paths"),
     GIMP_CHANNEL_OP_REPLACE, FALSE,
     GIMP_HELP_PATH_SELECTION_REPLACE },

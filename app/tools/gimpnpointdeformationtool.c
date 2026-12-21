@@ -158,7 +158,7 @@ gimp_n_point_deformation_tool_register (GimpToolRegisterCallback  callback,
                   _("N-Point Deformation"),
                   _("N-Point Deformation Tool: Rubber-like deformation of "
                     "image using points"),
-                  N_("_N-Point Deformation"), "<shift>N",
+                  N_("_N-Point Deformation"), NULL,
                   NULL, GIMP_HELP_TOOL_N_POINT_DEFORMATION,
                   GIMP_ICON_TOOL_N_POINT_DEFORMATION,
                   data);

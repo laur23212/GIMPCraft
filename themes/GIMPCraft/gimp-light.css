@@ -1,0 +1,28 @@
+/* Light variant. */
+
+@define-color fg-color               rgb(35,35,35);
+@define-color bg-color               rgb(214,214,214);
+@define-color border-color           rgb(184,184,184);
+@define-color dimmed-fg-color        rgb(60,60,60);
+@define-color disabled-fg-color      rgb(130,130,130);
+@define-color disabled-button-color  rgb(130,130,130);
+@define-color hover-color            rgb(228,228,228);
+@define-color widget-bg-color        rgb(226,226,226);
+@define-color selected-color         rgb(190,190,190);
+@define-color extreme-bg-color       rgb(232,232,232);
+@define-color extreme-selected-color rgb(190,190,190);
+@define-color strong-border-color    rgb(176,176,176);
+@define-color stronger-border-color  rgb(160,160,160);
+@define-color edge-border-color      rgb(176,176,176);
+@define-color scrollbar-slider-color rgb(150,150,150);
+@define-color scrollbar-trough-color rgb(205,205,205);
+@define-color ruler-color            rgba(190,190,190,1.0);
+@define-color panel-tabs-color       rgb(190,190,190);
+@define-color canvas-surround-color  rgb(160,160,160);
+@define-color tool-active-bg-color   rgb(72,72,72);
+@define-color tool-active-fg-color   rgb(240,240,240);
+@define-color field-bg-color         rgb(244,244,244);
+@define-color accent-color           rgb(20,115,230);
+
+@import url("../Default/common-light.css");
+@import url("common.css");

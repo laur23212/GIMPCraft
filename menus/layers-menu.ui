@@ -47,6 +47,7 @@
         <item><attribute name="action">app.layers-new</attribute></item>
         <item><attribute name="action">app.layers-new-from-visible</attribute></item>
         <item><attribute name="action">app.layers-new-group</attribute></item>
+        <item><attribute name="action">app.layers-group</attribute></item>
     <!--
         <item><attribute name="action">app.layers-raise</attribute></item>
         <item><attribute name="action">app.layers-raise-to-top</attribute></item>

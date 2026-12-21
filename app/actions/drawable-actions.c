@@ -49,7 +49,7 @@ static const GimpActionEntry drawable_actions[] =
     GIMP_HELP_LAYER_EQUALIZE },
 
   { "drawable-levels-stretch", NULL,
-    NC_("drawable-action", "_White Balance"), NULL, { NULL },
+    NC_("drawable-action", "_White Balance"), NULL, { "<primary><shift>L", NULL },
     NC_("drawable-action", "Automatic white balance correction"),
     drawable_levels_stretch_cmd_callback,
     GIMP_HELP_LAYER_WHITE_BALANCE }

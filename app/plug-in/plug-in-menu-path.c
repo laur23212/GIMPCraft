@@ -37,15 +37,30 @@ struct _MenuPathMapping
   const gchar *orig_path;
   const gchar *label;
   const gchar *mapped_path;
+  gboolean     relocated;    /*  still a valid path, only our menu differs  */
 };
 
 
 static const MenuPathMapping menu_path_mappings[] =
 {
-  { "<Image>/File/Acquire",             NULL, "<Image>/File/Create/Acquire"       },
-  { "<Image>/File/New",                 NULL, "<Image>/File/Create"               },
-  { "<Image>/Image/Mode/Color Profile", NULL, "<Image>/Image/Color Management"    },
-  { NULL, NULL, NULL }
+  { "<Image>/File/Acquire",               NULL, "<Image>/File/Create/Acquire",      FALSE },
+  { "<Image>/File/New",                   NULL, "<Image>/File/Create",              FALSE },
+  { "<Image>/Image/Mode/Color Profile",   NULL, "<Image>/Image/Color Management",   FALSE },
+
+  /*  The menus are arranged differently than in upstream GIMP, keep the
+   *  paths used by existing plug-ins and GEGL operations working.
+   */
+  { "<Image>/Filters/Development",        NULL, "<Image>/Plugins",                  TRUE  },
+  { "<Image>/Filters",                    NULL, "<Image>/Filter",                   TRUE  },
+  { "<Image>/Colors",                     NULL, "<Image>/Image/Adjustments",        TRUE  },
+  { "<Image>/Tools",                      NULL, "<Image>/Window/Tools",             TRUE  },
+  { "<Image>/Windows",                    NULL, "<Image>/Window",                   TRUE  },
+  { "<Image>/Image/Transform",            NULL, "<Image>/Image/Image Rotation",     TRUE  },
+  { "<Image>/Image/[Arrange]",            NULL, "<Image>/Layer/[Arrange]",          TRUE  },
+  { "<Image>/Layer/Stack",                NULL, "<Image>/Layer/Arrange",            TRUE  },
+  { "<Image>/Edit/Paste as",              NULL, "<Image>/Edit/Paste Special",       TRUE  },
+  { "<Image>/Select/[Modify]",            NULL, "<Image>/Select/Modify",            TRUE  },
+  { NULL, NULL, NULL, FALSE }
 };
 
 
@@ -87,26 +102,27 @@ plug_in_menu_path_map (const gchar *menu_path,
             mapped_path = g_strdup (mapping->mapped_path);
 
 #if GIMP_UNSTABLE
-          {
-            gchar *orig;
-            gchar *mapped;
+          if (! mapping->relocated)
+            {
+              gchar *orig;
+              gchar *mapped;
 
-            if (menu_label)
-              {
-                orig   = g_strdup_printf ("%s/%s", menu_path,   stripped_label);
-                mapped = g_strdup_printf ("%s/%s", mapped_path, stripped_label);
-              }
-            else
-              {
-                orig   = g_strdup (menu_path);
-                mapped = g_strdup (mapped_path);
-              }
+              if (menu_label)
+                {
+                  orig   = g_strdup_printf ("%s/%s", menu_path,   stripped_label);
+                  mapped = g_strdup_printf ("%s/%s", mapped_path, stripped_label);
+                }
+              else
+                {
+                  orig   = g_strdup (menu_path);
+                  mapped = g_strdup (mapped_path);
+                }
 
-            g_printerr (" mapped '%s' to '%s'\n", orig, mapped);
+              g_printerr (" mapped '%s' to '%s'\n", orig, mapped);
 
-            g_free (orig);
-            g_free (mapped);
-          }
+              g_free (orig);
+              g_free (mapped);
+            }
 #endif
 
           g_free (stripped_label);

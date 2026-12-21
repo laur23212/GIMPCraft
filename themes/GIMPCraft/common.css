@@ -1,0 +1,350 @@
+/* Compact, flat interface shared by all variants of the GIMPCraft theme.
+ *
+ * This only contains what differs from the Default theme, which is
+ * imported first by gimp-gray.css, gimp-dark.css and gimp-light.css.
+ */
+
+* {
+  outline-color: @accent-color;
+}
+
+/********* Menu bar inside the title bar *********/
+
+headerbar,
+.titlebar {
+  min-height:    30px;
+  padding:       0px 0px 0px 6px;
+  border-width:  0px;
+  border-radius: 0px;
+  background-color: @bg-color;
+}
+
+headerbar button.titlebutton {
+  min-height:    28px;
+  min-width:     40px;
+  padding:       0px;
+  margin:        0px;
+  border-radius: 0px;
+}
+
+headerbar button.titlebutton:hover {
+  background-color: @hover-color;
+}
+
+headerbar button.titlebutton.close:hover {
+  background-color: rgb(196,43,28);
+  color:            white;
+}
+
+.minimize image, .maximize image, .close image {
+  color: @fg-color;
+}
+
+menubar {
+  box-shadow: none;
+}
+
+menubar > menuitem {
+  padding: 5px 8px;
+}
+
+menubar > menuitem:hover {
+  background: @selected-color;
+  box-shadow: none;
+}
+
+menu {
+  padding: 4px 0px;
+  border:  1px solid @edge-border-color;
+}
+
+menu menuitem,
+menu menuitem:hover {
+  padding: 3px 8px;
+}
+
+menu menuitem:hover,
+menu menuitem:hover > * {
+  background-color: @accent-color;
+  color:            white;
+}
+
+menu menuitem:disabled:hover {
+  background-color: @bg-color;
+  color:            @disabled-fg-color;
+}
+
+menu menuitem accelerator {
+  color: @dimmed-fg-color;
+}
+
+menu > arrow {
+  min-height:       14px;
+  background-color: @bg-color;
+  color:            @fg-color;
+}
+
+menu separator {
+  background-color: @strong-border-color;
+  margin:           3px 0px;
+}
+
+/********* Tool options bar *********/
+
+GimpToolOptionsBar {
+  min-height:       36px;
+  padding:          0px 6px;
+  background-color: @bg-color;
+  border-top:       1px solid @strong-border-color;
+  border-bottom:    1px solid @strong-border-color;
+}
+
+GimpToolOptionsBar scrolledwindow,
+GimpToolOptionsBar viewport {
+  border-width:     0px;
+  background-color: transparent;
+}
+
+GimpToolOptionsBar separator {
+  min-width:        1px;
+  margin:           5px 3px;
+  background-color: @strong-border-color;
+}
+
+GimpToolOptionsBar button {
+  min-height:       22px;
+  min-width:        22px;
+  padding:          0px 3px;
+  border-radius:    3px;
+  box-shadow:       none;
+}
+
+GimpToolOptionsBar button.flat {
+  border-color:     transparent;
+  background-color: transparent;
+}
+
+GimpToolOptionsBar button:hover {
+  background-color: @hover-color;
+}
+
+GimpToolOptionsBar entry {
+  min-height: 22px;
+  padding:    0px 5px;
+}
+
+GimpToolOptionsBar spinbutton entry {
+  min-width: 34px;
+}
+
+GimpToolOptionsBar spinbutton button {
+  min-width: 14px;
+  padding:   0px;
+}
+
+GimpToolOptionsBar checkbutton,
+GimpToolOptionsBar checkbutton:hover,
+GimpToolOptionsBar checkbutton label {
+  background-color: transparent;
+}
+
+GimpToolOptionsBar checkbutton:checked label {
+  font-weight: normal;
+}
+
+/********* Toolbox *********/
+
+/* One column of icon buttons, the active tool is a light button. */
+GimpDock toolpalette toolbutton button {
+  min-width:     30px;
+  min-height:    26px;
+  padding:       2px 3px;
+  margin:        1px 3px;
+  border:        0px solid transparent;
+  border-radius: 4px;
+  box-shadow:    none;
+}
+
+GimpDock toolpalette toolbutton button.flat:hover {
+  border:     0px solid transparent;
+  background: @selected-color;
+}
+
+GimpDock toolpalette toolbutton button.flat:checked,
+GimpDock toolpalette toolbutton button.flat:checked:hover,
+GimpDock toolpalette toolbutton button.flat:checked:active:hover {
+  background: @tool-active-bg-color;
+  color:      @tool-active-fg-color;
+}
+
+GimpDock toolpalette toolbutton button.flat:checked * {
+  color: @tool-active-fg-color;
+}
+
+/********* Document and panel tabs *********/
+
+notebook header {
+  padding:          0px;
+  background-color: @panel-tabs-color;
+  border-bottom:    0px solid transparent;
+}
+
+notebook header tabs tab {
+  min-width:        20px;
+  min-height:       24px;
+  margin:           0px;
+  padding:          0px 8px;
+  border-width:     0px 1px 0px 0px;
+  border-color:     @edge-border-color;
+  border-radius:    0px;
+  background-color: @panel-tabs-color;
+  color:            @dimmed-fg-color;
+}
+
+notebook header tabs tab label {
+  color: @dimmed-fg-color;
+}
+
+notebook header tabs tab:hover {
+  background-color: @extreme-bg-color;
+}
+
+notebook header tabs tab:checked {
+  background-color: @bg-color;
+  box-shadow:       none;
+}
+
+notebook header tabs tab:checked label {
+  color: @fg-color;
+}
+
+GimpDock notebook header button {
+  min-height: 20px;
+  min-width:  20px;
+  padding:    0px 4px;
+  border:     0px solid transparent;
+  background-color: transparent;
+}
+
+/********* Panels *********/
+
+paned separator {
+  background-color: @panel-tabs-color;
+}
+
+paned > separator,
+paned > separator.wide {
+  min-width:        3px;
+  min-height:       3px;
+  padding:          0px;
+  margin:           0px;
+  background-image: none;
+  box-shadow:       none;
+}
+
+GimpDock button.flat,
+GimpDock button.image-button {
+  box-shadow: none;
+}
+
+GimpView {
+  background-color: transparent;
+}
+
+/********* Fields and buttons *********/
+
+entry,
+spinbutton,
+GimpSpinScale entry {
+  background-color: @field-bg-color;
+  border-radius:    2px;
+  box-shadow:       none;
+}
+
+entry:focus,
+entry:focus-within {
+  border-color: @accent-color;
+  box-shadow:   0 0 0 1px @accent-color inset;
+}
+
+entry selection,
+textview text selection {
+  background-color: @accent-color;
+  color:            white;
+}
+
+button,
+button:not(.flat) {
+  border-radius: 3px;
+  box-shadow:    none;
+}
+
+combobox button {
+  background-color: @extreme-bg-color;
+}
+
+checkbutton check {
+  min-width:        12px;
+  min-height:       12px;
+  border-radius:    2px;
+  background-color: @field-bg-color;
+}
+
+checkbutton:hover,
+checkbutton:hover label,
+checkbutton label:hover,
+radiobutton:hover {
+  background-color: transparent;
+}
+
+checkbutton:checked label,
+radiobutton:checked label {
+  font-weight: normal;
+}
+
+checkbutton check:checked,
+radiobutton radio:checked,
+menuitem check:checked {
+  background-color: @accent-color;
+  border-color:     @accent-color;
+  color:            white;
+}
+
+button.suggested-action,
+button.default {
+  background-color: @accent-color;
+  border-color:     @accent-color;
+  color:            white;
+}
+
+button.suggested-action label,
+button.default label {
+  color: white;
+}
+
+scrollbar {
+  background-color: @scrollbar-trough-color;
+  border-width:     0px;
+}
+
+scrollbar slider {
+  min-width:     6px;
+  min-height:    6px;
+  margin:        0px;
+  border:        3px solid @scrollbar-trough-color;
+  border-radius: 6px;
+}
+
+scrollbar slider:hover {
+  background: @dimmed-fg-color;
+}
+
+/********* Image window *********/
+
+#gimp-canvas {
+  background-color: @canvas-surround-color;
+}
+
+statusbar {
+  background-color: @bg-color;
+}

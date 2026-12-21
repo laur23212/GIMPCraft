@@ -379,6 +379,7 @@ G_BEGIN_DECLS
 #define GIMP_ICON_TOOL_FREE_SELECT          "gimp-tool-free-select"
 #define GIMP_ICON_TOOL_FUZZY_SELECT         "gimp-tool-fuzzy-select"
 #define GIMP_ICON_TOOL_GRADIENT             "gimp-tool-gradient"
+#define GIMP_ICON_TOOL_HAND                 "gimp-tool-hand"
 #define GIMP_ICON_TOOL_HANDLE_TRANSFORM     "gimp-tool-handle-transform"
 #define GIMP_ICON_TOOL_HEAL                 "gimp-tool-heal"
 #define GIMP_ICON_TOOL_HUE_SATURATION       "gimp-tool-hue-saturation"

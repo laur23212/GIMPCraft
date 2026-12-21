@@ -110,7 +110,7 @@ struct _GimpEnumActionEntry
   const gchar *icon_name;
   const gchar *label;
   const gchar *short_label;
-  const gchar *accelerator[4];
+  const gchar *accelerator[8];
   const gchar *tooltip;
   gint         value;
   gboolean     value_variable;
