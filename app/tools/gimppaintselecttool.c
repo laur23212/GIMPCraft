@@ -541,11 +541,8 @@ gimp_paint_select_tool_modifier_key (GimpTool        *tool,
               button_op = GIMP_CHANNEL_OP_SUBTRACT;
               break;
 
-            case GIMP_CHANNEL_OP_INTERSECT:
-              button_op = GIMP_CHANNEL_OP_INTERSECT;
-              break;
-
             default:
+              /*  painting can only add or subtract  */
               break;
             }
         }
