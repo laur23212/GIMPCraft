@@ -53,7 +53,7 @@ static const MenuPathMapping menu_path_mappings[] =
   { "<Image>/Filters/Development",        NULL, "<Image>/Plugins",                  TRUE  },
   { "<Image>/Filters",                    NULL, "<Image>/Filter",                   TRUE  },
   { "<Image>/Colors",                     NULL, "<Image>/Image/Adjustments",        TRUE  },
-  { "<Image>/Tools",                      NULL, "<Image>/Window/Tools",             TRUE  },
+  { "<Image>/Tools",                      NULL, "<Image>/Plugins",                  TRUE  },
   { "<Image>/Windows",                    NULL, "<Image>/Window",                   TRUE  },
   { "<Image>/Image/Transform",            NULL, "<Image>/Image/Image Rotation",     TRUE  },
   { "<Image>/Image/[Arrange]",            NULL, "<Image>/Layer/[Arrange]",          TRUE  },
