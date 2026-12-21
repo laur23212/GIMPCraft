@@ -113,3 +113,16 @@ foreach testinfo : tests
          timeout: 90)
   endif
 endforeach
+
+## The updater of GIMPCraft. Its helpers don't need the rest of GIMP. ##
+
+test_updater_utils = executable('test-updater-utils',
+  'test-updater-utils.c',
+  '..'/'gimp-updater-utils.c',
+  include_directories: [ rootInclude, rootAppInclude ],
+  dependencies: [ gio, json_glib, winhttp ],
+)
+test('updater', python,
+     args: [ files('test-updater.py'), test_updater_utils ],
+     suite: ['app'],
+     timeout: 90)

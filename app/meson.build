@@ -46,6 +46,17 @@ libapp_sources = [
   gimpdbusservice_gen,
 ]
 
+# The updater of GIMPCraft is not in the console executable.
+libapp_updater_sources = [
+  'gimp-updater.c',
+  'gimp-updater-utils.c',
+  custom_target('gimp-updater-script.h',
+    input:   [ 'generate-updater-script.py', 'gimp-updater-install.ps1' ],
+    output:  [ 'gimp-updater-script.h' ],
+    command: [ python, '@INPUT0@', '@INPUT1@', '@OUTPUT@' ],
+  ),
+]
+
 if platform_windows
   # for GimpDashboard and GimpBacktrace
   psapi_cflags = [ '-DPSAPI_VERSION=1' ]
@@ -71,9 +82,10 @@ libapp_c_args = [
 # the console executable as it uses different macro flags.
 libapp = static_library('app',
   libapp_sources,
+  libapp_updater_sources,
   include_directories: [ rootInclude, rootAppInclude, configInclude, ],
   c_args: libapp_c_args,
-  dependencies: [ gdk_pixbuf, gegl, gexiv2, gtk3, ],
+  dependencies: [ gdk_pixbuf, gegl, gexiv2, gtk3, json_glib, ],
 )
 
 gimpconsole_deps = [
@@ -113,6 +125,7 @@ libapp_dep = declare_dependency(
   dependencies: [
     gimpconsole_deps,
     gtk3,
+    winhttp,
   ],
   link_with: [
     libapp,

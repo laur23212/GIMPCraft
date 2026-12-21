@@ -751,6 +751,7 @@
 #define GIMP_HELP_DOCK_VIEW_AS_GRID               "gimp-dock-view-as-grid"
 #define GIMP_HELP_DOCK_SHOW_BUTTON_BAR            "gimp-dock-show-button-bar"
 
+#define GIMP_HELP_UPDATE_DIALOG                   "gimp-update-dialog"
 #define GIMP_HELP_ABOUT_DIALOG                    "gimp-about-dialog"
 #define GIMP_HELP_ACTION_SEARCH_DIALOG            "gimp-action-search-dialog"
 #define GIMP_HELP_COLOR_DIALOG                    "gimp-color-dialog"

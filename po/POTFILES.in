@@ -7,6 +7,7 @@ desktop/gimp.desktop.in.in
 app/about.h
 app/app.c
 app/gimp-update.c
+app/gimp-updater.c
 app/gimp-version.c
 app/language.c
 app/main.c
@@ -254,6 +255,7 @@ app/dialogs/stroke-dialog.c
 app/dialogs/template-options-dialog.c
 app/dialogs/tips-dialog.c
 app/dialogs/tips-parser.c
+app/dialogs/update-dialog.c
 app/dialogs/user-install-dialog.c
 app/dialogs/path-export-dialog.c
 app/dialogs/path-import-dialog.c

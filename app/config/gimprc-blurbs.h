@@ -50,6 +50,10 @@ _("Specifies how the area around the image should be drawn.")
 #define CHECK_UPDATES_BLURB \
 _("Check for availability of GIMP updates through background internet queries.")
 
+#define CHECK_UPDATE_INTERVAL_BLURB \
+_("How many hours to wait between two automatic checks for updates. " \
+  "With 0, every start checks.")
+
 #define CHECK_UPDATE_TIMESTAMP_BLURB \
 _("Timestamp of the last update check.")
 

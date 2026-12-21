@@ -91,6 +91,9 @@
 
 #include "gimp-log.h"
 #include "gimp-intl.h"
+#ifndef GIMP_CONSOLE_COMPILATION
+#include "gimp-updater.h"
+#endif
 #include "gimp-version.h"
 
 
@@ -725,6 +728,12 @@ main (int    argc,
    */
   argc = __argc;
   argv = __argv;
+#endif
+
+#ifndef GIMP_CONSOLE_COMPILATION
+  /* Nothing of GIMP must be in use while it is being updated. */
+  if (gimp_updater_yield_to_installer ())
+    return EXIT_SUCCESS;
 #endif
 
   /* Initialize GimpBacktrace early on.  In particular, we want the

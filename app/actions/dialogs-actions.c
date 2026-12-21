@@ -42,6 +42,8 @@
 #include "dialogs-actions.h"
 #include "dialogs-commands.h"
 
+#include "gimp-updater.h"
+
 #include "gimp-intl.h"
 
 
@@ -356,6 +358,13 @@ static const GimpStringActionEntry dialogs_toplevel_actions[] =
     "gimp-welcome-dialog",
     GIMP_HELP_WELCOME_DIALOG },
 
+  { "dialogs-update", "software-update-available",
+    NC_("dialogs-action", "Check for _Updates..."), NULL,
+    { NULL },
+    NC_("dialogs-action", "Look for a new version of GIMPCraft and install it"),
+    "gimp-update-dialog",
+    GIMP_HELP_UPDATE_DIALOG },
+
   { "dialogs-about", GIMP_ICON_HELP_ABOUT,
 #if defined(G_OS_WIN32)
     NC_("dialogs-action", "About GIMP"),
@@ -451,6 +460,9 @@ dialogs_actions_update (GimpActionGroup *group,
 
   gimp_action_group_set_action_label (group, "dialogs-toolbox", toolbox_label);
   gimp_action_group_set_action_tooltip (group, "dialogs-toolbox", toolbox_tooltip);
+
+  gimp_action_group_set_action_visible (group, "dialogs-update",
+                                        gimp_updater_is_supported ());
 
 #ifdef PLATFORM_OSX
   /* match the wording of the macOS HIG. See: #15695 and preferences-dialog.c */

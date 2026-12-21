@@ -31,6 +31,7 @@
 
 #include "dialogs-types.h"
 
+#include "gimp-updater.h"
 #include "gimp-version.h"
 
 #include "config/gimprc.h"
@@ -1272,6 +1273,31 @@ prefs_dialog_new (Gimp       *gimp,
                         _("Check for updates (requires internet)"),
                         GTK_BOX (vbox2),
                         size_group, NULL);
+
+      if (gimp_updater_is_supported ())
+        {
+          GtkListStore *store;
+          GtkWidget    *combo;
+
+          grid = prefs_grid_new (GTK_CONTAINER (vbox2));
+
+          store = gimp_int_store_new (_("Every time GIMP starts"),   0,
+                                      _("Every 6 hours"),            6,
+                                      _("Every 12 hours"),          12,
+                                      _("Once a day"),              24,
+                                      _("Every 3 days"),       3 *  24,
+                                      _("Once a week"),        7 *  24,
+                                      _("Every 2 weeks"),     14 *  24,
+                                      _("Once a month"),      30 *  24,
+                                      NULL);
+          combo = gimp_prop_int_combo_box_new (object,
+                                               "check-update-interval",
+                                               GIMP_INT_STORE (store));
+          g_object_unref (store);
+
+          prefs_widget_add_aligned (combo, _("_How often to check:"),
+                                    GTK_GRID (grid), 0, FALSE, size_group);
+        }
     }
 #endif
 
