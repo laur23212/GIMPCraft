@@ -462,6 +462,37 @@ gimp_image_window_csd_filter (GdkXEvent *xevent,
 }
 #endif
 
+/* The application icon can't be looked up by name, because GIMP's own
+ * icon folder hides the system's "hicolor" theme. Use the logo file.
+ */
+static GtkWidget *
+gimp_image_window_create_app_icon (GtkWidget *window)
+{
+  GtkWidget *icon   = gtk_image_new ();
+  gint       scale  = gtk_widget_get_scale_factor (window);
+  gchar     *path;
+  GdkPixbuf *pixbuf;
+
+  path = g_build_filename (gimp_data_directory (), "images",
+                           "gimpcraft-logo.png", NULL);
+  pixbuf = gdk_pixbuf_new_from_file_at_size (path,
+                                             20 * scale, 20 * scale, NULL);
+  g_free (path);
+
+  if (pixbuf)
+    {
+      cairo_surface_t *surface;
+
+      surface = gdk_cairo_surface_create_from_pixbuf (pixbuf, scale, NULL);
+      gtk_image_set_from_surface (GTK_IMAGE (icon), surface);
+
+      cairo_surface_destroy (surface);
+      g_object_unref (pixbuf);
+    }
+
+  return icon;
+}
+
 static void
 gimp_image_window_constructed (GObject *object)
 {
@@ -565,8 +596,7 @@ gimp_image_window_constructed (GObject *object)
 
           gtk_header_bar_set_show_close_button (GTK_HEADER_BAR (headerbar), TRUE);
 
-          icon = gtk_image_new_from_icon_name ("gimp", GTK_ICON_SIZE_MENU);
-          gtk_image_set_pixel_size (GTK_IMAGE (icon), 18);
+          icon = gimp_image_window_create_app_icon (GTK_WIDGET (window));
           gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), icon);
           gtk_widget_set_visible (icon, TRUE);
 
