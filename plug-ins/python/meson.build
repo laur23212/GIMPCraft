@@ -19,6 +19,7 @@ if not stable or not release
   ]
 endif
 
+subdir('local-ai')
 subdir('python-console')
 subdir('tests')
 

@@ -1082,3 +1082,101 @@ msgid ""
 msgstr ""
 "Dacă să fie aplicat un degrade lung pentru a se potrivi cu lungimea "
 "modelului. Se aplică numai anumitor instrumente."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Local AI"
+msgstr "AI local"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Image:"
+msgstr "_Imagine:"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Model:"
+msgstr "_Model:"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "For example: make it warmer and sharper"
+msgstr "De exemplu: fă-o mai caldă și mai clară"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Send"
+msgstr "_Trimite"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Describe a change or ask a question. The AI runs on this computer and nothing is uploaded. Edit > Undo takes its changes back."
+msgstr "Descrie o modificare sau pune o întrebare. AI-ul rulează pe acest calculator și nu se încarcă nimic pe internet. Editare > Anulează îi dă înapoi modificările."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Stopped."
+msgstr "Oprit."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "S_top"
+msgstr "_Oprește"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Looking for a Qwen model on this computer..."
+msgstr "Se caută un model Qwen pe acest calculator..."
+
+#: plug-ins/python/local-ai/local-ai.py
+#, python-format
+msgid "Using %s, which is already on this computer."
+msgstr "Se folosește %s, care este deja pe acest calculator."
+
+#: plug-ins/python/local-ai/local-ai.py
+#, python-format
+msgid "No Qwen model was found on this computer. Download %(name)s (%(size).1f GB)?"
+msgstr "Nu s-a găsit niciun model Qwen pe acest calculator. Descărcați %(name)s (%(size).1f GB)?"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "The model is here, but the program that runs it (llama.cpp, under 100 MB) is not. Download it?"
+msgstr "Modelul este aici, dar programul care îl rulează (llama.cpp, sub 100 MB) lipsește. Îl descărcați?"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Not Now"
+msgstr "_Nu acum"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Download"
+msgstr "_Descarcă"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Downloading..."
+msgstr "Se descarcă..."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "You"
+msgstr "Tu"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Thinking..."
+msgstr "Se gândește..."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Loading the AI model..."
+msgstr "Se încarcă modelul AI..."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "I stopped after several steps. Check the image."
+msgstr "M-am oprit după mai mulți pași. Verifică imaginea."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "The image was closed."
+msgstr "Imaginea a fost închisă."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Done."
+msgstr "Gata."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Edit the image by describing the change"
+msgstr "Editează imaginea descriind modificarea"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Runs a Qwen model on this computer. A model that Dafin, LM Studio, Ollama or Hugging Face tools already installed is used as it is."
+msgstr "Rulează un model Qwen pe acest calculator. Un model instalat deja de Dafin, LM Studio, Ollama sau de uneltele Hugging Face este folosit așa cum este."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Local AI (Qwen)..."
+msgstr "AI _local (Qwen)..."
