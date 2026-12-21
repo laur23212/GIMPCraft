@@ -66,6 +66,8 @@
 #define DISTANCE_BIAS     3.0f    /* keeps strokes from reaching far away      */
 #define BAND_RADIUS       3       /* half width of the refined band           */
 #define MATTE_WINDOW      5       /* where to look for colors of either side  */
+#define MATTE_TILE_SIZE   256
+#define MAX_MATTE_COST    8e6     /* pixels * radius, takes some seconds      */
 
 
 typedef enum
@@ -592,6 +594,164 @@ level_filter_areas (Level  &level,
         for (gsize i : area)
           level.object[i] = ! value;
     }
+}
+
+/*  Removes what the matting found around the outline but is not connected to
+ *  the inside of the object. It is a part of the background with a similar
+ *  color.
+ */
+static void
+remove_specks (FloatVector      &alpha,
+               const ByteVector &object,
+               const ByteVector &distance,
+               gint              width,
+               gint              height)
+{
+  const gfloat       min_alpha = 0.02f;
+  ByteVector         visited (alpha.size (), 0);
+  std::vector<gsize> area;
+
+  for (gsize i = 0; i < alpha.size (); i++)
+    if (object[i] && ! distance[i])
+      {
+        visited[i] = 1;
+        area.push_back (i);
+      }
+
+  /*  everything is close to the outline of a thin object  */
+  if (area.empty ())
+    return;
+
+  for (gsize n = 0; n < area.size (); n++)
+    {
+      gint x = area[n] % width;
+      gint y = area[n] / width;
+
+      for (gint ny = MAX (y - 1, 0); ny <= MIN (y + 1, height - 1); ny++)
+        for (gint nx = MAX (x - 1, 0); nx <= MIN (x + 1, width - 1); nx++)
+          {
+            gsize j = (gsize) ny * width + nx;
+
+            if (! visited[j])
+              {
+                /*  the faint border of what is connected stays, too  */
+                visited[j] = 1;
+
+                if (alpha[j] >= min_alpha)
+                  area.push_back (j);
+              }
+          }
+    }
+
+  for (gsize i = 0; i < alpha.size (); i++)
+    if (! visited[i])
+      alpha[i] = 0.0f;
+}
+
+/*  Separates the unknown pixels of @tile, which are 0.5 in @known. @margin is
+ *  how much of what is around @tile to look at.
+ */
+static void
+compute_matte (GeglBuffer          *image,
+               GeglBuffer          *trimap,
+               const GeglRectangle *tile,
+               gint                 margin,
+               gint                 levels,
+               const FloatVector   &known,
+               gint                 width,
+               FloatVector         &values)
+{
+  GeglRectangle  area   = { tile->x - margin, tile->y - margin,
+                            tile->width  + 2 * margin,
+                            tile->height + 2 * margin };
+  GeglBuffer    *alpha  = NULL;
+  GeglBuffer    *tile_image;
+  GeglBuffer    *tile_trimap;
+  GeglNode      *graph;
+  GeglNode      *image_node;
+  GeglNode      *trimap_node;
+  GeglNode      *matting_node;
+  GeglNode      *output_node;
+  FloatVector    row (tile->width);
+  gboolean       any    = FALSE;
+
+  for (gint y = tile->y; y < tile->y + tile->height && ! any; y++)
+    for (gint x = tile->x; x < tile->x + tile->width && ! any; x++)
+      any = (known[(gsize) y * width + x] == 0.5f);
+
+  if (! any)
+    return;
+
+  gegl_rectangle_intersect (&area, &area, gegl_buffer_get_extent (image));
+
+  GeglRectangle local = { 0, 0, area.width, area.height };
+
+  tile_image  = gegl_buffer_new (&local, gegl_buffer_get_format (image));
+  tile_trimap = gegl_buffer_new (&local, gegl_buffer_get_format (trimap));
+
+  gegl_buffer_copy (image,  &area, GEGL_ABYSS_NONE, tile_image,  &local);
+  gegl_buffer_copy (trimap, &area, GEGL_ABYSS_NONE, tile_trimap, &local);
+
+  graph       = gegl_node_new ();
+  image_node  = gegl_node_new_child (graph,
+                                     "operation", "gegl:buffer-source",
+                                     "buffer",    tile_image,
+                                     NULL);
+  trimap_node = gegl_node_new_child (graph,
+                                     "operation", "gegl:buffer-source",
+                                     "buffer",    tile_trimap,
+                                     NULL);
+  output_node = gegl_node_new_child (graph,
+                                     "operation", "gegl:buffer-sink",
+                                     "buffer",    &alpha,
+                                     "format",    NULL,
+                                     NULL);
+
+  if (gegl_has_operation ("gegl:matting-levin"))
+    {
+      matting_node = gegl_node_new_child (graph,
+                                          "operation",     "gegl:matting-levin",
+                                          "levels",        levels,
+                                          "active_levels", 1,
+                                          NULL);
+    }
+  else
+    {
+      matting_node = gegl_node_new_child (graph,
+                                          "operation",  "gegl:matting-global",
+                                          "iterations", 5,
+                                          NULL);
+    }
+
+  gegl_node_connect (image_node,   "output", matting_node, "input");
+  gegl_node_connect (trimap_node,  "output", matting_node, "aux");
+  gegl_node_connect (matting_node, "output", output_node,  "input");
+  gegl_node_process (output_node);
+
+  if (alpha)
+    {
+      for (gint y = 0; y < tile->height; y++)
+        {
+          gsize offset = (gsize) (tile->y + y) * width + tile->x;
+
+          gegl_buffer_get (alpha,
+                           GEGL_RECTANGLE (tile->x - area.x,
+                                           tile->y - area.y + y,
+                                           tile->width, 1),
+                           1.0, babl_format ("Y' float"), row.data (),
+                           GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+          for (gint x = 0; x < tile->width; x++)
+            if (known[offset + x] == 0.5f)
+              values[offset + x] = CLAMP (row[x], 0.0f, 1.0f);
+        }
+
+      g_object_unref (alpha);
+    }
+
+  g_object_unref (graph);
+  g_object_unref (tile_image);
+  g_object_unref (tile_trimap);
 }
 
 
@@ -1618,17 +1778,12 @@ gimp_segmentation_refine_edges (GeglBuffer *colors,
   GeglBuffer    *result;
   GeglBuffer    *image;
   GeglBuffer    *trimap;
-  GeglBuffer    *alpha = NULL;
-  GeglNode      *graph;
-  GeglNode      *image_node;
-  GeglNode      *trimap_node;
-  GeglNode      *matting_node;
-  GeglNode      *output_node;
   GeglRectangle  roi;
   Level          level;
   ByteVector     distance;
   FloatVector    known;
-  gboolean       any = FALSE;
+  gsize          n_unknown = 0;
+  gboolean       any       = FALSE;
 
   g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
   g_return_val_if_fail (GEGL_IS_BUFFER (mask), NULL);
@@ -1670,9 +1825,15 @@ gimp_segmentation_refine_edges (GeglBuffer *colors,
   known.resize (level.object.size ());
 
   for (gsize i = 0; i < known.size (); i++)
-    known[i] = distance[i] ? 0.5f : level.object[i];
+    {
+      known[i] = distance[i] ? 0.5f : level.object[i];
 
-  GeglRectangle local = { 0, 0, roi.width, roi.height };
+      if (distance[i])
+        n_unknown++;
+    }
+
+  GeglRectangle local  = { 0, 0, roi.width, roi.height };
+  FloatVector   values = known;
 
   image  = gegl_buffer_new (&local, babl_format ("R'G'B'A float"));
   trimap = gegl_buffer_new (&local, babl_format ("Y' float"));
@@ -1681,69 +1842,39 @@ gimp_segmentation_refine_edges (GeglBuffer *colors,
   gegl_buffer_set (trimap, &local, 0, babl_format ("Y' float"),
                    known.data (), GEGL_AUTO_ROWSTRIDE);
 
-  graph       = gegl_node_new ();
-  image_node  = gegl_node_new_child (graph,
-                                     "operation", "gegl:buffer-source",
-                                     "buffer",    image,
-                                     NULL);
-  trimap_node = gegl_node_new_child (graph,
-                                     "operation", "gegl:buffer-source",
-                                     "buffer",    trimap,
-                                     NULL);
-  output_node = gegl_node_new_child (graph,
-                                     "operation", "gegl:buffer-sink",
-                                     "buffer",    &alpha,
-                                     "format",    NULL,
-                                     NULL);
-
-  /*  Solving three levels but only using the full resolution for the last one
-   *  is both faster and closer to the truth than what the foreground select
-   *  tool uses by default.
+  /*  Only solving the full resolution gives clean results, but what it costs
+   *  grows faster than the area to solve. Go through the outline in tiles,
+   *  which overlap so much that they see both sides of it. Around very large
+   *  objects even that takes too long: derive the result from a smaller image
+   *  then, which leaves some noise.
    */
-  if (gegl_has_operation ("gegl:matting-levin"))
+  if ((gdouble) n_unknown * radius <= MAX_MATTE_COST)
     {
-      matting_node = gegl_node_new_child (graph,
-                                          "operation",     "gegl:matting-levin",
-                                          "levels",        3,
-                                          "active_levels", 1,
-                                          NULL);
+      const gint size   = MAX (MATTE_TILE_SIZE, 4 * radius);
+      const gint margin = MAX (32, 2 * radius);
+
+      for (gint y = 0; y < roi.height; y += size)
+        for (gint x = 0; x < roi.width; x += size)
+          {
+            GeglRectangle tile = { x, y, size, size };
+
+            gegl_rectangle_intersect (&tile, &tile, &local);
+            compute_matte (image, trimap, &tile, margin, 1,
+                           known, level.width, values);
+          }
     }
   else
     {
-      matting_node = gegl_node_new_child (graph,
-                                          "operation",  "gegl:matting-global",
-                                          "iterations", 5,
-                                          NULL);
+      compute_matte (image, trimap, &local, 0, 3,
+                     known, level.width, values);
     }
 
-  gegl_node_connect (image_node,   "output", matting_node, "input");
-  gegl_node_connect (trimap_node,  "output", matting_node, "aux");
-  gegl_node_connect (matting_node, "output", output_node,  "input");
-  gegl_node_process (output_node);
-
-  g_object_unref (graph);
   g_object_unref (image);
   g_object_unref (trimap);
 
-  if (alpha)
-    {
-      FloatVector values (level.object.size (), 0.0f);
+  remove_specks (values, level.object, distance, level.width, level.height);
 
-      gegl_buffer_get (alpha, &local, 1.0, babl_format ("Y' float"),
-                       values.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-
-      for (gsize i = 0; i < values.size (); i++)
-        {
-          if (! distance[i])
-            values[i] = level.object[i];
-          else
-            values[i] = CLAMP (values[i], 0.0f, 1.0f);
-        }
-
-      write_mask (result, &roi, values);
-
-      g_object_unref (alpha);
-    }
+  write_mask (result, &roi, values);
 
   return result;
 }
