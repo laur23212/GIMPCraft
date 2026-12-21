@@ -131,6 +131,7 @@ static void       gimp_search_popup_run_selected         (GimpSearchPopup   *pop
 static void       gimp_search_popup_setup_results        (GtkWidget        **results_list,
                                                           GtkWidget        **list_view);
 static void       gimp_search_popup_help                 (GimpSearchPopup   *popup);
+static void       gimp_search_popup_mapped               (GimpSearchPopup   *popup);
 
 
 G_DEFINE_TYPE_WITH_PRIVATE (GimpSearchPopup, gimp_search_popup, GIMP_TYPE_POPUP)
@@ -448,6 +449,8 @@ gimp_search_popup_constructed (GObject *object)
   gtk_box_pack_start (GTK_BOX (main_vbox),
                       popup->priv->keyword_entry,
                       FALSE, FALSE, 0);
+  gtk_entry_set_placeholder_text (GTK_ENTRY (popup->priv->keyword_entry),
+                                  _("Search tools, commands and filters"));
   gtk_widget_set_visible (popup->priv->keyword_entry, TRUE);
 
   gimp_search_popup_setup_results (&popup->priv->results_list,
@@ -472,6 +475,10 @@ gimp_search_popup_constructed (GObject *object)
   g_signal_connect (popup->priv->keyword_entry, "key-release-event",
                     G_CALLBACK (keyword_entry_key_release_event),
                     popup);
+
+  g_signal_connect_after (popup, "map",
+                          G_CALLBACK (gimp_search_popup_mapped),
+                          NULL);
 
   g_signal_connect (popup->priv->results_list, "key-press-event",
                     G_CALLBACK (results_list_key_press_event),
@@ -630,15 +637,56 @@ keyword_entry_key_press_event (GtkWidget       *widget,
   return event_processed;
 }
 
+/*  Fills the list with what matches the keyword, or with suggestions if it is
+ *  empty
+ */
+static void
+gimp_search_popup_update (GimpSearchPopup *popup,
+                          const gchar     *keyword)
+{
+  GtkTreeView *tree_view = GTK_TREE_VIEW (popup->priv->results_list);
+  GtkTreePath *path;
+  gint         width;
+
+  gtk_window_get_size (GTK_WINDOW (popup), &width, NULL);
+  gtk_window_resize (GTK_WINDOW (popup), width, window_height);
+
+  gtk_list_store_clear (GTK_LIST_STORE (gtk_tree_view_get_model (tree_view)));
+  gtk_widget_show_all (popup->priv->list_view);
+
+  popup->priv->build_results (popup, keyword, popup->priv->build_results_data);
+
+  path = gtk_tree_path_new_from_string ("0");
+  gtk_tree_selection_select_path (gtk_tree_view_get_selection (tree_view), path);
+  gtk_tree_path_free (path);
+}
+
+static gboolean
+gimp_search_popup_show_suggestions (gpointer data)
+{
+  GimpSearchPopup *popup = data;
+
+  if (gtk_widget_get_mapped (GTK_WIDGET (popup)) &&
+      ! *gtk_entry_get_text (GTK_ENTRY (popup->priv->keyword_entry)))
+    gimp_search_popup_update (popup, "");
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+gimp_search_popup_mapped (GimpSearchPopup *popup)
+{
+  /*  a window cannot be resized while it is being shown  */
+  g_idle_add_full (G_PRIORITY_LOW, gimp_search_popup_show_suggestions,
+                   g_object_ref (popup), g_object_unref);
+}
+
 static gboolean
 keyword_entry_key_release_event (GtkWidget       *widget,
                                  GdkEventKey     *event,
                                  GimpSearchPopup *popup)
 {
-  GtkTreeView *tree_view = GTK_TREE_VIEW (popup->priv->results_list);
-  GtkTreePath *path;
-  gchar       *entry_text;
-  gint         width;
+  gchar *entry_text;
 
   /* These keys are already managed by key bindings. */
   if (event->keyval == GDK_KEY_Escape   ||
@@ -649,56 +697,20 @@ keyword_entry_key_release_event (GtkWidget       *widget,
       return FALSE;
     }
 
-  gtk_window_get_size (GTK_WINDOW (popup), &width, NULL);
   entry_text = g_strstrip (gtk_editable_get_chars (GTK_EDITABLE (widget), 0, -1));
 
   if (event->keyval == GDK_KEY_F1)
     {
       gimp_search_popup_help (popup);
     }
-  else if (strcmp (entry_text, "") != 0)
+  else if (strcmp (entry_text, "") == 0 && event->keyval == GDK_KEY_Down)
     {
-      path = gtk_tree_path_new_from_string ("0");
-      gtk_window_resize (GTK_WINDOW (popup),
-                         width, window_height);
-      gtk_list_store_clear (GTK_LIST_STORE (gtk_tree_view_get_model (tree_view)));
-      gtk_widget_show_all (popup->priv->list_view);
-      popup->priv->build_results (popup, entry_text,
-                                  popup->priv->build_results_data);
-      gtk_tree_selection_select_path (gtk_tree_view_get_selection (tree_view), path);
-      gtk_tree_path_free (path);
-    }
-  else if (strcmp (entry_text, "") == 0 && (event->keyval == GDK_KEY_Down))
-    {
-      path = gtk_tree_path_new_from_string ("0");
-      gtk_window_resize (GTK_WINDOW (popup),
-                         width, window_height);
-      gtk_list_store_clear (GTK_LIST_STORE (gtk_tree_view_get_model (tree_view)));
-      gtk_widget_show_all (popup->priv->list_view);
-      popup->priv->build_results (popup, NULL,
-                                  popup->priv->build_results_data);
-      gtk_tree_selection_select_path (gtk_tree_view_get_selection (tree_view), path);
-      gtk_tree_path_free (path);
+      /*  everything  */
+      gimp_search_popup_update (popup, NULL);
     }
   else
     {
-      GtkTreeSelection *selection;
-      GtkTreeModel     *model;
-      GtkTreeIter       iter;
-
-      selection = gtk_tree_view_get_selection (tree_view);
-      gtk_tree_selection_set_mode (selection, GTK_SELECTION_SINGLE);
-
-      if (gtk_tree_selection_get_selected (selection, &model, &iter))
-        {
-          path = gtk_tree_model_get_path (model, &iter);
-          gtk_tree_selection_unselect_path (selection, path);
-
-          gtk_tree_path_free (path);
-        }
-
-      gtk_widget_set_visible (popup->priv->list_view, FALSE);
-      gtk_window_resize (GTK_WINDOW (popup), width, 1);
+      gimp_search_popup_update (popup, entry_text);
     }
 
   g_free (entry_text);
@@ -819,7 +831,6 @@ static void
 gimp_search_popup_setup_results (GtkWidget **results_list,
                                  GtkWidget **list_view)
 {
-  gint                wid1 = 100;
   GtkListStore       *store;
   GtkCellRenderer    *cell;
   GtkTreeViewColumn  *column;
@@ -851,12 +862,12 @@ gimp_search_popup_setup_results (GtkWidget **results_list,
   gtk_tree_view_column_set_min_width (column, 22);
 
   cell = gtk_cell_renderer_text_new ();
+  g_object_set (cell, "ellipsize", PANGO_ELLIPSIZE_END, NULL);
   column = gtk_tree_view_column_new_with_attributes (NULL, cell,
                                                      "markup",    COLUMN_MARKUP,
                                                      "sensitive", COLUMN_SENSITIVE,
                                                      NULL);
   gtk_tree_view_append_column (GTK_TREE_VIEW (*results_list), column);
-  gtk_tree_view_column_set_max_width (column, wid1);
   gtk_tree_view_column_set_expand (column, TRUE);
 
   cell = gtk_cell_renderer_text_new ();

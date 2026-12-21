@@ -32099,3 +32099,12 @@ msgstr "Începeți cu un design"
 
 msgid "New from _Template"
 msgstr "Nou după șa_blon"
+
+msgid "Search tools, commands and filters"
+msgstr "Caută instrumente, comenzi și filtre"
+
+msgid "Search"
+msgstr "Căutare"
+
+msgid "%s Tool"
+msgstr "Instrument %s"
