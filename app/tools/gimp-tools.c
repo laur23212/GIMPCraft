@@ -764,6 +764,18 @@ gimp_tools_register (GType                   tool_type,
     {
       paint_core_name = "gimp-background-eraser";
     }
+  else if (tool_type == GIMP_TYPE_ADJUSTMENT_BRUSH_TOOL)
+    {
+      paint_core_name = "gimp-adjustment-brush";
+    }
+  else if (tool_type == GIMP_TYPE_ART_HISTORY_TOOL)
+    {
+      paint_core_name = "gimp-art-history";
+    }
+  else if (tool_type == GIMP_TYPE_MIXER_BRUSH_TOOL)
+    {
+      paint_core_name = "gimp-mixer-brush";
+    }
   else if (tool_type == GIMP_TYPE_SPONGE_TOOL)
     {
       paint_core_name = "gimp-sponge";

@@ -38,14 +38,25 @@
 #include "gimpguide.h"
 #include "gimpimage.h"
 #include "gimpimage-guides.h"
+#include "gimpimage-marks.h"
 #include "gimpimage-sample-points.h"
 #include "gimpimage-transform.h"
 #include "gimpimage-undo.h"
 #include "gimpimage-undo-push.h"
+#include "gimpimage-crop.h"
+#include "gimpimage-resize.h"
 #include "gimpitem.h"
 #include "gimpobjectqueue.h"
 #include "gimpprogress.h"
+#include "gimpgrouplayer.h"
+#include "gimplayer.h"
+#include "gimplayermask.h"
+#include "gimprasterizable.h"
 #include "gimpsamplepoint.h"
+
+#include "path/gimpvectorlayer.h"
+
+#include "gimp-intl.h"
 
 
 #define EPSILON 1e-6
@@ -324,6 +335,9 @@ gimp_image_transform (GimpImage              *image,
   /*  Transform all sample points  */
   gimp_image_transform_sample_points (image, &transform, &old_bounds);
 
+  /*  Transform notes, count marks and slices  */
+  gimp_image_transform_marks (image, &transform);
+
   gimp_image_undo_group_end (image);
 
   g_object_unref (queue);
@@ -340,4 +354,177 @@ gimp_image_transform (GimpImage              *image,
   g_object_thaw_notify (G_OBJECT (image));
 
   gimp_unset_busy (image->gimp);
+}
+
+gboolean
+gimp_image_perspective_crop (GimpImage             *image,
+                             GimpContext           *context,
+                             const GimpVector2      quad[4],
+                             gint                   width,
+                             gint                   height,
+                             GimpInterpolationType  interpolation_type,
+                             GimpProgress          *progress)
+{
+  GimpVector2    input[4];
+  GimpVector2    output[4];
+  GimpMatrix3    matrix;
+  GeglRectangle  bounds;
+  GeglRectangle  canvas;
+  GHashTable    *opaque;
+  GList         *layers;
+  GList         *list;
+  gdouble        x1, y1, x2, y2;
+  gint           i;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+  g_return_val_if_fail (GIMP_IS_CONTEXT (context), FALSE);
+  g_return_val_if_fail (width > 0 && height > 0, FALSE);
+  g_return_val_if_fail (progress == NULL || GIMP_IS_PROGRESS (progress), FALSE);
+
+  if (! gimp_transform_polygon_is_convex (quad[0].x, quad[0].y,
+                                          quad[1].x, quad[1].y,
+                                          quad[3].x, quad[3].y,
+                                          quad[2].x, quad[2].y))
+    return FALSE;
+
+  x1 = MIN (MIN (quad[0].x, quad[1].x), MIN (quad[2].x, quad[3].x));
+  y1 = MIN (MIN (quad[0].y, quad[1].y), MIN (quad[2].y, quad[3].y));
+  x2 = MAX (MAX (quad[0].x, quad[1].x), MAX (quad[2].x, quad[3].x));
+  y2 = MAX (MAX (quad[0].y, quad[1].y), MAX (quad[2].y, quad[3].y));
+
+  bounds.x      = floor (x1);
+  bounds.y      = floor (y1);
+  bounds.width  = MAX (1, ceil (x2) - bounds.x);
+  bounds.height = MAX (1, ceil (y2) - bounds.y);
+
+  /*  The perspective can move pixels that are outside of the quadrangle very
+   *  far away. So work on a canvas that has room for both the quadrangle and
+   *  the result, and clip everything to it.
+   */
+  canvas.x      = bounds.x;
+  canvas.y      = bounds.y;
+  canvas.width  = MAX (bounds.width,  width);
+  canvas.height = MAX (bounds.height, height);
+
+  for (i = 0; i < 4; i++)
+    {
+      input[i].x  = quad[i].x - canvas.x;
+      input[i].y  = quad[i].y - canvas.y;
+      output[i].x = (i == 1 || i == 2) ? width  : 0.0;
+      output[i].y = (i == 2 || i == 3) ? height : 0.0;
+    }
+
+  gimp_matrix3_identity (&matrix);
+
+  if (! gimp_transform_matrix_generic (&matrix, input, output))
+    return FALSE;
+
+  gimp_set_busy (image->gimp);
+
+  g_object_freeze_notify (G_OBJECT (image));
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_IMAGE_TRANSFORM,
+                               C_("undo-type", "Perspective Crop"));
+
+  /*  the layers without alpha channel that cover the whole quadrangle, they
+   *  don't need one in the result either
+   */
+  opaque = g_hash_table_new (g_direct_hash, g_direct_equal);
+  layers = gimp_image_get_layer_list (image);
+
+  for (list = layers; list; list = g_list_next (list))
+    {
+      GimpItem *item = list->data;
+
+      if (GIMP_IS_GROUP_LAYER (item) || gimp_item_is_vector_layer (item))
+        continue;
+
+      if (GIMP_IS_RASTERIZABLE (item) &&
+          ! gimp_rasterizable_is_rasterized (GIMP_RASTERIZABLE (item)))
+        gimp_rasterizable_rasterize (GIMP_RASTERIZABLE (item), TRUE);
+
+      if (! gimp_drawable_has_alpha (GIMP_DRAWABLE (item)))
+        {
+          GeglRectangle rect;
+
+          gimp_item_get_offset (item, &rect.x, &rect.y);
+          rect.width  = gimp_item_get_width  (item);
+          rect.height = gimp_item_get_height (item);
+
+          if (gegl_rectangle_contains (&rect, &bounds))
+            g_hash_table_add (opaque, item);
+
+          gimp_layer_add_alpha (GIMP_LAYER (item));
+        }
+    }
+
+  gimp_image_resize_with_layers (image, context, GIMP_FILL_TRANSPARENT,
+                                 canvas.width, canvas.height,
+                                 -canvas.x, -canvas.y,
+                                 GIMP_ITEM_SET_ALL, TRUE, NULL);
+
+  for (list = layers; list; list = g_list_next (list))
+    {
+      GimpItem *item = list->data;
+
+      if (gimp_item_is_vector_layer (item))
+        continue;
+
+      if (GIMP_IS_GROUP_LAYER (item))
+        {
+          /*  the group follows the layers in it, but its mask does not  */
+          item = GIMP_ITEM (gimp_layer_get_mask (GIMP_LAYER (item)));
+
+          if (! item)
+            continue;
+        }
+
+      gimp_item_transform (item, context, &matrix, GIMP_TRANSFORM_FORWARD,
+                           interpolation_type, GIMP_TRANSFORM_RESIZE_CLIP,
+                           progress);
+    }
+
+  gimp_item_transform (GIMP_ITEM (gimp_image_get_mask (image)), context,
+                       &matrix, GIMP_TRANSFORM_FORWARD,
+                       interpolation_type, GIMP_TRANSFORM_RESIZE_CLIP, NULL);
+
+  for (list = gimp_image_get_channel_iter (image);
+       list;
+       list = g_list_next (list))
+    gimp_item_transform (list->data, context, &matrix, GIMP_TRANSFORM_FORWARD,
+                         interpolation_type, GIMP_TRANSFORM_RESIZE_CLIP, NULL);
+
+  for (list = gimp_image_get_path_iter (image);
+       list;
+       list = g_list_next (list))
+    gimp_item_transform (list->data, context, &matrix, GIMP_TRANSFORM_FORWARD,
+                         interpolation_type, GIMP_TRANSFORM_RESIZE_CLIP, NULL);
+
+  bounds.x      = 0;
+  bounds.y      = 0;
+  bounds.width  = canvas.width;
+  bounds.height = canvas.height;
+
+  gimp_image_transform_guides        (image, &matrix, &bounds);
+  gimp_image_transform_sample_points (image, &matrix, &bounds);
+  gimp_image_transform_marks         (image, &matrix);
+
+  gimp_image_crop (image, context, GIMP_FILL_TRANSPARENT,
+                   0, 0, width, height, TRUE);
+
+  for (list = layers; list; list = g_list_next (list))
+    if (g_hash_table_contains (opaque, list->data) &&
+        gimp_item_is_attached (list->data))
+      gimp_layer_remove_alpha (list->data, context);
+
+  g_list_free (layers);
+  g_hash_table_destroy (opaque);
+
+  gimp_image_undo_group_end (image);
+
+  g_object_thaw_notify (G_OBJECT (image));
+
+  gimp_unset_busy (image->gimp);
+
+  return TRUE;
 }

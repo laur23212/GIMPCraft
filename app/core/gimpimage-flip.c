@@ -34,6 +34,7 @@
 #include "gimpimage.h"
 #include "gimpimage-flip.h"
 #include "gimpimage-guides.h"
+#include "gimpimage-marks.h"
 #include "gimpimage-sample-points.h"
 #include "gimpimage-undo.h"
 #include "gimpimage-undo-push.h"
@@ -264,6 +265,24 @@ gimp_image_flip_full (GimpImage           *image,
                                        width,
                                        height);
     }
+
+  /*  Move notes, count marks and slices  */
+  {
+    GimpMatrix3 matrix;
+
+    gimp_matrix3_identity (&matrix);
+    if (flip_type == GIMP_ORIENTATION_HORIZONTAL)
+      {
+        matrix.coeff[0][0] = -1.0;
+        matrix.coeff[0][2] = 2.0 * axis;
+      }
+    else
+      {
+        matrix.coeff[1][1] = -1.0;
+        matrix.coeff[1][2] = 2.0 * axis;
+      }
+    gimp_image_transform_marks (image, &matrix);
+  }
 
   gimp_image_undo_group_end (image);
 

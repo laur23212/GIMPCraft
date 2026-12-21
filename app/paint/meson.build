@@ -44,6 +44,8 @@ libapppaint_sources = [
   'gimppaintcore-stroke.c',
   'gimppaintcore.c',
   'gimppaintcoreundo.c',
+  'gimppainterbrushes.c',
+  'gimppainteroptions.c',
   'gimppaintoptions.c',
   'gimppencil.c',
   'gimppenciloptions.c',

@@ -28,3 +28,15 @@ void   gimp_image_transform (GimpImage              *image,
                              GimpInterpolationType   interpolation_type,
                              GimpTransformResize     clip_result,
                              GimpProgress           *progress);
+
+/*  Straightens the convex quadrangle to a rectangle of the given size, and
+ *  crops the image to it. The points are the top left, top right, bottom right
+ *  and bottom left corner of the result.
+ */
+gboolean gimp_image_perspective_crop (GimpImage             *image,
+                                      GimpContext           *context,
+                                      const GimpVector2      quad[4],
+                                      gint                   width,
+                                      gint                   height,
+                                      GimpInterpolationType  interpolation_type,
+                                      GimpProgress          *progress);

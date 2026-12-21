@@ -32,8 +32,12 @@
 
 #include "tools-types.h"
 
+#include "gegl/gimp-gegl-loops.h"
+
 #include "core/gimp.h"
 #include "core/gimpasyncset.h"
+#include "core/gimpchannel.h"
+#include "core/gimpchannel-select.h"
 #include "core/gimpcontext.h"
 #include "core/gimpdatafactory.h"
 #include "core/gimpdrawable.h"
@@ -144,6 +148,7 @@ static gboolean  gimp_text_tool_start           (GimpTextTool      *text_tool,
                                                  GimpDisplay       *display,
                                                  GimpLayer         *layer,
                                                  GError           **error);
+static void      gimp_text_tool_finish_mask     (GimpTextTool      *text_tool);
 static void      gimp_text_tool_halt            (GimpTextTool      *text_tool);
 
 static void      gimp_text_tool_frame_item      (GimpTextTool      *text_tool);
@@ -328,6 +333,8 @@ gimp_text_tool_finalize (GObject *object)
 
   gimp_text_tool_editor_finalize (text_tool);
 
+  g_clear_weak_pointer (&text_tool->mask_layer);
+
   G_OBJECT_CLASS (parent_class)->finalize (object);
 }
 
@@ -503,7 +510,12 @@ gimp_text_tool_button_press (GimpTool            *tool,
         {
           GimpTextLayer *text_layer;
 
-          text_layer = gimp_image_pick_text_layer (image, coords->x, coords->y);
+          /*  a type mask never edits the text layers of the image  */
+          if (text_tool->type_mask)
+            text_layer = NULL;
+          else
+            text_layer = gimp_image_pick_text_layer (image,
+                                                     coords->x, coords->y);
 
           if (text_layer && text_layer != text_tool->layer)
             {
@@ -555,6 +567,10 @@ gimp_text_tool_button_press (GimpTool            *tool,
           if (GIMP_IS_TEXT_LAYER (layer))
             drawable = GIMP_DRAWABLE (layer);
         }
+
+      if (text_tool->type_mask &&
+          (GimpLayer *) drawable != text_tool->mask_layer)
+        drawable = NULL;
 
       /*  did the user click on a text layer?  */
       if (drawable &&
@@ -1186,6 +1202,135 @@ gimp_text_tool_start (GimpTextTool  *text_tool,
   return TRUE;
 }
 
+/*  Turn the text of a type mask tool into the selection. The layer that
+ *  held the text while it was typed goes away as if it never existed.
+ */
+static void
+gimp_text_tool_finish_mask (GimpTextTool *text_tool)
+{
+  GimpLayer     *layer   = text_tool->mask_layer;
+  GimpUndo      *undo    = text_tool->mask_undo;
+  gboolean       discard = text_tool->mask_discard;
+  GimpImage     *image;
+  GimpUndoStack *stack;
+  GeglBuffer    *mask = NULL;
+  GList         *selected;
+  GList         *list;
+  gint           x, y;
+  gint           steps = 0;
+  gboolean       only_text;
+
+  g_clear_weak_pointer (&text_tool->mask_layer);
+  text_tool->mask_undo    = NULL;
+  text_tool->mask_discard = FALSE;
+
+  /*  the layer is gone if there was no text, or if the user undid it  */
+  if (! layer || ! gimp_item_is_attached (GIMP_ITEM (layer)))
+    return;
+
+  image = gimp_item_get_image (GIMP_ITEM (layer));
+
+  gimp_item_get_offset (GIMP_ITEM (layer), &x, &y);
+
+  if (! discard)
+    {
+      GeglBuffer *src = gimp_drawable_get_buffer (GIMP_DRAWABLE (layer));
+
+      mask = gegl_buffer_new (gegl_buffer_get_extent (src),
+                              babl_format ("Y float"));
+
+      gegl_buffer_set_format (mask, babl_format ("A float"));
+      gimp_gegl_buffer_copy (src, NULL, GEGL_ABYSS_NONE, mask, NULL);
+      gegl_buffer_set_format (mask, NULL);
+    }
+
+  /*  undo the steps that made the layer, unless something else happened in
+   *  the meantime
+   */
+  stack     = gimp_image_get_undo_stack (image);
+  only_text = (undo == NULL);
+
+  for (list = GIMP_LIST (stack->undos)->queue->head;
+       list;
+       list = g_list_next (list))
+    {
+      GimpUndo *step = list->data;
+
+      if (step == undo)
+        {
+          only_text = TRUE;
+          break;
+        }
+
+      if (step->undo_type != GIMP_UNDO_GROUP_TEXT          &&
+          step->undo_type != GIMP_UNDO_TEXT_LAYER          &&
+          step->undo_type != GIMP_UNDO_TEXT_LAYER_MODIFIED &&
+          step->undo_type != GIMP_UNDO_GROUP_ITEM_DISPLACE &&
+          step->undo_type != GIMP_UNDO_ITEM_DISPLACE)
+        {
+          only_text = FALSE;
+          break;
+        }
+
+      steps++;
+    }
+
+  if (text_tool->image == image)
+    g_signal_handlers_block_by_func (image,
+                                     gimp_text_tool_layer_changed,
+                                     text_tool);
+
+  g_object_ref (layer);
+
+  /*  undoing selects the former layers again, but the tool may have been
+   *  stopped by a click on another layer
+   */
+  selected = g_list_copy_deep (gimp_image_get_selected_layers (image),
+                               (GCopyFunc) g_object_ref, NULL);
+  if (g_list_find (selected, layer))
+    {
+      g_list_free_full (selected, g_object_unref);
+      selected = NULL;
+    }
+
+  if (only_text && gimp_image_undo_is_enabled (image))
+    {
+      while (steps-- && gimp_item_is_attached (GIMP_ITEM (layer)))
+        gimp_image_undo (image);
+    }
+
+  if (gimp_item_is_attached (GIMP_ITEM (layer)))
+    gimp_image_remove_layer (image, layer, TRUE, NULL);
+
+  g_object_unref (layer);
+
+  for (list = selected; list; list = g_list_next (list))
+    if (! gimp_item_is_attached (GIMP_ITEM (list->data)))
+      break;
+
+  if (selected && ! list)
+    gimp_image_set_selected_layers (image, selected);
+
+  g_list_free_full (selected, g_object_unref);
+
+  if (mask)
+    {
+      gimp_channel_select_buffer (gimp_image_get_mask (image),
+                                  C_("undo-type", "Type Mask"),
+                                  mask, x, y,
+                                  GIMP_CHANNEL_OP_REPLACE,
+                                  FALSE, 0.0, 0.0);
+      g_object_unref (mask);
+    }
+
+  if (text_tool->image == image)
+    g_signal_handlers_unblock_by_func (image,
+                                       gimp_text_tool_layer_changed,
+                                       text_tool);
+
+  gimp_image_flush (image);
+}
+
 static void
 gimp_text_tool_halt (GimpTextTool *text_tool)
 {
@@ -1194,6 +1339,8 @@ gimp_text_tool_halt (GimpTextTool *text_tool)
   gimp_text_tool_editor_halt (text_tool);
   gimp_text_tool_clear_layout (text_tool);
   gimp_text_tool_set_drawable (text_tool, NULL, FALSE);
+
+  gimp_text_tool_finish_mask (text_tool);
 
   if (gimp_draw_tool_is_active (GIMP_DRAW_TOOL (tool)))
     gimp_draw_tool_stop (GIMP_DRAW_TOOL (tool));
@@ -1765,6 +1912,23 @@ gimp_text_tool_create_layer (GimpTextTool *text_tool,
 
   gimp_text_tool_block_drawing (text_tool);
 
+  /*  the type mask tools remove the layer again when they are done  */
+  if (text_tool->type_mask)
+    text_tool->mask_undo =
+      gimp_undo_stack_peek (gimp_image_get_undo_stack (image));
+
+  /*  editing an existing layer copies its direction to the options  */
+  if (text_tool->vertical && ! text &&
+      text_tool->proxy->base_dir != GIMP_TEXT_DIRECTION_TTB_RTL         &&
+      text_tool->proxy->base_dir != GIMP_TEXT_DIRECTION_TTB_RTL_UPRIGHT &&
+      text_tool->proxy->base_dir != GIMP_TEXT_DIRECTION_TTB_LTR         &&
+      text_tool->proxy->base_dir != GIMP_TEXT_DIRECTION_TTB_LTR_UPRIGHT)
+    {
+      g_object_set (text_tool->proxy,
+                    "base-direction", GIMP_TEXT_DIRECTION_TTB_RTL,
+                    NULL);
+    }
+
   if (text)
     {
       text = gimp_config_duplicate (GIMP_CONFIG (text));
@@ -1806,6 +1970,9 @@ gimp_text_tool_create_layer (GimpTextTool *text_tool,
       gimp_text_tool_unblock_drawing (text_tool);
       return;
     }
+
+  if (text_tool->type_mask)
+    g_set_weak_pointer (&text_tool->mask_layer, layer);
 
   gimp_text_tool_connect (text_tool, GIMP_TEXT_LAYER (layer), text);
 
