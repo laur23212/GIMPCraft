@@ -992,6 +992,7 @@
           <item><attribute name="action">app.help-online-bug-tracker</attribute></item>
           <item><attribute name="action">app.help-online-developer-web-site</attribute></item>
         </submenu>
+        <item><attribute name="action">app.dialogs-update</attribute></item>
         <item>
           <attribute name="hidden-when">macos-menubar</attribute>
           <attribute name="action">app.dialogs-about</attribute>

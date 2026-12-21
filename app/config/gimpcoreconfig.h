@@ -114,6 +114,7 @@ struct _GimpCoreConfig
 
   gboolean                check_updates;
   gint64                  check_update_timestamp;
+  gint                    check_update_interval;
   gchar                  *last_known_release;
   gint64                  last_release_timestamp;
   gchar                  *last_release_comment;

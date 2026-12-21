@@ -1,0 +1,118 @@
+name: Windows installer
+
+# Builds GIMPCraft for Windows with the scripts GIMP itself uses, makes its
+# installer, then installs it and lets it update itself. Used by "Release", and
+# run on its own for changes to what it is made of.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version of GIMPCraft"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version of GIMPCraft, for a try which is not published"
+        required: true
+        default: "0.0.1"
+        type: string
+  pull_request:
+    paths:
+      - ".github/workflows/windows-installer.yml"
+      - "app/generate-updater-script.py"
+      - "app/gimp-updater*"
+      - "app/tests/test-updater*"
+      - "build/windows/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test (x64)
+    runs-on: windows-2022
+    timeout-minutes: 240
+    env:
+      VERSION: ${{ inputs.version || format('0.0.{0}', github.run_number) }}
+    steps:
+      # The same files, from the mirror of GNOME on GitHub.
+      - name: Use the GitHub mirrors
+        run: |
+          git config --global url."https://github.com/GNOME/".insteadOf "https://gitlab.gnome.org/GNOME/"
+          git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # The scripts are the ones of GIMP's GitLab CI, and this gives them the
+      # variables which .gitlab-ci.yml sets. babl and GEGL are their last
+      # releases: only the first script must know about a tag. Windows PowerShell
+      # is what the scripts are written for: they fail with the newer one.
+      - name: Build
+        shell: powershell
+        env:
+          MSYS_ROOT: C:/msys64
+          MSYSTEM_PREFIX: clang64
+          CC: cc
+          CXX: c++
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "The version must look like 1.2.3, not '$env:VERSION'" }
+          Remove-Item env:VCPKG_ROOT, env:VCPKG_INSTALLATION_ROOT -ErrorAction SilentlyContinue
+          $GITLAB_CI = 'true'
+          $GIT_DEPTH = '1'
+          $GIMP_PREFIX = "$PWD\_install"
+          $PKGCONF_RELOCATABLE_OPTION = '-Dpkgconfig.relocatable=true'
+          $INSTALLER_OPTION = '-Dwindows-installer=true'
+          $GIMPCRAFT_OPTION = "-Dgimpcraft-version=$env:VERSION"
+          $CI_COMMIT_TAG = 'last releases of babl and GEGL'
+          .\build\windows\1_build-deps-msys2.ps1
+          if ($LASTEXITCODE -gt 0) { exit 1 }
+          Remove-Variable CI_COMMIT_TAG
+          .\build\windows\2_build-gimp-msys2.ps1
+          if ($LASTEXITCODE -gt 0) { exit 1 }
+
+      - name: Test the updater's downloads
+        shell: pwsh
+        run: |
+          $env:PATH = "$PWD\_install\bin;C:\msys64\clang64\bin;$env:PATH"
+          python app\tests\test-updater.py (Get-Item _build-clang64\app\tests\test-updater-utils.exe).FullName
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Make the installer
+        shell: powershell
+        env:
+          MSYS_ROOT: ""
+        run: |
+          $GITLAB_CI = 'true'
+          .\build\windows\installer\3_dist-gimp-inno.ps1
+          if ($LASTEXITCODE -gt 0) { exit 1 }
+          Get-ChildItem build\windows\installer\_Output
+
+      # Before the test, so that it can be tried by hand if that one fails.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: build/windows/installer/_Output/GIMPCraft-Setup-*.exe
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Install, update and roll back
+        shell: pwsh
+        run: .\build\windows\installer\4_test-updater.ps1 -Installer (Get-Item build\windows\installer\_Output\GIMPCraft-Setup-*.exe).FullName -Version $env:VERSION
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            updater-screenshots/
+            inno.log
+            _build-*/meson-logs/meson-log.txt
+          if-no-files-found: ignore
