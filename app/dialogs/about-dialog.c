@@ -44,6 +44,7 @@
 
 #include "core/gimp-utils.h"
 
+#include "widgets/gimpdialogfactory.h"
 #include "widgets/gimphelp-ids.h"
 #include "widgets/gimpwidgets-utils.h"
 
@@ -53,6 +54,7 @@
 #include "about-dialog.h"
 #include "authors.h"
 #include "gimp-update.h"
+#include "gimp-updater.h"
 #include "gimp-version.h"
 
 #include "gimp-intl.h"
@@ -113,6 +115,12 @@ static void        about_dialog_unmap         (GtkWidget       *widget,
 static GdkPixbuf * about_dialog_load_logo     (void);
 static void        about_dialog_add_animation (GtkWidget       *vbox,
                                                GimpAboutDialog *dialog);
+static void        about_dialog_add_updater   (GimpAboutDialog *dialog,
+                                               GtkBox          *vbox);
+static void        about_dialog_updater_changed (GimpUpdater   *updater,
+                                                 GtkButton     *button);
+static void        about_dialog_updater_clicked (GtkButton     *button,
+                                                 gpointer       data);
 static void        about_dialog_add_update    (GimpAboutDialog *dialog,
                                                GimpCoreConfig  *config);
 static gboolean    about_dialog_anim_draw     (GtkWidget       *widget,
@@ -264,6 +272,9 @@ about_dialog_create (Gimp           *gimp,
          */
         version = g_strdup_printf (_("%s (revision %d)"), GIMP_VERSION,
                                    gimp_version_get_revision ());
+      else if (strcmp (GIMPCRAFT_VERSION, "0.0.0") != 0)
+        version = g_strdup_printf ("%s (GIMPCraft %s)",
+                                   GIMP_VERSION, GIMPCRAFT_VERSION);
       else
         version = g_strdup (GIMP_VERSION);
 
@@ -341,7 +352,9 @@ about_dialog_create (Gimp           *gimp,
           about_dialog_add_unstable_message (children->data);
 #endif /* defined(GIMP_UNSTABLE) || ! defined (GIMP_RELEASE) || defined (GIMP_MR_ID) */
 #ifdef CHECK_UPDATE
-          if (gimp_version_check_update ())
+          if (gimp_updater_is_supported ())
+            about_dialog_add_updater (&dialog, children->data);
+          else if (gimp_version_check_update ())
             about_dialog_add_update (&dialog, config);
 #endif
           about_dialog_add_debug_info (GTK_BOX (children->data));
@@ -481,6 +494,61 @@ about_dialog_add_animation (GtkWidget       *vbox,
   g_signal_connect (dialog->anim_area, "draw",
                     G_CALLBACK (about_dialog_anim_draw),
                     dialog);
+}
+
+static void
+about_dialog_add_updater (GimpAboutDialog *dialog,
+                          GtkBox          *vbox)
+{
+  GtkWidget *button = gtk_button_new ();
+
+  gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
+  gtk_box_pack_start (vbox, button, FALSE, FALSE, 2);
+  gtk_box_reorder_child (vbox, button, 4);
+  gtk_widget_set_visible (button, TRUE);
+
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (about_dialog_updater_clicked),
+                    NULL);
+
+  if (gimp_updater_get ())
+    g_signal_connect_object (gimp_updater_get (), "changed",
+                             G_CALLBACK (about_dialog_updater_changed),
+                             button, 0);
+
+  about_dialog_updater_changed (gimp_updater_get (), GTK_BUTTON (button));
+}
+
+static void
+about_dialog_updater_changed (GimpUpdater *updater,
+                              GtkButton   *button)
+{
+  const gchar *version = NULL;
+
+  if (updater)
+    version = gimp_updater_get_latest_version (updater);
+
+  if (version)
+    {
+      gchar *label = g_strdup_printf (_("Update to GIMPCraft %s..."), version);
+
+      gtk_button_set_label (button, label);
+      g_free (label);
+    }
+  else
+    {
+      gtk_button_set_label (button, _("Check for updates"));
+    }
+}
+
+static void
+about_dialog_updater_clicked (GtkButton *button,
+                              gpointer   data)
+{
+  gimp_dialog_factory_dialog_new (gimp_dialog_factory_get_singleton (),
+                                  gimp_widget_get_monitor (GTK_WIDGET (button)),
+                                  NULL, GTK_WIDGET (button),
+                                  "gimp-update-dialog", -1, TRUE);
 }
 
 static void

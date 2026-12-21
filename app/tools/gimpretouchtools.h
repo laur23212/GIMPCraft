@@ -51,3 +51,6 @@ void    gimp_spot_heal_tool_register           (GimpToolRegisterCallback  callba
                                                 gpointer                  data);
 void    gimp_remove_tool_register              (GimpToolRegisterCallback  callback,
                                                 gpointer                  data);
+
+void    gimp_history_source_options_add        (GtkWidget                *vbox,
+                                                GimpToolOptions          *tool_options);

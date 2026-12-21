@@ -9,6 +9,9 @@
         (GimpToolInfo "gimp-move-tool"
             (icon-name "gimp-tool-move")
             (visible yes))
+        (GimpToolInfo "gimp-artboard-tool"
+            (icon-name "gimp-tool-artboard")
+            (visible yes))
         (GimpToolInfo "gimp-align-tool"
             (icon-name "gimp-tool-align")
             (visible yes))))
@@ -21,6 +24,12 @@
             (visible yes))
         (GimpToolInfo "gimp-ellipse-select-tool"
             (icon-name "gimp-tool-ellipse-select")
+            (visible yes))
+        (GimpToolInfo "gimp-row-select-tool"
+            (icon-name "gimp-tool-row-select")
+            (visible yes))
+        (GimpToolInfo "gimp-column-select-tool"
+            (icon-name "gimp-tool-column-select")
             (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
@@ -34,8 +43,11 @@
             (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
-    (active-tool "gimp-foreground-select-tool")
+    (active-tool "gimp-paint-select-tool")
     (children
+        (GimpToolInfo "gimp-paint-select-tool"
+            (icon-name "gimp-tool-paint-select")
+            (visible yes))
         (GimpToolInfo "gimp-foreground-select-tool"
             (icon-name "gimp-tool-foreground-select")
             (visible yes))
@@ -45,8 +57,21 @@
         (GimpToolInfo "gimp-by-color-select-tool"
             (icon-name "gimp-tool-by-color-select")
             (visible yes))))
-(GimpToolInfo "gimp-crop-tool"
-    (icon-name "gimp-tool-crop")
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-crop-tool")
+    (children
+        (GimpToolInfo "gimp-crop-tool"
+            (icon-name "gimp-tool-crop")
+            (visible yes))
+        (GimpToolInfo "gimp-perspective-crop-tool"
+            (icon-name "gimp-tool-perspective-crop")
+            (visible yes))
+        (GimpToolInfo "gimp-slice-tool"
+            (icon-name "gimp-tool-slice")
+            (visible yes))))
+(GimpToolInfo "gimp-frame-tool"
+    (icon-name "gimp-tool-frame")
     (visible yes))
 (GimpToolGroup "tool group"
     (visible yes)
@@ -57,6 +82,12 @@
             (visible yes))
         (GimpToolInfo "gimp-measure-tool"
             (icon-name "gimp-tool-measure")
+            (visible yes))
+        (GimpToolInfo "gimp-note-tool"
+            (icon-name "gimp-tool-note")
+            (visible yes))
+        (GimpToolInfo "gimp-count-tool"
+            (icon-name "gimp-tool-count")
             (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
@@ -93,6 +124,12 @@
         (GimpToolInfo "gimp-color-replace-tool"
             (icon-name "gimp-tool-color-replace")
             (visible yes))
+        (GimpToolInfo "gimp-mixer-brush-tool"
+            (icon-name "gimp-tool-mixer-brush")
+            (visible yes))
+        (GimpToolInfo "gimp-adjustment-brush-tool"
+            (icon-name "gimp-tool-adjustment-brush")
+            (visible yes))
         (GimpToolInfo "gimp-airbrush-tool"
             (icon-name "gimp-tool-airbrush")
             (visible yes))
@@ -112,9 +149,16 @@
         (GimpToolInfo "gimp-perspective-clone-tool"
             (icon-name "gimp-tool-perspective-clone")
             (visible yes))))
-(GimpToolInfo "gimp-history-brush-tool"
-    (icon-name "gimp-tool-history-brush")
-    (visible yes))
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-history-brush-tool")
+    (children
+        (GimpToolInfo "gimp-history-brush-tool"
+            (icon-name "gimp-tool-history-brush")
+            (visible yes))
+        (GimpToolInfo "gimp-art-history-tool"
+            (icon-name "gimp-tool-art-history")
+            (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
     (active-tool "gimp-eraser-tool")
@@ -158,12 +202,35 @@
         (GimpToolInfo "gimp-sponge-tool"
             (icon-name "gimp-tool-sponge")
             (visible yes))))
-(GimpToolInfo "gimp-path-tool"
-    (icon-name "gimp-tool-path")
-    (visible yes))
-(GimpToolInfo "gimp-text-tool"
-    (icon-name "gimp-tool-text")
-    (visible yes))
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-path-tool")
+    (children
+        (GimpToolInfo "gimp-path-tool"
+            (icon-name "gimp-tool-path")
+            (visible yes))
+        (GimpToolInfo "gimp-freeform-pen-tool"
+            (icon-name "gimp-tool-freeform-pen")
+            (visible yes))
+        (GimpToolInfo "gimp-curvature-pen-tool"
+            (icon-name "gimp-tool-curvature-pen")
+            (visible yes))))
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-text-tool")
+    (children
+        (GimpToolInfo "gimp-text-tool"
+            (icon-name "gimp-tool-text")
+            (visible yes))
+        (GimpToolInfo "gimp-vertical-text-tool"
+            (icon-name "gimp-tool-vertical-text")
+            (visible yes))
+        (GimpToolInfo "gimp-vertical-text-mask-tool"
+            (icon-name "gimp-tool-vertical-text-mask")
+            (visible yes))
+        (GimpToolInfo "gimp-text-mask-tool"
+            (icon-name "gimp-tool-text-mask")
+            (visible yes))))
 (GimpToolInfo "gimp-shape-tool"
     (icon-name "gimp-tool-shape")
     (visible yes))

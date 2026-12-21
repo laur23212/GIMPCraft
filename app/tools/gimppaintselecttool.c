@@ -48,14 +48,16 @@
 #include "core/gimplayer.h"
 #include "core/gimplayermask.h"
 #include "core/gimpprogress.h"
+#include "core/gimppickable.h"
 #include "core/gimpscanconvert.h"
+#include "core/gimpsegmentation.h"
 
 #include "widgets/gimphelp-ids.h"
 #include "widgets/gimpwidgets-utils.h"
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
-#include "display/gimpdisplayshell-scroll.h"
+#include "display/gimpdisplayshell-cursor.h"
 #include "display/gimptoolgui.h"
 
 #include "core/gimptooloptions.h"
@@ -64,8 +66,6 @@
 #include "gimptoolcontrol.h"
 
 #include "gimp-intl.h"
-
-#include "config/gimpguiconfig.h" /* playground */
 
 
 static void      gimp_paint_select_tool_control                     (GimpTool             *tool,
@@ -110,39 +110,21 @@ static void      gimp_paint_select_tool_cursor_update               (GimpTool   
                                                                      GimpDisplay           *display);
 static void      gimp_paint_select_tool_draw                        (GimpDrawTool          *draw_tool);
 
-static void      gimp_paint_select_tool_progress                    (GeglNode              *ps_node,
-                                                                     gdouble                value,
-                                                                     GimpProgress          *progress);
-
 static void      gimp_paint_select_tool_halt                        (GimpPaintSelectTool   *ps_tool);
 
-static void      gimp_paint_select_tool_update_image_mask           (GimpPaintSelectTool   *ps_tool,
-                                                                     GeglBuffer            *buffer,
-                                                                     gint                   offset_x,
-                                                                     gint                   offset_y);
-static void      gimp_paint_select_tool_init_buffers                (GimpPaintSelectTool   *ps_tool,
-                                                                     GimpImage             *image,
-                                                                     GimpDrawable          *drawable);
 static gboolean  gimp_paint_select_tool_can_paint                   (GimpPaintSelectTool   *ps_tool,
                                                                      GimpDisplay           *display,
                                                                      gboolean               show_message);
 static gboolean  gimp_paint_select_tool_start                       (GimpPaintSelectTool   *ps_tool,
                                                                      GimpDisplay           *display);
+static void      gimp_paint_select_tool_select                      (GimpPaintSelectTool   *ps_tool,
+                                                                     GimpDisplay           *display);
 static void      gimp_paint_select_tool_init_scribble               (GimpPaintSelectTool   *ps_tool);
-
-static void      gimp_paint_select_tool_create_graph                (GimpPaintSelectTool   *ps_tool);
-
-static gboolean  gimp_paint_select_tool_paint_scribble              (GimpPaintSelectTool   *ps_tool);
+static void      gimp_paint_select_tool_paint_scribble              (GimpPaintSelectTool   *ps_tool,
+                                                                     gdouble                x,
+                                                                     gdouble                y);
 
 static void      gimp_paint_select_tool_toggle_scribbles_visibility (GimpPaintSelectTool   *ps_tool);
-
-static GeglRectangle gimp_paint_select_tool_get_local_region        (GimpPaintSelectTool   *ps_tool,
-                                                                     GimpDisplay           *display);
-
-static gfloat    euclidean_distance                                 (gint                   x1,
-                                                                     gint                   y1,
-                                                                     gint                   x2,
-                                                                     gint                   y2);
 
 
 G_DEFINE_TYPE (GimpPaintSelectTool, gimp_paint_select_tool, GIMP_TYPE_DRAW_TOOL)
@@ -154,19 +136,18 @@ void
 gimp_paint_select_tool_register (GimpToolRegisterCallback  callback,
                                  gpointer                  data)
 {
-  if (gegl_has_operation ("gegl:paint-select") &&
-      GIMP_GUI_CONFIG (GIMP (data)->config)->playground_paint_select_tool)
-    (* callback) (GIMP_TYPE_PAINT_SELECT_TOOL,
-                  GIMP_TYPE_PAINT_SELECT_OPTIONS,
-                  gimp_paint_select_options_gui,
-                  0,
-                  "gimp-paint-select-tool",
-                  _("Quick Selection"),
-                  _("Quick Selection Tool: Select objects by painting roughly"),
-                  N_("_Quick Selection"), NULL,
-                  NULL, GIMP_HELP_TOOL_FOREGROUND_SELECT,
-                  GIMP_ICON_TOOL_PAINT_SELECT,
-                  data);
+  (* callback) (GIMP_TYPE_PAINT_SELECT_TOOL,
+                GIMP_TYPE_PAINT_SELECT_OPTIONS,
+                gimp_paint_select_options_gui,
+                0,
+                "gimp-paint-select-tool",
+                _("Quick Selection"),
+                _("Quick Selection Tool: Select objects by painting over them or "
+                  "by drawing a rectangle around them"),
+                N_("_Quick Selection"), "W",
+                NULL, GIMP_HELP_TOOL_PAINT_SELECT,
+                GIMP_ICON_TOOL_PAINT_SELECT,
+                data);
 }
 
 static void
@@ -212,13 +193,6 @@ gimp_paint_select_tool_init (GimpPaintSelectTool *ps_tool)
   /* TODO: the size-set action is not implemented. */
   gimp_tool_control_set_action_size       (tool->control,
                                            "tools-paint-select-size-set");
-  ps_tool->image_mask  = NULL;
-  ps_tool->trimap      = NULL;
-  ps_tool->drawable    = NULL;
-  ps_tool->scribble    = NULL;
-  ps_tool->graph       = NULL;
-  ps_tool->ps_node     = NULL;
-  ps_tool->render_node = NULL;
 }
 
 static void
@@ -231,42 +205,29 @@ gimp_paint_select_tool_button_press (GimpTool            *tool,
 {
   GimpPaintSelectTool    *ps_tool = GIMP_PAINT_SELECT_TOOL (tool);
   GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
-  GeglColor              *grey    = gegl_color_new ("#888");
 
   if (tool->display && display != tool->display)
-     gimp_tool_control (tool, GIMP_TOOL_ACTION_HALT, tool->display);
+    gimp_tool_control (tool, GIMP_TOOL_ACTION_HALT, tool->display);
 
-  if (! tool->display)
+  gimp_draw_tool_pause (GIMP_DRAW_TOOL (tool));
+
+  if (gimp_paint_select_tool_start (ps_tool, display))
     {
-      if (! gimp_paint_select_tool_start (ps_tool, display))
-        return;
+      ps_tool->start_pos.x = coords->x;
+      ps_tool->start_pos.y = coords->y;
+      ps_tool->last_pos    = ps_tool->start_pos;
+
+      ps_tool->painting_op = options->operation;
+      ps_tool->rectangle   = (options->mode ==
+                              GIMP_PAINT_SELECT_MODE_RECTANGLE);
+
+      if (! ps_tool->rectangle)
+        gimp_paint_select_tool_paint_scribble (ps_tool, coords->x, coords->y);
+
+      gimp_tool_control_activate (tool->control);
     }
 
-  g_return_if_fail (g_list_length (tool->drawables) == 1);
-
-  ps_tool->last_pos.x = coords->x;
-  ps_tool->last_pos.y = coords->y;
-
-  /* Always reset the "scribbles" to start with a blank slate. */
-  gegl_buffer_set_color (ps_tool->trimap, NULL, grey);
-
-  if (options->operation == GIMP_CHANNEL_OP_ADD)
-    {
-      gegl_node_set (ps_tool->ps_node, "mode", 0, NULL);
-      gegl_node_set (ps_tool->threshold_node, "value", 0.99, NULL);
-    }
-  else
-    {
-      gegl_node_set (ps_tool->ps_node, "mode", 1, NULL);
-      gegl_node_set (ps_tool->threshold_node, "value", 0.01, NULL);
-    }
-  ps_tool->painting_op = options->operation;
-
-  ps_tool->process = gimp_paint_select_tool_paint_scribble (ps_tool);
-
-  gimp_tool_control_activate (tool->control);
-
-  g_object_unref (grey);
+  gimp_draw_tool_resume (GIMP_DRAW_TOOL (tool));
 }
 
 static void
@@ -283,59 +244,23 @@ gimp_paint_select_tool_button_release (GimpTool              *tool,
   gimp_draw_tool_pause (draw_tool);
   gimp_tool_control_halt (tool->control);
 
-  if (ps_tool->process)
+  if (release_type != GIMP_BUTTON_RELEASE_CANCEL)
     {
-      GTimer        *timer = g_timer_new ();
-      GimpProgress  *progress;
-      GeglBuffer    *result;
-      GeglRectangle  local_region;
-
-      progress = gimp_progress_start (GIMP_PROGRESS (tool), FALSE,
-                                      "%s", "Selecting");
-
-      while (g_main_context_pending (NULL))
-        g_main_context_iteration (NULL, FALSE);
-
-      local_region = gimp_paint_select_tool_get_local_region (ps_tool, display);
-
-      if (local_region.width < ps_tool->drawable_width ||
-          local_region.height < ps_tool->drawable_height)
+      /*  a click does not make a rectangle  */
+      if (! ps_tool->rectangle ||
+          (fabs (ps_tool->last_pos.x - ps_tool->start_pos.x) >= 2.0 &&
+           fabs (ps_tool->last_pos.y - ps_tool->start_pos.y) >= 2.0))
         {
-          gegl_node_set (ps_tool->ps_node,
-                         "use_local_region", TRUE,
-                         "region_x",         local_region.x,
-                         "region_y",         local_region.y,
-                         "region_width",     local_region.width,
-                         "region_height",    local_region.height,
-                         NULL);
+          gimp_paint_select_tool_select (ps_tool, display);
         }
-      else
-        {
-          gegl_node_set (ps_tool->ps_node,
-                         "use_local_region", FALSE, NULL);
-        }
-
-      gegl_node_set (ps_tool->render_node, "buffer", &result, NULL);
-      g_signal_connect (ps_tool->ps_node, "progress",
-                        G_CALLBACK (gimp_paint_select_tool_progress),
-                        ps_tool);
-      gegl_node_process (ps_tool->render_node);
-      g_signal_handlers_disconnect_by_func (ps_tool->ps_node,
-                                            G_CALLBACK (gimp_paint_select_tool_progress),
-                                            ps_tool);
-
-      g_timer_stop (timer);
-      g_printerr ("processing graph takes %.3f s\n\n", g_timer_elapsed (timer, NULL));
-      g_timer_destroy (timer);
-
-      gimp_paint_select_tool_update_image_mask (ps_tool,
-                                                result,
-                                                ps_tool->drawable_off_x,
-                                                ps_tool->drawable_off_y);
-      if (progress)
-        gimp_progress_end (progress);
-      g_object_unref (result);
     }
+
+  ps_tool->rectangle = FALSE;
+
+  g_clear_object (&ps_tool->stroke);
+  g_clear_object (&ps_tool->colors);
+
+  gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
 
   gimp_draw_tool_resume (draw_tool);
 }
@@ -450,26 +375,106 @@ static gboolean
 gimp_paint_select_tool_start (GimpPaintSelectTool *ps_tool,
                               GimpDisplay         *display)
 {
-  GimpTool     *tool  = GIMP_TOOL (ps_tool);
-  GimpImage    *image = gimp_display_get_image (display);
-  GimpDrawable *drawable;
+  GimpTool               *tool    = GIMP_TOOL (ps_tool);
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+  GimpImage              *image   = gimp_display_get_image (display);
 
-  if (! gimp_paint_select_tool_can_paint (ps_tool, display, TRUE))
+  g_clear_object (&ps_tool->stroke);
+  g_clear_object (&ps_tool->colors);
+
+  if (! options->sample_merged &&
+      ! gimp_paint_select_tool_can_paint (ps_tool, display, TRUE))
     return FALSE;
 
   tool->display   = display;
   g_list_free (tool->drawables);
   tool->drawables = gimp_image_get_selected_drawables (image);
 
-  drawable = tool->drawables->data;
+  if (options->sample_merged)
+    {
+      gimp_pickable_flush (GIMP_PICKABLE (image));
 
-  gimp_paint_select_tool_init_buffers (ps_tool, image, drawable);
-  gimp_paint_select_tool_create_graph (ps_tool);
+      ps_tool->colors   = g_object_ref (gimp_pickable_get_buffer (GIMP_PICKABLE (image)));
+      ps_tool->colors_x = 0;
+      ps_tool->colors_y = 0;
+    }
+  else
+    {
+      GimpDrawable *drawable = tool->drawables->data;
+
+      ps_tool->colors =
+        gimp_pickable_get_buffer_with_effects (GIMP_PICKABLE (drawable));
+
+      gimp_item_get_offset (GIMP_ITEM (drawable),
+                            &ps_tool->colors_x,
+                            &ps_tool->colors_y);
+    }
+
+  /*  new buffers are empty  */
+  ps_tool->stroke = gegl_buffer_new (gegl_buffer_get_extent (ps_tool->colors),
+                                     babl_format ("Y float"));
 
   if (! gimp_draw_tool_is_active (GIMP_DRAW_TOOL (ps_tool)))
     gimp_draw_tool_start (GIMP_DRAW_TOOL (ps_tool), display);
 
   return TRUE;
+}
+
+static void
+gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
+                               GimpDisplay         *display)
+{
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+  GimpDisplayShell       *shell   = gimp_display_get_shell (display);
+  GimpImage              *image   = gimp_display_get_image (display);
+  GimpChannel            *mask    = gimp_image_get_mask (image);
+  GeglBuffer             *result;
+
+  gimp_display_shell_set_override_cursor (shell, (GimpCursorType) GDK_WATCH);
+
+  if (ps_tool->rectangle)
+    {
+      GeglRectangle bounds;
+
+      bounds.x      = floor (MIN (ps_tool->start_pos.x, ps_tool->last_pos.x));
+      bounds.y      = floor (MIN (ps_tool->start_pos.y, ps_tool->last_pos.y));
+      bounds.width  = ceil (MAX (ps_tool->start_pos.x,
+                                 ps_tool->last_pos.x)) - bounds.x;
+      bounds.height = ceil (MAX (ps_tool->start_pos.y,
+                                 ps_tool->last_pos.y)) - bounds.y;
+
+      bounds.x -= ps_tool->colors_x;
+      bounds.y -= ps_tool->colors_y;
+
+      result = gimp_segmentation_select_object (ps_tool->colors, &bounds,
+                                                options->antialias);
+    }
+  else
+    {
+      result = gimp_segmentation_grow_stroke (ps_tool->colors,
+                                              gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                                              ps_tool->colors_x,
+                                              ps_tool->colors_y,
+                                              ps_tool->stroke,
+                                              ps_tool->painting_op ==
+                                              GIMP_CHANNEL_OP_SUBTRACT,
+                                              options->antialias);
+    }
+
+  gimp_channel_select_buffer (mask,
+                              C_("command", "Quick Selection"),
+                              result,
+                              ps_tool->colors_x,
+                              ps_tool->colors_y,
+                              ps_tool->painting_op,
+                              FALSE,
+                              0,
+                              0);
+  gimp_image_flush (image);
+
+  g_object_unref (result);
+
+  gimp_display_shell_unset_override_cursor (shell);
 }
 
 static gboolean
@@ -515,13 +520,16 @@ gimp_paint_select_tool_modifier_key (GimpTool        *tool,
             button_op = ps_tool->saved_op;
         }
 
-      if (state & GDK_MOD1_MASK)
+      if (state & (extend_mask | modify_mask | GDK_MOD1_MASK))
         {
-          button_op = ps_tool->saved_op;
-        }
-      else if (state & (extend_mask | modify_mask))
-        {
-          GimpChannelOps op = gimp_modifiers_to_channel_op (state);
+          /*  Alt counts as the modify (subtract) modifier, like Ctrl. */
+          GdkModifierType op_state = state;
+          GimpChannelOps  op;
+
+          if (op_state & GDK_MOD1_MASK)
+            op_state = (op_state & ~GDK_MOD1_MASK) | modify_mask;
+
+          op = gimp_modifiers_to_channel_op (op_state);
 
           switch (op)
             {
@@ -534,6 +542,7 @@ gimp_paint_select_tool_modifier_key (GimpTool        *tool,
               break;
 
             default:
+              /*  painting can only add or subtract  */
               break;
             }
         }
@@ -554,23 +563,34 @@ gimp_paint_select_tool_motion (GimpTool         *tool,
 
   GIMP_TOOL_CLASS (parent_class)->motion (tool, coords, time, state, display);
 
-  if (state & GDK_BUTTON1_MASK)
+  if (! ps_tool->stroke)
+    return;
+
+  gimp_draw_tool_pause (GIMP_DRAW_TOOL (tool));
+
+  if (! ps_tool->rectangle)
     {
-      gfloat distance = euclidean_distance (coords->x,
-                                            coords->y,
-                                            ps_tool->last_pos.x,
-                                            ps_tool->last_pos.y);
+      GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (tool);
+      gdouble                 dx      = coords->x - ps_tool->last_pos.x;
+      gdouble                 dy      = coords->y - ps_tool->last_pos.y;
+      gint                    steps;
+      gint                    i;
 
-      if (distance >= 2.f)
-        {
-          gimp_draw_tool_pause (GIMP_DRAW_TOOL (tool));
-          ps_tool->last_pos.x = coords->x;
-          ps_tool->last_pos.y = coords->y;
+      /*  leave no gaps, however fast the pointer moves  */
+      steps = ceil (hypot (dx, dy) / MAX (options->stroke_width / 4.0, 1.0));
 
-          ps_tool->process |= gimp_paint_select_tool_paint_scribble (ps_tool);
-          gimp_draw_tool_resume (GIMP_DRAW_TOOL (tool));
-        }
+      for (i = 1; i <= steps; i++)
+        gimp_paint_select_tool_paint_scribble (ps_tool,
+                                               ps_tool->last_pos.x + dx * i / steps,
+                                               ps_tool->last_pos.y + dy * i / steps);
+
+      gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
     }
+
+  ps_tool->last_pos.x = coords->x;
+  ps_tool->last_pos.y = coords->y;
+
+  gimp_draw_tool_resume (GIMP_DRAW_TOOL (tool));
 }
 
 static void
@@ -611,6 +631,23 @@ gimp_paint_select_tool_draw (GimpDrawTool *draw_tool)
   GimpPaintSelectOptions *options      = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (paint_select);
   gint                    size         = options->stroke_width;
 
+  if (paint_select->rectangle)
+    {
+      gimp_draw_tool_add_rectangle (draw_tool, FALSE,
+                                    MIN (paint_select->start_pos.x,
+                                         paint_select->last_pos.x),
+                                    MIN (paint_select->start_pos.y,
+                                         paint_select->last_pos.y),
+                                    fabs (paint_select->last_pos.x -
+                                          paint_select->start_pos.x),
+                                    fabs (paint_select->last_pos.y -
+                                          paint_select->start_pos.y));
+      return;
+    }
+
+  if (options->mode == GIMP_PAINT_SELECT_MODE_RECTANGLE)
+    return;
+
   gimp_draw_tool_add_arc (draw_tool,
                           FALSE,
                           paint_select->last_pos.x - (size / 2.0),
@@ -626,7 +663,8 @@ gimp_paint_select_tool_options_notify (GimpTool         *tool,
 {
   GimpPaintSelectTool *ps_tool = GIMP_PAINT_SELECT_TOOL (tool);
 
-  if (g_strcmp0 (pspec->name, "stroke-width") == 0)
+  if (! strcmp (pspec->name, "stroke-width") ||
+      ! strcmp (pspec->name, "mode"))
     {
       /* This triggers a redraw of the tool pointer, especially useful
        * here when we change the pen size with on-canvas interaction.
@@ -650,93 +688,25 @@ gimp_paint_select_tool_options_notify (GimpTool         *tool,
 }
 
 static void
-gimp_paint_select_tool_progress (GeglNode     *ps_node,
-                                 gdouble       value,
-                                 GimpProgress *progress)
-{
-  gimp_progress_set_value (progress, value);
-  while (g_main_context_pending (NULL))
-    g_main_context_iteration (NULL, FALSE);
-}
-
-static void
 gimp_paint_select_tool_halt (GimpPaintSelectTool *ps_tool)
 {
   GimpTool *tool = GIMP_TOOL (ps_tool);
 
-  g_clear_object (&ps_tool->trimap);
-  g_clear_object (&ps_tool->graph);
+  g_clear_object (&ps_tool->stroke);
+  g_clear_object (&ps_tool->colors);
   g_clear_object (&ps_tool->scribble);
 
-  ps_tool->drawable    = NULL;
-  ps_tool->render_node = NULL;
-  ps_tool->ps_node     = NULL;
+  ps_tool->rectangle = FALSE;
 
-  ps_tool->image_mask  = NULL;
-
-  if (tool->display)
-    {
-      gimp_display_shell_set_mask (gimp_display_get_shell (tool->display),
-                                   NULL, 0, 0, NULL, FALSE);
-      gimp_image_flush (gimp_display_get_image (tool->display));
-    }
-
-  tool->display   = NULL;
-  g_list_free (tool->drawables);
-  tool->drawables = NULL;
-}
-
-static void
-gimp_paint_select_tool_update_image_mask (GimpPaintSelectTool *ps_tool,
-                                          GeglBuffer          *buffer,
-                                          gint                 offset_x,
-                                          gint                 offset_y)
-{
-  GimpTool *tool = GIMP_TOOL (ps_tool);
+  if (gimp_draw_tool_is_active (GIMP_DRAW_TOOL (tool)))
+    gimp_draw_tool_stop (GIMP_DRAW_TOOL (tool));
 
   if (tool->display)
-    {
-      GimpImage *image = gimp_display_get_image (tool->display);
+    gimp_display_shell_set_mask (gimp_display_get_shell (tool->display),
+                                 NULL, 0, 0, NULL, FALSE);
 
-      gimp_channel_select_buffer (gimp_image_get_mask (image),
-                                  C_("command", "Paint Select"),
-                                  buffer,
-                                  offset_x,
-                                  offset_y,
-                                  ps_tool->painting_op,
-                                  FALSE,
-                                  0,
-                                  0);
-      gimp_image_flush (image);
-    }
-}
-
-static void
-gimp_paint_select_tool_init_buffers (GimpPaintSelectTool *ps_tool,
-                                     GimpImage           *image,
-                                     GimpDrawable        *drawable)
-{
-  GimpChannel *channel;
-  GeglColor   *grey = gegl_color_new ("#888");
-
-  g_return_if_fail (ps_tool->trimap == NULL);
-  g_return_if_fail (ps_tool->drawable == NULL);
-
-  gimp_item_get_offset (GIMP_ITEM (drawable),
-                        &ps_tool->drawable_off_x,
-                        &ps_tool->drawable_off_y);
-  ps_tool->drawable_width  = gimp_item_get_width (GIMP_ITEM (drawable));
-  ps_tool->drawable_height = gimp_item_get_height (GIMP_ITEM (drawable));
-
-  ps_tool->drawable = gimp_drawable_get_buffer (drawable);
-
-  channel = gimp_image_get_mask (image);
-  ps_tool->image_mask = gimp_drawable_get_buffer (GIMP_DRAWABLE (channel));
-  ps_tool->trimap = gegl_buffer_new (gegl_buffer_get_extent (ps_tool->drawable),
-                                     babl_format ("Y float"));
-  gegl_buffer_set_color (ps_tool->trimap, NULL, grey);
-
-  g_object_unref (grey);
+  tool->display = NULL;
+  g_clear_pointer (&tool->drawables, g_list_free);
 }
 
 static void
@@ -746,11 +716,10 @@ gimp_paint_select_tool_init_scribble (GimpPaintSelectTool *ps_tool)
   GimpScanConvert        *scan_convert;
   GimpVector2             points[2];
   gint                    size   = options->stroke_width;
-  gint                    radius = size / 2;
-  GeglRectangle           square = {0, 0, size, size};
+  gdouble                 radius = size / 2.0;
+  GeglRectangle           square = { 0, 0, size, size };
 
-  if (ps_tool->scribble)
-    g_object_unref (ps_tool->scribble);
+  g_clear_object (&ps_tool->scribble);
 
   ps_tool->scribble = gegl_buffer_linear_new (&square, babl_format ("Y float"));
 
@@ -768,150 +737,59 @@ gimp_paint_select_tool_init_scribble (GimpPaintSelectTool *ps_tool)
   gimp_scan_convert_free (scan_convert);
 }
 
-static gboolean
-gimp_paint_select_tool_paint_scribble (GimpPaintSelectTool *ps_tool)
+static void
+gimp_paint_select_tool_paint_scribble (GimpPaintSelectTool *ps_tool,
+                                       gdouble              x,
+                                       gdouble              y)
 {
   GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
-  gint                    size    = options->stroke_width;
-  gint                    radius  = size / 2;
-  GeglRectangle           trimap_area;
-  GeglRectangle           mask_area;
   GeglBufferIterator     *iter;
-  gfloat                  scribble_value;
-  gboolean                overlap = FALSE;
+  GeglRectangle           area;
+  GeglRectangle           scribble_area;
+  gint                    size    = options->stroke_width;
 
   if (! ps_tool->scribble)
-    {
-      gimp_paint_select_tool_init_scribble (ps_tool);
-    }
+    gimp_paint_select_tool_init_scribble (ps_tool);
 
-  /* add the scribble to the trimap buffer and check the image mask to see if
-     an optimization should be triggered.
-   */
+  area.x      = floor (x - size / 2.0 + 0.5) - ps_tool->colors_x;
+  area.y      = floor (y - size / 2.0 + 0.5) - ps_tool->colors_y;
+  area.width  = size;
+  area.height = size;
 
-  if (ps_tool->painting_op == GIMP_CHANNEL_OP_ADD)
-    {
-      scribble_value = 1.f;
-    }
-  else
-    {
-      scribble_value = 0.f;
-    }
+  scribble_area = area;
 
-  iter = gegl_buffer_iterator_new (ps_tool->scribble, NULL, 0,
+  if (! gegl_rectangle_intersect (&area, &area,
+                                  gegl_buffer_get_extent (ps_tool->stroke)))
+    return;
+
+  scribble_area.x      = area.x - scribble_area.x;
+  scribble_area.y      = area.y - scribble_area.y;
+  scribble_area.width  = area.width;
+  scribble_area.height = area.height;
+
+  iter = gegl_buffer_iterator_new (ps_tool->stroke, &area, 0,
                                    babl_format ("Y float"),
-                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 3);
-
-  mask_area   = *gegl_buffer_get_extent (ps_tool->scribble);
-  mask_area.x = ps_tool->last_pos.x - radius;
-  mask_area.y = ps_tool->last_pos.y - radius;
-
-  gegl_rectangle_copy (&trimap_area, &mask_area);
-
-  trimap_area.x = mask_area.x - ps_tool->drawable_off_x;
-  trimap_area.y = mask_area.y - ps_tool->drawable_off_y;
-
-  gegl_buffer_iterator_add (iter, ps_tool->trimap, &trimap_area, 0,
-                            babl_format ("Y float"),
-                            GEGL_ACCESS_READWRITE, GEGL_ABYSS_NONE);
-
-  gegl_buffer_iterator_add (iter, ps_tool->image_mask, &mask_area, 0,
+                                   GEGL_ACCESS_READWRITE, GEGL_ABYSS_NONE, 2);
+  gegl_buffer_iterator_add (iter, ps_tool->scribble, &scribble_area, 0,
                             babl_format ("Y float"),
                             GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
 
   while (gegl_buffer_iterator_next (iter))
     {
-      gfloat  *scribble_pix = iter->items[0].data;
-      gfloat  *trimap_pix   = iter->items[1].data;
-      gfloat  *mask_pix     = iter->items[2].data;
-      gint     n_pixels     = iter->length;
+      gfloat *stroke   = iter->items[0].data;
+      gfloat *scribble = iter->items[1].data;
+      gint    count    = iter->length;
 
-      while (n_pixels--)
+      while (count--)
         {
-          if (*scribble_pix)
-            {
-              *trimap_pix = scribble_value;
+          /*  always at least one pixel, even with the smallest brush  */
+          if (*scribble >= 0.5f || size == 1)
+            *stroke = 1.0f;
 
-              if (*mask_pix != scribble_value)
-                overlap = TRUE;
-            }
-
-          scribble_pix++;
-          trimap_pix++;
-          mask_pix++;
+          stroke++;
+          scribble++;
         }
     }
-
-  gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
-
-  return overlap;
-}
-
-static void
-gimp_paint_select_tool_create_graph (GimpPaintSelectTool  *ps_tool)
-{
-  GeglNode *t;         /* trimap */
-  GeglNode *m;         /* mask   */
-  GeglNode *d;         /* drawable */
-  GeglNode *crop;
-  GeglNode *translate = NULL;
-
-  ps_tool->graph = gegl_node_new ();
-
-  m = gegl_node_new_child (ps_tool->graph,
-                           "operation", "gegl:buffer-source",
-                           "buffer", ps_tool->image_mask,
-                           NULL);
-
-  crop = gegl_node_new_child (ps_tool->graph,
-                              "operation", "gegl:crop",
-                              "x", (gdouble) ps_tool->drawable_off_x,
-                              "y", (gdouble) ps_tool->drawable_off_y,
-                              "width", (gdouble) gegl_buffer_get_width (ps_tool->drawable),
-                              "height", (gdouble) gegl_buffer_get_height (ps_tool->drawable),
-                              NULL);
-
-  ps_tool->threshold_node = gegl_node_new_child (ps_tool->graph,
-                                                 "operation", "gegl:threshold",
-                                                 NULL);
-
-  if (ps_tool->drawable_off_x || ps_tool->drawable_off_y)
-    {
-      translate = gegl_node_new_child (ps_tool->graph,
-                                       "operation", "gegl:translate",
-                                       "x", -1.0 * ps_tool->drawable_off_x,
-                                       "y", -1.0 * ps_tool->drawable_off_y,
-                                       NULL);
-    }
-
-  d = gegl_node_new_child (ps_tool->graph,
-                           "operation", "gegl:buffer-source",
-                           "buffer", ps_tool->drawable,
-                           NULL);
-
-
-  t = gegl_node_new_child (ps_tool->graph,
-                           "operation", "gegl:buffer-source",
-                           "buffer", ps_tool->trimap,
-                           NULL);
-
-  ps_tool->ps_node = gegl_node_new_child (ps_tool->graph,
-                            "operation", "gegl:paint-select",
-                            NULL);
-
-  ps_tool->render_node = gegl_node_new_child (ps_tool->graph,
-                                            "operation", "gegl:buffer-sink",
-                                             NULL);
-
-  gegl_node_link_many (m, ps_tool->threshold_node, crop, NULL);
-
-  if (translate)
-    gegl_node_link_many (crop, translate, ps_tool->ps_node, ps_tool->render_node, NULL);
-  else
-    gegl_node_link_many (crop, ps_tool->ps_node, ps_tool->render_node, NULL);
-
-  gegl_node_connect (d, "output", ps_tool->ps_node, "aux");
-  gegl_node_connect (t, "output", ps_tool->ps_node, "aux2");
 }
 
 static void
@@ -919,68 +797,29 @@ gimp_paint_select_tool_toggle_scribbles_visibility (GimpPaintSelectTool *ps_tool
 {
   GimpTool               *tool    = GIMP_TOOL (ps_tool);
   GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (tool);
+  GimpDisplayShell       *shell;
 
-  if (options->show_scribbles)
+  if (! tool->display)
+    return;
+
+  shell = gimp_display_get_shell (tool->display);
+
+  if (options->show_scribbles && ps_tool->stroke)
     {
-      GeglColor *black = gegl_color_new ("black");
+      GeglColor *color = gegl_color_new ("fuchsia");
 
-      gimp_display_shell_set_mask (gimp_display_get_shell (tool->display),
-                                   ps_tool->trimap,
-                                   ps_tool->drawable_off_x,
-                                   ps_tool->drawable_off_y,
-                                   black,
-                                   TRUE);
-      g_object_unref (black);
+      gimp_color_set_alpha (color, 0.5);
+
+      gimp_display_shell_set_mask (shell,
+                                   ps_tool->stroke,
+                                   ps_tool->colors_x,
+                                   ps_tool->colors_y,
+                                   color,
+                                   FALSE);
+      g_object_unref (color);
     }
   else
     {
-      gimp_display_shell_set_mask (gimp_display_get_shell (tool->display),
-                                   NULL, 0, 0, NULL, FALSE);
+      gimp_display_shell_set_mask (shell, NULL, 0, 0, NULL, FALSE);
     }
-}
-
-static GeglRectangle
-gimp_paint_select_tool_get_local_region (GimpPaintSelectTool *ps_tool,
-                                         GimpDisplay         *display)
-{
-  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
-  GimpDisplayShell       *shell;
-  GeglRectangle           drawable_region;
-  GeglRectangle           viewport;
-  GeglRectangle           local_region;
-  gdouble                 x, y, w, h;
-  gint                    radius = ceil (options->stroke_width / 2.0);
-
-  shell = gimp_display_get_shell (display);
-  gimp_display_shell_scroll_get_viewport (shell, &x, &y, &w, &h);
-
-  viewport.x             = (gint) x - radius;
-  viewport.y             = (gint) y - radius;
-  viewport.width         = (gint) w + options->stroke_width;
-  viewport.height        = (gint) h + options->stroke_width;
-
-  drawable_region.x      = ps_tool->drawable_off_x;
-  drawable_region.y      = ps_tool->drawable_off_y;
-  drawable_region.width  = ps_tool->drawable_width;
-  drawable_region.height = ps_tool->drawable_height;
-
-  gegl_rectangle_intersect (&local_region, &viewport, &drawable_region);
-
-  local_region.x -= ps_tool->drawable_off_x;
-  local_region.y -= ps_tool->drawable_off_y;
-
-  g_printerr ("local region: (%d,%d) %d x %d\n",
-              local_region.x, local_region.y,
-              local_region.width, local_region.height);
-
-  return local_region;
-}
-
-static gfloat
-euclidean_distance (gint x1,
-                    gint y1,
-                    gint x2,
-                    gint y2)
-{
-  return sqrtf ((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
 }

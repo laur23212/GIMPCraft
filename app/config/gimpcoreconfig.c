@@ -126,6 +126,7 @@ enum
   PROP_DEBUG_POLICY,
   PROP_CHECK_UPDATES,
   PROP_CHECK_UPDATE_TIMESTAMP,
+  PROP_CHECK_UPDATE_INTERVAL,
   PROP_LAST_RELEASE_TIMESTAMP,
   PROP_LAST_RELEASE_COMMENT,
   PROP_LAST_REVISION,
@@ -679,6 +680,13 @@ gimp_core_config_class_init (GimpCoreConfigClass *klass)
                           0, G_MAXINT64, 0,
                           GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_INT (object_class, PROP_CHECK_UPDATE_INTERVAL,
+                        "check-update-interval",
+                        "Hours between update checks",
+                        CHECK_UPDATE_INTERVAL_BLURB,
+                        0, 24 * 31, 24,
+                        GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_INT64 (object_class, PROP_LAST_RELEASE_TIMESTAMP,
                           "last-release-timestamp",
                           "timestamp of the last release",
@@ -1153,6 +1161,9 @@ gimp_core_config_set_property (GObject      *object,
     case PROP_CHECK_UPDATE_TIMESTAMP:
       core_config->check_update_timestamp = g_value_get_int64 (value);
       break;
+    case PROP_CHECK_UPDATE_INTERVAL:
+      core_config->check_update_interval = g_value_get_int (value);
+      break;
     case PROP_LAST_RELEASE_TIMESTAMP:
       core_config->last_release_timestamp = g_value_get_int64 (value);
       break;
@@ -1437,6 +1448,9 @@ gimp_core_config_get_property (GObject    *object,
       break;
     case PROP_CHECK_UPDATE_TIMESTAMP:
       g_value_set_int64 (value, core_config->check_update_timestamp);
+      break;
+    case PROP_CHECK_UPDATE_INTERVAL:
+      g_value_set_int (value, core_config->check_update_interval);
       break;
     case PROP_LAST_RELEASE_TIMESTAMP:
       g_value_set_int64 (value, core_config->last_release_timestamp);

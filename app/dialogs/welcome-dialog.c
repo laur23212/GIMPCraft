@@ -46,7 +46,9 @@
 
 #include "menus/menus.h"
 
+#include "gui/gui-types.h"
 #include "gui/icon-themes.h"
+#include "gui/splash.h"
 
 #include "file-open-dialog.h"
 #include "gimp-version.h"
@@ -1467,7 +1469,12 @@ welcome_size_allocate (GtkWidget     *welcome_dialog,
    */
   image_width = MIN (image_width, 1920);
 
-  splash_file = gimp_data_directory_file ("images", "gimp-splash.png", NULL);
+  splash_file = splash_get_picture ();
+  if (splash_file)
+    g_object_ref (splash_file);
+  else
+    splash_file = gimp_data_directory_file ("images", "gimp-splash.png", NULL);
+
   pixbuf = gdk_pixbuf_new_from_file_at_scale (g_file_peek_path (splash_file),
                                               image_width, -1,
                                               TRUE, &error);

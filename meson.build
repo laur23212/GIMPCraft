@@ -435,6 +435,7 @@ dl                = cc.find_library('dl', required: platform_linux)
 rpc               = platform_windows ? cc.find_library('rpcrt4') : no_dep
 dbghelp           = platform_windows ? cc.find_library('dbghelp') : no_dep
 winsock           = platform_windows ? cc.find_library('ws2_32') : no_dep
+winhttp           = platform_windows ? cc.find_library('winhttp') : no_dep
 mscms             = platform_windows ? cc.find_library('mscms') : no_dep
 
 screencapturekit  = platform_osx ? dependency('appleframeworks', modules: 'ScreenCaptureKit', required: false) : no_dep
@@ -1424,6 +1425,19 @@ else # == 'platform-default'
 endif
 conf.set('CHECK_UPDATE', check_update)
 
+# GIMPCraft has its own version, since it has its own releases.
+gimpcraft_version = get_option('gimpcraft-version')
+gimpcraft_version_arr = gimpcraft_version.split('.')
+if gimpcraft_version_arr.length() != 3
+  error('gimpcraft-version must be <major>.<minor>.<micro>')
+endif
+foreach number : gimpcraft_version_arr
+  # Fails if it isn't a number.
+  assert(number.to_int() >= 0, 'gimpcraft-version must be <major>.<minor>.<micro>')
+endforeach
+conf.set_quoted('GIMPCRAFT_VERSION', gimpcraft_version)
+conf.set_quoted('GIMPCRAFT_UPDATE_FEED', get_option('gimpcraft-update-feed'))
+
 # Default ICC directory #
 
 # This is necessary because some Unix systems may have a different
@@ -2271,6 +2285,7 @@ final_message = [
 '',
 '''Optional Features:''',
 '''  Check updates at startup:      @0@'''.format(check_update),
+'''  GIMPCraft version:             @0@'''.format(gimpcraft_version),
 '''  Language selection:            @0@'''.format(isocodes.found()),
 '''  Vector icons:                  @0@'''.format(have_vector_icons),
 '''  Dr. Mingw (Win32):             @0@'''.format(drmingw.found()),

@@ -31,6 +31,7 @@
 #include "gimpguide.h"
 #include "gimpimage.h"
 #include "gimpimage-guides.h"
+#include "gimpimage-marks.h"
 #include "gimpimage-item-list.h"
 #include "gimpimage-resize.h"
 #include "gimpimage-sample-points.h"
@@ -301,6 +302,15 @@ gimp_image_resize_with_layers (GimpImage    *image,
     }
 
   g_object_unref (queue);
+
+  /*  Move notes, count marks and slices  */
+  {
+    GimpMatrix3 matrix;
+
+    gimp_matrix3_identity (&matrix);
+    gimp_matrix3_translate (&matrix, offset_x, offset_y);
+    gimp_image_transform_marks (image, &matrix);
+  }
 
   gimp_image_undo_group_end (image);
 

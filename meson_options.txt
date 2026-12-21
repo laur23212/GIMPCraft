@@ -19,6 +19,9 @@ option('revision',          type: 'integer', value: 0,    description: 'Revision
 option('check-update',      type: 'combo', value: 'platform-default',
                             description: 'GIMP will look up new version availability on startup',
                             choices: [ 'yes', 'no', 'platform-default' ])
+option('gimpcraft-version', type: 'string',  value: '0.0.0', description: 'Version of GIMPCraft, as <major>.<minor>.<micro> (0.0.0 for a build which is not a release)')
+option('gimpcraft-update-feed', type: 'string', value: 'https://api.github.com/repos/laur23212/GIMPCraft/releases/latest',
+                            description: 'Where GIMPCraft looks up its new versions (if empty, new versions of GIMP are looked up instead)')
 
 option('bug-report-url',    type: 'string',  value: '',   description: 'URL used by the debug dialog to report bugs')
 option('gimpdir',           type: 'string',  value: '',   description: 'Change default gimpdir from ~/.config/GIMP/3.0 to ~/.config/DIR/3.0 (if relative), or to DIR (if absolute)')

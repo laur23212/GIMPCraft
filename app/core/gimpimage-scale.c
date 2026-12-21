@@ -20,6 +20,8 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <gegl.h>
 
+#include "libgimpmath/gimpmath.h"
+
 #include "core-types.h"
 
 #include "path/gimpvectorlayer.h"
@@ -30,6 +32,7 @@
 #include "gimpgrouplayer.h"
 #include "gimpimage.h"
 #include "gimpimage-guides.h"
+#include "gimpimage-marks.h"
 #include "gimpimage-sample-points.h"
 #include "gimpimage-scale.h"
 #include "gimpimage-undo.h"
@@ -169,6 +172,15 @@ gimp_image_scale (GimpImage             *image,
                                     y * new_height / old_height,
                                     TRUE);
     }
+
+  /*  Move notes, count marks and slices  */
+  {
+    GimpMatrix3 matrix;
+
+    gimp_matrix3_identity (&matrix);
+    gimp_matrix3_scale (&matrix, img_scale_w, img_scale_h);
+    gimp_image_transform_marks (image, &matrix);
+  }
 
   gimp_image_undo_group_end (image);
 

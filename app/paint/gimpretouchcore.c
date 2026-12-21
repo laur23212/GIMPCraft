@@ -313,6 +313,8 @@ gimp_retouch_core_motion (GimpPaintCore    *paint_core,
         gegl_buffer_get (src_buffer, &rect, 1.0, format, pixels,
                          GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
+      GIMP_RETOUCH_CORE (paint_core)->stroke_index = i;
+
       klass->process (GIMP_RETOUCH_CORE (paint_core), drawable,
                       GIMP_RETOUCH_OPTIONS (paint_options),
                       pixels, original, &rect, &coords);

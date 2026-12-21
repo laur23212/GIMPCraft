@@ -1484,8 +1484,12 @@ gimp_text_style_editor_update_idle (GimpTextStyleEditor *editor)
                                _("Change font of selected text"), NULL);
     }
 
-  /* Get initial direction, unless overridden by user. */
-  if (editor->text && editor->text->text && editor->text->base_dir_auto)
+  /* Get initial direction, unless overridden by user. Vertical text is
+   * always a choice of the user.
+   */
+  if (editor->text && editor->text->text && editor->text->base_dir_auto &&
+      (editor->text->base_dir == GIMP_TEXT_DIRECTION_LTR ||
+       editor->text->base_dir == GIMP_TEXT_DIRECTION_RTL))
     {
       FriBidiParType   auto_direction;
       FriBidiChar     *fbc = g_new (FriBidiChar, strlen (editor->text->text));

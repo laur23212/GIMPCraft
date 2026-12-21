@@ -50,6 +50,9 @@
 #include "gimp-intl.h"
 #include "gimp-log.h"
 #include "gimp-update.h"
+#ifndef GIMP_CONSOLE_COMPILATION
+#include "gimp-updater.h"
+#endif
 #include "gimp-version.h"
 
 static gboolean      gimp_update_known               (GimpCoreConfig   *config,
@@ -469,6 +472,11 @@ gimp_update_auto_check (GimpCoreConfig *config,
             config->check_updates ? "yes" : "no",
             gimp_version_check_update () ? "yes" : "no");
 
+#ifndef GIMP_CONSOLE_COMPILATION
+  /* GIMPCraft has its own releases, and its own updater for them. */
+  gimp_updater_start (gimp, config);
+#endif
+
   if (is_update || GIMP_GUI_CONFIG (config)->show_welcome_dialog)
     {
 #ifndef GIMP_CONSOLE_COMPILATION
@@ -491,6 +499,12 @@ gimp_update_auto_check (GimpCoreConfig *config,
              "Welcome to GIMP %s!", GIMP_VERSION);
 #endif
     }
+
+#ifndef GIMP_CONSOLE_COMPILATION
+  /* The versions of GIMP itself are not looked up then. */
+  if (gimp_updater_is_supported ())
+    return FALSE;
+#endif
 
   /* Builds with update check deactivated just always return FALSE. */
 #ifdef CHECK_UPDATE

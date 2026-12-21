@@ -19849,7 +19849,7 @@ msgstr "Restricționează editarea la poligoane"
 
 #: app/display/gimptoolpath.c:550
 msgid "The selected path is locked."
-msgstr ""
+msgstr "Calea selectată este blocată."
 
 #: app/display/gimptoolpath.c:640
 msgid "Add Stroke"
@@ -25971,7 +25971,7 @@ msgstr "Niciun strat."
 
 #: app/tools/gimptexttool.c:2414
 msgid "Exactly one path must be selected."
-msgstr ""
+msgstr "Trebuie să fie selectată exact o cale."
 
 #: app/tools/gimptexttool-editor.c:1396
 msgid "GIMP Text Editor"
@@ -30212,6 +30212,306 @@ msgctxt "edit-action"
 msgid "Undo History Menu"
 msgstr "Meniul de istoric"
 
+#: app/gimp-updater.c
+#, c-format
+msgid "The update could not be downloaded: %s"
+msgstr "Actualizarea nu a putut fi descărcată: %s"
+
+#: app/gimp-updater.c
+msgid ""
+"The update was not installed: the permission asked by Windows was not given."
+msgstr ""
+"Actualizarea nu a fost instalată: permisiunea cerută de Windows nu a fost "
+"dată."
+
+#: app/gimp-updater.c
+msgid "The new version did not start, so the previous one was put back."
+msgstr "Versiunea nouă nu a pornit, așa că a fost pusă la loc cea dinainte."
+
+#: app/gimp-updater.c
+msgid "The update was not installed: the downloaded file was damaged."
+msgstr "Actualizarea nu a fost instalată: fișierul descărcat era deteriorat."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "The update was not installed: the installer stopped with code %s."
+msgstr ""
+"Actualizarea nu a fost instalată: programul de instalare s-a oprit cu codul "
+"%s."
+
+#: app/gimp-updater.c
+msgid "The update was not installed."
+msgstr "Actualizarea nu a fost instalată."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "Could not check for updates: %s"
+msgstr "Nu s-a putut verifica dacă există actualizări: %s"
+
+#: app/gimp-updater.c
+msgid "Updating GIMPCraft"
+msgstr "Se actualizează GIMPCraft"
+
+#: app/gimp-updater.c
+#, c-format
+msgid "GIMPCraft %s is on its way"
+msgstr "GIMPCraft %s este pe drum"
+
+#: app/gimp-updater.c
+msgid "Closing GIMPCraft..."
+msgstr "Se închide GIMPCraft..."
+
+#: app/gimp-updater.c
+msgid "Keeping your current version, just in case..."
+msgstr "Se păstrează versiunea actuală, pentru orice eventualitate..."
+
+#: app/gimp-updater.c
+msgid "If the new version does not start, this one is put back."
+msgstr "Dacă versiunea nouă nu pornește, aceasta este pusă la loc."
+
+#: app/gimp-updater.c
+msgid "Waiting for your permission..."
+msgstr "Se așteaptă permisiunea..."
+
+#: app/gimp-updater.c
+msgid "Windows asks whether the update may be installed. Choose Yes."
+msgstr "Windows întreabă dacă actualizarea poate fi instalată. Alegeți Da."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "Installing GIMPCraft %s..."
+msgstr "Se instalează GIMPCraft %s..."
+
+#: app/gimp-updater.c
+msgid "This takes a few minutes. You can keep using other applications."
+msgstr "Durează câteva minute. Între timp puteți folosi alte aplicații."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "GIMPCraft %s is ready"
+msgstr "GIMPCraft %s este gata"
+
+#: app/gimp-updater.c
+msgid "The update is installed."
+msgstr "Actualizarea este instalată."
+
+#: app/gimp-updater.c
+msgid "Your images and settings are where you left them."
+msgstr "Imaginile și configurările sunt acolo unde le-ați lăsat."
+
+#: app/gimp-updater.c
+msgid "Update cancelled"
+msgstr "Actualizare anulată"
+
+#: app/gimp-updater.c
+msgid "The permission asked by Windows was not given."
+msgstr "Permisiunea cerută de Windows nu a fost dată."
+
+#: app/gimp-updater.c
+msgid "The update stays downloaded. Open GIMPCraft to try again."
+msgstr ""
+"Actualizarea rămâne descărcată. Deschideți GIMPCraft pentru a încerca din "
+"nou."
+
+#: app/gimp-updater.c
+msgid "The update was not installed"
+msgstr "Actualizarea nu a fost instalată"
+
+#: app/gimp-updater.c
+msgid "Your current version is still there."
+msgstr "Versiunea actuală este neschimbată."
+
+#: app/gimp-updater.c
+msgid "The installer stopped with code {code}. Open GIMPCraft to try again."
+msgstr ""
+"Programul de instalare s-a oprit cu codul {code}. Deschideți GIMPCraft "
+"pentru a încerca din nou."
+
+#: app/gimp-updater.c
+msgid "The installer could not be started. Open GIMPCraft to try again."
+msgstr ""
+"Programul de instalare nu a putut fi pornit. Deschideți GIMPCraft pentru a "
+"încerca din nou."
+
+#: app/gimp-updater.c
+msgid "Open GIMPCraft"
+msgstr "Deschide GIMPCraft"
+
+#: app/gimp-updater.c
+msgid "Close"
+msgstr "Închide"
+
+#: app/gimp-updater.c
+msgid "Minimize"
+msgstr "Minimizează"
+
+#: app/dialogs/update-dialog.c
+msgid "Check for _Updates"
+msgstr "Verifică act_ualizările"
+
+#: app/dialogs/update-dialog.c
+msgid "_Skip This Version"
+msgstr "_Sari peste această versiune"
+
+#: app/dialogs/update-dialog.c
+msgid "_Cancel Download"
+msgstr "_Anulează descărcarea"
+
+#: app/dialogs/update-dialog.c
+msgid "Open Download _Page"
+msgstr "Deschide _pagina de descărcare"
+
+#: app/dialogs/update-dialog.c
+msgid "Install When GIMP _Closes"
+msgstr "Instalează la în_chiderea GIMP"
+
+#: app/dialogs/update-dialog.c
+msgid "C_lose"
+msgstr "Înc_hide"
+
+#: app/dialogs/update-dialog.c
+msgid "_Download and Install"
+msgstr "_Descarcă și instalează"
+
+#: app/dialogs/update-dialog.c
+msgid "_Restart and Update Now"
+msgstr "_Repornește și actualizează acum"
+
+#: app/dialogs/update-dialog.c
+msgid "Updates"
+msgstr "Actualizări"
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "GIMPCraft %s is available"
+msgstr "GIMPCraft %s este disponibil"
+
+#: app/dialogs/update-dialog.c
+msgid "No answer"
+msgstr "Niciun răspuns"
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "GIMPCraft %s is installed"
+msgstr "GIMPCraft %s este instalat"
+
+#: app/dialogs/update-dialog.c
+msgid "What is new in this version:"
+msgstr "Ce este nou în această versiune:"
+
+#: app/dialogs/update-dialog.c
+msgid "GIMPCraft is up to date"
+msgstr "GIMPCraft este la zi"
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "You have version %s."
+msgstr "Aveți versiunea %s."
+
+#: app/dialogs/update-dialog.c
+msgid "Checking for updates..."
+msgstr "Se verifică actualizările..."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid ""
+"You have version %s. The update is downloaded now and installed when you "
+"choose to."
+msgstr ""
+"Aveți versiunea %s. Actualizarea se descarcă acum și se instalează când "
+"alegeți."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid ""
+"You have version %s. This copy can not update itself: get the new version "
+"from its page."
+msgstr ""
+"Aveți versiunea %s. Această copie nu se poate actualiza singură: luați "
+"versiunea nouă de pe pagina ei."
+
+#: app/dialogs/update-dialog.c
+msgid "Downloading. You can close this window and keep working."
+msgstr "Se descarcă. Puteți închide această fereastră și lucra mai departe."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "GIMPCraft %s is ready to install"
+msgstr "GIMPCraft %s este gata de instalare"
+
+#: app/dialogs/update-dialog.c
+msgid "It will be installed when GIMP closes."
+msgstr "Se va instala la închiderea GIMP."
+
+#: app/dialogs/update-dialog.c
+msgid "GIMP has to close to be updated. You can save your images first."
+msgstr ""
+"GIMP trebuie închis pentru actualizare. Puteți salva mai întâi imaginile."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s din %s"
+
+#: app/dialogs/about-dialog.c
+#, c-format
+msgid "Update to GIMPCraft %s..."
+msgstr "Actualizează la GIMPCraft %s..."
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every time GIMP starts"
+msgstr "La fiecare pornire a GIMP"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 6 hours"
+msgstr "La fiecare 6 ore"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 12 hours"
+msgstr "La fiecare 12 ore"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Once a day"
+msgstr "O dată pe zi"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 3 days"
+msgstr "La fiecare 3 zile"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Once a week"
+msgstr "O dată pe săptămână"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 2 weeks"
+msgstr "La fiecare 2 săptămâni"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Once a month"
+msgstr "O dată pe lună"
+
+#: app/dialogs/preferences-dialog.c
+msgid "_How often to check:"
+msgstr "C_ât de des se verifică:"
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Check for _Updates..."
+msgstr "Verifică act_ualizările..."
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Look for a new version of GIMPCraft and install it"
+msgstr "Caută o versiune nouă de GIMPCraft și o instalează"
+
+#: app/config/gimprc-blurbs.h
+msgid ""
+"How many hours to wait between two automatic checks for updates. With 0, "
+"every start checks."
+msgstr ""
+"Câte ore se așteaptă între două verificări automate ale actualizărilor. 0 "
+"înseamnă la fiecare pornire."
+
 msgctxt "dialogs-action"
 msgid "Colo_r Dialog"
 msgstr "Dialog Culoa_re"
@@ -30530,9 +30830,6 @@ msgstr "Ștampilă de clonare în perspectivă"
 msgid "Properties"
 msgstr "Proprietăți"
 
-msgid "Quick Selection Tool: Select objects by painting roughly"
-msgstr "Unealta Selecție rapidă: selectează obiecte pictând aproximativ peste ele"
-
 msgid "Quick Selection"
 msgstr "Selecție rapidă"
 
@@ -30661,6 +30958,87 @@ msgstr "_Text"
 
 msgid "_Warp"
 msgstr "_Deformare"
+
+msgctxt "select-action"
+msgid "Refine _Edge..."
+msgstr "_Rafinează marginea..."
+
+msgctxt "select-action"
+msgid "Separate hair, fur and other fine details along the edge of the selection from the background"
+msgstr "Separă de fundal părul, blana și alte detalii fine de pe marginea selecției"
+
+msgid "Refine Edge"
+msgstr "Rafinează marginea"
+
+msgctxt "undo-type"
+msgid "Refine Edge"
+msgstr "Rafinează marginea"
+
+msgid "Look for hair and fine details within"
+msgstr "Caută păr și detalii fine pe o distanță de"
+
+msgid "Sets the default radius for the 'Refine Edge' dialog."
+msgstr "Stabilește raza implicită pentru dialogul „Rafinează marginea”."
+
+msgid "Snap to edges"
+msgstr "Prinde de margini"
+
+msgid "Move the outline to the edges in the image that are close to it"
+msgstr "Mută conturul pe marginile din imagine aflate aproape de el"
+
+msgid "How far the outline may be moved, in pixels"
+msgstr "Cât de departe poate fi mutat conturul, în pixeli"
+
+msgid "Add nodes while dragging"
+msgstr "Adaugă noduri la tragere"
+
+msgid "Drag along the outline of an object to trace it, nodes are added on the way"
+msgstr "Trage de-a lungul conturului unui obiect ca să îl urmărești; nodurile se adaugă pe parcurs"
+
+msgid "Precise edges"
+msgstr "Margini precise"
+
+msgid "Fit the selection to the edges in the image with a precision of less than a pixel"
+msgstr "Potrivește selecția pe marginile din imagine cu o precizie sub un pixel"
+
+msgid "Remove specks and select the pixels on the edges as much as they are part of the selected area"
+msgstr "Elimină petele și selectează pixelii de pe margini în măsura în care fac parte din zona selectată"
+
+msgid "Selection method"
+msgstr "Metodă de selectare"
+
+msgid "How to point at an object"
+msgstr "Cum indici un obiect"
+
+msgid "Smooth edges, following the colors on either side"
+msgstr "Netezește marginile după culorile de o parte și de alta"
+
+msgid "Size of the brush"
+msgstr "Dimensiunea pensulei"
+
+msgid "Reset stroke width to its default size"
+msgstr "Readuce lățimea la valoarea implicită"
+
+msgid "Quick Selection Tool: Select objects by painting over them or by drawing a rectangle around them"
+msgstr "Unealta Selecție rapidă: selectează obiecte pictând peste ele sau desenând un dreptunghi în jurul lor"
+
+msgctxt "command"
+msgid "Quick Selection"
+msgstr "Selecție rapidă"
+
+msgid "Sample radius"
+msgstr "Rază de eșantionare"
+
+msgid "Compare with the average color of the area around the pointer instead of a single pixel"
+msgstr "Compară cu media culorilor din jurul cursorului, nu cu un singur pixel"
+
+msgctxt "paint-select-mode"
+msgid "Paint over the object"
+msgstr "Pictează peste obiect"
+
+msgctxt "paint-select-mode"
+msgid "Draw a rectangle around the object"
+msgstr "Desenează un dreptunghi în jurul obiectului"
 
 msgid "This tool does not operate on indexed layers."
 msgstr "Acest instrument nu lucrează pe straturi indexate."
@@ -31005,3 +31383,592 @@ msgstr "Protejează culoarea de prim-plan"
 msgctxt "tools-action"
 msgid "_Retouch Tools"
 msgstr "Instrumente de _retuș"
+
+msgctxt "image-action"
+msgid "Slices from _Guides"
+msgstr "Felii după _ghidaje"
+
+msgctxt "image-action"
+msgid "Divide the image into slices along its guides"
+msgstr "Împarte imaginea în felii de-a lungul ghidajelor"
+
+msgctxt "image-action"
+msgid "Export _Slices..."
+msgstr "Exportă _feliile..."
+
+msgctxt "image-action"
+msgid "Save each slice as a PNG file"
+msgstr "Salvează fiecare felie ca fișier PNG"
+
+msgctxt "image-action"
+msgid "Export _Artboards..."
+msgstr "Exportă _planșele..."
+
+msgctxt "image-action"
+msgid "Save each artboard as a PNG file"
+msgstr "Salvează fiecare planșă ca fișier PNG"
+
+msgctxt "image-action"
+msgid "_Clear Slices"
+msgstr "Șterge f_eliile"
+
+msgctxt "image-action"
+msgid "Remove all slices from the image"
+msgstr "Elimină toate feliile din imagine"
+
+msgctxt "image-action"
+msgid "Clear C_ounts"
+msgstr "Șterge _numărătoarea"
+
+msgctxt "image-action"
+msgid "Remove all marks of the Count tool from the image"
+msgstr "Elimină din imagine toate marcajele instrumentului Numărare"
+
+msgctxt "image-action"
+msgid "Clear _Notes"
+msgstr "Șterge n_otele"
+
+msgctxt "image-action"
+msgid "Remove all notes from the image"
+msgstr "Elimină toate notele din imagine"
+
+msgctxt "image-action"
+msgid "_Slices, Artboards and Notes"
+msgstr "_Felii, planșe și note"
+
+msgctxt "undo-type"
+msgid "Slices from Guides"
+msgstr "Felii după ghidaje"
+
+msgid "Drag guides from the rulers first. The image is divided along them."
+msgstr "Trageți întâi ghidaje de pe rigle. Imaginea se împarte de-a lungul lor."
+
+msgid "Export failed."
+msgstr "Exportul a eșuat."
+
+msgid "The image has no slices. Draw them with the Slice tool first."
+msgstr "Imaginea nu are felii. Desenați-le întâi cu instrumentul Felie."
+
+msgid "Export Slices"
+msgstr "Exportă feliile"
+
+msgid "The image has no artboards. Draw them with the Artboard tool first."
+msgstr "Imaginea nu are planșe. Desenați-le întâi cu instrumentul Planșă."
+
+msgid "Export Artboards"
+msgstr "Exportă planșele"
+
+msgctxt "undo-type"
+msgid "Clear Slices"
+msgstr "Șterge feliile"
+
+msgctxt "undo-type"
+msgid "Clear Counts"
+msgstr "Șterge numărătoarea"
+
+msgctxt "undo-type"
+msgid "Clear Notes"
+msgstr "Șterge notele"
+
+msgctxt "undo-type"
+msgid "Add Artboard"
+msgstr "Adaugă planșă"
+
+msgid "Artboard %d"
+msgstr "Planșa %d"
+
+msgid "Artboard Background"
+msgstr "Fundal planșă"
+
+msgctxt "undo-type"
+msgid "Add Frame"
+msgstr "Adaugă cadru"
+
+msgid "Empty Frame"
+msgstr "Cadru gol"
+
+msgctxt "undo-type"
+msgid "Place Image in Frame"
+msgstr "Plasează imaginea în cadru"
+
+msgid "Slice %d"
+msgstr "Felia %d"
+
+msgid "Files can only be saved in a folder on this computer."
+msgstr "Fișierele pot fi salvate numai într-un dosar de pe acest calculator."
+
+msgid "There is not enough memory."
+msgstr "Nu este suficientă memorie."
+
+msgctxt "undo-type"
+msgid "Perspective Crop"
+msgstr "Decupare în perspectivă"
+
+msgid "Wet:"
+msgstr "Umezeală:"
+
+msgid "Load:"
+msgstr "Încărcare:"
+
+msgid "Mix:"
+msgstr "Amestec:"
+
+msgid "Load Brush"
+msgstr "Încarcă pensula"
+
+msgid "Clean Brush"
+msgstr "Curăță pensula"
+
+msgid "Contrast:"
+msgstr "Contrast:"
+
+msgid "Saturation:"
+msgstr "Saturație:"
+
+msgid "Temperature:"
+msgstr "Temperatură:"
+
+msgid "Show Grid"
+msgstr "Arată grila"
+
+msgid "Ellipse"
+msgstr "Elipsă"
+
+msgid "Frame the Selected Layer"
+msgstr "Încadrează stratul selectat"
+
+msgid "White Background"
+msgstr "Fundal alb"
+
+msgid "Export Artboards..."
+msgstr "Exportă planșele..."
+
+msgid "Slices from Guides"
+msgstr "Felii după ghidaje"
+
+msgid "Export Slices..."
+msgstr "Exportă feliile..."
+
+msgid "Clear All"
+msgstr "Șterge tot"
+
+msgid "Label Size:"
+msgstr "Dimensiune etichetă:"
+
+msgid "Curve Fit:"
+msgstr "Potrivire curbă:"
+
+msgid "Mixer Brush"
+msgstr "Pensulă de amestecare"
+
+msgid "Adjustment Brush"
+msgstr "Pensulă de ajustare"
+
+msgid "Art History Brush"
+msgstr "Pensulă istoric artistic"
+
+msgid "Wet"
+msgstr "Umezeală"
+
+msgid "How much paint the brush carries along from the image"
+msgstr "Câtă vopsea din imagine duce pensula cu ea"
+
+msgid "Load"
+msgstr "Încărcare"
+
+msgid "How much paint is on the brush. With less paint, a stroke dries out sooner."
+msgstr "Câtă vopsea este pe pensulă. Cu mai puțină vopsea, tușa se usucă mai repede."
+
+msgid "Mix"
+msgstr "Amestec"
+
+msgid "How much of the paint comes from the image, and how much from the brush"
+msgstr "Câtă vopsea vine din imagine și câtă de pe pensulă"
+
+msgid "How quickly the paint is applied"
+msgstr "Cât de repede se aplică vopseaua"
+
+msgid "Load brush after each stroke"
+msgstr "Încarcă pensula după fiecare tușă"
+
+msgid "Start each stroke with the foreground color. Otherwise the brush only mixes the colors of the image."
+msgstr "Începe fiecare tușă cu culoarea de prim-plan. Altfel, pensula doar amestecă culorile imaginii."
+
+msgid "Clean brush after each stroke"
+msgstr "Curăță pensula după fiecare tușă"
+
+msgid "Do not carry colors of the image from one stroke to the next"
+msgstr "Nu duce culori din imagine de la o tușă la următoarea"
+
+msgid "Make the image lighter or darker, in stops"
+msgstr "Luminează sau întunecă imaginea, în trepte de expunere"
+
+msgid "Temperature"
+msgstr "Temperatură"
+
+msgid "Make the colors warmer or cooler"
+msgstr "Face culorile mai calde sau mai reci"
+
+msgid "The shape of the paint strokes"
+msgstr "Forma tușelor de vopsea"
+
+msgid "Area"
+msgstr "Zonă"
+
+msgid "The size of the area that is covered with strokes around the pointer, in pixels"
+msgstr "Dimensiunea zonei din jurul cursorului care se acoperă cu tușe, în pixeli"
+
+msgid "Paint only where the image differs at least this much from the earlier state"
+msgstr "Pictează numai unde imaginea diferă cel puțin atât de starea anterioară"
+
+msgctxt "art-history-style"
+msgid "Tight short"
+msgstr "Strâns scurt"
+
+msgctxt "art-history-style"
+msgid "Tight medium"
+msgstr "Strâns mediu"
+
+msgctxt "art-history-style"
+msgid "Tight long"
+msgstr "Strâns lung"
+
+msgctxt "art-history-style"
+msgid "Loose medium"
+msgstr "Liber mediu"
+
+msgctxt "art-history-style"
+msgid "Loose long"
+msgstr "Liber lung"
+
+msgctxt "art-history-style"
+msgid "Dab"
+msgstr "Punct"
+
+msgctxt "art-history-style"
+msgid "Tight curl"
+msgstr "Buclă strânsă"
+
+msgctxt "art-history-style"
+msgid "Loose curl"
+msgstr "Buclă liberă"
+
+msgctxt "tool"
+msgid "Frame"
+msgstr "Cadru"
+
+msgid "Frame Tool: Draw a frame and place an image in it"
+msgstr "Instrumentul cadru: desenează un cadru și plasează o imagine în el"
+
+msgid "_Frame"
+msgstr "_Cadru"
+
+msgid "Drag to draw a frame, click a frame to change its image"
+msgstr "Trageți pentru a desena un cadru, clic pe un cadru pentru a-i schimba imaginea"
+
+msgid "Select the one layer that belongs in the frame."
+msgstr "Selectați singurul strat care trebuie pus în cadru."
+
+msgid "Place Image in Frame"
+msgstr "Plasează o imagine în cadru"
+
+msgid "_Leave Empty"
+msgstr "_Lasă gol"
+
+msgid "_Place"
+msgstr "_Plasează"
+
+msgid "All files"
+msgstr "Toate fișierele"
+
+msgid "Artboard"
+msgstr "Planșă"
+
+msgid "Artboard Tool: Keep several designs side by side in one image"
+msgstr "Instrumentul planșă: ține mai multe machete una lângă alta în aceeași imagine"
+
+msgid "Art_board"
+msgstr "_Planșă"
+
+msgid "Drag to draw an artboard, or click to add one of the set size beside the others"
+msgstr "Trageți pentru a desena o planșă sau faceți clic pentru a adăuga una cu dimensiunea stabilită lângă celelalte"
+
+msgid "The image would become too large."
+msgstr "Imaginea ar deveni prea mare."
+
+msgid "Width of the artboard that a click adds"
+msgstr "Lățimea planșei adăugate printr-un clic"
+
+msgid "Height of the artboard that a click adds"
+msgstr "Înălțimea planșei adăugate printr-un clic"
+
+msgid "White background"
+msgstr "Fundal alb"
+
+msgid "Fill new artboards with white"
+msgstr "Umple planșele noi cu alb"
+
+msgid "Draw elliptic frames"
+msgstr "Desenează cadre eliptice"
+
+msgid "Frame the selected layer"
+msgstr "Încadrează stratul selectat"
+
+msgid "Put the selected layer in the frame, instead of an image file"
+msgstr "Pune în cadru stratul selectat, în locul unui fișier imagine"
+
+msgid "Width of the result in pixels, 0 measures it"
+msgstr "Lățimea rezultatului în pixeli; 0 o măsoară automat"
+
+msgid "Height of the result in pixels, 0 measures it"
+msgstr "Înălțimea rezultatului în pixeli; 0 o măsoară automat"
+
+msgid "Show grid"
+msgstr "Arată grila"
+
+msgid "Show the perspective inside the crop area"
+msgstr "Arată perspectiva în interiorul zonei de decupare"
+
+msgid "Curve fit"
+msgstr "Potrivire curbă"
+
+msgid "How closely the path follows the pointer. Higher values make a simpler path."
+msgstr "Cât de fidel urmează calea cursorul. Valorile mai mari dau o cale mai simplă."
+
+msgid "Label size"
+msgstr "Dimensiune etichetă"
+
+msgid "Size of the numbers"
+msgstr "Dimensiunea numerelor"
+
+msgid "Single Row Marquee"
+msgstr "Selecție un rând"
+
+msgid "Single Row Marquee Tool: Select a row that is one pixel high"
+msgstr "Instrumentul selecție un rând: selectează un rând înalt de un pixel"
+
+msgid "Single Ro_w Marquee"
+msgstr "Selecție un _rând"
+
+msgid "Single Column Marquee"
+msgstr "Selecție o coloană"
+
+msgid "Single Column Marquee Tool: Select a column that is one pixel wide"
+msgstr "Instrumentul selecție o coloană: selectează o coloană lată de un pixel"
+
+msgid "Single Col_umn Marquee"
+msgstr "Selecție o _coloană"
+
+msgid "Note"
+msgstr "Notă"
+
+msgid "Slice Name"
+msgstr "Numele feliei"
+
+msgid "Note Tool: Attach notes to the image"
+msgstr "Instrumentul notă: atașează note la imagine"
+
+msgid "_Note"
+msgstr "_Notă"
+
+msgid "Add Note"
+msgstr "Adaugă notă"
+
+msgid "Change Note"
+msgstr "Modifică nota"
+
+msgid "Remove Note"
+msgstr "Elimină nota"
+
+msgid "Click to add a note or to open one, drag to move it, Alt-click to remove it"
+msgstr "Clic pentru a adăuga sau a deschide o notă, trageți pentru a o muta, Alt-clic pentru a o elimina"
+
+msgctxt "tool"
+msgid "Count"
+msgstr "Numărare"
+
+msgid "Count Tool: Count objects by clicking them"
+msgstr "Instrumentul numărare: numără obiecte făcând clic pe ele"
+
+msgid "C_ount"
+msgstr "_Numărare"
+
+msgid "Add Count Mark"
+msgstr "Adaugă marcaj de numărare"
+
+msgid "Move Count Mark"
+msgstr "Mută marcajul de numărare"
+
+msgid "Remove Count Mark"
+msgstr "Elimină marcajul de numărare"
+
+msgid "Click each object to count it, Alt-click a mark to remove it"
+msgstr "Clic pe fiecare obiect pentru a-l număra, Alt-clic pe un marcaj pentru a-l elimina"
+
+msgid "Slice"
+msgstr "Felie"
+
+msgid "Slice Tool: Divide the image into parts that are exported as separate files"
+msgstr "Instrumentul felie: împarte imaginea în părți care se exportă ca fișiere separate"
+
+msgid "S_lice"
+msgstr "_Felie"
+
+msgid "Add Slice"
+msgstr "Adaugă felie"
+
+msgid "Change Slice"
+msgstr "Modifică felia"
+
+msgid "Remove Slice"
+msgstr "Elimină felia"
+
+msgid "Drag to add a slice, double-click one to name it, Delete removes it"
+msgstr "Trageți pentru a adăuga o felie, dublu clic pentru a o denumi, Delete o elimină"
+
+msgid "Mixer Brush Tool: Mix the paint of the brush with the colors of the image"
+msgstr "Instrumentul pensulă de amestecare: amestecă vopseaua pensulei cu culorile imaginii"
+
+msgid "Mi_xer Brush"
+msgstr "Pensulă de _amestecare"
+
+msgid "Click to mix colors"
+msgstr "Clic pentru a amesteca culorile"
+
+msgid "Click to mix colors along the line"
+msgstr "Clic pentru a amesteca culorile de-a lungul liniei"
+
+msgid "Adjustment Brush Tool: Change the light and the colors of the parts that you paint over"
+msgstr "Instrumentul pensulă de ajustare: schimbă lumina și culorile părților peste care pictați"
+
+msgid "Ad_justment Brush"
+msgstr "Pensulă de a_justare"
+
+msgid "Click to adjust"
+msgstr "Clic pentru a ajusta"
+
+msgid "Click to adjust along the line"
+msgstr "Clic pentru a ajusta de-a lungul liniei"
+
+msgid "Art History Brush Tool: Paint an earlier state of the image in with artistic strokes"
+msgstr "Instrumentul pensulă istoric artistic: readuce o stare anterioară a imaginii cu tușe artistice"
+
+msgid "A_rt History Brush"
+msgstr "Pensulă istoric a_rtistic"
+
+msgid "Click to paint with artistic strokes"
+msgstr "Clic pentru a picta cu tușe artistice"
+
+msgid "Click to paint artistic strokes along the line"
+msgstr "Clic pentru a picta tușe artistice de-a lungul liniei"
+
+msgid "Freeform Pen"
+msgstr "Stilou liber"
+
+msgid "Freeform Pen Tool: Draw a path by hand"
+msgstr "Instrumentul stilou liber: desenează o cale cu mâna liberă"
+
+msgid "Freefor_m Pen"
+msgstr "Stilou _liber"
+
+msgid "Draw Path"
+msgstr "Desenează cale"
+
+msgid "Drag to draw a path, end where you started to close it"
+msgstr "Trageți pentru a desena o cale; terminați unde ați început pentru a o închide"
+
+msgid "Curvature Pen"
+msgstr "Stilou de curbură"
+
+msgid "Curvature Pen Tool: Click points to draw a smooth path through them"
+msgstr "Instrumentul stilou de curbură: faceți clic pe puncte pentru a trasa prin ele o cale netedă"
+
+msgid "C_urvature Pen"
+msgstr "Stilou de c_urbură"
+
+msgid "Change Corner"
+msgstr "Modifică colțul"
+
+msgid "Close Path"
+msgstr "Închide calea"
+
+msgid "Add Point"
+msgstr "Adaugă punct"
+
+msgid "Move Point"
+msgstr "Mută punctul"
+
+msgid "Remove Point"
+msgstr "Elimină punctul"
+
+msgid "Click to add a point, double-click one to make it a corner, Enter ends the path"
+msgstr "Clic pentru a adăuga un punct, dublu clic pentru a-l face colț, Enter încheie calea"
+
+msgid "Perspective Crop"
+msgstr "Decupare în perspectivă"
+
+msgid "Perspective Crop Tool: Crop to a tilted rectangle, such as a sign or a sheet of paper, and straighten it"
+msgstr "Instrumentul decupare în perspectivă: decupează un dreptunghi înclinat, cum ar fi un panou sau o foaie de hârtie, și îl îndreaptă"
+
+msgid "Perspective Cr_op"
+msgstr "Decupare în _perspectivă"
+
+msgid "This is not a rectangle in perspective. Click another place for the last corner."
+msgstr "Acesta nu este un dreptunghi în perspectivă. Faceți clic în alt loc pentru ultimul colț."
+
+msgid "Press Enter to crop to %d × %d pixels, Escape to cancel"
+msgstr "Apăsați Enter pentru a decupa la %d × %d pixeli, Escape pentru a renunța"
+
+msgid "Click the four corners, or drag a rectangle and move its corners"
+msgstr "Faceți clic pe cele patru colțuri sau trageți un dreptunghi și mutați-i colțurile"
+
+msgid "Click the next corner"
+msgstr "Faceți clic pe următorul colț"
+
+msgid "This is not a rectangle in perspective."
+msgstr "Acesta nu este un dreptunghi în perspectivă."
+
+msgid "Vertical Type"
+msgstr "Text vertical"
+
+msgid "Vertical Type Tool: Write text from top to bottom"
+msgstr "Instrumentul text vertical: scrie text de sus în jos"
+
+msgid "_Vertical Type"
+msgstr "Text _vertical"
+
+msgid "Horizontal Type Mask"
+msgstr "Mască text orizontal"
+
+msgid "Horizontal Type Mask Tool: Make a selection in the shape of text"
+msgstr "Instrumentul mască text orizontal: creează o selecție în forma textului"
+
+msgid "_Horizontal Type Mask"
+msgstr "Mască text _orizontal"
+
+msgid "Vertical Type Mask"
+msgstr "Mască text vertical"
+
+msgid "Vertical Type Mask Tool: Make a selection in the shape of text that runs from top to bottom"
+msgstr "Instrumentul mască text vertical: creează o selecție în forma unui text scris de sus în jos"
+
+msgid "V_ertical Type Mask"
+msgstr "Mască text v_ertical"
+
+msgctxt "undo-type"
+msgid "Type Mask"
+msgstr "Mască text"
+
+#, c-format
+msgid "%d file was saved in '%s'."
+msgid_plural "%d files were saved in '%s'."
+msgstr[0] "%d fișier a fost salvat în „%s”."
+msgstr[1] "%d fișiere au fost salvate în „%s”."
+msgstr[2] "%d de fișiere au fost salvate în „%s”."
+
+#, c-format
+msgid "%d object counted"
+msgid_plural "%d objects counted"
+msgstr[0] "%d obiect numărat"
+msgstr[1] "%d obiecte numărate"
+msgstr[2] "%d de obiecte numărate"

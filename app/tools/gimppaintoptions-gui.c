@@ -43,6 +43,7 @@
 #include "gimphealtool.h"
 #include "gimpinktool.h"
 #include "gimpmybrushtool.h"
+#include "gimppaintertools.h"
 #include "gimppaintoptions-gui.h"
 #include "gimppenciltool.h"
 #include "gimpperspectiveclonetool.h"
@@ -254,6 +255,7 @@ gimp_paint_options_gui (GimpToolOptions *tool_options)
       tool_type == GIMP_TYPE_PAINTBRUSH_TOOL ||
       tool_type == GIMP_TYPE_ERASER_TOOL     ||
       tool_type == GIMP_TYPE_DODGE_BURN_TOOL ||
+      tool_type == GIMP_TYPE_ADJUSTMENT_BRUSH_TOOL ||
       tool_type == GIMP_TYPE_HISTORY_BRUSH_TOOL)
     {
       GtkWidget *button;

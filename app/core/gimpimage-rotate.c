@@ -21,6 +21,8 @@
 #include <gegl.h>
 #include <gexiv2/gexiv2.h>
 
+#include "libgimpmath/gimpmath.h"
+
 #include "core-types.h"
 
 #include "config/gimpdialogconfig.h"
@@ -34,6 +36,7 @@
 #include "gimpimage-metadata.h"
 #include "gimpimage-rotate.h"
 #include "gimpimage-guides.h"
+#include "gimpimage-marks.h"
 #include "gimpimage-sample-points.h"
 #include "gimpimage-undo.h"
 #include "gimpimage-undo-push.h"
@@ -214,6 +217,21 @@ gimp_image_rotate (GimpImage        *image,
     {
       gimp_image_sample_point_moved (image, list->data);
     }
+
+  /*  Move notes, count marks and slices  */
+  {
+    GimpMatrix3 matrix;
+
+    gimp_matrix3_identity (&matrix);
+    gimp_matrix3_translate (&matrix, -center_x, -center_y);
+    gimp_matrix3_rotate (&matrix,
+                         rotate_type == GIMP_ROTATE_DEGREES90  ? G_PI / 2.0 :
+                         rotate_type == GIMP_ROTATE_DEGREES180 ? G_PI       :
+                         -G_PI / 2.0);
+    gimp_matrix3_translate (&matrix,
+                            new_image_width / 2.0, new_image_height / 2.0);
+    gimp_image_transform_marks (image, &matrix);
+  }
 
   gimp_image_undo_group_end (image);
 

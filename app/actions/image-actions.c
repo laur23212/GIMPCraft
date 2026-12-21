@@ -147,6 +147,42 @@ static const GimpActionEntry image_actions[] =
     image_flatten_image_cmd_callback,
     GIMP_HELP_IMAGE_FLATTEN },
 
+  { "image-slices-from-guides", NULL,
+    NC_("image-action", "Slices from _Guides"), NULL, { NULL },
+    NC_("image-action", "Divide the image into slices along its guides"),
+    image_slices_from_guides_cmd_callback,
+    GIMP_HELP_TOOL_SLICE },
+
+  { "image-export-slices", NULL,
+    NC_("image-action", "Export _Slices..."), NULL, { NULL },
+    NC_("image-action", "Save each slice as a PNG file"),
+    image_export_slices_cmd_callback,
+    GIMP_HELP_TOOL_SLICE },
+
+  { "image-export-artboards", NULL,
+    NC_("image-action", "Export _Artboards..."), NULL, { NULL },
+    NC_("image-action", "Save each artboard as a PNG file"),
+    image_export_artboards_cmd_callback,
+    GIMP_HELP_TOOL_ARTBOARD },
+
+  { "image-clear-slices", NULL,
+    NC_("image-action", "_Clear Slices"), NULL, { NULL },
+    NC_("image-action", "Remove all slices from the image"),
+    image_clear_slices_cmd_callback,
+    GIMP_HELP_TOOL_SLICE },
+
+  { "image-clear-counts", NULL,
+    NC_("image-action", "Clear C_ounts"), NULL, { NULL },
+    NC_("image-action", "Remove all marks of the Count tool from the image"),
+    image_clear_counts_cmd_callback,
+    GIMP_HELP_TOOL_COUNT },
+
+  { "image-clear-notes", NULL,
+    NC_("image-action", "Clear _Notes"), NULL, { NULL },
+    NC_("image-action", "Remove all notes from the image"),
+    image_clear_notes_cmd_callback,
+    GIMP_HELP_TOOL_NOTE },
+
   { "image-configure-grid", GIMP_ICON_GRID,
     NC_("image-action", "Configure G_rid..."), NULL, { NULL },
     NC_("image-action", "Configure the grid for this image"),
@@ -578,6 +614,12 @@ image_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("image-crop-to-content",     image);
   SET_SENSITIVE ("image-merge-layers",        image && !aux && lp);
   SET_SENSITIVE ("image-flatten",             image && !aux && lp);
+  SET_SENSITIVE ("image-slices-from-guides",  image);
+  SET_SENSITIVE ("image-export-slices",       image);
+  SET_SENSITIVE ("image-export-artboards",    image);
+  SET_SENSITIVE ("image-clear-slices",        image);
+  SET_SENSITIVE ("image-clear-counts",        image);
+  SET_SENSITIVE ("image-clear-notes",         image);
   SET_SENSITIVE ("image-configure-grid",      image);
   SET_SENSITIVE ("image-properties",          image);
 

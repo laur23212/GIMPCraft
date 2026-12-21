@@ -152,8 +152,14 @@ gimp_by_color_select_tool_get_mask (GimpRegionSelectTool *region_select,
 
   if ((color = gimp_pickable_get_color_at (pickable, x, y)) != NULL)
     {
+      if (options->sample_radius > 0)
+        gimp_pickable_pick_color (pickable, x, y,
+                                  TRUE, options->sample_radius,
+                                  NULL, &color);
+
       mask = gimp_pickable_contiguous_region_by_color (pickable,
-                                                       sel_options->antialias,
+                                                       sel_options->antialias &&
+                                                       ! options->precise_edges,
                                                        options->threshold / 255.0,
                                                        options->select_transparent,
                                                        options->select_criterion,
@@ -161,6 +167,9 @@ gimp_by_color_select_tool_get_mask (GimpRegionSelectTool *region_select,
                                                        &roi);
       g_object_unref (color);
     }
+
+  if (options->precise_edges)
+    region_select->colors = gimp_pickable_get_buffer_with_effects (pickable);
 
   if (select_image)
     g_object_unref (select_image);

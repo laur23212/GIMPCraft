@@ -27,3 +27,5 @@ void   splash_destroy   (void);
 void   splash_update    (const gchar *label1,
                          const gchar *label2,
                          gdouble      percentage);
+
+GFile * splash_get_picture (void);

@@ -342,6 +342,19 @@
           <attribute name="label" translatable="yes" context="image-action">_Guides</attribute>
         </submenu>
         <item><attribute name="action">app.image-configure-grid</attribute></item>
+        <submenu>
+          <attribute name="label" translatable="yes" context="image-action">_Slices, Artboards and Notes</attribute>
+          <section>
+            <item><attribute name="action">app.image-slices-from-guides</attribute></item>
+            <item><attribute name="action">app.image-export-slices</attribute></item>
+            <item><attribute name="action">app.image-export-artboards</attribute></item>
+          </section>
+          <section>
+            <item><attribute name="action">app.image-clear-slices</attribute></item>
+            <item><attribute name="action">app.image-clear-counts</attribute></item>
+            <item><attribute name="action">app.image-clear-notes</attribute></item>
+          </section>
+        </submenu>
       </section>
       <section>
         <attribute name="section-name" translatable="no">Properties</attribute>
@@ -508,6 +521,7 @@
           <item><attribute name="action">app.select-feather</attribute></item>
           <item><attribute name="action">app.select-flood</attribute></item>
         </submenu>
+        <item><attribute name="action">app.select-refine-edge</attribute></item>
       </section>
       <section>
         <item><attribute name="action">app.quick-mask-toggle</attribute></item>
@@ -865,14 +879,14 @@
             <attribute name="label" translatable="yes" context="tools-action">_Selection Tools</attribute>
             <item><attribute name="action">app.tools-rect-select</attribute></item>
             <item><attribute name="action">app.tools-ellipse-select</attribute></item>
+            <item><attribute name="action">app.tools-row-select</attribute></item>
+            <item><attribute name="action">app.tools-column-select</attribute></item>
             <item><attribute name="action">app.tools-free-select</attribute></item>
             <item><attribute name="action">app.tools-foreground-select</attribute></item>
             <item><attribute name="action">app.tools-fuzzy-select</attribute></item>
             <item><attribute name="action">app.tools-by-color-select</attribute></item>
             <item><attribute name="action">app.tools-iscissors</attribute></item>
-            <!-- Enable when the tool leaves the playground
             <item><attribute name="action">app.tools-paint-select</attribute></item>
-            -->
           </submenu>
           <submenu>
             <attribute name="label" translatable="yes" context="tools-action">_Paint Tools</attribute>
@@ -896,6 +910,9 @@
             <item><attribute name="action">app.tools-color-replace</attribute></item>
             <item><attribute name="action">app.tools-background-eraser</attribute></item>
             <item><attribute name="action">app.tools-magic-eraser</attribute></item>
+            <item><attribute name="action">app.tools-mixer-brush</attribute></item>
+            <item><attribute name="action">app.tools-adjustment-brush</attribute></item>
+            <item><attribute name="action">app.tools-art-history</attribute></item>
           </submenu>
           <submenu>
             <attribute name="label" translatable="yes" context="tools-action">_Retouch Tools</attribute>
@@ -910,6 +927,7 @@
             <item><attribute name="action">app.tools-align</attribute></item>
             <item><attribute name="action">app.tools-move</attribute></item>
             <item><attribute name="action">app.tools-crop</attribute></item>
+            <item><attribute name="action">app.tools-perspective-crop</attribute></item>
             <item><attribute name="action">app.tools-rotate</attribute></item>
             <item><attribute name="action">app.tools-scale</attribute></item>
             <item><attribute name="action">app.tools-shear</attribute></item>
@@ -925,9 +943,19 @@
             -->
           </submenu>
           <item><attribute name="action">app.tools-path</attribute></item>
+          <item><attribute name="action">app.tools-freeform-pen</attribute></item>
+          <item><attribute name="action">app.tools-curvature-pen</attribute></item>
           <item><attribute name="action">app.tools-text</attribute></item>
+          <item><attribute name="action">app.tools-vertical-text</attribute></item>
+          <item><attribute name="action">app.tools-text-mask</attribute></item>
+          <item><attribute name="action">app.tools-vertical-text-mask</attribute></item>
+          <item><attribute name="action">app.tools-frame</attribute></item>
+          <item><attribute name="action">app.tools-artboard</attribute></item>
+          <item><attribute name="action">app.tools-slice</attribute></item>
           <item><attribute name="action">app.tools-color-picker</attribute></item>
           <item><attribute name="action">app.tools-measure</attribute></item>
+          <item><attribute name="action">app.tools-note</attribute></item>
+          <item><attribute name="action">app.tools-count</attribute></item>
           <item><attribute name="action">app.tools-hand</attribute></item>
           <item><attribute name="action">app.tools-zoom</attribute></item>
           <section>
@@ -993,6 +1021,7 @@
           <item><attribute name="action">app.help-online-bug-tracker</attribute></item>
           <item><attribute name="action">app.help-online-developer-web-site</attribute></item>
         </submenu>
+        <item><attribute name="action">app.dialogs-update</attribute></item>
         <item>
           <attribute name="hidden-when">macos-menubar</attribute>
           <attribute name="action">app.dialogs-about</attribute>

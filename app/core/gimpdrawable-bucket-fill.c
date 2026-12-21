@@ -210,6 +210,7 @@ gimp_drawable_get_bucket_fill_buffer (GimpDrawable         *drawable,
                                                       fill_transparent,
                                                       fill_criterion,
                                                       diagonal_neighbors,
+                                                      0,
                                                       (gint) seed_x,
                                                       (gint) seed_y);
   if (mask_buffer && *mask_buffer)

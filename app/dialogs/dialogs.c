@@ -286,6 +286,8 @@ static const GimpDialogFactoryEntry entries[] =
             dialogs_welcome_get,            TRUE, FALSE, FALSE),
   TOPLEVEL ("gimp-about-dialog",
             dialogs_about_get,              TRUE, FALSE, FALSE),
+  TOPLEVEL ("gimp-update-dialog",
+            dialogs_update_get,             TRUE, FALSE, FALSE),
   TOPLEVEL ("gimp-action-search-dialog",
             dialogs_action_search_get,      TRUE, TRUE,  TRUE),
   TOPLEVEL ("gimp-error-dialog",

@@ -102,6 +102,8 @@ enum
   PROP_SELECTION_FEATHER_RADIUS,
   PROP_SELECTION_FEATHER_EDGE_LOCK,
 
+  PROP_SELECTION_REFINE_RADIUS,
+
   PROP_SELECTION_GROW_RADIUS,
 
   PROP_SELECTION_SHRINK_RADIUS,
@@ -497,6 +499,13 @@ gimp_dialog_config_class_init (GimpDialogConfigClass *klass)
                             TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_SELECTION_REFINE_RADIUS,
+                           "selection-refine-radius",
+                           "Selection refine radius",
+                           SELECTION_REFINE_RADIUS_BLURB,
+                           1.0, 250.0, 10.0,
+                           GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_SELECTION_GROW_RADIUS,
                            "selection-grow-radius",
                            "Selection grow radius",
@@ -774,6 +783,10 @@ gimp_dialog_config_set_property (GObject      *object,
       config->selection_feather_edge_lock = g_value_get_boolean (value);
       break;
 
+    case PROP_SELECTION_REFINE_RADIUS:
+      config->selection_refine_radius = g_value_get_double (value);
+      break;
+
     case PROP_SELECTION_GROW_RADIUS:
       config->selection_grow_radius = g_value_get_double (value);
       break;
@@ -966,6 +979,10 @@ gimp_dialog_config_get_property (GObject    *object,
       break;
     case PROP_SELECTION_FEATHER_EDGE_LOCK:
       g_value_set_boolean (value, config->selection_feather_edge_lock);
+      break;
+
+    case PROP_SELECTION_REFINE_RADIUS:
+      g_value_set_double (value, config->selection_refine_radius);
       break;
 
     case PROP_SELECTION_GROW_RADIUS:

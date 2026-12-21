@@ -35,6 +35,7 @@
 #include "gimpheal.h"
 #include "gimpink.h"
 #include "gimpmybrushcore.h"
+#include "gimppainterbrushes.h"
 #include "gimppaintoptions.h"
 #include "gimppaintbrush.h"
 #include "gimppencil.h"
@@ -61,6 +62,9 @@ gimp_paint_init (Gimp *gimp)
 {
   GimpPaintRegisterFunc register_funcs[] =
   {
+    gimp_adjustment_brush_register,
+    gimp_art_history_register,
+    gimp_mixer_brush_register,
     gimp_background_eraser_register,
     gimp_color_replace_register,
     gimp_history_brush_register,

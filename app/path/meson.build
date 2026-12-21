@@ -4,6 +4,7 @@ libapppath_sources = [
   'gimppath.c',
   'gimppath-compat.c',
   'gimppath-export.c',
+  'gimppath-fit.c',
   'gimppath-import.c',
   'gimppath-preview.c',
   'gimppath-warp.c',

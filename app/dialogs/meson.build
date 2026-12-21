@@ -55,6 +55,7 @@ libappdialogs_sources = [
   'template-options-dialog.c',
   'tips-dialog.c',
   'tips-parser.c',
+  'update-dialog.c',
   'user-install-dialog.c',
   'welcome-dialog.c',
   gitversion_h,
