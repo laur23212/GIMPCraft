@@ -27,6 +27,7 @@
 #include "core/gimptoolinfo.h"
 
 #include "paint/gimppaintoptions.h"
+#include "paint/gimpretouchoptions.h"
 
 #include "widgets/gimplayermodebox.h"
 #include "widgets/gimppropwidgets.h"
@@ -45,6 +46,7 @@
 #include "gimppaintoptions-gui.h"
 #include "gimppenciltool.h"
 #include "gimpperspectiveclonetool.h"
+#include "gimpretouchtools.h"
 #include "gimpsmudgetool.h"
 #include "gimptooloptions-gui.h"
 
@@ -103,8 +105,10 @@ gimp_paint_options_gui (GimpToolOptions *tool_options)
   GtkWidget        *menu;
   GtkWidget        *scale;
   GType             tool_type;
+  GType             options_type;
 
-  tool_type = tool_options->tool_info->tool_type;
+  tool_type    = tool_options->tool_info->tool_type;
+  options_type = tool_options->tool_info->tool_options_type;
 
   /*  the paint mode menu  */
   menu = gimp_prop_layer_mode_box_new (config, "paint-mode",
@@ -122,7 +126,8 @@ gimp_paint_options_gui (GimpToolOptions *tool_options)
       tool_type == GIMP_TYPE_DODGE_BURN_TOOL ||
       tool_type == GIMP_TYPE_HEAL_TOOL       ||
       tool_type == GIMP_TYPE_MYBRUSH_TOOL    ||
-      tool_type == GIMP_TYPE_SMUDGE_TOOL)
+      tool_type == GIMP_TYPE_SMUDGE_TOOL     ||
+      options_type == GIMP_TYPE_RETOUCH_OPTIONS)
     {
       gtk_widget_set_sensitive (menu, FALSE);
     }
@@ -248,7 +253,8 @@ gimp_paint_options_gui (GimpToolOptions *tool_options)
   if (tool_type == GIMP_TYPE_PENCIL_TOOL     ||
       tool_type == GIMP_TYPE_PAINTBRUSH_TOOL ||
       tool_type == GIMP_TYPE_ERASER_TOOL     ||
-      tool_type == GIMP_TYPE_DODGE_BURN_TOOL)
+      tool_type == GIMP_TYPE_DODGE_BURN_TOOL ||
+      tool_type == GIMP_TYPE_HISTORY_BRUSH_TOOL)
     {
       GtkWidget *button;
 
@@ -266,7 +272,8 @@ gimp_paint_options_gui (GimpToolOptions *tool_options)
       tool_type == GIMP_TYPE_PERSPECTIVE_CLONE_TOOL ||
       tool_type == GIMP_TYPE_CONVOLVE_TOOL          ||
       tool_type == GIMP_TYPE_DODGE_BURN_TOOL        ||
-      tool_type == GIMP_TYPE_SMUDGE_TOOL)
+      tool_type == GIMP_TYPE_SMUDGE_TOOL            ||
+      options_type == GIMP_TYPE_RETOUCH_OPTIONS)
     {
       GtkWidget *button;
 

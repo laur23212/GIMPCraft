@@ -38,7 +38,9 @@ typedef struct _GimpMybrushCore      GimpMybrushCore;
 typedef struct _GimpPaintbrush       GimpPaintbrush;
 typedef struct _GimpPencil           GimpPencil;
 typedef struct _GimpPerspectiveClone GimpPerspectiveClone;
+typedef struct _GimpRetouchCore      GimpRetouchCore;
 typedef struct _GimpSmudge           GimpSmudge;
+typedef struct _GimpSpotHeal         GimpSpotHeal;
 
 
 /*  paint options  */
@@ -55,6 +57,7 @@ typedef struct _GimpInkOptions              GimpInkOptions;
 typedef struct _GimpMybrushOptions          GimpMybrushOptions;
 typedef struct _GimpPencilOptions           GimpPencilOptions;
 typedef struct _GimpPerspectiveCloneOptions GimpPerspectiveCloneOptions;
+typedef struct _GimpRetouchOptions          GimpRetouchOptions;
 typedef struct _GimpSmudgeOptions           GimpSmudgeOptions;
 
 

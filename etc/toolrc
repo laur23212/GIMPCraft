@@ -58,9 +58,28 @@
         (GimpToolInfo "gimp-measure-tool"
             (icon-name "gimp-tool-measure")
             (visible yes))))
-(GimpToolInfo "gimp-heal-tool"
-    (icon-name "gimp-tool-heal")
-    (visible yes))
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-spot-heal-tool")
+    (children
+        (GimpToolInfo "gimp-spot-heal-tool"
+            (icon-name "gimp-tool-spot-heal")
+            (visible yes))
+        (GimpToolInfo "gimp-remove-tool"
+            (icon-name "gimp-tool-remove")
+            (visible yes))
+        (GimpToolInfo "gimp-heal-tool"
+            (icon-name "gimp-tool-heal")
+            (visible yes))
+        (GimpToolInfo "gimp-patch-tool"
+            (icon-name "gimp-tool-patch")
+            (visible yes))
+        (GimpToolInfo "gimp-content-move-tool"
+            (icon-name "gimp-tool-content-move")
+            (visible yes))
+        (GimpToolInfo "gimp-red-eye-tool"
+            (icon-name "gimp-tool-red-eye")
+            (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
     (active-tool "gimp-paintbrush-tool")
@@ -70,6 +89,9 @@
             (visible yes))
         (GimpToolInfo "gimp-pencil-tool"
             (icon-name "gimp-tool-pencil")
+            (visible yes))
+        (GimpToolInfo "gimp-color-replace-tool"
+            (icon-name "gimp-tool-color-replace")
             (visible yes))
         (GimpToolInfo "gimp-airbrush-tool"
             (icon-name "gimp-tool-airbrush")
@@ -90,9 +112,22 @@
         (GimpToolInfo "gimp-perspective-clone-tool"
             (icon-name "gimp-tool-perspective-clone")
             (visible yes))))
-(GimpToolInfo "gimp-eraser-tool"
-    (icon-name "gimp-tool-eraser")
+(GimpToolInfo "gimp-history-brush-tool"
+    (icon-name "gimp-tool-history-brush")
     (visible yes))
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-eraser-tool")
+    (children
+        (GimpToolInfo "gimp-eraser-tool"
+            (icon-name "gimp-tool-eraser")
+            (visible yes))
+        (GimpToolInfo "gimp-background-eraser-tool"
+            (icon-name "gimp-tool-background-eraser")
+            (visible yes))
+        (GimpToolInfo "gimp-magic-eraser-tool"
+            (icon-name "gimp-tool-magic-eraser")
+            (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
     (active-tool "gimp-gradient-tool")
@@ -113,9 +148,16 @@
         (GimpToolInfo "gimp-smudge-tool"
             (icon-name "gimp-tool-smudge")
             (visible yes))))
-(GimpToolInfo "gimp-dodge-burn-tool"
-    (icon-name "gimp-tool-dodge")
-    (visible yes))
+(GimpToolGroup "tool group"
+    (visible yes)
+    (active-tool "gimp-dodge-burn-tool")
+    (children
+        (GimpToolInfo "gimp-dodge-burn-tool"
+            (icon-name "gimp-tool-dodge")
+            (visible yes))
+        (GimpToolInfo "gimp-sponge-tool"
+            (icon-name "gimp-tool-sponge")
+            (visible yes))))
 (GimpToolInfo "gimp-path-tool"
     (icon-name "gimp-tool-path")
     (visible yes))
