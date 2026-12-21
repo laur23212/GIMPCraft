@@ -20,6 +20,14 @@
 
 
 #include <math.h>
+#include <string.h>
+
+#ifndef _WIN32
+#include <unistd.h>
+#else
+#include <windows.h>
+#include <io.h>
+#endif
 
 #include <gegl.h>
 #include <gtk/gtk.h>
@@ -48,6 +56,11 @@
 #include "core/gimplayer.h"
 #include "core/gimplayer-new.h"
 #include "core/gimppickable.h"
+
+#include "plug-in/gimppluginmanager-file.h"
+
+#include "file/file-open.h"
+#include "file/file-save.h"
 
 #include "path/gimppath-fit.h"
 #include "path/gimpstroke.h"
@@ -420,6 +433,62 @@ frame (Fixture       *fixture,
   g_assert_cmpint (gimp_image_get_n_layers (image), ==, 2);
 }
 
+/*  notes and frames are still there after saving and opening the image  */
+static void
+save_and_load (Fixture       *fixture,
+               gconstpointer  data)
+{
+  GimpPlugInProcedure *proc;
+  GimpPDBStatusType    status;
+  GimpImage           *loaded;
+  GimpLayer           *group;
+  GPtrArray           *marks;
+  GeglRectangle        rect;
+  GFile               *file;
+  gchar               *filename = NULL;
+  gint                 fd;
+
+  add_mark (fixture->image, GIMP_MARK_NOTE,  10, 20, 0, 0, "o notă\n2");
+  add_mark (fixture->image, GIMP_MARK_SLICE, 1, 2, 30, 40, "slice");
+  gimp_image_add_frame (fixture->image, GEGL_RECTANGLE (100, 20, 60, 30),
+                        TRUE, NULL);
+
+  fd = g_file_open_tmp ("gimp-test-XXXXXX.xcf", &filename, NULL);
+  g_assert_cmpint (fd, !=, -1);
+  close (fd);
+  file = g_file_new_for_path (filename);
+  g_free (filename);
+
+  proc = gimp_plug_in_manager_file_procedure_find (fixture->gimp->plug_in_manager,
+                                                   GIMP_FILE_PROCEDURE_GROUP_SAVE,
+                                                   file, NULL);
+  file_save (fixture->gimp, fixture->image, NULL, file, proc,
+             GIMP_RUN_NONINTERACTIVE, FALSE, FALSE, FALSE, NULL);
+
+  loaded = file_open_image (fixture->gimp,
+                            gimp_get_user_context (fixture->gimp), NULL,
+                            file, 0, 0, TRUE, FALSE, NULL,
+                            GIMP_RUN_NONINTERACTIVE, NULL,
+                            &status, NULL, NULL);
+  g_assert_nonnull (loaded);
+
+  marks = gimp_image_get_marks (loaded, GIMP_MARK_NOTE);
+  g_assert_cmpint (marks->len, ==, 1);
+  g_assert_cmpstr (((GimpMark *) g_ptr_array_index (marks, 0))->text,
+                   ==, "o notă\n2");
+  g_ptr_array_unref (marks);
+  assert_mark (loaded, GIMP_MARK_SLICE, 0, 1, 2, 30, 40);
+
+  group = gimp_image_pick_frame (loaded, 130, 35);
+  g_assert_nonnull (group);
+  g_assert_true (gimp_frame_get_rect (group, &rect));
+  g_assert_cmpint (rect.x, ==, 100);
+  g_assert_cmpint (rect.width, ==, 60);
+
+  g_file_delete (file, NULL, NULL);
+  g_object_unref (file);
+}
+
 /*  a layer moves into its new frame, and undo brings it back  */
 static void
 frame_from_layer (Fixture       *fixture,
@@ -685,6 +754,7 @@ main (int    argc,
   ADD_TEST (export_slices);
   ADD_TEST (frame);
   ADD_TEST (frame_from_layer);
+  ADD_TEST (save_and_load);
   ADD_TEST (artboard);
   ADD_TEST (perspective_crop);
   ADD_TEST (fitted_path);

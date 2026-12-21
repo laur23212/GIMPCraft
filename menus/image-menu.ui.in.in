@@ -342,6 +342,19 @@
           <attribute name="label" translatable="yes" context="image-action">_Guides</attribute>
         </submenu>
         <item><attribute name="action">app.image-configure-grid</attribute></item>
+        <submenu>
+          <attribute name="label" translatable="yes" context="image-action">_Slices, Artboards and Notes</attribute>
+          <section>
+            <item><attribute name="action">app.image-slices-from-guides</attribute></item>
+            <item><attribute name="action">app.image-export-slices</attribute></item>
+            <item><attribute name="action">app.image-export-artboards</attribute></item>
+          </section>
+          <section>
+            <item><attribute name="action">app.image-clear-slices</attribute></item>
+            <item><attribute name="action">app.image-clear-counts</attribute></item>
+            <item><attribute name="action">app.image-clear-notes</attribute></item>
+          </section>
+        </submenu>
       </section>
       <section>
         <attribute name="section-name" translatable="no">Properties</attribute>

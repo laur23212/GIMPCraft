@@ -89,6 +89,25 @@ void   image_flatten_image_cmd_callback            (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);
 
+void   image_slices_from_guides_cmd_callback       (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
+void   image_export_slices_cmd_callback            (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
+void   image_export_artboards_cmd_callback         (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
+void   image_clear_slices_cmd_callback             (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
+void   image_clear_counts_cmd_callback             (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
+void   image_clear_notes_cmd_callback              (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
+
 void   image_configure_grid_cmd_callback           (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);

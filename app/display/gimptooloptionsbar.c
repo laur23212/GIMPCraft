@@ -460,12 +460,28 @@ static const OptionItem artboard_items[] =
   { ITEM_SPIN,         "artboard-width",     N_("W:") },
   { ITEM_SPIN,         "artboard-height",    N_("H:") },
   { ITEM_CHECK,        "artboard-white",     N_("White Background") },
+  { ITEM_ACTION,    "image-export-artboards", N_("Export Artboards...") },
+  { ITEM_END }
+};
+
+static const OptionItem slice_items[] =
+{
+  { ITEM_ACTION,    "image-slices-from-guides", N_("Slices from Guides") },
+  { ITEM_ACTION,    "image-export-slices", N_("Export Slices...") },
+  { ITEM_ACTION,    "image-clear-slices", N_("Clear") },
+  { ITEM_END }
+};
+
+static const OptionItem note_items[] =
+{
+  { ITEM_ACTION,    "image-clear-notes", N_("Clear All") },
   { ITEM_END }
 };
 
 static const OptionItem count_items[] =
 {
   { ITEM_SPIN,         "label-size",         N_("Label Size:") },
+  { ITEM_ACTION,    "image-clear-counts", N_("Clear") },
   { ITEM_END }
 };
 
@@ -583,6 +599,8 @@ static const ToolItems tool_items[] =
   { "gimp-frame-tool",           { frame_items } },
   { "gimp-artboard-tool",        { artboard_items } },
   { "gimp-count-tool",           { count_items } },
+  { "gimp-slice-tool",             { slice_items } },
+  { "gimp-note-tool",              { note_items } },
   { "gimp-freeform-pen-tool",    { freeform_pen_items } },
   { "gimp-vertical-text-tool",   { text_items } },
   { "gimp-text-mask-tool",       { text_items } },
@@ -772,8 +790,9 @@ gimp_tool_options_bar_activate (GtkWidget          *button,
 
   if (bar->ui_manager)
     gimp_ui_manager_activate_action (bar->ui_manager,
-                                     g_str_has_prefix (action, "view-") ?
-                                     "view" : "dialogs",
+                                     g_str_has_prefix (action, "view-")  ? "view"  :
+                                     g_str_has_prefix (action, "image-") ? "image" :
+                                                                           "dialogs",
                                      action);
 }
 
