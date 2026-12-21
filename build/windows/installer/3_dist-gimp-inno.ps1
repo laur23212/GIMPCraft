@@ -95,7 +95,7 @@ if (Test-Path $CLEANCONFIG_PATH)
 (Get-Content $CONFIG_PATH -Raw) -replace '/\*[\s\S]*?\*/', '' | Set-Content $CLEANCONFIG_PATH
 
 ## Get namespace (same as DefaultDirName of gimp-setup.iss)
-$GIMP_INSTALL_LOCATION="GIMP $GIMP_MUTEX_VERSION"
+$GIMP_INSTALL_LOCATION="GIMPCraft"
 
 ## Get CUSTOM_GIMP_VERSION (GIMP version as we display for users in installer)
 $CUSTOM_GIMP_VERSION = $GIMP_VERSION
@@ -107,6 +107,8 @@ else
   {
     $CUSTOM_GIMP_VERSION = "$CUSTOM_GIMP_VERSION-$revision"
   }
+## GIMPCraft is versioned on its own (same as gimp-setup.iss)
+$CUSTOM_GIMP_VERSION = $GIMPCRAFT_VERSION
 Write-Output "(INFO): InstallLocation: $GIMP_INSTALL_LOCATION | GIMP version: $CUSTOM_GIMP_VERSION"
 
 ## Autodetects what arch bundles will be packaged
@@ -120,16 +122,19 @@ elseif ((Test-Path "$ARM64_BUNDLE") -and -not (Test-Path "$X64_BUNDLE"))
   {
     Write-Output "(INFO): Arch: arm64"
     $supported_archs=@("-DARM64_BUNDLE=$ARM64_BUNDLE")
+    $arch_suffix="-arm64"
   }
 elseif (-not (Test-Path "$ARM64_BUNDLE") -and (Test-Path "$X64_BUNDLE"))
   {
     Write-Output "(INFO): Arch: x64"
     $supported_archs=@("-DX64_BUNDLE=$X64_BUNDLE")
+    $arch_suffix="-x64"
   }
 elseif ((Test-Path "$ARM64_BUNDLE") -and (Test-Path "$X64_BUNDLE"))
   {
     Write-Output "(INFO): Arch: arm64 and x64"
     $supported_archs=@("-DARM64_BUNDLE=$ARM64_BUNDLE", "-DX64_BUNDLE=$X64_BUNDLE")
+    $arch_suffix=""
   }
 Write-Output "$([char]27)[0Ksection_end:$(Get-Date -UFormat %s -Millisecond 0):installer_info$([char]13)$([char]27)[0K"
 
@@ -200,7 +205,7 @@ Write-Output "$([char]27)[0Ksection_end:$(Get-Date -UFormat %s -Millisecond 0):i
 
 
 # 5. COMPILE .EXE INSTALLER
-$INSTALLER="gimp-${CUSTOM_GIMP_VERSION}-setup.exe"
+$INSTALLER="GIMPCraft-Setup-${CUSTOM_GIMP_VERSION}${arch_suffix}.exe"
 Write-Output "$([char]27)[0Ksection_start:$(Get-Date -UFormat %s -Millisecond 0):installer_making[collapsed=true]$([char]13)$([char]27)[0KConstructing $INSTALLER installer"
 iscc -DREVISION="$revision" -DBUILD_DIR="$BUILD_DIR" $supported_archs -DDEBUG_SYMBOLS -DPYTHON build\windows\installer\gimp-setup.iss | Out-Null; if ("$LASTEXITCODE" -gt '0') { exit 1 }
 Write-Output "$([char]27)[0Ksection_end:$(Get-Date -UFormat %s -Millisecond 0):installer_making$([char]13)$([char]27)[0K"

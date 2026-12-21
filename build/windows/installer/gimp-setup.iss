@@ -103,11 +103,18 @@
 #else
   #define CUSTOM_GIMP_VERSION ORIGINAL_GIMP_VERSION + "-" + REVISION
 #endif
-#define DISPLAY_NAME "GIMP " + CUSTOM_GIMP_VERSION
+;4) GIMPCraft has its own version (GIMPCRAFT_VERSION, taken from config_clean.h).
+;It is the one which must grow for each release, since it tells an update from a
+;downgrade. All the releases share the same identifier, whatever the GIMP version is.
+#define FULL_GIMP_VERSION GIMPCRAFT_VERSION + ".0"
+#define CUSTOM_GIMP_VERSION GIMPCRAFT_VERSION
+#define APP_NAME "GIMPCraft"
+#define DISPLAY_NAME APP_NAME + " " + CUSTOM_GIMP_VERSION
 
 ;This script supports creating both an installer per arch or an universal installer with all arches
 #if Defined(ARM64_BUNDLE) && !Defined(X64_BUNDLE)
 #define ARCHS_ALLOWED="arm64"
+#define ARCH_SUFFIX="-arm64"
 #define ARCHS_INSTALLED="arm64"
 #define GIMP_ARCHS="gimpARM64"
 #define DEPS_ARCHS="depsARM64"
@@ -117,6 +124,7 @@
 #endif
 #if !Defined(ARM64_BUNDLE) && Defined(X64_BUNDLE)
 #define ARCHS_ALLOWED="x64os"
+#define ARCH_SUFFIX="-x64"
 #define ARCHS_INSTALLED="x64os"
 #define GIMP_ARCHS="gimpX64"
 #define DEPS_ARCHS="depsX64"
@@ -126,6 +134,7 @@
 #endif
 #if Defined(ARM64_BUNDLE) && Defined(X64_BUNDLE)
 #define ARCHS_ALLOWED="x64compatible"
+#define ARCH_SUFFIX=""
 #define ARCHS_INSTALLED="x64os arm64"
 #define GIMP_ARCHS="gimpARM64 or gimpX64"
 #define DEPS_ARCHS="depsARM64 or depsX64"
@@ -161,11 +170,11 @@ NotRecognizedMessagesWarning=no
 ;GIMP process identifier for Inno
 AppMutex=GIMP-{#GIMP_MUTEX_VERSION}
 ;Inno installer identifier
-SetupMutex=GIMP-{#GIMP_MUTEX_VERSION}-setup
+SetupMutex={#APP_NAME}-setup
 ;Inno installer (default) install location
-DefaultDirName={autopf}\GIMP {#GIMP_MUTEX_VERSION}
+DefaultDirName={autopf}\{#APP_NAME}
 ;Inno uninstaller identifier
-AppID=GIMP-{#GIMP_MUTEX_VERSION}
+AppID={#APP_NAME}
 ;Inno unninstaller identifier logs location
 UninstallFilesDir={app}\uninst
 
@@ -181,17 +190,13 @@ AppVerName={#DISPLAY_NAME}
 ;ImmersiveControlPanel 'DisplayIcon'
 UninstallDisplayIcon={app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe
 ;ImmersiveControlPanel 'Publisher'
-AppPublisher=The GIMP Team
+AppPublisher={#APP_NAME}
 ;ControlPanel 'URLInfoAbout'
-AppPublisherURL=https://www.gimp.org/
+AppPublisherURL=https://github.com/laur23212/GIMPCraft
 ;ControlPanel 'HelpLink'
 AppSupportURL=https://www.gimp.org/docs/
-#if Defined(GIMP_UNSTABLE)
-  ;ControlPanel 'URLUpdateInfo'
-  AppUpdatesURL=https://www.gimp.org/downloads/devel/
-#else
-  AppUpdatesURL=https://www.gimp.org/downloads/
-#endif
+;ControlPanel 'URLUpdateInfo'
+AppUpdatesURL=https://github.com/laur23212/GIMPCraft/releases
 
 
 ;3.3.1 EXE COMPRESSION
@@ -220,10 +225,10 @@ LZMANumFastBytes=273
 ;SignedUninstallerDir=_Uninst
 
 ;3.3.3 EXE FILE DETAILS
-AppName=GIMP
+AppName={#APP_NAME}
 SetupIconFile={#ASSETS_DIR}\setup.ico
 OutputDir=..\..\..
-OutputBaseFileName=gimp-{#CUSTOM_GIMP_VERSION}-setup
+OutputBaseFileName={#APP_NAME}-Setup-{#CUSTOM_GIMP_VERSION}{#ARCH_SUFFIX}
 OutputManifestFile=inno.log
 ArchitecturesAllowed={#ARCHS_ALLOWED}
 ArchitecturesInstallIn64BitMode={#ARCHS_INSTALLED}
@@ -264,8 +269,8 @@ WelcomeFontSize=12
 [Tasks]
 Name: desktopicon; Description: "{cm:AdditionalIconsDesktop}"; GroupDescription: "{cm:AdditionalIcons}"
 [Icons]
-Name: "{autoprograms}\{#DISPLAY_NAME}"; Filename: "{app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe"; WorkingDir: "%USERPROFILE%"; Comment: "{#DISPLAY_NAME}"
-Name: "{autodesktop}\{#DISPLAY_NAME}"; Filename: "{app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe"; WorkingDir: "%USERPROFILE%"; Comment: "{#DISPLAY_NAME}"; Tasks: desktopicon
+Name: "{autoprograms}\{#APP_NAME}"; Filename: "{app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe"; WorkingDir: "%USERPROFILE%"; Comment: "{#DISPLAY_NAME}"
+Name: "{autodesktop}\{#APP_NAME}"; Filename: "{app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe"; WorkingDir: "%USERPROFILE%"; Comment: "{#DISPLAY_NAME}"; Tasks: desktopicon
 [Run]
 Filename: "{app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe"; Description: "{cm:LaunchGimp}"; Flags: unchecked postinstall nowait skipifsilent
 
@@ -519,8 +524,8 @@ Type: filesandordirs; Name: "{app}\lib\python{#PREVIOUS_PYTHON_VERSION}\*"
 Type: filesandordirs; Name: "{app}\32\*"
 Type: filesandordirs; Name: "{app}\lib\gimp\{#GIMP_PKGCONFIG_VERSION}\plug-ins\twain\*"
 ;get previous GIMP icon name from uninstall name in Registry
-Type: files; Name: "{autoprograms}\{reg:HKA\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1,DisplayName|GIMP {#GIMP_MUTEX_VERSION}}.lnk"; Check: CheckRegValueExists('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1','DisplayName')
-Type: files; Name: "{autodesktop}\{reg:HKA\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1,DisplayName|GIMP {#GIMP_MUTEX_VERSION}}.lnk"; Check: CheckRegValueExists('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1','DisplayName')
+Type: files; Name: "{autoprograms}\{reg:HKA\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1,DisplayName|GIMP {#GIMP_MUTEX_VERSION}}.lnk"; Check: CheckRegValueExists('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1','DisplayName')
+Type: files; Name: "{autodesktop}\{reg:HKA\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1,DisplayName|GIMP {#GIMP_MUTEX_VERSION}}.lnk"; Check: CheckRegValueExists('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1','DisplayName')
 ;.pdb files are taken care by RemoveDebugFilesFromDir procedure
 
 [UninstallDelete]
@@ -533,7 +538,7 @@ Type: files; Name: "{app}\lib\gimp\{#GIMP_PKGCONFIG_VERSION}\environ\pygimp_win.
 ;4.3 KEYS TO BE REGISTERED
 [Registry]
 ;'ms-settings:appsfeatures' page (using info from 3.2.3 [Setup] section above)
-;Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1"; //(auto registered by Inno)
+;Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1"; //(auto registered by Inno)
 
 ;Add GIMP .exe to PATH/'Win + R' (conflicts with MSIX. See: ..\store\AppxManifest.xml)
 ;Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\gimp-{#GIMP_MUTEX_VERSION}.exe"; Flags: uninsdeletekey
@@ -1340,16 +1345,16 @@ var
   ErrorCode: Integer;
 begin
   isInstalled := 'notInstalled';
-  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1',
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1',
                            'DisplayVersion', Installed_AppVersion) then begin
-      RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1',
+      RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1',
                            'InstallLocation', InstallLocation);
     StrToVersion(Installed_AppVersion, Installed_AppVersionInt);
     isInstalled := 'Installed';
   end;
-  if RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1',
+  if RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1',
                            'DisplayVersion', Installed_AppVersion) then begin
-      RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\GIMP-{#GIMP_MUTEX_VERSION}_is1',
+      RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#APP_NAME}_is1',
                            'InstallLocation', InstallLocation);
       StrToVersion(Installed_AppVersion, Installed_AppVersionInt);
     isInstalled := 'Installed';
