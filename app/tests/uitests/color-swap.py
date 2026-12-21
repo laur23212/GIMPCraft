@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #
 # runs real gimp under a dogtail HermeticSession, closes the welcome dialog,
-# opens Windows > Dockable Dialogs > Colors (the FG/BG dockable - always
+# opens Window > Colors (the FG/BG dockable - always
 # shows a live hex triplet for whichever of FG/BG is active, FG by default),
 # reads it (expect 000000, gimp's default fg is black), fires Tools > Swap
 # Colors, checks the same hex entry now reads ffffff.
@@ -51,9 +51,9 @@ with gimp_session(GIMP, MUTTER) as (session, app, proc):
             node = found
         time.sleep(0.3)
 
-    # --- step 3: Windows > Dockable Dialogs > Colors -----------------------
+    # --- step 3: Window > Colors -----------------------
 
-    click_menu_path("Windows", "Dockable Dialogs", "Colors")
+    click_menu_path("Window", "Colors")
 
     # --- step 4: find the hex entry -----------------------------------
 
@@ -75,9 +75,9 @@ with gimp_session(GIMP, MUTTER) as (session, app, proc):
     if before != "000000":
         fail("expected default foreground 000000 before swap, got %r" % before)
 
-    # --- step 5: Tools > Swap Colors ---------------------------------------
+    # --- step 5: Window > Tools > Swap Colors ---------------------------------------
 
-    click_menu_path("Tools", "Swap Colors")
+    click_menu_path("Window", "Tools", "Swap Colors")
 
     # --- step 6: hex entry should now read ffffff -----------------------
 

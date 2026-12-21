@@ -241,6 +241,13 @@ icons_apply_theme (Gimp        *gimp,
 
       path = g_build_filename (g_getenv ("GIMP_TESTING_ABS_TOP_SRCDIR"),
                                "gimp-data", "icons", icon_theme_name, NULL);
+      if (! g_file_test (path, G_FILE_TEST_IS_DIR))
+        {
+          /*  Themes which are not part of the gimp-data repository  */
+          g_free (path);
+          path = g_build_filename (g_getenv ("GIMP_TESTING_ABS_TOP_SRCDIR"),
+                                   "icons", icon_theme_name, NULL);
+        }
       file = g_file_new_for_path (path);
 
       applied = gimp_icons_set_icon_theme (file);

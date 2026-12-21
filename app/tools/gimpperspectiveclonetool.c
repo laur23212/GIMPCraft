@@ -146,10 +146,10 @@ gimp_perspective_clone_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_PAINT_OPTIONS_CONTEXT_MASK |
                 GIMP_CONTEXT_PROP_MASK_PATTERN,
                 "gimp-perspective-clone-tool",
-                _("Perspective Clone"),
+                _("Perspective Clone Stamp"),
                 _("Perspective Clone Tool: Clone from an image source "
                   "after applying a perspective transformation"),
-                N_("_Perspective Clone"), NULL,
+                N_("_Perspective Clone Stamp"), "<shift>S",
                 NULL, GIMP_HELP_TOOL_PERSPECTIVE_CLONE,
                 GIMP_ICON_TOOL_PERSPECTIVE_CLONE,
                 data);

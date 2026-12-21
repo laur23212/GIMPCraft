@@ -28,6 +28,9 @@
 #include "core/gimp.h"
 #include "core/gimp-filter-history.h"
 
+#include "plug-in/plug-in-types.h"
+#include "plug-in/plug-in-menu-path.h"
+
 #include "widgets/gimpactiongroup.h"
 #include "widgets/gimpstringaction.h"
 #include "widgets/gimpuimanager.h"
@@ -53,7 +56,7 @@ filters_menu_setup (GimpUIManager *manager,
 
       action_name = g_strdup_printf ("filters-recent-%02d", i + 1);
 
-      gimp_ui_manager_add_ui (manager, "/Filters/Recently Used/[Filters]",
+      gimp_ui_manager_add_ui (manager, "/Filter/Recently Used/[Filters]",
                               action_name, FALSE);
 
       g_free (action_name);
@@ -89,7 +92,7 @@ filters_menu_add_action (GimpUIManager *manager,
   if (path == NULL)
     return;
 
-  path = g_strdup (path);
+  path = plug_in_menu_path_map (path, NULL);
   root = strstr (path, "/");
 
   if (root == NULL || root == path)

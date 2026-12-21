@@ -95,7 +95,7 @@ gimp_scale_tool_register (GimpToolRegisterCallback  callback,
                 "gimp-scale-tool",
                 _("Scale"),
                 _("Scale Tool: Scale the layer, selection or path"),
-                N_("_Scale"), "<shift>S",
+                N_("_Scale"), NULL,
                 NULL, GIMP_HELP_TOOL_SCALE,
                 GIMP_ICON_TOOL_SCALE,
                 data);

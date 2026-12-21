@@ -102,10 +102,10 @@ gimp_free_select_tool_register (GimpToolRegisterCallback  callback,
                 gimp_selection_options_gui,
                 0,
                 "gimp-free-select-tool",
-                _("Free Select"),
+                _("Lasso"),
                 _("Free Select Tool: Select a hand-drawn region with free "
                   "and polygonal segments"),
-                N_("_Free Select"), "F",
+                N_("_Lasso"), "L",
                 NULL, GIMP_HELP_TOOL_FREE_SELECT,
                 GIMP_ICON_TOOL_FREE_SELECT,
                 data);

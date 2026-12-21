@@ -112,7 +112,7 @@ gimp_flip_tool_register (GimpToolRegisterCallback  callback,
                 _("Flip"),
                 _("Flip Tool: "
                   "Reverse the layer, selection or path horizontally or vertically"),
-                N_("_Flip"), "<shift>F",
+                N_("_Flip"), NULL,
                 NULL, GIMP_HELP_TOOL_FLIP,
                 GIMP_ICON_TOOL_FLIP,
                 data);

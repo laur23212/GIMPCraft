@@ -63,6 +63,7 @@
 #include "gimpgegltool.h"
 #include "gimpgradienttool.h"
 #include "gimphandletransformtool.h"
+#include "gimphandtool.h"
 #include "gimphealtool.h"
 #include "gimpinktool.h"
 #include "gimpiscissorstool.h"
@@ -152,6 +153,7 @@ gimp_tools_init (Gimp *gimp)
     /*  non-modifying tools  */
 
     gimp_color_picker_tool_register,
+    gimp_hand_tool_register,
     gimp_magnify_tool_register,
     gimp_measure_tool_register,
 

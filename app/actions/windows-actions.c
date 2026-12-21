@@ -140,6 +140,13 @@ static const GimpToggleActionEntry windows_toggle_actions[] =
     TRUE,
     GIMP_HELP_WINDOWS_SHOW_TABS },
 
+  { "windows-show-tool-options-bar", NULL,
+    NC_("windows-action", "Show Tool _Options Bar"), NULL, { NULL },
+    NC_("windows-action", "When enabled, a bar with the options of the active tool is shown below the menu."),
+    windows_show_tool_options_bar_cmd_callback,
+    TRUE,
+    GIMP_HELP_WINDOWS_SHOW_TOOL_OPTIONS_BAR },
+
   { "windows-use-single-window-mode", NULL,
     NC_("windows-action", "Single-Window _Mode"), NULL, { NULL },
     NC_("windows-action", "When enabled, GIMP is in a single-window mode."),
@@ -262,6 +269,7 @@ windows_actions_update (GimpActionGroup *group,
   SET_ACTIVE ("windows-use-single-window-mode", config->single_window_mode);
   SET_ACTIVE ("windows-hide-docks", config->hide_docks);
   SET_ACTIVE ("windows-show-tabs", config->show_tabs);
+  SET_ACTIVE ("windows-show-tool-options-bar", config->tool_options_bar);
 
   switch (config->tabs_position)
     {
@@ -286,6 +294,8 @@ windows_actions_update (GimpActionGroup *group,
   gimp_action_group_set_action_sensitive (group, "windows-tab-position", config->single_window_mode,
                                           _("Single-window mode disabled"));
   gimp_action_group_set_action_sensitive (group, "windows-show-tabs", config->single_window_mode,
+                                          _("Single-window mode disabled"));
+  gimp_action_group_set_action_sensitive (group, "windows-show-tool-options-bar", config->single_window_mode,
                                           _("Single-window mode disabled"));
 
 #undef SET_ACTIVE

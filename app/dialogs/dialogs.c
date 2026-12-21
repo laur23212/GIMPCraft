@@ -315,7 +315,7 @@ static const GimpDialogFactoryEntry entries[] =
 
   /*  singleton dockables  */
   DOCKABLE ("gimp-tool-options",
-            N_("Tool Options"), NULL, GIMP_ICON_DIALOG_TOOL_OPTIONS,
+            N_("Properties"), N_("Tool Options"), GIMP_ICON_DIALOG_TOOL_OPTIONS,
             GIMP_HELP_TOOL_OPTIONS_DIALOG,
             dialogs_tool_options_new, 0, TRUE),
   DOCKABLE ("gimp-device-status",
@@ -355,7 +355,7 @@ static const GimpDialogFactoryEntry entries[] =
             N_("Gradients"), NULL, GIMP_ICON_GRADIENT,
             GIMP_HELP_GRADIENT_DIALOG, GIMP_VIEW_SIZE_MEDIUM),
   LISTGRID (palette, palette,
-            N_("Palettes"), NULL, GIMP_ICON_PALETTE,
+            N_("Swatches"), N_("Palettes"), GIMP_ICON_PALETTE,
             GIMP_HELP_PALETTE_DIALOG, GIMP_VIEW_SIZE_MEDIUM),
   LISTGRID (font, font,
             N_("Fonts"), NULL, GIMP_ICON_FONT,
@@ -367,7 +367,7 @@ static const GimpDialogFactoryEntry entries[] =
             N_("Tool Presets"), NULL, GIMP_ICON_TOOL_PRESET,
             GIMP_HELP_TOOL_PRESET_DIALOG, GIMP_VIEW_SIZE_MEDIUM),
   LISTGRID (document, document,
-            N_("History"), N_("Document History"), GIMP_ICON_DOCUMENT_OPEN_RECENT,
+            N_("Recent"), N_("Document History"), GIMP_ICON_DOCUMENT_OPEN_RECENT,
             GIMP_HELP_DOCUMENT_DIALOG, GIMP_VIEW_SIZE_LARGE),
   LISTGRID (template, template,
             N_("Templates"), N_("Image Templates"), GIMP_ICON_TEMPLATE,
@@ -403,7 +403,7 @@ static const GimpDialogFactoryEntry entries[] =
             GIMP_HELP_SYMMETRY_DIALOG,
             dialogs_symmetry_editor_new, 0, FALSE),
   DOCKABLE ("gimp-undo-history",
-            N_("Undo"), N_("Undo History"), GIMP_ICON_DIALOG_UNDO_HISTORY,
+            N_("History"), N_("Undo History"), GIMP_ICON_DIALOG_UNDO_HISTORY,
             GIMP_HELP_UNDO_DIALOG,
             dialogs_undo_editor_new, 0, FALSE),
   DOCKABLE ("gimp-sample-point-editor",
@@ -419,7 +419,7 @@ static const GimpDialogFactoryEntry entries[] =
 
   /*  editors  */
   DOCKABLE ("gimp-color-editor",
-            N_("FG/BG"), N_("FG/BG Color"), GIMP_ICON_COLORS_DEFAULT,
+            N_("Color"), N_("FG/BG Color"), GIMP_ICON_COLORS_DEFAULT,
             GIMP_HELP_COLOR_DIALOG,
             dialogs_color_editor_new, 0, FALSE),
 

@@ -47,19 +47,19 @@ static const GimpActionEntry select_actions[] =
     GIMP_HELP_SELECTION_ALL },
 
   { "select-none", GIMP_ICON_SELECTION_NONE,
-    NC_("select-action", "_None"), NULL, { "<primary><shift>A", NULL },
+    NC_("select-action", "_Deselect"), NULL, { "<primary>D", NULL },
     NC_("select-action", "Dismiss the selection"),
     select_none_cmd_callback,
     GIMP_HELP_SELECTION_NONE },
 
   { "select-invert", GIMP_ICON_INVERT,
-    NC_("select-action", "_Invert"), NULL, { "<primary>I", NULL },
+    NC_("select-action", "_Inverse"), NULL, { "<primary><shift>I", NULL },
     NC_("select-action", "Invert the selection"),
     select_invert_cmd_callback,
     GIMP_HELP_SELECTION_INVERT },
 
   { "select-cut-float", GIMP_ICON_LAYER_FLOATING_SELECTION,
-    NC_("select-action", "Cu_t and Float"), NULL, { "<primary><shift>L", NULL },
+    NC_("select-action", "Cu_t and Float"), NULL, { NULL },
     NC_("select-action", "Cut the selection directly into a floating selection"),
     select_cut_float_cmd_callback,
     GIMP_HELP_SELECTION_FLOAT },
@@ -71,7 +71,7 @@ static const GimpActionEntry select_actions[] =
     GIMP_HELP_SELECTION_FLOAT },
 
   { "select-feather", NULL,
-    NC_("select-action", "Fea_ther..."), NULL, { NULL },
+    NC_("select-action", "Fea_ther..."), NULL, { "<shift>F6", NULL },
     NC_("select-action",
         "Blur the selection border so that it fades out smoothly"),
     select_feather_cmd_callback,
@@ -84,13 +84,13 @@ static const GimpActionEntry select_actions[] =
     GIMP_HELP_SELECTION_SHARPEN },
 
   { "select-shrink", GIMP_ICON_SELECTION_SHRINK,
-    NC_("select-action", "S_hrink..."), NULL, { NULL },
+    NC_("select-action", "_Contract..."), NULL, { NULL },
     NC_("select-action", "Contract the selection"),
     select_shrink_cmd_callback,
     GIMP_HELP_SELECTION_SHRINK },
 
   { "select-grow", GIMP_ICON_SELECTION_GROW,
-    NC_("select-action", "_Grow..."), NULL, { NULL },
+    NC_("select-action", "_Expand..."), NULL, { NULL },
     NC_("select-action", "Enlarge the selection"),
     select_grow_cmd_callback,
     GIMP_HELP_SELECTION_GROW },
@@ -114,7 +114,7 @@ static const GimpActionEntry select_actions[] =
     GIMP_HELP_SELECTION_TO_CHANNEL },
 
   { "select-fill", GIMP_ICON_TOOL_BUCKET_FILL,
-    NC_("select-action", "_Fill Selection Outline..."), NULL, { NULL },
+    NC_("select-action", "_Fill Selection Outline..."), NULL, { "<shift>F5", NULL },
     NC_("select-action", "Fill the selection outline"),
     select_fill_cmd_callback,
     GIMP_HELP_SELECTION_FILL },

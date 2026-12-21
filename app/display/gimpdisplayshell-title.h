@@ -18,4 +18,5 @@
 #pragma once
 
 
-void  gimp_display_shell_title_update (GimpDisplayShell *shell);
+void    gimp_display_shell_title_update    (GimpDisplayShell *shell);
+gchar * gimp_display_shell_title_get_short (GimpDisplayShell *shell);

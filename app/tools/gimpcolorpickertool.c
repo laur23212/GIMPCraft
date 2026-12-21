@@ -105,9 +105,9 @@ gimp_color_picker_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_FOREGROUND |
                 GIMP_CONTEXT_PROP_MASK_BACKGROUND,
                 "gimp-color-picker-tool",
-                _("Color Picker"),
-                _("Color Picker Tool: Set colors from image pixels"),
-                N_("C_olor Picker"), "O",
+                _("Eyedropper"),
+                _("Eyedropper Tool: Set colors from image pixels"),
+                N_("_Eyedropper"), "I",
                 NULL, GIMP_HELP_TOOL_COLOR_PICKER,
                 GIMP_ICON_TOOL_COLOR_PICKER,
                 data);
