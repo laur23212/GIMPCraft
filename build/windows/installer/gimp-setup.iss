@@ -141,10 +141,11 @@
 
 ;3 INSTALLER SOURCE
 #define ASSETS_DIR BUILD_DIR + "\build\windows\installer"
+#define BRANDING_DIR AddBackslash(SourcePath) + "..\..\..\branding\windows"
 
 ;3.1.1 Icons and other files
 #include ASSETS_DIR + "\splash-dimensions.h"
-#define WIZARD_SMALL_IMAGE ASSETS_DIR + "\gimp.scale-100.bmp," + ASSETS_DIR + "\gimp.scale-125.bmp," + ASSETS_DIR + "\gimp.scale-150.bmp," + ASSETS_DIR + "\gimp.scale-175.bmp," + ASSETS_DIR + "\gimp.scale-200.bmp," + ASSETS_DIR + "\gimp.scale-225.bmp," + ASSETS_DIR + "\gimp.scale-250.bmp"
+#define WIZARD_SMALL_IMAGE BRANDING_DIR + "\wizard.scale-100.bmp," + BRANDING_DIR + "\wizard.scale-125.bmp," + BRANDING_DIR + "\wizard.scale-150.bmp," + BRANDING_DIR + "\wizard.scale-175.bmp," + BRANDING_DIR + "\wizard.scale-200.bmp," + BRANDING_DIR + "\wizard.scale-225.bmp," + BRANDING_DIR + "\wizard.scale-250.bmp"
 #define WIZARD_IMAGE ASSETS_DIR + "\install-end.scale-100.bmp," + ASSETS_DIR + "\install-end.scale-125.bmp," + ASSETS_DIR + "\install-end.scale-150.bmp," + ASSETS_DIR + "\install-end.scale-175.bmp," + ASSETS_DIR + "\install-end.scale-200.bmp," + ASSETS_DIR + "\install-end.scale-225.bmp," + ASSETS_DIR + "\install-end.scale-250.bmp"
 
 ;3.1.2 Installer lang files
@@ -221,7 +222,7 @@ LZMANumFastBytes=273
 
 ;3.3.3 EXE FILE DETAILS
 AppName=GIMP
-SetupIconFile={#ASSETS_DIR}\setup.ico
+SetupIconFile={#BRANDING_DIR}\gimpcraft.ico
 OutputDir=..\..\..
 OutputBaseFileName=gimp-{#CUSTOM_GIMP_VERSION}-setup
 OutputManifestFile=inno.log

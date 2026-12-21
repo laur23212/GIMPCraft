@@ -86,10 +86,10 @@ gimp_unified_transform_tool_register (GimpToolRegisterCallback  callback,
                 gimp_transform_grid_options_gui,
                 GIMP_CONTEXT_PROP_MASK_BACKGROUND,
                 "gimp-unified-transform-tool",
-                _("Unified Transform"),
-                _("Unified Transform Tool: "
+                _("Free Transform"),
+                _("Free Transform Tool: "
                   "Transform the layer, selection or path"),
-                N_("_Unified Transform"), "<shift>T",
+                N_("_Free Transform"), "<primary>T",
                 NULL, GIMP_HELP_TOOL_UNIFIED_TRANSFORM,
                 GIMP_ICON_TOOL_UNIFIED_TRANSFORM,
                 data);

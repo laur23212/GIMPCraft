@@ -589,10 +589,9 @@ layers_new_from_visible_cmd_callback (GimpAction *action,
   gimp_image_flush (image);
 }
 
-void
-layers_new_group_cmd_callback (GimpAction *action,
-                               GVariant   *value,
-                               gpointer    data)
+static void
+layers_new_group (gpointer data,
+                  gint     min_layers)
 {
   GimpImage *image;
   GimpLayer *group;
@@ -610,7 +609,7 @@ layers_new_group_cmd_callback (GimpAction *action,
   n_layers = g_list_length (layers);
 
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
-                               (n_layers > 1) ? _("Group selected layers") :
+                               (n_layers >= min_layers) ? _("Group selected layers") :
                                                 _("New layer group"));
 
   group = gimp_group_layer_new (image);
@@ -623,10 +622,11 @@ layers_new_group_cmd_callback (GimpAction *action,
   gimp_image_add_layer (image, group, parent, position, TRUE);
   new_layers = g_list_prepend (new_layers, group);
 
-  /* For now, we only group selected layers in the new layer group if
-   * more than one is selected. Otherwise, we just add a new empty
-   * layer group to the image */
-  if (n_layers > 1)
+  /* Only move the selected layers into the new layer group if at least
+   * min_layers are selected. Otherwise, we just add a new empty layer
+   * group to the image.
+   */
+  if (n_layers >= min_layers)
     {
       position = 0;
       for (iter = layers; iter; iter = iter ? iter->next : NULL)
@@ -643,6 +643,22 @@ layers_new_group_cmd_callback (GimpAction *action,
 
   gimp_image_undo_group_end (image);
   gimp_image_flush (image);
+}
+
+void
+layers_new_group_cmd_callback (GimpAction *action,
+                               GVariant   *value,
+                               gpointer    data)
+{
+  layers_new_group (data, 2);
+}
+
+void
+layers_group_cmd_callback (GimpAction *action,
+                           GVariant   *value,
+                           gpointer    data)
+{
+  layers_new_group (data, 1);
 }
 
 void

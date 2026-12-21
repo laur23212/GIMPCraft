@@ -192,9 +192,9 @@ gimp_foreground_select_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_FOREGROUND |
                 GIMP_CONTEXT_PROP_MASK_BACKGROUND,
                 "gimp-foreground-select-tool",
-                _("Foreground Select"),
-                _("Foreground Select Tool: Select a region containing foreground objects"),
-                N_("F_oreground Select"), NULL,
+                _("Object Selection"),
+                _("Object Selection Tool: Select a region containing foreground objects"),
+                N_("_Object Selection"), NULL,
                 NULL, GIMP_HELP_TOOL_FOREGROUND_SELECT,
                 GIMP_ICON_TOOL_FOREGROUND_SELECT,
                 data);

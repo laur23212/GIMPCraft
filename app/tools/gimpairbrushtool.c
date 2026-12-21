@@ -68,7 +68,7 @@ gimp_airbrush_tool_register (GimpToolRegisterCallback  callback,
                 "gimp-airbrush-tool",
                 _("Airbrush"),
                 _("Airbrush Tool: Paint using a brush, with variable pressure"),
-                N_("_Airbrush"), "A",
+                N_("_Airbrush"), NULL,
                 NULL, GIMP_HELP_TOOL_AIRBRUSH,
                 GIMP_ICON_TOOL_AIRBRUSH,
                 data);

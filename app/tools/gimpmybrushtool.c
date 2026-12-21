@@ -77,7 +77,7 @@ gimp_mybrush_tool_register (GimpToolRegisterCallback  callback,
                 "gimp-mypaint-brush-tool",
                 _("MyPaint Brush"),
                 _("MyPaint Brush Tool: Use MyPaint brushes in GIMP"),
-                N_("M_yPaint Brush"), "Y",
+                N_("M_yPaint Brush"), NULL,
                 NULL, GIMP_HELP_TOOL_MYPAINT_BRUSH,
                 GIMP_ICON_TOOL_MYPAINT_BRUSH,
                 data);

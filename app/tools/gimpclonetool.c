@@ -60,9 +60,9 @@ gimp_clone_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_EXPAND   |
                 GIMP_CONTEXT_PROP_MASK_PATTERN,
                 "gimp-clone-tool",
-                _("Clone"),
-                _("Clone Tool: Selectively copy from an image or pattern, using a brush"),
-                N_("_Clone"), "C",
+                _("Clone Stamp"),
+                _("Clone Stamp Tool: Selectively copy from an image or pattern, using a brush"),
+                N_("_Clone Stamp"), "S",
                 NULL, GIMP_HELP_TOOL_CLONE,
                 GIMP_ICON_TOOL_CLONE,
                 data);

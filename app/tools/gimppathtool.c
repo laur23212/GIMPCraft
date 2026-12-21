@@ -188,9 +188,9 @@ gimp_path_tool_register (GimpToolRegisterCallback callback,
                 GIMP_CONTEXT_PROP_MASK_PATTERN  |
                 GIMP_CONTEXT_PROP_MASK_GRADIENT, /* for stroking */
                 "gimp-path-tool",
-                _("Paths"),
-                _("Paths Tool: Create and edit paths"),
-                N_("Pat_hs"), "b",
+                _("Pen"),
+                _("Pen Tool: Create and edit paths"),
+                N_("_Pen"), "P",
                 NULL, GIMP_HELP_TOOL_PATH,
                 GIMP_ICON_TOOL_PATH,
                 data);

@@ -1872,6 +1872,13 @@ gimp_segmentation_refine_edges (GeglBuffer *colors,
   g_object_unref (image);
   g_object_unref (trimap);
 
+  /*  The further inside, the less likely it is that the background is seen
+   *  there. It is rather a part of the object with a similar color.
+   */
+  for (gsize i = 0; i < values.size (); i++)
+    if (distance[i] && level.object[i])
+      values[i] = MIN (values[i] + 0.5f * distance[i] / radius, 1.0f);
+
   remove_specks (values, level.object, distance, level.width, level.height);
 
   write_mask (result, &roi, values);

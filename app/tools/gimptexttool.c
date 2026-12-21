@@ -222,9 +222,9 @@ gimp_text_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_FONT       |
                 GIMP_CONTEXT_PROP_MASK_PALETTE /* for the color popup's palette tab */,
                 "gimp-text-tool",
-                _("Text"),
-                _("Text Tool: Create or edit text layers"),
-                N_("Te_xt"), "T",
+                _("Type"),
+                _("Type Tool: Create or edit text layers"),
+                N_("_Type"), "T",
                 NULL, GIMP_HELP_TOOL_TEXT,
                 GIMP_ICON_TOOL_TEXT,
                 data);

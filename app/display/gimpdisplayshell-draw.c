@@ -98,6 +98,15 @@ gimp_display_shell_draw_background (GimpDisplayShell *shell,
                                    GTK_WIDGET (shell));
       cairo_paint (cr);
     }
+  else
+    {
+      GtkWidget *widget = GTK_WIDGET (canvas);
+
+      /* Draws nothing if the theme has no background for the canvas. */
+      gtk_render_background (gtk_widget_get_style_context (widget), cr, 0, 0,
+                             gtk_widget_get_allocated_width  (widget),
+                             gtk_widget_get_allocated_height (widget));
+    }
 }
 
 void

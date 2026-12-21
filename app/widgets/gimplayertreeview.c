@@ -264,6 +264,7 @@ static void
 gimp_layer_tree_view_init (GimpLayerTreeView *view)
 {
   GimpContainerTreeView *tree_view = GIMP_CONTAINER_TREE_VIEW (view);
+  GtkWidget             *hbox;
   GtkWidget             *scale;
   PangoAttribute        *attr;
 
@@ -279,13 +280,18 @@ gimp_layer_tree_view_init (GimpLayerTreeView *view)
                                            &tree_view->n_model_columns,
                                            G_TYPE_BOOLEAN);
 
+  /*  Paint mode and opacity share one line  */
+
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
+  gimp_item_tree_view_add_options (GIMP_ITEM_TREE_VIEW (view), NULL, hbox);
+
   /*  Paint mode menu  */
 
   view->priv->layer_mode_box = gimp_layer_mode_box_new (GIMP_LAYER_MODE_CONTEXT_LAYER);
-  gimp_layer_mode_box_set_label (GIMP_LAYER_MODE_BOX (view->priv->layer_mode_box),
-                                 _("Mode"));
-  gimp_item_tree_view_add_options (GIMP_ITEM_TREE_VIEW (view), NULL,
-                                   view->priv->layer_mode_box);
+  gtk_box_pack_start (GTK_BOX (hbox), view->priv->layer_mode_box,
+                      TRUE, TRUE, 0);
+  gtk_widget_set_visible (view->priv->layer_mode_box, TRUE);
 
   g_signal_connect (view->priv->layer_mode_box, "notify::layer-mode",
                     G_CALLBACK (gimp_layer_tree_view_layer_mode_box_callback),
@@ -301,8 +307,8 @@ gimp_layer_tree_view_init (GimpLayerTreeView *view)
   gimp_spin_scale_set_constrain_drag (GIMP_SPIN_SCALE (scale), TRUE);
   gimp_help_connect (scale, NULL, gimp_standard_help_func,
                      GIMP_HELP_LAYER_DIALOG_OPACITY_SCALE, NULL, NULL);
-  gimp_item_tree_view_add_options (GIMP_ITEM_TREE_VIEW (view),
-                                   NULL, scale);
+  gtk_box_pack_start (GTK_BOX (hbox), scale, TRUE, TRUE, 0);
+  gtk_widget_set_visible (scale, TRUE);
 
   g_signal_connect (view->priv->opacity_adjustment, "value-changed",
                     G_CALLBACK (gimp_layer_tree_view_opacity_scale_changed),
@@ -364,10 +370,17 @@ gimp_layer_tree_view_constructed (GObject *object)
   gimp_dnd_pixbuf_dest_add    (GTK_WIDGET (tree_view->view),
                                NULL, tree_view);
 
+  /*  The buttons end up in the order raise, lower, duplicate, anchor,
+   *  merge, mask, group, new, delete.
+   */
+  gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
+                         gimp_item_tree_view_get_new_button (GIMP_ITEM_TREE_VIEW (layer_view)),
+                         3);
+
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
                                           "layers-new-group", NULL);
   gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
-                         button, 1);
+                         button, 3);
 
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
                                           "layers-anchor", NULL);
@@ -376,7 +389,7 @@ gimp_layer_tree_view_constructed (GObject *object)
                                   GTK_BUTTON (button),
                                   GIMP_TYPE_LAYER);
   gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
-                         button, 5);
+                         button, 3);
 
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
                                           "layers-merge-down-button",
@@ -392,7 +405,7 @@ gimp_layer_tree_view_constructed (GObject *object)
                                   GTK_BUTTON (button),
                                   GIMP_TYPE_LAYER);
   gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
-                         button, 6);
+                         button, 4);
 
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
                                           "layers-mask-add-button",
@@ -408,7 +421,7 @@ gimp_layer_tree_view_constructed (GObject *object)
                                   GTK_BUTTON (button),
                                   GIMP_TYPE_LAYER);
   gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
-                         button, 7);
+                         button, 5);
 
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
                                           "layers-mask-delete", NULL);

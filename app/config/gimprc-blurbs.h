@@ -87,6 +87,9 @@ _("Context-dependent mouse pointers are helpful.  They are enabled by " \
 #define CUSTOM_TITLE_BAR_BLURB \
 _("Merge menu and title bar (client-side decoration)")
 
+#define TOOL_OPTIONS_BAR_BLURB \
+_("Show the most used options of the active tool in a bar below the menu.")
+
 #define DEFAULT_SHOW_ALL_BLURB \
 _("Show full image content by default.")
 

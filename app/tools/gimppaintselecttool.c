@@ -141,10 +141,10 @@ gimp_paint_select_tool_register (GimpToolRegisterCallback  callback,
                 gimp_paint_select_options_gui,
                 0,
                 "gimp-paint-select-tool",
-                _("Quick Select"),
-                _("Quick Select Tool: Select objects by painting over them or "
+                _("Quick Selection"),
+                _("Quick Selection Tool: Select objects by painting over them or "
                   "by drawing a rectangle around them"),
-                N_("_Quick Select"), NULL,
+                N_("_Quick Selection"), "W",
                 NULL, GIMP_HELP_TOOL_PAINT_SELECT,
                 GIMP_ICON_TOOL_PAINT_SELECT,
                 data);
@@ -462,7 +462,7 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
     }
 
   gimp_channel_select_buffer (mask,
-                              C_("command", "Quick Select"),
+                              C_("command", "Quick Selection"),
                               result,
                               ps_tool->colors_x,
                               ps_tool->colors_y,

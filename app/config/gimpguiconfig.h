@@ -23,8 +23,8 @@
 #include "config/gimpdisplayconfig.h"
 
 
-#define GIMP_CONFIG_DEFAULT_THEME          "Default"
-#define GIMP_CONFIG_DEFAULT_ICON_THEME     "Default"
+#define GIMP_CONFIG_DEFAULT_THEME          "GIMPCraft"
+#define GIMP_CONFIG_DEFAULT_ICON_THEME     "GIMPCraft"
 
 
 #define GIMP_TYPE_GUI_CONFIG            (gimp_gui_config_get_type ())
@@ -79,6 +79,7 @@ struct _GimpGuiConfig
   GimpWindowHint       dock_window_hint;
   GimpHandedness       cursor_handedness;
   gboolean             custom_title_bar;
+  gboolean             tool_options_bar;
   gboolean             show_welcome_dialog;
 
   /* experimental playground */
