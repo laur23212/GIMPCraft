@@ -30211,3 +30211,303 @@ msgstr "Meniul prestabilirilor de instrument"
 msgctxt "edit-action"
 msgid "Undo History Menu"
 msgstr "Meniul de istoric"
+
+#: app/gimp-updater.c
+#, c-format
+msgid "The update could not be downloaded: %s"
+msgstr "Actualizarea nu a putut fi descărcată: %s"
+
+#: app/gimp-updater.c
+msgid ""
+"The update was not installed: the permission asked by Windows was not given."
+msgstr ""
+"Actualizarea nu a fost instalată: permisiunea cerută de Windows nu a fost "
+"dată."
+
+#: app/gimp-updater.c
+msgid "The new version did not start, so the previous one was put back."
+msgstr "Versiunea nouă nu a pornit, așa că a fost pusă la loc cea dinainte."
+
+#: app/gimp-updater.c
+msgid "The update was not installed: the downloaded file was damaged."
+msgstr "Actualizarea nu a fost instalată: fișierul descărcat era deteriorat."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "The update was not installed: the installer stopped with code %s."
+msgstr ""
+"Actualizarea nu a fost instalată: programul de instalare s-a oprit cu codul "
+"%s."
+
+#: app/gimp-updater.c
+msgid "The update was not installed."
+msgstr "Actualizarea nu a fost instalată."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "Could not check for updates: %s"
+msgstr "Nu s-a putut verifica dacă există actualizări: %s"
+
+#: app/gimp-updater.c
+msgid "Updating GIMPCraft"
+msgstr "Se actualizează GIMPCraft"
+
+#: app/gimp-updater.c
+#, c-format
+msgid "GIMPCraft %s is on its way"
+msgstr "GIMPCraft %s este pe drum"
+
+#: app/gimp-updater.c
+msgid "Closing GIMPCraft..."
+msgstr "Se închide GIMPCraft..."
+
+#: app/gimp-updater.c
+msgid "Keeping your current version, just in case..."
+msgstr "Se păstrează versiunea actuală, pentru orice eventualitate..."
+
+#: app/gimp-updater.c
+msgid "If the new version does not start, this one is put back."
+msgstr "Dacă versiunea nouă nu pornește, aceasta este pusă la loc."
+
+#: app/gimp-updater.c
+msgid "Waiting for your permission..."
+msgstr "Se așteaptă permisiunea..."
+
+#: app/gimp-updater.c
+msgid "Windows asks whether the update may be installed. Choose Yes."
+msgstr "Windows întreabă dacă actualizarea poate fi instalată. Alegeți Da."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "Installing GIMPCraft %s..."
+msgstr "Se instalează GIMPCraft %s..."
+
+#: app/gimp-updater.c
+msgid "This takes a few minutes. You can keep using other applications."
+msgstr "Durează câteva minute. Între timp puteți folosi alte aplicații."
+
+#: app/gimp-updater.c
+#, c-format
+msgid "GIMPCraft %s is ready"
+msgstr "GIMPCraft %s este gata"
+
+#: app/gimp-updater.c
+msgid "The update is installed."
+msgstr "Actualizarea este instalată."
+
+#: app/gimp-updater.c
+msgid "Your images and settings are where you left them."
+msgstr "Imaginile și configurările sunt acolo unde le-ați lăsat."
+
+#: app/gimp-updater.c
+msgid "Update cancelled"
+msgstr "Actualizare anulată"
+
+#: app/gimp-updater.c
+msgid "The permission asked by Windows was not given."
+msgstr "Permisiunea cerută de Windows nu a fost dată."
+
+#: app/gimp-updater.c
+msgid "The update stays downloaded. Open GIMPCraft to try again."
+msgstr ""
+"Actualizarea rămâne descărcată. Deschideți GIMPCraft pentru a încerca din "
+"nou."
+
+#: app/gimp-updater.c
+msgid "The update was not installed"
+msgstr "Actualizarea nu a fost instalată"
+
+#: app/gimp-updater.c
+msgid "Your current version is still there."
+msgstr "Versiunea actuală este neschimbată."
+
+#: app/gimp-updater.c
+msgid "The installer stopped with code {code}. Open GIMPCraft to try again."
+msgstr ""
+"Programul de instalare s-a oprit cu codul {code}. Deschideți GIMPCraft "
+"pentru a încerca din nou."
+
+#: app/gimp-updater.c
+msgid "The installer could not be started. Open GIMPCraft to try again."
+msgstr ""
+"Programul de instalare nu a putut fi pornit. Deschideți GIMPCraft pentru a "
+"încerca din nou."
+
+#: app/gimp-updater.c
+msgid "Open GIMPCraft"
+msgstr "Deschide GIMPCraft"
+
+#: app/gimp-updater.c
+msgid "Close"
+msgstr "Închide"
+
+#: app/gimp-updater.c
+msgid "Minimize"
+msgstr "Minimizează"
+
+#: app/dialogs/update-dialog.c
+msgid "Check for _Updates"
+msgstr "Verifică act_ualizările"
+
+#: app/dialogs/update-dialog.c
+msgid "_Skip This Version"
+msgstr "_Sari peste această versiune"
+
+#: app/dialogs/update-dialog.c
+msgid "_Cancel Download"
+msgstr "_Anulează descărcarea"
+
+#: app/dialogs/update-dialog.c
+msgid "Open Download _Page"
+msgstr "Deschide _pagina de descărcare"
+
+#: app/dialogs/update-dialog.c
+msgid "Install When GIMP _Closes"
+msgstr "Instalează la în_chiderea GIMP"
+
+#: app/dialogs/update-dialog.c
+msgid "C_lose"
+msgstr "Înc_hide"
+
+#: app/dialogs/update-dialog.c
+msgid "_Download and Install"
+msgstr "_Descarcă și instalează"
+
+#: app/dialogs/update-dialog.c
+msgid "_Restart and Update Now"
+msgstr "_Repornește și actualizează acum"
+
+#: app/dialogs/update-dialog.c
+msgid "Updates"
+msgstr "Actualizări"
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "GIMPCraft %s is available"
+msgstr "GIMPCraft %s este disponibil"
+
+#: app/dialogs/update-dialog.c
+msgid "No answer"
+msgstr "Niciun răspuns"
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "GIMPCraft %s is installed"
+msgstr "GIMPCraft %s este instalat"
+
+#: app/dialogs/update-dialog.c
+msgid "What is new in this version:"
+msgstr "Ce este nou în această versiune:"
+
+#: app/dialogs/update-dialog.c
+msgid "GIMPCraft is up to date"
+msgstr "GIMPCraft este la zi"
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "You have version %s."
+msgstr "Aveți versiunea %s."
+
+#: app/dialogs/update-dialog.c
+msgid "Checking for updates..."
+msgstr "Se verifică actualizările..."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid ""
+"You have version %s. The update is downloaded now and installed when you "
+"choose to."
+msgstr ""
+"Aveți versiunea %s. Actualizarea se descarcă acum și se instalează când "
+"alegeți."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid ""
+"You have version %s. This copy can not update itself: get the new version "
+"from its page."
+msgstr ""
+"Aveți versiunea %s. Această copie nu se poate actualiza singură: luați "
+"versiunea nouă de pe pagina ei."
+
+#: app/dialogs/update-dialog.c
+msgid "Downloading. You can close this window and keep working."
+msgstr "Se descarcă. Puteți închide această fereastră și lucra mai departe."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "GIMPCraft %s is ready to install"
+msgstr "GIMPCraft %s este gata de instalare"
+
+#: app/dialogs/update-dialog.c
+msgid "It will be installed when GIMP closes."
+msgstr "Se va instala la închiderea GIMP."
+
+#: app/dialogs/update-dialog.c
+msgid "GIMP has to close to be updated. You can save your images first."
+msgstr ""
+"GIMP trebuie închis pentru actualizare. Puteți salva mai întâi imaginile."
+
+#: app/dialogs/update-dialog.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s din %s"
+
+#: app/dialogs/about-dialog.c
+#, c-format
+msgid "Update to GIMPCraft %s..."
+msgstr "Actualizează la GIMPCraft %s..."
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every time GIMP starts"
+msgstr "La fiecare pornire a GIMP"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 6 hours"
+msgstr "La fiecare 6 ore"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 12 hours"
+msgstr "La fiecare 12 ore"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Once a day"
+msgstr "O dată pe zi"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 3 days"
+msgstr "La fiecare 3 zile"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Once a week"
+msgstr "O dată pe săptămână"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Every 2 weeks"
+msgstr "La fiecare 2 săptămâni"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Once a month"
+msgstr "O dată pe lună"
+
+#: app/dialogs/preferences-dialog.c
+msgid "_How often to check:"
+msgstr "C_ât de des se verifică:"
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Check for _Updates..."
+msgstr "Verifică act_ualizările..."
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Look for a new version of GIMPCraft and install it"
+msgstr "Caută o versiune nouă de GIMPCraft și o instalează"
+
+#: app/config/gimprc-blurbs.h
+msgid ""
+"How many hours to wait between two automatic checks for updates. With 0, "
+"every start checks."
+msgstr ""
+"Câte ore se așteaptă între două verificări automate ale actualizărilor. 0 "
+"înseamnă la fiecare pornire."
