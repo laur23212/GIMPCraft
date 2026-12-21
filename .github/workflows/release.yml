@@ -1,0 +1,108 @@
+name: Release
+
+# Publishes a version of GIMPCraft: builds and tests its Windows installer, and
+# creates the release v<version> with it. This is all it takes for the installed
+# copies to update: they read the newest release of this repository once a day
+# (or from Help > Check for Updates), offer it, download the installer, check
+# its SHA-256 and run it. Each release needs a version newer than the last one.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 1.0.0 (newer than the last one)"
+        required: true
+        type: string
+      notes:
+        description: "What's new (optional; shown in the update window)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Validate
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          version="${VERSION#v}"
+          if ! [[ "${version}" =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || [ "${version}" = 0.0.0 ]; then
+            echo "::error::The version must look like 1.2.3, not '${VERSION}'"
+            exit 1
+          fi
+          # Nothing yet is not an error; any other failure is.
+          if ! last="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                         --jq '[.[] | select(.draft or .prerelease | not) | .tag_name | ltrimstr("v") | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))] | .[]' \
+                         | sort -V | tail -n 1)"; then
+            echo "::error::Could not read the releases"
+            exit 1
+          fi
+          if [ -n "${last}" ] && [ "$(printf '%s\n%s\n' "${last}" "${version}" | sort -V | tail -n 1)" != "${version}" -o "${last}" = "${version}" ]; then
+            echo "::error::The version must be newer than ${last}, or nobody would get it"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows
+    needs: verify
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+
+  release:
+    name: Publish
+    runs-on: ubuntu-latest
+    needs: [verify, windows]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist
+
+      # The updater uses the digest which GitHub gives for each file, and this one
+      # when there is none. It never installs a file it has no checksum for.
+      - name: Write SHA256SUMS
+        run: |
+          cd dist
+          test -f "GIMPCraft-Setup-${VERSION}-x64.exe"
+          sha256sum GIMPCraft-Setup-*.exe | tee SHA256SUMS
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+
+      # A draft until all the files are there, so that no copy sees half of it.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          {
+            if [ -n "${NOTES}" ]; then
+              printf '%s\n\n' "${NOTES}"
+            fi
+            echo "**Windows**: run \`GIMPCraft-Setup-${VERSION}-x64.exe\`. An installed GIMPCraft finds newer versions on its own."
+          } > notes.md
+          gh release create "v${VERSION}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "GIMPCraft ${VERSION}" \
+            --notes-file notes.md \
+            --draft \
+            dist/GIMPCraft-Setup-*.exe dist/SHA256SUMS
+          gh release edit "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --draft=false --latest
