@@ -502,7 +502,7 @@ gimp_spot_heal_tool_register (GimpToolRegisterCallback  callback,
                 _("Spot Healing Brush"),
                 _("Spot Healing Brush Tool: Paint over a flaw to replace it by its "
                   "surroundings"),
-                N_("Sp_ot Healing Brush"), "<shift>J",
+                N_("Sp_ot Healing Brush"), "J",
                 NULL, GIMP_HELP_TOOL_SPOT_HEAL,
                 "gimp-tool-spot-heal",
                 data);
