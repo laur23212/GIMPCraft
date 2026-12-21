@@ -2156,6 +2156,9 @@ subdir('libgimp/tests')
 # UI testing (real gimp under headless mutter, driven over AT-SPI)
 subdir('app/tests/uitests')
 
+# GIMPCraft icons (after gimp-data, whose application icons they replace)
+subdir('branding')
+
 # Docs
 subdir('docs')
 subdir('devel-docs')
