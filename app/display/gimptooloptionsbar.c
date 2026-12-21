@@ -54,6 +54,7 @@ typedef enum
   ITEM_CHECK,          /*  boolean                                      */
   ITEM_CHECK_INVERTED, /*  boolean, checked means FALSE                 */
   ITEM_ICONS,          /*  enum, "extra" is the icon prefix             */
+  ITEM_ADD_SUBTRACT,   /*  enum, to add to or subtract from selection   */
   ITEM_COMBO,          /*  enum                                         */
   ITEM_SPIN,           /*  int or double                                */
   ITEM_PERCENT,        /*  double from 0.0 to 1.0, shown as percentage  */
@@ -204,10 +205,29 @@ static const OptionItem align_items[] =
   { ITEM_END }
 };
 
+static const OptionItem free_select_items[] =
+{
+  { ITEM_SEPARATOR },
+  { ITEM_CHECK,     "snap-to-edges",    NULL },
+  { ITEM_END }
+};
+
+static const OptionItem paint_select_items[] =
+{
+  { ITEM_ADD_SUBTRACT, "operation" },
+  { ITEM_SEPARATOR },
+  { ITEM_COMBO,     "mode",             "" },
+  { ITEM_SPIN,      "stroke-width",     N_("Size:") },
+  { ITEM_CHECK,     "sample-merged",    N_("Sample All Layers") },
+  { ITEM_CHECK,     "antialias",        N_("Anti-alias") },
+  { ITEM_END }
+};
+
 static const OptionItem free_select_extra_items[] =
 {
   { ITEM_SEPARATOR },
   { ITEM_CHECK,     "interactive",      NULL },
+  { ITEM_CHECK,     "magnetic",         NULL },
   { ITEM_END }
 };
 
@@ -387,10 +407,10 @@ static const ToolItems tool_items[] =
   { "gimp-align-tool",             { align_items } },
   { "gimp-rect-select-tool",       { selection_items, rectangle_items } },
   { "gimp-ellipse-select-tool",    { selection_items, rectangle_items } },
-  { "gimp-free-select-tool",       { selection_items } },
+  { "gimp-free-select-tool",       { selection_items, free_select_items } },
   { "gimp-iscissors-tool",         { selection_items, free_select_extra_items } },
   { "gimp-foreground-select-tool", { selection_items, foreground_items } },
-  { "gimp-paint-select-tool",      { selection_items } },
+  { "gimp-paint-select-tool",      { paint_select_items } },
   { "gimp-fuzzy-select-tool",      { selection_items, region_items } },
   { "gimp-by-color-select-tool",   { selection_items, region_items } },
   { "gimp-crop-tool",              { crop_items, rectangle_items } },
@@ -700,6 +720,13 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
     case ITEM_ICONS:
       widget = gimp_prop_enum_icon_box_new (options, item->property,
                                             item->extra, 0, 0);
+      break;
+
+    case ITEM_ADD_SUBTRACT:
+      widget = gimp_prop_enum_icon_box_new (options, item->property,
+                                            "gimp-selection",
+                                            GIMP_CHANNEL_OP_ADD,
+                                            GIMP_CHANNEL_OP_SUBTRACT);
       break;
 
     case ITEM_COMBO:
