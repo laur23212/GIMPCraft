@@ -46,6 +46,7 @@
 #include "display/gimpdisplayshell.h"
 
 #include "widgets/gimphelp-ids.h"
+#include "widgets/gimpwidgets-utils.h"
 
 #include "gimpframetools.h"
 #include "gimplayoutoptions.h"

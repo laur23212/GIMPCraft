@@ -34,6 +34,7 @@
 
 #include "core/gimpimage.h"
 #include "core/gimpimage-marks.h"
+#include "core/gimptoolinfo.h"
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
@@ -923,7 +924,7 @@ gimp_note_tool_class_init (GimpNoteToolClass *klass)
   klass->undo_add            = N_("Add Note");
   klass->undo_change         = N_("Change Note");
   klass->undo_remove         = N_("Remove Note");
-  klass->parent_class.status = _("Click to add a note or to open one, drag to "
+  ((GimpOverlayToolClass *) klass)->status = _("Click to add a note or to open one, drag to "
                                  "move it, Alt-click to remove it");
 }
 
@@ -956,7 +957,7 @@ gimp_count_tool_class_init (GimpCountToolClass *klass)
   klass->undo_add            = N_("Add Count Mark");
   klass->undo_change         = N_("Move Count Mark");
   klass->undo_remove         = N_("Remove Count Mark");
-  klass->parent_class.status = _("Click each object to count it, Alt-click a "
+  ((GimpOverlayToolClass *) klass)->status = _("Click each object to count it, Alt-click a "
                                  "mark to remove it");
 }
 
@@ -991,7 +992,7 @@ gimp_slice_tool_class_init (GimpSliceToolClass *klass)
   klass->undo_add            = N_("Add Slice");
   klass->undo_change         = N_("Change Slice");
   klass->undo_remove         = N_("Remove Slice");
-  klass->parent_class.status = _("Drag to add a slice, double-click one to "
+  ((GimpOverlayToolClass *) klass)->status = _("Drag to add a slice, double-click one to "
                                  "name it, Delete removes it");
 }
 

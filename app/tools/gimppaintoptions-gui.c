@@ -43,6 +43,7 @@
 #include "gimphealtool.h"
 #include "gimpinktool.h"
 #include "gimpmybrushtool.h"
+#include "gimppaintertools.h"
 #include "gimppaintoptions-gui.h"
 #include "gimppenciltool.h"
 #include "gimpperspectiveclonetool.h"

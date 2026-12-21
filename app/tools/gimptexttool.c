@@ -1264,7 +1264,6 @@ gimp_text_tool_finish_mask (GimpTextTool *text_tool)
 
       if (step->undo_type != GIMP_UNDO_GROUP_TEXT          &&
           step->undo_type != GIMP_UNDO_TEXT_LAYER          &&
-          step->undo_type != GIMP_UNDO_TEXT_LAYER_MODIFIED &&
           step->undo_type != GIMP_UNDO_GROUP_ITEM_DISPLACE &&
           step->undo_type != GIMP_UNDO_ITEM_DISPLACE)
         {

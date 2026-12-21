@@ -247,11 +247,12 @@ mark_history_clicked (GtkWidget       *button,
     }
 }
 
-static GtkWidget *
-gimp_history_brush_options_gui (GimpToolOptions *tool_options)
+/*  The source of the history brush and the art history brush  */
+void
+gimp_history_source_options_add (GtkWidget       *vbox,
+                                 GimpToolOptions *tool_options)
 {
   GObject   *config = G_OBJECT (tool_options);
-  GtkWidget *vbox   = gimp_paint_options_gui (tool_options);
   GtkWidget *button;
 
   add_enum_combo (vbox, config, "history-source", _("Paint with"));
@@ -267,6 +268,14 @@ gimp_history_brush_options_gui (GimpToolOptions *tool_options)
   g_signal_connect (button, "clicked",
                     G_CALLBACK (mark_history_clicked),
                     tool_options);
+}
+
+static GtkWidget *
+gimp_history_brush_options_gui (GimpToolOptions *tool_options)
+{
+  GtkWidget *vbox = gimp_paint_options_gui (tool_options);
+
+  gimp_history_source_options_add (vbox, tool_options);
 
   return vbox;
 }
