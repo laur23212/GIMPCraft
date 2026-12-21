@@ -87,7 +87,7 @@
 #define  EXTEND_BY         0.2 /* proportion to expand cost map by */
 #define  FIXED             5   /* additional fixed size to expand cost map */
 
-#define  NODE_DISTANCE     96  /* length of a segment before the next node, on screen */
+#define  NODE_DISTANCE     48  /* how far to drag before the next node, on screen */
 #define  START_DISTANCE    16  /* how far to drag before tracing starts, on screen */
 
 #define  COST_WIDTH        2   /* number of bytes for each pixel in cost map  */
@@ -431,6 +431,10 @@ gimp_iscissors_tool_button_press (GimpTool            *tool,
   iscissors->x = RINT (coords->x);
   iscissors->y = RINT (coords->y);
 
+  iscissors->drag_x  = coords->x;
+  iscissors->drag_y  = coords->y;
+  iscissors->dragged = 0.0;
+
   /*  If the tool was being used in another image...reset it  */
   if (display != tool->display)
     gimp_tool_control (tool, GIMP_TOOL_ACTION_HALT, display);
@@ -738,6 +742,11 @@ gimp_iscissors_tool_motion (GimpTool         *tool,
 
   iscissors->x = RINT (coords->x);
   iscissors->y = RINT (coords->y);
+
+  iscissors->dragged += hypot (coords->x - iscissors->drag_x,
+                               coords->y - iscissors->drag_y);
+  iscissors->drag_x   = coords->x;
+  iscissors->drag_y   = coords->y;
 
   /*  Hold the shift key down to disable the auto-edge snap feature  */
   if (! (state & gimp_get_extend_selection_mask ()))
@@ -2039,8 +2048,10 @@ find_max_gradient (GimpIscissorsTool *iscissors,
     }
 }
 
-/*  Once the last segment is long enough, its beginning does not change any
- *  more: end it there, and continue with a new one.
+/*  Fix the beginning of the last segment and continue with a new one once
+ *  the pointer was dragged far enough. This goes by the distance dragged,
+ *  not by the length of the segment: around a small object, the cheapest
+ *  path to the pointer may as well be the one on the other side.
  */
 static void
 trace_segment (GimpIscissorsTool *iscissors,
@@ -2048,17 +2059,18 @@ trace_segment (GimpIscissorsTool *iscissors,
                ISegment          *segment)
 {
   gdouble   scale = gimp_display_get_shell (display)->scale_x;
-  gint      max   = MAX (NODE_DISTANCE / scale, 8.0);
   ISegment *next;
   guint32   coords;
+  guint     index;
   gint      x, y;
 
-  if (! segment->points || segment->points->len < max)
+  if (iscissors->dragged * scale < NODE_DISTANCE ||
+      ! segment->points || segment->points->len < 8)
     return;
 
   /*  the points are in reverse order  */
-  coords = GPOINTER_TO_INT (g_ptr_array_index (segment->points,
-                                               segment->points->len / 3));
+  index  = segment->points->len / 3;
+  coords = GPOINTER_TO_INT (g_ptr_array_index (segment->points, index));
 
   x = coords & 0x0000ffff;
   y = coords >> 16;
@@ -2072,6 +2084,8 @@ trace_segment (GimpIscissorsTool *iscissors,
 
   calculate_segment (iscissors, segment);
   calculate_segment (iscissors, next);
+
+  iscissors->dragged = index;
 }
 
 static ISegment *

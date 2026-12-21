@@ -79,7 +79,7 @@ gimp_paint_select_options_class_init (GimpPaintSelectOptionsClass *klass)
 
   GIMP_CONFIG_PROP_ENUM (object_class, PROP_MODE,
                          "mode",
-                         NULL,
+                         _("Selection method"),
                          _("How to point at an object"),
                          GIMP_TYPE_PAINT_SELECT_MODE,
                          GIMP_PAINT_SELECT_MODE_BRUSH,
