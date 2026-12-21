@@ -128,7 +128,7 @@ gimp_display_options_class_init (GimpDisplayOptionsClass *klass)
                             "show-rulers",
                             "Show rulers",
                             SHOW_RULERS_BLURB,
-                            TRUE,
+                            FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SHOW_SCROLLBARS,
@@ -149,7 +149,7 @@ gimp_display_options_class_init (GimpDisplayOptionsClass *klass)
                             "show-layer-boundary",
                             "Show layer boundary",
                             SHOW_LAYER_BOUNDARY_BLURB,
-                            TRUE,
+                            FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SHOW_CANVAS_BOUNDARY,

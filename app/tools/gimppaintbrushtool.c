@@ -56,9 +56,9 @@ gimp_paintbrush_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_GRADIENT |
                 GIMP_CONTEXT_PROP_MASK_PATTERN,
                 "gimp-paintbrush-tool",
-                _("Paintbrush"),
-                _("Paintbrush Tool: Paint smooth strokes using a brush"),
-                N_("_Paintbrush"), "P",
+                _("Brush"),
+                _("Brush Tool: Paint smooth strokes using a brush"),
+                N_("_Brush"), "B",
                 NULL, GIMP_HELP_TOOL_PAINTBRUSH,
                 GIMP_ICON_TOOL_PAINTBRUSH,
                 data);

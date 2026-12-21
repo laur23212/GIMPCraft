@@ -131,9 +131,9 @@ gimp_shape_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_FOREGROUND |
                 GIMP_CONTEXT_PROP_MASK_BACKGROUND,
                 "gimp-shape-tool",
-                _("Shape Creator"),
+                _("Shape"),
                 _("Shape Tool: Create vector and raster shapes"),
-                N_("Sh_ape"), NULL,
+                N_("Sh_ape"), "U",
                 NULL, GIMP_HELP_TOOL_SHAPE,
                 GIMP_ICON_TOOL_SHAPE,
                 data);

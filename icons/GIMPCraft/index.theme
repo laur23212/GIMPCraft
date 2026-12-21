@@ -1,0 +1,13 @@
+[Icon Theme]
+Name=GIMPCraft
+Comment=Symbolic icons drawn for GIMPCraft
+Inherits=Default
+
+Directories=scalable/apps
+
+[scalable/apps]
+Size=24
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications

@@ -106,6 +106,7 @@ libappdisplay_sources = [
   'gimptoolsheargrid.c',
   'gimptooltransform3dgrid.c',
   'gimptooltransformgrid.c',
+  'gimptooloptionsbar.c',
   'gimptoolwidget.c',
   'gimptoolwidgetgroup.c',
 

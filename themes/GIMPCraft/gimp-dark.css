@@ -1,0 +1,28 @@
+/* Dark variant. */
+
+@define-color fg-color               rgb(214,214,214);
+@define-color bg-color               rgb(50,50,50);
+@define-color border-color           rgb(38,38,38);
+@define-color dimmed-fg-color        rgb(180,180,180);
+@define-color disabled-fg-color      rgb(108,108,108);
+@define-color disabled-button-color  rgb(108,108,108);
+@define-color hover-color            rgb(68,68,68);
+@define-color widget-bg-color        rgb(62,62,62);
+@define-color selected-color         rgb(78,78,78);
+@define-color extreme-bg-color       rgb(43,43,43);
+@define-color extreme-selected-color rgb(78,78,78);
+@define-color strong-border-color    rgb(36,36,36);
+@define-color stronger-border-color  rgb(30,30,30);
+@define-color edge-border-color      rgb(30,30,30);
+@define-color scrollbar-slider-color rgb(80,80,80);
+@define-color scrollbar-trough-color rgb(44,44,44);
+@define-color ruler-color            rgba(40,40,40,1.0);
+@define-color panel-tabs-color       rgb(40,40,40);
+@define-color canvas-surround-color  rgb(24,24,24);
+@define-color tool-active-bg-color   rgb(204,204,204);
+@define-color tool-active-fg-color   rgb(30,30,30);
+@define-color field-bg-color         rgb(38,38,38);
+@define-color accent-color           rgb(38,128,235);
+
+@import url("../Default/common-dark.css");
+@import url("common.css");

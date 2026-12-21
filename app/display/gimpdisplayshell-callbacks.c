@@ -31,7 +31,6 @@
 
 #include "menus/menus.h"
 
-#include "widgets/gimpcairo-wilber.h"
 #include "widgets/gimpmenufactory.h"
 #include "widgets/gimpuimanager.h"
 
@@ -51,7 +50,6 @@
 #include "gimpimagewindow.h"
 #include "gimpnavigationeditor.h"
 
-#include "git-version.h"
 
 #include "gimp-intl.h"
 
@@ -658,80 +656,36 @@ static void
 gimp_display_shell_canvas_draw_drop_zone (GimpDisplayShell *shell,
                                           cairo_t          *cr)
 {
+  GtkStyleContext *context = gtk_widget_get_style_context (GTK_WIDGET (shell));
+  PangoLayout     *layout;
+  GtkAllocation    allocation;
+  GdkRGBA          color;
+  gint             width;
+  gint             height;
+
   cairo_save (cr);
 
   gimp_display_shell_draw_background (shell, cr);
 
-  gimp_cairo_draw_drop_wilber (shell->canvas, cr, shell->blink);
+  /* A calm hint instead of a picture, on the plain canvas surround. */
+  layout = gtk_widget_create_pango_layout (shell->canvas,
+                                           _("Open an image or drop it here"));
+
+  gtk_widget_get_allocation (shell->canvas, &allocation);
+  pango_layout_get_pixel_size (layout, &width, &height);
+
+  gtk_style_context_get_color (context,
+                               gtk_style_context_get_state (context),
+                               &color);
+  color.alpha *= 0.55;
+  gdk_cairo_set_source_rgba (cr, &color);
+
+  cairo_move_to (cr,
+                 (allocation.width  - width)  / 2,
+                 (allocation.height - height) / 2);
+  pango_cairo_show_layout (cr, layout);
+
+  g_object_unref (layout);
 
   cairo_restore (cr);
-
-#if defined(GIMP_UNSTABLE) || ! defined (GIMP_RELEASE) || defined (GIMP_MR_ID)
-  {
-    GtkWidget       *widget  = GTK_WIDGET (shell);
-    GtkStyleContext *context = gtk_widget_get_style_context (widget);
-    PangoLayout     *layout;
-    gchar           *msg;
-    GtkAllocation    allocation;
-    gint             max_width;
-    gint             width;
-    gint             height;
-    gdouble          scale;
-    GdkRGBA          color;
-    const gchar     *msg_title  = _("Unstable Development Version");
-    const gchar     *msg_main   = _("Please test bugs against "
-                                   "latest git master branch "
-                                   "before reporting them.");
-    gchar           *git_info;
-
-#ifdef GIMP_MR_ID
-    git_info = g_strdup_printf (_("Merge Request !%d - Commit %s"),
-                                GIMP_MR_ID, GIMP_GIT_VERSION_ABBREV);
-#else
-    git_info = g_strdup_printf (_("Commit %s"), GIMP_GIT_VERSION_ABBREV);
-#endif
-
-    layout = gtk_widget_create_pango_layout (shell->canvas, NULL);
-
-    msg = g_strdup_printf ("<big>%s</big>\n\n"
-                           "<small><tt>%s</tt></small>\n\n"
-                           "<small>%s</small>",
-                           msg_title, git_info, msg_main);
-    pango_layout_set_markup (layout, msg, -1);
-    pango_layout_set_alignment (layout, PANGO_ALIGN_CENTER);
-
-    gtk_widget_get_allocation (shell->canvas, &allocation);
-
-    max_width = MAX (1, (gint) (allocation.width * 0.8));
-    pango_layout_set_width (layout, max_width * PANGO_SCALE);
-    pango_layout_set_wrap (layout, PANGO_WRAP_WORD_CHAR);
-
-    pango_layout_get_pixel_size (layout, &width, &height);
-
-    scale = MIN (((gdouble) allocation.width  / 2.0) / (gdouble) width,
-                 ((gdouble) allocation.height / 2.0) / (gdouble) height);
-    /* keep natural/readable font size on smaller canvases */
-    if (scale < 1.0)
-      scale = MIN (1.0,
-                   MIN (((gdouble) allocation.width  * 0.8) / (gdouble) width,
-                        ((gdouble) allocation.height * 0.8) / (gdouble) height));
-
-    gtk_style_context_get_color (context,
-                                 gtk_widget_get_state_flags (widget),
-                                 &color);
-    gdk_cairo_set_source_rgba (cr, &color);
-
-    cairo_move_to (cr,
-                   (allocation.width  - (max_width * scale)) / 2.0,
-                   (allocation.height - (height    * scale)) / 2.0);
-
-    cairo_scale (cr, scale, scale);
-
-    pango_cairo_show_layout (cr, layout);
-
-    g_object_unref (layout);
-    g_free (git_info);
-    g_free (msg);
-  }
-#endif /* defined(GIMP_UNSTABLE) || ! defined (GIMP_RELEASE) || defined (GIMP_MR_ID) */
 }

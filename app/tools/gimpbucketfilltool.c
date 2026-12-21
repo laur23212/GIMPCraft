@@ -168,9 +168,9 @@ gimp_bucket_fill_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_PAINT_MODE |
                 GIMP_CONTEXT_PROP_MASK_PATTERN,
                 "gimp-bucket-fill-tool",
-                _("Bucket Fill"),
-                _("Bucket Fill Tool: Fill selected area with a color or pattern"),
-                N_("_Bucket Fill"), "<shift>B",
+                _("Paint Bucket"),
+                _("Paint Bucket Tool: Fill selected area with a color or pattern"),
+                N_("Paint _Bucket"), "<shift>G",
                 NULL, GIMP_HELP_TOOL_BUCKET_FILL,
                 GIMP_ICON_TOOL_BUCKET_FILL,
                 data);

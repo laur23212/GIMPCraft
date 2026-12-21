@@ -52,7 +52,7 @@ gimp_pencil_tool_register (GimpToolRegisterCallback  callback,
                 "gimp-pencil-tool",
                 _("Pencil"),
                 _("Pencil Tool: Hard edge painting using a brush"),
-                N_("Pe_ncil"), "N",
+                N_("Pe_ncil"), "<shift>B",
                 NULL, GIMP_HELP_TOOL_PENCIL,
                 GIMP_ICON_TOOL_PENCIL,
                 data);

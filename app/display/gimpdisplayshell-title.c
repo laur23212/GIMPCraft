@@ -24,6 +24,7 @@
 
 #include "libgimpbase/gimpbase.h"
 #include "libgimpcolor/gimpcolor.h"
+#include "libgimpmath/gimpmath.h"
 #include "libgimpwidgets/gimpwidgets.h"
 
 #include "libgimpbase/gimpbase.h"
@@ -77,6 +78,82 @@ gimp_display_shell_title_update (GimpDisplayShell *shell)
 
   shell->title_idle_id = g_idle_add (gimp_display_shell_update_title_idle,
                                      shell);
+}
+
+/**
+ * gimp_display_shell_title_get_short:
+ * @shell:
+ *
+ * Returns: a title for places with little room like the image tabs, for
+ *          example "photo.jpg @ 66.7% (RGB/8)", with an asterisk appended
+ *          when the image has unsaved changes. Free with g_free().
+ **/
+gchar *
+gimp_display_shell_title_get_short (GimpDisplayShell *shell)
+{
+  GimpImage   *image;
+  const gchar *type = "RGB";
+  GFile       *file;
+  gchar       *name;
+  gchar       *title;
+  gdouble      zoom;
+  gint         bits;
+
+  g_return_val_if_fail (GIMP_IS_DISPLAY_SHELL (shell), NULL);
+
+  image = gimp_display_get_image (shell->display);
+
+  if (! image)
+    return g_strdup (GIMP_NAME);
+
+  switch (gimp_image_get_base_type (image))
+    {
+    case GIMP_RGB:
+      type = "RGB";
+      break;
+    case GIMP_GRAY:
+      type = _("Gray");
+      break;
+    case GIMP_INDEXED:
+      type = _("Indexed");
+      break;
+    }
+
+  switch (gimp_image_get_component_type (image))
+    {
+    case GIMP_COMPONENT_TYPE_U8:
+      bits = 8;
+      break;
+    case GIMP_COMPONENT_TYPE_U16:
+    case GIMP_COMPONENT_TYPE_HALF:
+      bits = 16;
+      break;
+    case GIMP_COMPONENT_TYPE_DOUBLE:
+      bits = 64;
+      break;
+    default:
+      bits = 32;
+      break;
+    }
+
+  /*  the display name is too verbose for imported images  */
+  file = gimp_image_get_any_file (image);
+
+  if (file)
+    name = g_path_get_basename (gimp_file_get_utf8_name (file));
+  else
+    name = g_strdup (gimp_image_get_display_name (image));
+
+  /*  no useless zeros  */
+  zoom = 100.0 * gimp_zoom_model_get_factor (shell->zoom);
+  zoom = zoom < 10.0 ? ROUND (zoom * 100.0) / 100.0 : ROUND (zoom * 10.0) / 10.0;
+
+  title = g_strdup_printf ("%s @ %g%% (%s/%d)%s",
+                           name, zoom, type, bits,
+                           gimp_image_is_dirty (image) ? " *" : "");
+  g_free (name);
+
+  return title;
 }
 
 

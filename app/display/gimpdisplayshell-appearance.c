@@ -202,8 +202,6 @@ gimp_display_shell_set_show_scrollbars (GimpDisplayShell *shell,
   gtk_widget_set_visible (shell->nav_ebox, show);
   gtk_widget_set_visible (shell->hsb, show);
   gtk_widget_set_visible (shell->vsb, show);
-  gtk_widget_set_visible (shell->quick_mask_button, show);
-  gtk_widget_set_visible (shell->zoom_button, show);
 
   gimp_display_shell_set_action_active (shell, "view-show-scrollbars", show);
 }
