@@ -40,7 +40,10 @@ enum
 {
   PROP_0,
   PROP_OPERATION,
+  PROP_MODE,
   PROP_STROKE_WIDTH,
+  PROP_SAMPLE_MERGED,
+  PROP_ANTIALIAS,
   PROP_SHOW_SCRIBBLES,
 };
 
@@ -74,10 +77,33 @@ gimp_paint_select_options_class_init (GimpPaintSelectOptionsClass *klass)
                          GIMP_CHANNEL_OP_ADD,
                          GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_ENUM (object_class, PROP_MODE,
+                         "mode",
+                         _("Selection method"),
+                         _("How to point at an object"),
+                         GIMP_TYPE_PAINT_SELECT_MODE,
+                         GIMP_PAINT_SELECT_MODE_BRUSH,
+                         GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SAMPLE_MERGED,
+                            "sample-merged",
+                            _("Sample merged"),
+                            _("Base selection on all visible layers"),
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_ANTIALIAS,
+                            "antialias",
+                            _("Antialiasing"),
+                            _("Smooth edges, following the colors on "
+                              "either side"),
+                            TRUE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_INT  (object_class, PROP_STROKE_WIDTH,
                          "stroke-width",
                          _("Stroke width"),
-                         _("Size of the brush used for refinements"),
+                         _("Size of the brush"),
                          1, 6000, 50,
                          GIMP_PARAM_STATIC_STRINGS);
 
@@ -108,6 +134,18 @@ gimp_paint_select_options_set_property (GObject      *object,
       options->operation = g_value_get_enum (value);
       break;
 
+    case PROP_MODE:
+      options->mode = g_value_get_enum (value);
+      break;
+
+    case PROP_SAMPLE_MERGED:
+      options->sample_merged = g_value_get_boolean (value);
+      break;
+
+    case PROP_ANTIALIAS:
+      options->antialias = g_value_get_boolean (value);
+      break;
+
     case PROP_STROKE_WIDTH:
       options->stroke_width = g_value_get_int (value);
       break;
@@ -136,6 +174,18 @@ gimp_paint_select_options_get_property (GObject    *object,
       g_value_set_enum (value, options->operation);
       break;
 
+    case PROP_MODE:
+      g_value_set_enum (value, options->mode);
+      break;
+
+    case PROP_SAMPLE_MERGED:
+      g_value_set_boolean (value, options->sample_merged);
+      break;
+
+    case PROP_ANTIALIAS:
+      g_value_set_boolean (value, options->antialias);
+      break;
+
     case PROP_STROKE_WIDTH:
       g_value_set_int (value, options->stroke_width);
       break;
@@ -154,7 +204,7 @@ static void
 gimp_paint_select_options_reset_stroke_width (GtkWidget       *button,
                                               GimpToolOptions *tool_options)
 {
-  g_object_set (tool_options, "stroke-width", 10, NULL);
+  g_object_set (tool_options, "stroke-width", 50, NULL);
 }
 
 GtkWidget *
@@ -172,6 +222,16 @@ gimp_paint_select_options_gui (GimpToolOptions *tool_options)
                                               GIMP_CHANNEL_OP_SUBTRACT);
   gtk_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
   gtk_widget_set_visible (hbox, TRUE);
+
+  /* brush or rectangle */
+  button = gimp_prop_enum_radio_frame_new (config, "mode", NULL, 0, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  button = gimp_prop_check_button_new (config, "antialias", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  button = gimp_prop_check_button_new (config, "sample-merged", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
 
   /* stroke width */
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 2);
@@ -194,10 +254,10 @@ gimp_paint_select_options_gui (GimpToolOptions *tool_options)
                     tool_options);
 
   gimp_help_set_help_data (button,
-                           _("Reset stroke width native size"), NULL);
+                           _("Reset stroke width to its default size"), NULL);
 
   /* show scribbles */
-  button = gimp_prop_check_button_new (config, "show-scribbles", "Show scribbles");
+  button = gimp_prop_check_button_new (config, "show-scribbles", NULL);
   gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
   gtk_widget_set_visible (button, TRUE);
 

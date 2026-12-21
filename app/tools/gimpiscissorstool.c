@@ -62,6 +62,7 @@
 #include "core/gimpimage.h"
 #include "core/gimppickable.h"
 #include "core/gimpscanconvert.h"
+#include "core/gimpsegmentation.h"
 #include "core/gimptempbuf.h"
 #include "core/gimptoolinfo.h"
 
@@ -70,6 +71,8 @@
 
 #include "display/gimpcanvasitem.h"
 #include "display/gimpdisplay.h"
+#include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-cursor.h"
 
 #include "gimpiscissorsoptions.h"
 #include "gimpiscissorstool.h"
@@ -83,6 +86,9 @@
 #define  GRADIENT_SEARCH   32  /* how far to look when snapping to an edge */
 #define  EXTEND_BY         0.2 /* proportion to expand cost map by */
 #define  FIXED             5   /* additional fixed size to expand cost map */
+
+#define  NODE_DISTANCE     48  /* how far to drag before the next node, on screen */
+#define  START_DISTANCE    16  /* how far to drag before tracing starts, on screen */
 
 #define  COST_WIDTH        2   /* number of bytes for each pixel in cost map  */
 
@@ -210,6 +216,10 @@ static GPtrArray   * plot_pixels               (GimpTempBuf       *dp_buf,
                                                 gint               ys,
                                                 gint               xe,
                                                 gint               ye);
+
+static void          trace_segment             (GimpIscissorsTool *iscissors,
+                                                GimpDisplay       *display,
+                                                ISegment          *segment);
 
 static ISegment    * isegment_new              (gint               x1,
                                                 gint               y1,
@@ -421,6 +431,10 @@ gimp_iscissors_tool_button_press (GimpTool            *tool,
   iscissors->x = RINT (coords->x);
   iscissors->y = RINT (coords->y);
 
+  iscissors->drag_x  = coords->x;
+  iscissors->drag_y  = coords->y;
+  iscissors->dragged = 0.0;
+
   /*  If the tool was being used in another image...reset it  */
   if (display != tool->display)
     gimp_tool_control (tool, GIMP_TOOL_ACTION_HALT, display);
@@ -543,6 +557,26 @@ iscissors_convert (GimpIscissorsTool *iscissors,
   gimp_scan_convert_render (sc,
                             gimp_drawable_get_buffer (GIMP_DRAWABLE (iscissors->mask)),
                             0, 0, options->antialias);
+
+  if (GIMP_ISCISSORS_OPTIONS (options)->precise_edges)
+    {
+      GimpDisplayShell *shell = gimp_display_get_shell (display);
+      GeglBuffer       *mask;
+      GeglBuffer       *snapped;
+
+      gimp_display_shell_set_override_cursor (shell, (GimpCursorType) GDK_WATCH);
+
+      mask    = gimp_drawable_get_buffer (GIMP_DRAWABLE (iscissors->mask));
+      snapped = gimp_segmentation_snap_to_edges (gimp_pickable_get_buffer (GIMP_PICKABLE (image)),
+                                                 mask, 3, options->antialias);
+
+      gegl_buffer_copy (snapped, NULL, GEGL_ABYSS_NONE, mask, NULL);
+      gimp_drawable_update_all (GIMP_DRAWABLE (iscissors->mask));
+
+      g_object_unref (snapped);
+
+      gimp_display_shell_unset_override_cursor (shell);
+    }
 
   gimp_scan_convert_free (sc);
 }
@@ -709,6 +743,11 @@ gimp_iscissors_tool_motion (GimpTool         *tool,
   iscissors->x = RINT (coords->x);
   iscissors->y = RINT (coords->y);
 
+  iscissors->dragged += hypot (coords->x - iscissors->drag_x,
+                               coords->y - iscissors->drag_y);
+  iscissors->drag_x   = coords->x;
+  iscissors->drag_y   = coords->y;
+
   /*  Hold the shift key down to disable the auto-edge snap feature  */
   if (! (state & gimp_get_extend_selection_mask ()))
     find_max_gradient (iscissors, GIMP_PICKABLE (image),
@@ -725,15 +764,28 @@ gimp_iscissors_tool_motion (GimpTool         *tool,
       segment->x2 = iscissors->x;
       segment->y2 = iscissors->y;
 
-      if (iscissors->curve->first_point)
+      if (iscissors->curve->first_point && options->magnetic)
+        {
+          gdouble scale = gimp_display_get_shell (display)->scale_x;
+
+          /*  start tracing from the first point  */
+          if (hypot (segment->x2 - segment->x1,
+                     segment->y2 - segment->y1) * scale > START_DISTANCE)
+            iscissors->curve->first_point = FALSE;
+        }
+      else if (iscissors->curve->first_point)
         {
           segment->x1 = segment->x2;
           segment->y1 = segment->y2;
         }
-      else
+
+      if (! iscissors->curve->first_point)
         {
-          if (options->interactive)
+          if (options->interactive || options->magnetic)
             calculate_segment (iscissors, segment);
+
+          if (options->magnetic)
+            trace_segment (iscissors, display, segment);
         }
       break;
 
@@ -1996,6 +2048,46 @@ find_max_gradient (GimpIscissorsTool *iscissors,
     }
 }
 
+/*  Fix the beginning of the last segment and continue with a new one once
+ *  the pointer was dragged far enough. This goes by the distance dragged,
+ *  not by the length of the segment: around a small object, the cheapest
+ *  path to the pointer may as well be the one on the other side.
+ */
+static void
+trace_segment (GimpIscissorsTool *iscissors,
+               GimpDisplay       *display,
+               ISegment          *segment)
+{
+  gdouble   scale = gimp_display_get_shell (display)->scale_x;
+  ISegment *next;
+  guint32   coords;
+  guint     index;
+  gint      x, y;
+
+  if (iscissors->dragged * scale < NODE_DISTANCE ||
+      ! segment->points || segment->points->len < 8)
+    return;
+
+  /*  the points are in reverse order  */
+  index  = segment->points->len / 3;
+  coords = GPOINTER_TO_INT (g_ptr_array_index (segment->points, index));
+
+  x = coords & 0x0000ffff;
+  y = coords >> 16;
+
+  next = icurve_append_segment (iscissors->curve,
+                                x, y,
+                                segment->x2, segment->y2);
+
+  segment->x2 = x;
+  segment->y2 = y;
+
+  calculate_segment (iscissors, segment);
+  calculate_segment (iscissors, next);
+
+  iscissors->dragged = index;
+}
+
 static ISegment *
 isegment_new (gint x1,
               gint y1,
@@ -2201,8 +2293,9 @@ icurve_create_scan_convert (ICurve *curve)
           guint32 packed = GPOINTER_TO_INT (g_ptr_array_index (segment->points,
                                                                i));
 
-          points[n_total_points + i].x = packed & 0x0000ffff;
-          points[n_total_points + i].y = packed >> 16;
+          /*  the edge runs through the middle of the pixels  */
+          points[n_total_points + i].x = (packed & 0x0000ffff) + 0.5;
+          points[n_total_points + i].y = (packed >> 16) + 0.5;
         }
 
       n_total_points += n_points;

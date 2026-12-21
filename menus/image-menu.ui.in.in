@@ -508,6 +508,7 @@
           <item><attribute name="action">app.select-feather</attribute></item>
           <item><attribute name="action">app.select-flood</attribute></item>
         </submenu>
+        <item><attribute name="action">app.select-refine-edge</attribute></item>
       </section>
       <section>
         <item><attribute name="action">app.quick-mask-toggle</attribute></item>
@@ -870,9 +871,7 @@
             <item><attribute name="action">app.tools-fuzzy-select</attribute></item>
             <item><attribute name="action">app.tools-by-color-select</attribute></item>
             <item><attribute name="action">app.tools-iscissors</attribute></item>
-            <!-- Enable when the tool leaves the playground
             <item><attribute name="action">app.tools-paint-select</attribute></item>
-            -->
           </submenu>
           <submenu>
             <attribute name="label" translatable="yes" context="tools-action">_Paint Tools</attribute>

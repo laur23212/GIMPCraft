@@ -30530,9 +30530,6 @@ msgstr "Ștampilă de clonare în perspectivă"
 msgid "Properties"
 msgstr "Proprietăți"
 
-msgid "Quick Selection Tool: Select objects by painting roughly"
-msgstr "Unealta Selecție rapidă: selectează obiecte pictând aproximativ peste ele"
-
 msgid "Quick Selection"
 msgstr "Selecție rapidă"
 
@@ -30661,6 +30658,87 @@ msgstr "_Text"
 
 msgid "_Warp"
 msgstr "_Deformare"
+
+msgctxt "select-action"
+msgid "Refine _Edge..."
+msgstr "_Rafinează marginea..."
+
+msgctxt "select-action"
+msgid "Separate hair, fur and other fine details along the edge of the selection from the background"
+msgstr "Separă de fundal părul, blana și alte detalii fine de pe marginea selecției"
+
+msgid "Refine Edge"
+msgstr "Rafinează marginea"
+
+msgctxt "undo-type"
+msgid "Refine Edge"
+msgstr "Rafinează marginea"
+
+msgid "Look for hair and fine details within"
+msgstr "Caută păr și detalii fine pe o distanță de"
+
+msgid "Sets the default radius for the 'Refine Edge' dialog."
+msgstr "Stabilește raza implicită pentru dialogul „Rafinează marginea”."
+
+msgid "Snap to edges"
+msgstr "Prinde de margini"
+
+msgid "Move the outline to the edges in the image that are close to it"
+msgstr "Mută conturul pe marginile din imagine aflate aproape de el"
+
+msgid "How far the outline may be moved, in pixels"
+msgstr "Cât de departe poate fi mutat conturul, în pixeli"
+
+msgid "Add nodes while dragging"
+msgstr "Adaugă noduri la tragere"
+
+msgid "Drag along the outline of an object to trace it, nodes are added on the way"
+msgstr "Trage de-a lungul conturului unui obiect ca să îl urmărești; nodurile se adaugă pe parcurs"
+
+msgid "Precise edges"
+msgstr "Margini precise"
+
+msgid "Fit the selection to the edges in the image with a precision of less than a pixel"
+msgstr "Potrivește selecția pe marginile din imagine cu o precizie sub un pixel"
+
+msgid "Remove specks and select the pixels on the edges as much as they are part of the selected area"
+msgstr "Elimină petele și selectează pixelii de pe margini în măsura în care fac parte din zona selectată"
+
+msgid "Selection method"
+msgstr "Metodă de selectare"
+
+msgid "How to point at an object"
+msgstr "Cum indici un obiect"
+
+msgid "Smooth edges, following the colors on either side"
+msgstr "Netezește marginile după culorile de o parte și de alta"
+
+msgid "Size of the brush"
+msgstr "Dimensiunea pensulei"
+
+msgid "Reset stroke width to its default size"
+msgstr "Readuce lățimea la valoarea implicită"
+
+msgid "Quick Selection Tool: Select objects by painting over them or by drawing a rectangle around them"
+msgstr "Unealta Selecție rapidă: selectează obiecte pictând peste ele sau desenând un dreptunghi în jurul lor"
+
+msgctxt "command"
+msgid "Quick Selection"
+msgstr "Selecție rapidă"
+
+msgid "Sample radius"
+msgstr "Rază de eșantionare"
+
+msgid "Compare with the average color of the area around the pointer instead of a single pixel"
+msgstr "Compară cu media culorilor din jurul cursorului, nu cu un singur pixel"
+
+msgctxt "paint-select-mode"
+msgid "Paint over the object"
+msgstr "Pictează peste obiect"
+
+msgctxt "paint-select-mode"
+msgid "Draw a rectangle around the object"
+msgstr "Desenează un dreptunghi în jurul obiectului"
 
 msgid "This tool does not operate on indexed layers."
 msgstr "Acest instrument nu lucrează pe straturi indexate."

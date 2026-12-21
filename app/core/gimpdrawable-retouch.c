@@ -765,7 +765,7 @@ gimp_drawable_erase_similar (GimpDrawable *drawable,
                                                         antialias, threshold,
                                                         FALSE,
                                                         GIMP_SELECT_CRITERION_COMPOSITE,
-                                                        FALSE,
+                                                        FALSE, 0,
                                                         x + off_x, y + off_y);
     }
   else

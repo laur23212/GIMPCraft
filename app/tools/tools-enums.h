@@ -126,6 +126,17 @@ typedef enum
 } GimpMattingDrawMode;
 
 
+#define GIMP_TYPE_PAINT_SELECT_MODE (gimp_paint_select_mode_get_type ())
+
+GType gimp_paint_select_mode_get_type (void);
+
+typedef enum
+{
+  GIMP_PAINT_SELECT_MODE_BRUSH,     /*< desc="Paint over the object" >*/
+  GIMP_PAINT_SELECT_MODE_RECTANGLE  /*< desc="Draw a rectangle around the object" >*/
+} GimpPaintSelectMode;
+
+
 #define GIMP_TYPE_MATTING_PREVIEW_MODE (gimp_matting_preview_mode_get_type ())
 
 GType gimp_matting_preview_mode_get_type (void);

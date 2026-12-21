@@ -55,6 +55,7 @@ libapptools_sources = [
   'gimpforegroundselectoptions.c',
   'gimpforegroundselecttool.c',
   'gimpforegroundselecttoolundo.c',
+  'gimpfreeselectoptions.c',
   'gimpfreeselecttool.c',
   'gimpfuzzyselecttool.c',
   'gimpgegltool.c',

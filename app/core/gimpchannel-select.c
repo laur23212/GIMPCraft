@@ -524,6 +524,7 @@ gimp_channel_select_fuzzy (GimpChannel         *channel,
                                                     select_transparent,
                                                     select_criterion,
                                                     diagonal_neighbors,
+                                                    0,
                                                     x, y);
 
   if (! sample_merged)

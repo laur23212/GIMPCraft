@@ -1,0 +1,6 @@
+Max-flow/min-cut solver by Vladimir Kolmogorov and Yuri Boykov, version 3.04,
+copied unmodified from https://github.com/gerddie/maxflow (GPL 3 or later).
+
+It is bundled because most platforms GIMP is built for do not package it.
+graph.cpp only holds template code: it is included by gimpsegmentation.cc and
+is not compiled on its own.

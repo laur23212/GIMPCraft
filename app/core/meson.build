@@ -235,6 +235,7 @@ libappcore_sources = [
   'gimpsavable.c',
   'gimpsavable-load.c',
   'gimpscanconvert.c',
+  'gimpsegmentation.cc',
   'gimpselection.c',
   'gimpsettings.c',
   'gimpstrokeoptions.c',

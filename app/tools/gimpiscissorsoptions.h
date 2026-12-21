@@ -36,6 +36,8 @@ struct _GimpIscissorsOptions
   GimpSelectionOptions  parent_instance;
 
   gboolean              interactive;
+  gboolean              magnetic;
+  gboolean              precise_edges;
 };
 
 

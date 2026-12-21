@@ -513,9 +513,6 @@ _("Enable the N-Point Deformation tool.")
 #define PLAYGROUND_SEAMLESS_CLONE_TOOL_BLURB \
 _("Enable the Seamless Clone tool.")
 
-#define PLAYGROUND_PAINT_SELECT_TOOL_BLURB \
-_("Enable the Paint Select tool.")
-
 #define PLAYGROUND_USE_LIST_BOX_BLURB \
 _("Use the new GtkListBox widget for simple lists.")
 
@@ -698,6 +695,9 @@ _("Sets the default feather radius for the 'Feather Selection' dialog.")
 #define SELECTION_FEATHER_EDGE_LOCK_BLURB \
 _("Sets the default 'Selected areas continue outside the image' setting " \
   "for the 'Feather Selection' dialog.")
+
+#define SELECTION_REFINE_RADIUS_BLURB \
+_("Sets the default radius for the 'Refine Edge' dialog.")
 
 #define SELECTION_GROW_RADIUS_BLURB \
 _("Sets the default grow radius for the 'Grow Selection' dialog.")

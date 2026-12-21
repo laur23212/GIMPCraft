@@ -99,6 +99,8 @@ struct _GimpDialogConfig
   gdouble                   selection_feather_radius;
   gboolean                  selection_feather_edge_lock;
 
+  gdouble                   selection_refine_radius;
+
   gdouble                   selection_grow_radius;
 
   gdouble                   selection_shrink_radius;

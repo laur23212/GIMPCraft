@@ -36,7 +36,10 @@ struct _GimpPaintSelectOptions
   GimpToolOptions        parent_instance;
 
   GimpChannelOps         operation;
+  GimpPaintSelectMode    mode;
   gint                   stroke_width;
+  gboolean               sample_merged;
+  gboolean               antialias;
   gboolean               show_scribbles;
 };
 

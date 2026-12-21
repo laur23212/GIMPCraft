@@ -47,6 +47,8 @@ enum
   PROP_SELECT_TRANSPARENT,
   PROP_SAMPLE_MERGED,
   PROP_DIAGONAL_NEIGHBORS,
+  PROP_SAMPLE_RADIUS,
+  PROP_PRECISE_EDGES,
   PROP_THRESHOLD,
   PROP_SELECT_CRITERION,
   PROP_DRAW_MASK
@@ -108,6 +110,23 @@ gimp_region_select_options_class_init (GimpRegionSelectOptionsClass *klass)
                             FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_INT (object_class, PROP_SAMPLE_RADIUS,
+                        "sample-radius",
+                        _("Sample radius"),
+                        _("Compare with the average color of the area around "
+                          "the pointer instead of a single pixel"),
+                        0, 50, 1,
+                        GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_PRECISE_EDGES,
+                            "precise-edges",
+                            _("Precise edges"),
+                            _("Remove specks and select the pixels on the "
+                              "edges as much as they are part of the "
+                              "selected area"),
+                            TRUE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_THRESHOLD,
                            "threshold",
                            _("Threshold"),
@@ -166,6 +185,14 @@ gimp_region_select_options_set_property (GObject      *object,
       options->diagonal_neighbors = g_value_get_boolean (value);
       break;
 
+    case PROP_SAMPLE_RADIUS:
+      options->sample_radius = g_value_get_int (value);
+      break;
+
+    case PROP_PRECISE_EDGES:
+      options->precise_edges = g_value_get_boolean (value);
+      break;
+
     case PROP_THRESHOLD:
       options->threshold = g_value_get_double (value);
       break;
@@ -204,6 +231,14 @@ gimp_region_select_options_get_property (GObject    *object,
 
     case PROP_DIAGONAL_NEIGHBORS:
       g_value_set_boolean (value, options->diagonal_neighbors);
+      break;
+
+    case PROP_SAMPLE_RADIUS:
+      g_value_set_int (value, options->sample_radius);
+      break;
+
+    case PROP_PRECISE_EDGES:
+      g_value_set_boolean (value, options->precise_edges);
       break;
 
     case PROP_THRESHOLD:
@@ -266,6 +301,15 @@ gimp_region_select_options_gui (GimpToolOptions *tool_options)
       button = gimp_prop_check_button_new (config, "diagonal-neighbors", NULL);
       gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
     }
+
+  /*  the precise edges toggle  */
+  button = gimp_prop_check_button_new (config, "precise-edges", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  /*  the sample radius scale  */
+  scale = gimp_prop_spin_scale_new (config, "sample-radius",
+                                    1.0, 5.0, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
 
   /*  the threshold scale  */
   scale = gimp_prop_spin_scale_new (config, "threshold",

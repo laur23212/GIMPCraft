@@ -18,6 +18,7 @@
 #include "config.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include <cairo.h>
 #include <gegl.h>
@@ -47,9 +48,9 @@ extern "C"
 #define PIXELS_PER_THREAD \
   (/* each thread costs as much as */ 64.0 * 64.0 /* pixels */)
 
+/* size of the blocks in which find_contiguous_region() reads its source */
+#define BLOCK_SIZE 256
 
-static gfloat *mask_row_buf      = NULL;
-static gsize   mask_row_buf_size = 0;
 
 typedef struct
 {
@@ -65,6 +66,13 @@ static const Babl * choose_format         (GeglBuffer          *buffer,
                                            GimpSelectCriterion  select_criterion,
                                            gint                *n_components,
                                            gboolean            *has_alpha);
+static void     sample_area               (GeglBuffer          *buffer,
+                                           const Babl          *format,
+                                           gint                 n_components,
+                                           gint                 radius,
+                                           gint                *x,
+                                           gint                *y,
+                                           gfloat              *col);
 static gfloat   pixel_difference          (const gfloat        *col1,
                                            const gfloat        *col2,
                                            gboolean             antialias,
@@ -86,24 +94,6 @@ static void     pop_segment               (GQueue              *segment_queue,
                                            gint                *old_y,
                                            gint                *start,
                                            gint                *end);
-static gboolean find_contiguous_segment   (const gfloat        *col,
-                                           GeglBuffer          *src_buffer,
-                                           GeglSampler         *src_sampler,
-                                           const GeglRectangle *src_extent,
-                                           GeglBuffer          *mask_buffer,
-                                           const Babl          *src_format,
-                                           const Babl          *mask_format,
-                                           gint                 n_components,
-                                           gboolean             has_alpha,
-                                           gboolean             select_transparent,
-                                           GimpSelectCriterion  select_criterion,
-                                           gboolean             antialias,
-                                           gfloat               threshold,
-                                           gint                 initial_x,
-                                           gint                 initial_y,
-                                           gint                *start,
-                                           gint                *end,
-                                           gfloat              *row);
 static void     find_contiguous_region    (GeglBuffer          *src_buffer,
                                            GeglBuffer          *mask_buffer,
                                            const Babl          *format,
@@ -133,6 +123,7 @@ gimp_pickable_contiguous_region_by_seed (GimpPickable        *pickable,
                                          gboolean             select_transparent,
                                          GimpSelectCriterion  select_criterion,
                                          gboolean             diagonal_neighbors,
+                                         gint                 sample_radius,
                                          gint                 x,
                                          gint                 y)
 {
@@ -146,6 +137,12 @@ gimp_pickable_contiguous_region_by_seed (GimpPickable        *pickable,
 
   g_return_val_if_fail (GIMP_IS_PICKABLE (pickable), NULL);
 
+  /* allow for conversion errors when looking for identical pixels.  don't
+   * increase larger thresholds, or the region could leak through pixels which
+   * are exactly at the limit.
+   */
+  threshold = MAX (threshold, EPSILON);
+
   gimp_pickable_flush (pickable);
   src_buffer = gimp_pickable_get_buffer_with_effects (pickable);
 
@@ -154,8 +151,12 @@ gimp_pickable_contiguous_region_by_seed (GimpPickable        *pickable,
 
   g_return_val_if_fail (n_components <= MAX_CHANNELS, NULL);
 
-  gegl_buffer_sample (src_buffer, x, y, NULL, start_col, format,
-                      GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
+  if (sample_radius > 0)
+    sample_area (src_buffer, format, n_components, sample_radius, &x, &y,
+                 start_col);
+  else
+    gegl_buffer_sample (src_buffer, x, y, NULL, start_col, format,
+                        GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
 
   if (has_alpha)
     {
@@ -191,9 +192,6 @@ gimp_pickable_contiguous_region_by_seed (GimpPickable        *pickable,
       GIMP_TIMER_END("foo");
     }
   g_clear_object (&src_buffer);
-
-  g_clear_pointer (&mask_row_buf, g_free);
-  mask_row_buf_size = 0;
 
   return mask_buffer;
 }
@@ -711,9 +709,6 @@ gimp_pickable_contiguous_region_by_line_art (GimpPickable  *pickable,
   if (free_src_buffer)
     g_object_unref (src_buffer);
 
-  g_clear_pointer (&mask_row_buf, g_free);
-  mask_row_buf_size = 0;
-
   return mask_buffer;
 }
 
@@ -745,13 +740,11 @@ choose_format (GeglBuffer          *buffer,
     case GIMP_SELECT_CRITERION_RGB_GREEN:
     case GIMP_SELECT_CRITERION_RGB_BLUE:
     case GIMP_SELECT_CRITERION_ALPHA:
-      format = babl_format ("R'G'B'A float");
-      break;
-
+    /* babl is very slow at converting to HSV, pixel_difference() does it. */
     case GIMP_SELECT_CRITERION_HSV_HUE:
     case GIMP_SELECT_CRITERION_HSV_SATURATION:
     case GIMP_SELECT_CRITERION_HSV_VALUE:
-      format = babl_format ("HSVA float");
+      format = babl_format ("R'G'B'A float");
       break;
 
     case GIMP_SELECT_CRITERION_LCH_LIGHTNESS:
@@ -771,6 +764,94 @@ choose_format (GeglBuffer          *buffer,
   *n_components = babl_format_get_n_components (format);
 
   return format;
+}
+
+/*  Gets the average color around @x, @y, and moves @x, @y to the pixel there
+ *  which is closest to it. Noise does not have an influence on the result
+ *  that way, wherever the user clicks.
+ */
+static void
+sample_area (GeglBuffer *buffer,
+             const Babl *format,
+             gint        n_components,
+             gint        radius,
+             gint       *x,
+             gint       *y,
+             gfloat     *col)
+{
+  const Babl    *rgba_format = babl_format ("RaGaBaA float");
+  GeglRectangle  area        = { *x - radius, *y - radius,
+                                 2 * radius + 1, 2 * radius + 1 };
+  gfloat        *rgba;
+  gfloat         sum[4]      = { 0.0f, };
+  gfloat         best        = G_MAXFLOAT;
+  gint           n_pixels;
+  gint           best_i      = 0;
+  gint           i, b;
+
+  if (! gegl_rectangle_intersect (&area, &area,
+                                  gegl_buffer_get_extent (buffer)))
+    {
+      memset (col, 0, n_components * sizeof (gfloat));
+      return;
+    }
+
+  n_pixels = area.width * area.height;
+
+  rgba = g_new (gfloat, n_pixels * 4);
+
+  gegl_buffer_get (buffer, &area, 1.0, rgba_format, rgba,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (i = 0; i < n_pixels; i++)
+    for (b = 0; b < 4; b++)
+      sum[b] += rgba[4 * i + b] / n_pixels;
+
+  babl_process (babl_fish (rgba_format, format), sum, col, 1);
+
+  for (i = 0; i < n_pixels; i++)
+    {
+      gfloat distance = 0.0f;
+
+      for (b = 0; b < 4; b++)
+        distance += SQR (rgba[4 * i + b] - sum[b]);
+
+      if (distance < best)
+        {
+          best   = distance;
+          best_i = i;
+        }
+    }
+
+  *x = area.x + best_i % area.width;
+  *y = area.y + best_i / area.width;
+
+  g_free (rgba);
+}
+
+/* Same conversion as babl's "HSV" model. */
+static inline void
+rgb_to_hsv (const gfloat *rgb,
+            gfloat       *hsv)
+{
+  gfloat value  = MAX (MAX (rgb[0], rgb[1]), rgb[2]);
+  gfloat chroma = value - MIN (MIN (rgb[0], rgb[1]), rgb[2]);
+
+  hsv[0] = 0.0;
+  hsv[1] = value > 1e-10 ? chroma / value : 0.0;
+  hsv[2] = value;
+
+  if (hsv[1] > 1e-10)
+    {
+      if (value == rgb[0])
+        hsv[0] = (rgb[1] - rgb[2]) / chroma + (rgb[1] < rgb[2] ? 6.0 : 0.0);
+      else if (value == rgb[1])
+        hsv[0] = (rgb[2] - rgb[0]) / chroma + 2.0;
+      else
+        hsv[0] = (rgb[0] - rgb[1]) / chroma + 4.0;
+
+      hsv[0] /= 6.0;
+    }
 }
 
 static gfloat
@@ -795,11 +876,24 @@ pixel_difference (const gfloat        *col1,
     }
   else
     {
+      gfloat hsv1[3];
+      gfloat hsv2[3];
       gfloat diff;
       gint   b;
 
       if (has_alpha)
         n_components--;
+
+      if (select_criterion == GIMP_SELECT_CRITERION_HSV_HUE        ||
+          select_criterion == GIMP_SELECT_CRITERION_HSV_SATURATION ||
+          select_criterion == GIMP_SELECT_CRITERION_HSV_VALUE)
+        {
+          rgb_to_hsv (col1, hsv1);
+          rgb_to_hsv (col2, hsv2);
+
+          col1 = hsv1;
+          col2 = hsv2;
+        }
 
       switch (select_criterion)
         {
@@ -987,124 +1081,6 @@ pop_segment (GQueue *segment_queue,
   *end   = GPOINTER_TO_INT (g_queue_pop_head (segment_queue));
 }
 
-/* #define FETCH_ROW 1 */
-
-static gboolean
-find_contiguous_segment (const gfloat        *col,
-                         GeglBuffer          *src_buffer,
-                         GeglSampler         *src_sampler,
-                         const GeglRectangle *src_extent,
-                         GeglBuffer          *mask_buffer,
-                         const Babl          *src_format,
-                         const Babl          *mask_format,
-                         gint                 n_components,
-                         gboolean             has_alpha,
-                         gboolean             select_transparent,
-                         GimpSelectCriterion  select_criterion,
-                         gboolean             antialias,
-                         gfloat               threshold,
-                         gint                 initial_x,
-                         gint                 initial_y,
-                         gint                *start,
-                         gint                *end,
-                         gfloat              *row)
-{
-  gfloat *s;
-  gfloat *mask_row;
-  gfloat  diff;
-
-  if (mask_row_buf == NULL ||
-      (gsize) src_extent->width > mask_row_buf_size)
-    {
-      mask_row_buf_size = src_extent->width;
-      mask_row_buf = (gfloat *) g_realloc_n ((gpointer) mask_row_buf,
-                                             mask_row_buf_size,
-                                             sizeof (gfloat));
-    }
-  mask_row = mask_row_buf - src_extent->x;
-
-#ifdef FETCH_ROW
-  gegl_buffer_get (src_buffer, GEGL_RECTANGLE (0, initial_y, width, 1), 1.0,
-                   src_format,
-                   row, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-  s = row + initial_x * n_components;
-#else
-  s = (gfloat *) g_alloca (n_components * sizeof (gfloat));
-
-  gegl_sampler_get (src_sampler,
-                    initial_x, initial_y, NULL, s, GEGL_ABYSS_NONE);
-#endif
-
-  diff = pixel_difference (col, s, antialias, threshold,
-                           n_components, has_alpha, select_transparent,
-                           select_criterion);
-
-  /* check the starting pixel */
-  if (! diff)
-    return FALSE;
-
-  mask_row[initial_x] = diff;
-
-  *start = initial_x - 1;
-#ifdef FETCH_ROW
-  s = row + *start * n_components;
-#endif
-
-  while (*start >= src_extent->x)
-    {
-#ifndef FETCH_ROW
-      gegl_sampler_get (src_sampler,
-                        *start, initial_y, NULL, s, GEGL_ABYSS_NONE);
-#endif
-
-      diff = pixel_difference (col, s, antialias, threshold,
-                               n_components, has_alpha, select_transparent,
-                               select_criterion);
-      if (diff == 0.0)
-        break;
-
-      mask_row[*start] = diff;
-
-      (*start)--;
-#ifdef FETCH_ROW
-      s -= n_components;
-#endif
-    }
-
-  *end = initial_x + 1;
-#ifdef FETCH_ROW
-  s = row + *end * n_components;
-#endif
-
-  while (*end < src_extent->x + src_extent->width)
-    {
-#ifndef FETCH_ROW
-      gegl_sampler_get (src_sampler,
-                        *end, initial_y, NULL, s, GEGL_ABYSS_NONE);
-#endif
-
-      diff = pixel_difference (col, s, antialias, threshold,
-                               n_components, has_alpha, select_transparent,
-                               select_criterion);
-      if (diff == 0.0)
-        break;
-
-      mask_row[*end] = diff;
-
-      (*end)++;
-#ifdef FETCH_ROW
-      s += n_components;
-#endif
-    }
-
-  gegl_buffer_set (mask_buffer, GEGL_RECTANGLE (*start + 1, initial_y,
-                                                *end - *start - 1, 1),
-                   0, mask_format, &mask_row[*start + 1],
-                   GEGL_AUTO_ROWSTRIDE);
-
-  return TRUE;
-}
-
 static void
 find_contiguous_region (GeglBuffer          *src_buffer,
                         GeglBuffer          *mask_buffer,
@@ -1121,22 +1097,88 @@ find_contiguous_region (GeglBuffer          *src_buffer,
                         const gfloat        *col)
 {
   const Babl          *mask_format = babl_format ("Y float");
-  GeglSampler         *src_sampler;
   const GeglRectangle *src_extent;
   gint                 old_y;
   gint                 start, end;
   gint                 new_start, new_end;
   GQueue              *segment_queue;
-  gfloat              *row = NULL;
+  gfloat              *diff;
+  gboolean            *block_ready;
+  gint                 blocks_per_row;
+  gfloat               val;
 
-  src_extent = gegl_buffer_get_extent (src_buffer);
+  /* Nothing to do if a previous call already selected this region. */
+  gegl_buffer_get (mask_buffer, GEGL_RECTANGLE (x, y, 1, 1), 1.0,
+                   mask_format, &val, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+  if (val != 0.0)
+    return;
 
-#ifdef FETCH_ROW
-  row = g_new (gfloat, src_extent->width * n_components);
-#endif
+  src_extent     = gegl_buffer_get_extent (src_buffer);
+  blocks_per_row = (src_extent->width - 1) / BLOCK_SIZE + 1;
 
-  src_sampler = gegl_buffer_sampler_new (src_buffer,
-                                         format, GEGL_SAMPLER_NEAREST);
+  /* The pixel differences, computed one block at a time when the region first
+   * reaches it.  Pixels are reset to 0 once selected, so that they are only
+   * visited once.
+   */
+  diff        = g_new0 (gfloat, (gsize) src_extent->width * src_extent->height);
+  block_ready = g_new0 (gboolean,
+                        blocks_per_row *
+                        ((src_extent->height - 1) / BLOCK_SIZE + 1));
+
+  auto get_diff = [=] (gint x, gint y) -> gfloat *
+    {
+      gint block_x = (guint) (x - src_extent->x) / BLOCK_SIZE;
+      gint block_y = (guint) (y - src_extent->y) / BLOCK_SIZE;
+
+      if (! block_ready[block_y * blocks_per_row + block_x])
+        {
+          GeglRectangle block = { src_extent->x + block_x * BLOCK_SIZE,
+                                  src_extent->y + block_y * BLOCK_SIZE,
+                                  BLOCK_SIZE, BLOCK_SIZE };
+
+          gegl_rectangle_intersect (&block, &block, src_extent);
+
+          gegl_parallel_distribute_area (
+            &block, PIXELS_PER_THREAD,
+            [=] (const GeglRectangle *area)
+            {
+              GeglBufferIterator  *iter;
+              const GeglRectangle *roi;
+
+              iter = gegl_buffer_iterator_new (src_buffer, area, 0, format,
+                                               GEGL_ACCESS_READ,
+                                               GEGL_ABYSS_NONE, 1);
+              roi  = &iter->items[0].roi;
+
+              while (gegl_buffer_iterator_next (iter))
+                {
+                  const gfloat *src = (const gfloat *) iter->items[0].data;
+
+                  for (gint row = 0; row < roi->height; row++)
+                    {
+                      gfloat *dest = diff + (roi->x - src_extent->x) +
+                                     (gsize) (roi->y - src_extent->y + row) *
+                                     src_extent->width;
+
+                      for (gint i = 0; i < roi->width; i++)
+                        {
+                          dest[i] = pixel_difference (col, src,
+                                                      antialias, threshold,
+                                                      n_components, has_alpha,
+                                                      select_transparent,
+                                                      select_criterion);
+                          src += n_components;
+                        }
+                    }
+                }
+            });
+
+          block_ready[block_y * blocks_per_row + block_x] = TRUE;
+        }
+
+      return diff + (x - src_extent->x) +
+             (gsize) (y - src_extent->y) * src_extent->width;
+    };
 
   segment_queue = g_queue_new ();
 
@@ -1151,33 +1193,26 @@ find_contiguous_region (GeglBuffer          *src_buffer,
 
       for (x = start + 1; x < end; x++)
         {
-          gfloat val;
+          gfloat *segment;
 
-          gegl_buffer_get (mask_buffer, GEGL_RECTANGLE (x, y, 1, 1), 1.0,
-                           mask_format, &val, GEGL_AUTO_ROWSTRIDE,
-                           GEGL_ABYSS_NONE);
-
-          if (val != 0.0)
-            {
-              /* If the current pixel is selected, then we've already visited
-               * the next pixel.  (Note that we assume that the maximal image
-               * width is sufficiently low that `x` won't overflow.)
-               */
-              x++;
-              continue;
-            }
-
-          if (! find_contiguous_segment (col,
-                                         src_buffer, src_sampler, src_extent,
-                                         mask_buffer,
-                                         format, mask_format,
-                                         n_components,
-                                         has_alpha,
-                                         select_transparent, select_criterion,
-                                         antialias, threshold, x, y,
-                                         &new_start, &new_end,
-                                         row))
+          if (*get_diff (x, y) == 0.0)
             continue;
+
+          new_start = x - 1;
+          while (new_start >= src_extent->x && *get_diff (new_start, y) != 0.0)
+            new_start--;
+
+          new_end = x + 1;
+          while (new_end < src_extent->x + src_extent->width &&
+                 *get_diff (new_end, y) != 0.0)
+            new_end++;
+
+          segment = get_diff (new_start + 1, y);
+          gegl_buffer_set (mask_buffer,
+                           GEGL_RECTANGLE (new_start + 1, y,
+                                           new_end - new_start - 1, 1),
+                           0, mask_format, segment, GEGL_AUTO_ROWSTRIDE);
+          memset (segment, 0, (new_end - new_start - 1) * sizeof (gfloat));
 
           /* We can skip directly to `new_end + 1` on the next iteration, since
            * we've just selected all pixels in the range `[x, new_end)`, and
@@ -1216,11 +1251,8 @@ find_contiguous_region (GeglBuffer          *src_buffer,
 
   g_queue_free (segment_queue);
 
-  g_object_unref (src_sampler);
-
-#ifdef FETCH_ROW
-  g_free (row);
-#endif
+  g_free (block_ready);
+  g_free (diff);
 }
 
 static void

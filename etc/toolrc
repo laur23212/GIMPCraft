@@ -34,8 +34,11 @@
             (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
-    (active-tool "gimp-foreground-select-tool")
+    (active-tool "gimp-paint-select-tool")
     (children
+        (GimpToolInfo "gimp-paint-select-tool"
+            (icon-name "gimp-tool-paint-select")
+            (visible yes))
         (GimpToolInfo "gimp-foreground-select-tool"
             (icon-name "gimp-tool-foreground-select")
             (visible yes))

@@ -66,6 +66,9 @@ struct _GimpIscissorsTool
 
   gint            x, y;         /*  mouse coordinates                       */
 
+  gdouble         drag_x, drag_y; /*  last coordinates of the drag    */
+  gdouble         dragged;        /*  drag length since the last node */
+
   ISegment       *segment1;     /*  1st segment connected to current point  */
   ISegment       *segment2;     /*  2nd segment connected to current point  */
 

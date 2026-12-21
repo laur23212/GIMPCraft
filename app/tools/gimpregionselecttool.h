@@ -43,6 +43,7 @@ struct _GimpRegionSelectTool
   gdouble            saved_threshold;
 
   GeglBuffer        *region_mask;
+  GeglBuffer        *colors;     /*  what region_mask was made from  */
   GimpBoundSeg      *segs;
   gint               n_segs;
 };

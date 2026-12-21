@@ -32,6 +32,7 @@
 #include "core/gimpchannel-select.h"
 #include "core/gimpimage.h"
 #include "core/gimplayer-floating-selection.h"
+#include "core/gimpsegmentation.h"
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
@@ -119,6 +120,7 @@ gimp_region_select_tool_finalize (GObject *object)
   GimpRegionSelectTool *region_sel = GIMP_REGION_SELECT_TOOL (object);
 
   g_clear_object (&region_sel->region_mask);
+  g_clear_object (&region_sel->colors);
 
   g_clear_pointer (&region_sel->segs, g_free);
   region_sel->n_segs = 0;
@@ -213,6 +215,18 @@ gimp_region_select_tool_button_release (GimpTool              *tool,
               g_list_free (drawables);
             }
 
+          /*  this would be too slow while changing the threshold  */
+          if (sel_options->antialias && options->precise_edges &&
+              region_sel->colors)
+            {
+              GimpDisplayShell *shell = gimp_display_get_shell (display);
+
+              gimp_display_shell_set_override_cursor (shell, (GimpCursorType) GDK_WATCH);
+              gimp_segmentation_smooth_edges (region_sel->colors,
+                                              region_sel->region_mask);
+              gimp_display_shell_unset_override_cursor (shell);
+            }
+
           gimp_channel_select_buffer (gimp_image_get_mask (image),
                                       GIMP_REGION_SELECT_TOOL_GET_CLASS (tool)->undo_desc,
                                       region_sel->region_mask,
@@ -229,6 +243,7 @@ gimp_region_select_tool_button_release (GimpTool              *tool,
     }
 
   g_clear_object (&region_sel->region_mask);
+  g_clear_object (&region_sel->colors);
 
   g_clear_pointer (&region_sel->segs, g_free);
   region_sel->n_segs = 0;
@@ -358,6 +373,8 @@ gimp_region_select_tool_get_mask (GimpRegionSelectTool *region_sel,
 
   if (region_sel->region_mask)
     g_object_unref (region_sel->region_mask);
+
+  g_clear_object (&region_sel->colors);
 
   region_sel->region_mask =
     GIMP_REGION_SELECT_TOOL_GET_CLASS (region_sel)->get_mask (region_sel,
