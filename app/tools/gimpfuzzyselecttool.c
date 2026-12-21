@@ -141,12 +141,17 @@ gimp_fuzzy_select_tool_get_mask (GimpRegionSelectTool *region_select,
   g_list_free (drawables);
 
   mask = gimp_pickable_contiguous_region_by_seed (pickable,
-                                                  sel_options->antialias,
+                                                  sel_options->antialias &&
+                                                  ! options->precise_edges,
                                                   options->threshold / 255.0,
                                                   options->select_transparent,
                                                   options->select_criterion,
                                                   options->diagonal_neighbors,
+                                                  options->sample_radius,
                                                   x, y);
+
+  if (options->precise_edges)
+    region_select->colors = gimp_pickable_get_buffer_with_effects (pickable);
 
   if (select_image)
     g_object_unref (select_image);

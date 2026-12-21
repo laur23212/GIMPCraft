@@ -170,6 +170,7 @@
         <item><attribute name="action">app.select-feather</attribute></item>
         <item><attribute name="action">app.select-sharpen</attribute></item>
         <item><attribute name="action">app.select-shrink</attribute></item>
+        <item><attribute name="action">app.select-refine-edge</attribute></item>
         <item><attribute name="action">app.select-grow</attribute></item>
         <item><attribute name="action">app.select-border</attribute></item>
         <item><attribute name="action">app.select-flood</attribute></item>

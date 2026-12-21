@@ -37,7 +37,9 @@
 enum
 {
   PROP_0,
-  PROP_INTERACTIVE
+  PROP_INTERACTIVE,
+  PROP_MAGNETIC,
+  PROP_PRECISE_EDGES
 };
 
 
@@ -70,7 +72,23 @@ gimp_iscissors_options_class_init (GimpIscissorsOptionsClass *klass)
                             _("Interactive boundary"),
                             _("Display future selection segment "
                               "as you drag a control node"),
-                            FALSE,
+                            TRUE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_MAGNETIC,
+                            "magnetic",
+                            _("Add nodes while dragging"),
+                            _("Drag along the outline of an object to "
+                              "trace it, nodes are added on the way"),
+                            TRUE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_PRECISE_EDGES,
+                            "precise-edges",
+                            _("Precise edges"),
+                            _("Fit the selection to the edges in the image "
+                              "with a precision of less than a pixel"),
+                            TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 }
 
@@ -93,6 +111,14 @@ gimp_iscissors_options_set_property (GObject      *object,
       options->interactive = g_value_get_boolean (value);
       break;
 
+    case PROP_MAGNETIC:
+      options->magnetic = g_value_get_boolean (value);
+      break;
+
+    case PROP_PRECISE_EDGES:
+      options->precise_edges = g_value_get_boolean (value);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -113,6 +139,14 @@ gimp_iscissors_options_get_property (GObject    *object,
       g_value_set_boolean (value, options->interactive);
       break;
 
+    case PROP_MAGNETIC:
+      g_value_set_boolean (value, options->magnetic);
+      break;
+
+    case PROP_PRECISE_EDGES:
+      g_value_set_boolean (value, options->precise_edges);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -127,6 +161,12 @@ gimp_iscissors_options_gui (GimpToolOptions *tool_options)
   GtkWidget *button;
 
   button = gimp_prop_check_button_new (config, "interactive", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  button = gimp_prop_check_button_new (config, "magnetic", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  button = gimp_prop_check_button_new (config, "precise-edges", NULL);
   gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
 
   return vbox;

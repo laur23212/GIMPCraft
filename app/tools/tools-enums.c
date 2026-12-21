@@ -234,6 +234,35 @@ gimp_matting_draw_mode_get_type (void)
 }
 
 GType
+gimp_paint_select_mode_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_PAINT_SELECT_MODE_BRUSH, "GIMP_PAINT_SELECT_MODE_BRUSH", "brush" },
+    { GIMP_PAINT_SELECT_MODE_RECTANGLE, "GIMP_PAINT_SELECT_MODE_RECTANGLE", "rectangle" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_PAINT_SELECT_MODE_BRUSH, NC_("paint-select-mode", "Paint over the object"), NULL },
+    { GIMP_PAINT_SELECT_MODE_RECTANGLE, NC_("paint-select-mode", "Draw a rectangle around the object"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpPaintSelectMode", values);
+      gimp_type_set_translation_context (type, "paint-select-mode");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
+GType
 gimp_matting_preview_mode_get_type (void)
 {
   static const GEnumValue values[] =

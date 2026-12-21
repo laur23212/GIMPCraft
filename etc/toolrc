@@ -39,6 +39,9 @@
     (visible yes)
     (active-tool "gimp-fuzzy-select-tool")
     (children
+        (GimpToolInfo "gimp-paint-select-tool"
+            (icon-name "gimp-tool-paint-select")
+            (visible yes))
         (GimpToolInfo "gimp-fuzzy-select-tool"
             (icon-name "gimp-tool-fuzzy-select")
             (visible yes))

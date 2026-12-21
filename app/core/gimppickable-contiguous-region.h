@@ -24,6 +24,7 @@ GeglBuffer * gimp_pickable_contiguous_region_by_seed                (GimpPickabl
                                                                      gboolean             select_transparent,
                                                                      GimpSelectCriterion  select_criterion,
                                                                      gboolean             diagonal_neighbors,
+                                                                     gint                 sample_radius,
                                                                      gint                 x,
                                                                      gint                 y);
 

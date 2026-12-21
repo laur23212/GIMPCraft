@@ -40,24 +40,16 @@ struct _GimpPaintSelectTool
   GimpChannelOps         saved_op;       /*  selection mode before modifier press */
 
   GimpChannelOps         painting_op;    /*  selection mode at start of painting. */
-  GeglBuffer            *trimap;
-  GeglBuffer            *image_mask;
-  GeglBuffer            *drawable;
-  GeglBuffer            *scribble;
+  gboolean               rectangle;      /*  whether a rectangle is being drawn   */
 
-  gint                   drawable_off_x;
-  gint                   drawable_off_y;
-  gint                   drawable_width;
-  gint                   drawable_height;
+  GeglBuffer            *colors;         /*  where the objects are searched       */
+  gint                   colors_x;
+  gint                   colors_y;
+  GeglBuffer            *stroke;         /*  what the user painted so far         */
+  GeglBuffer            *scribble;       /*  the shape of the brush               */
 
-  GeglNode              *graph;
-  GeglNode              *ps_node;
-  GeglNode              *threshold_node;
-  GeglNode              *render_node;
-
+  GimpVector2            start_pos;
   GimpVector2            last_pos;
-
-  gboolean               process;
 };
 
 struct _GimpPaintSelectToolClass

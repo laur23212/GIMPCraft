@@ -62,6 +62,7 @@
 #include "core/gimpimage.h"
 #include "core/gimppickable.h"
 #include "core/gimpscanconvert.h"
+#include "core/gimpsegmentation.h"
 #include "core/gimptempbuf.h"
 #include "core/gimptoolinfo.h"
 
@@ -70,6 +71,8 @@
 
 #include "display/gimpcanvasitem.h"
 #include "display/gimpdisplay.h"
+#include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-cursor.h"
 
 #include "gimpiscissorsoptions.h"
 #include "gimpiscissorstool.h"
@@ -83,6 +86,9 @@
 #define  GRADIENT_SEARCH   32  /* how far to look when snapping to an edge */
 #define  EXTEND_BY         0.2 /* proportion to expand cost map by */
 #define  FIXED             5   /* additional fixed size to expand cost map */
+
+#define  NODE_DISTANCE     96  /* length of a segment before the next node, on screen */
+#define  START_DISTANCE    16  /* how far to drag before tracing starts, on screen */
 
 #define  COST_WIDTH        2   /* number of bytes for each pixel in cost map  */
 
@@ -210,6 +216,10 @@ static GPtrArray   * plot_pixels               (GimpTempBuf       *dp_buf,
                                                 gint               ys,
                                                 gint               xe,
                                                 gint               ye);
+
+static void          trace_segment             (GimpIscissorsTool *iscissors,
+                                                GimpDisplay       *display,
+                                                ISegment          *segment);
 
 static ISegment    * isegment_new              (gint               x1,
                                                 gint               y1,
@@ -544,6 +554,26 @@ iscissors_convert (GimpIscissorsTool *iscissors,
                             gimp_drawable_get_buffer (GIMP_DRAWABLE (iscissors->mask)),
                             0, 0, options->antialias);
 
+  if (GIMP_ISCISSORS_OPTIONS (options)->precise_edges)
+    {
+      GimpDisplayShell *shell = gimp_display_get_shell (display);
+      GeglBuffer       *mask;
+      GeglBuffer       *snapped;
+
+      gimp_display_shell_set_override_cursor (shell, (GimpCursorType) GDK_WATCH);
+
+      mask    = gimp_drawable_get_buffer (GIMP_DRAWABLE (iscissors->mask));
+      snapped = gimp_segmentation_snap_to_edges (gimp_pickable_get_buffer (GIMP_PICKABLE (image)),
+                                                 mask, 3, options->antialias);
+
+      gegl_buffer_copy (snapped, NULL, GEGL_ABYSS_NONE, mask, NULL);
+      gimp_drawable_update_all (GIMP_DRAWABLE (iscissors->mask));
+
+      g_object_unref (snapped);
+
+      gimp_display_shell_unset_override_cursor (shell);
+    }
+
   gimp_scan_convert_free (sc);
 }
 
@@ -725,15 +755,28 @@ gimp_iscissors_tool_motion (GimpTool         *tool,
       segment->x2 = iscissors->x;
       segment->y2 = iscissors->y;
 
-      if (iscissors->curve->first_point)
+      if (iscissors->curve->first_point && options->magnetic)
+        {
+          gdouble scale = gimp_display_get_shell (display)->scale_x;
+
+          /*  start tracing from the first point  */
+          if (hypot (segment->x2 - segment->x1,
+                     segment->y2 - segment->y1) * scale > START_DISTANCE)
+            iscissors->curve->first_point = FALSE;
+        }
+      else if (iscissors->curve->first_point)
         {
           segment->x1 = segment->x2;
           segment->y1 = segment->y2;
         }
-      else
+
+      if (! iscissors->curve->first_point)
         {
-          if (options->interactive)
+          if (options->interactive || options->magnetic)
             calculate_segment (iscissors, segment);
+
+          if (options->magnetic)
+            trace_segment (iscissors, display, segment);
         }
       break;
 
@@ -1996,6 +2039,41 @@ find_max_gradient (GimpIscissorsTool *iscissors,
     }
 }
 
+/*  Once the last segment is long enough, its beginning does not change any
+ *  more: end it there, and continue with a new one.
+ */
+static void
+trace_segment (GimpIscissorsTool *iscissors,
+               GimpDisplay       *display,
+               ISegment          *segment)
+{
+  gdouble   scale = gimp_display_get_shell (display)->scale_x;
+  gint      max   = MAX (NODE_DISTANCE / scale, 8.0);
+  ISegment *next;
+  guint32   coords;
+  gint      x, y;
+
+  if (! segment->points || segment->points->len < max)
+    return;
+
+  /*  the points are in reverse order  */
+  coords = GPOINTER_TO_INT (g_ptr_array_index (segment->points,
+                                               segment->points->len / 3));
+
+  x = coords & 0x0000ffff;
+  y = coords >> 16;
+
+  next = icurve_append_segment (iscissors->curve,
+                                x, y,
+                                segment->x2, segment->y2);
+
+  segment->x2 = x;
+  segment->y2 = y;
+
+  calculate_segment (iscissors, segment);
+  calculate_segment (iscissors, next);
+}
+
 static ISegment *
 isegment_new (gint x1,
               gint y1,
@@ -2201,8 +2279,9 @@ icurve_create_scan_convert (ICurve *curve)
           guint32 packed = GPOINTER_TO_INT (g_ptr_array_index (segment->points,
                                                                i));
 
-          points[n_total_points + i].x = packed & 0x0000ffff;
-          points[n_total_points + i].y = packed >> 16;
+          /*  the edge runs through the middle of the pixels  */
+          points[n_total_points + i].x = (packed & 0x0000ffff) + 0.5;
+          points[n_total_points + i].y = (packed >> 16) + 0.5;
         }
 
       n_total_points += n_points;

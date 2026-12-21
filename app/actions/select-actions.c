@@ -89,6 +89,13 @@ static const GimpActionEntry select_actions[] =
     select_shrink_cmd_callback,
     GIMP_HELP_SELECTION_SHRINK },
 
+  { "select-refine-edge", NULL,
+    NC_("select-action", "Refine _Edge..."), NULL, { NULL },
+    NC_("select-action", "Separate hair, fur and other fine details along "
+        "the edge of the selection from the background"),
+    select_refine_edge_cmd_callback,
+    GIMP_HELP_SELECTION_REFINE_EDGE },
+
   { "select-grow", GIMP_ICON_SELECTION_GROW,
     NC_("select-action", "_Grow..."), NULL, { NULL },
     NC_("select-action", "Enlarge the selection"),
@@ -199,6 +206,7 @@ select_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("select-feather", image && sel);
   SET_SENSITIVE ("select-sharpen", image && sel);
   SET_SENSITIVE ("select-shrink",  image && sel);
+  SET_SENSITIVE ("select-refine-edge", image && sel);
   SET_SENSITIVE ("select-grow",    image && sel);
   SET_SENSITIVE ("select-border",  image && sel);
   SET_SENSITIVE ("select-flood",   image && sel);

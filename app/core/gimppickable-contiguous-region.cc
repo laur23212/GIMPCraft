@@ -18,6 +18,7 @@
 #include "config.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include <cairo.h>
 #include <gegl.h>
@@ -65,6 +66,13 @@ static const Babl * choose_format         (GeglBuffer          *buffer,
                                            GimpSelectCriterion  select_criterion,
                                            gint                *n_components,
                                            gboolean            *has_alpha);
+static void     sample_area               (GeglBuffer          *buffer,
+                                           const Babl          *format,
+                                           gint                 n_components,
+                                           gint                 radius,
+                                           gint                *x,
+                                           gint                *y,
+                                           gfloat              *col);
 static gfloat   pixel_difference          (const gfloat        *col1,
                                            const gfloat        *col2,
                                            gboolean             antialias,
@@ -133,6 +141,7 @@ gimp_pickable_contiguous_region_by_seed (GimpPickable        *pickable,
                                          gboolean             select_transparent,
                                          GimpSelectCriterion  select_criterion,
                                          gboolean             diagonal_neighbors,
+                                         gint                 sample_radius,
                                          gint                 x,
                                          gint                 y)
 {
@@ -154,8 +163,12 @@ gimp_pickable_contiguous_region_by_seed (GimpPickable        *pickable,
 
   g_return_val_if_fail (n_components <= MAX_CHANNELS, NULL);
 
-  gegl_buffer_sample (src_buffer, x, y, NULL, start_col, format,
-                      GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
+  if (sample_radius > 0)
+    sample_area (src_buffer, format, n_components, sample_radius, &x, &y,
+                 start_col);
+  else
+    gegl_buffer_sample (src_buffer, x, y, NULL, start_col, format,
+                        GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
 
   if (has_alpha)
     {
@@ -771,6 +784,69 @@ choose_format (GeglBuffer          *buffer,
   *n_components = babl_format_get_n_components (format);
 
   return format;
+}
+
+/*  Gets the average color around @x, @y, and moves @x, @y to the pixel there
+ *  which is closest to it. Noise does not have an influence on the result
+ *  that way, wherever the user clicks.
+ */
+static void
+sample_area (GeglBuffer *buffer,
+             const Babl *format,
+             gint        n_components,
+             gint        radius,
+             gint       *x,
+             gint       *y,
+             gfloat     *col)
+{
+  const Babl    *rgba_format = babl_format ("RaGaBaA float");
+  GeglRectangle  area        = { *x - radius, *y - radius,
+                                 2 * radius + 1, 2 * radius + 1 };
+  gfloat        *rgba;
+  gfloat         sum[4]      = { 0.0f, };
+  gfloat         best        = G_MAXFLOAT;
+  gint           n_pixels;
+  gint           best_i      = 0;
+  gint           i, b;
+
+  if (! gegl_rectangle_intersect (&area, &area,
+                                  gegl_buffer_get_extent (buffer)))
+    {
+      memset (col, 0, n_components * sizeof (gfloat));
+      return;
+    }
+
+  n_pixels = area.width * area.height;
+
+  rgba = g_new (gfloat, n_pixels * 4);
+
+  gegl_buffer_get (buffer, &area, 1.0, rgba_format, rgba,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (i = 0; i < n_pixels; i++)
+    for (b = 0; b < 4; b++)
+      sum[b] += rgba[4 * i + b] / n_pixels;
+
+  babl_process (babl_fish (rgba_format, format), sum, col, 1);
+
+  for (i = 0; i < n_pixels; i++)
+    {
+      gfloat distance = 0.0f;
+
+      for (b = 0; b < 4; b++)
+        distance += SQR (rgba[4 * i + b] - sum[b]);
+
+      if (distance < best)
+        {
+          best   = distance;
+          best_i = i;
+        }
+    }
+
+  *x = area.x + best_i % area.width;
+  *y = area.y + best_i / area.width;
+
+  g_free (rgba);
 }
 
 static gfloat

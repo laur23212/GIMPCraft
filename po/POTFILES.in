@@ -482,6 +482,7 @@ app/tools/gimpflipoptions.c
 app/tools/gimpfliptool.c
 app/tools/gimpforegroundselectoptions.c
 app/tools/gimpforegroundselecttool.c
+app/tools/gimpfreeselectoptions.c
 app/tools/gimpfreeselecttool.c
 app/tools/gimpfuzzyselecttool.c
 app/tools/gimpgegltool.c

@@ -38,6 +38,8 @@ struct _GimpRegionSelectOptions
   gboolean              select_transparent;
   gboolean              sample_merged;
   gboolean              diagonal_neighbors;
+  gint                  sample_radius;
+  gboolean              precise_edges;
   gdouble               threshold;
   GimpSelectCriterion   select_criterion;
   gboolean              draw_mask;

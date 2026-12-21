@@ -30,13 +30,19 @@
 #include "core/gimpchannel.h"
 #include "core/gimpchannel-select.h"
 #include "core/gimpimage.h"
+#include "core/gimppickable.h"
+#include "core/gimpscanconvert.h"
+#include "core/gimpsegmentation.h"
 #include "core/gimplayer-floating-selection.h"
 
 #include "widgets/gimphelp-ids.h"
 
 #include "display/gimpdisplay.h"
+#include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-cursor.h"
 #include "display/gimptoolpolygon.h"
 
+#include "gimpfreeselectoptions.h"
 #include "gimpfreeselecttool.h"
 #include "gimpselectionoptions.h"
 #include "gimptoolcontrol.h"
@@ -98,8 +104,8 @@ gimp_free_select_tool_register (GimpToolRegisterCallback  callback,
                                 gpointer                  data)
 {
   (* callback) (GIMP_TYPE_FREE_SELECT_TOOL,
-                GIMP_TYPE_SELECTION_OPTIONS,
-                gimp_selection_options_gui,
+                GIMP_TYPE_FREE_SELECT_OPTIONS,
+                gimp_free_select_options_gui,
                 0,
                 "gimp-free-select-tool",
                 _("Free Select"),
@@ -242,7 +248,9 @@ gimp_free_select_tool_options_notify (GimpTool         *tool,
 {
   if (! strcmp (pspec->name, "antialias") ||
       ! strcmp (pspec->name, "feather")   ||
-      ! strcmp (pspec->name, "feather-radius"))
+      ! strcmp (pspec->name, "feather-radius") ||
+      ! strcmp (pspec->name, "snap-to-edges")  ||
+      ! strcmp (pspec->name, "snap-radius"))
     {
       if (tool->display)
         {
@@ -316,6 +324,55 @@ gimp_free_select_tool_commit (GimpFreeSelectTool *free_sel,
     }
 }
 
+static void
+gimp_free_select_tool_select_snapped (GimpFreeSelectTool *free_sel,
+                                      GimpDisplay        *display,
+                                      const GimpVector2  *points,
+                                      gint                n_points)
+{
+  GimpSelectionOptions *options = GIMP_SELECTION_TOOL_GET_OPTIONS (free_sel);
+  GimpImage            *image   = gimp_display_get_image (display);
+  GimpDisplayShell     *shell   = gimp_display_get_shell (display);
+  GimpPickable         *pickable;
+  GimpScanConvert      *scan_convert;
+  GeglBuffer           *colors;
+  GeglBuffer           *mask;
+  GeglBuffer           *snapped;
+
+  gimp_display_shell_set_override_cursor (shell, (GimpCursorType) GDK_WATCH);
+
+  /*  look at what the user sees  */
+  pickable = GIMP_PICKABLE (image);
+  gimp_pickable_flush (pickable);
+  colors = gimp_pickable_get_buffer (pickable);
+
+  mask = gegl_buffer_new (gegl_buffer_get_extent (colors),
+                          babl_format ("Y float"));
+
+  scan_convert = gimp_scan_convert_new ();
+  gimp_scan_convert_add_polyline (scan_convert, n_points, points, TRUE);
+  gimp_scan_convert_render (scan_convert, mask, 0, 0, FALSE);
+  gimp_scan_convert_free (scan_convert);
+
+  snapped = gimp_segmentation_snap_to_edges (colors, mask,
+                                             GIMP_FREE_SELECT_OPTIONS (options)->snap_radius,
+                                             options->antialias);
+
+  gimp_channel_select_buffer (gimp_image_get_mask (image),
+                              C_("command", "Free Select"),
+                              snapped,
+                              0, 0,
+                              free_sel->priv->operation_at_start,
+                              options->feather,
+                              options->feather_radius,
+                              options->feather_radius);
+
+  g_object_unref (snapped);
+  g_object_unref (mask);
+
+  gimp_display_shell_unset_override_cursor (shell);
+}
+
 static gboolean
 gimp_free_select_tool_select (GimpFreeSelectTool *free_sel,
                               GimpDisplay        *display)
@@ -335,16 +392,24 @@ gimp_free_select_tool_select (GimpFreeSelectTool *free_sel,
       /* prevent this change from halting the tool */
       gimp_tool_control_push_preserve (tool->control, TRUE);
 
-      gimp_channel_select_polygon (gimp_image_get_mask (image),
-                                   C_("command", "Free Select"),
-                                   n_points,
-                                   points,
-                                   priv->operation_at_start,
-                                   options->antialias,
-                                   options->feather,
-                                   options->feather_radius,
-                                   options->feather_radius,
-                                   TRUE);
+      if (GIMP_FREE_SELECT_OPTIONS (options)->snap_to_edges)
+        {
+          gimp_free_select_tool_select_snapped (free_sel, display,
+                                                points, n_points);
+        }
+      else
+        {
+          gimp_channel_select_polygon (gimp_image_get_mask (image),
+                                       C_("command", "Free Select"),
+                                       n_points,
+                                       points,
+                                       priv->operation_at_start,
+                                       options->antialias,
+                                       options->feather,
+                                       options->feather_radius,
+                                       options->feather_radius,
+                                       TRUE);
+        }
 
       gimp_tool_control_pop_preserve (tool->control);
 
