@@ -57,6 +57,13 @@ def _layers(image):
     return layers
 
 
+def _insert(image, layer, parent, position):
+    """Keeps the selected layers: GIMP selects the new one, and the next change would go to it."""
+    selected = image.get_selected_layers()
+    image.insert_layer(layer, parent, position)
+    image.set_selected_layers(selected)
+
+
 def _filter(image, operation, **settings):
     for layer in _layers(image):
         drawable_filter = Gimp.DrawableFilter.new(layer, operation, '')
@@ -188,7 +195,7 @@ def op_add_text(image, params):
     color = Gegl.Color.new(str(params.get('color') or '#ffffff'))
     position = _choice(params, 'position', POSITIONS, 'center')
     layer = Gimp.TextLayer.new(image, text, Gimp.context_get_font(), size, Gimp.Unit.pixel())
-    image.insert_layer(layer, None, 0)
+    _insert(image, layer, None, 0)
     layer.set_color(color)
     free_x, free_y = image.get_width() - layer.get_width(), image.get_height() - layer.get_height()
     margin = min(image.get_width(), image.get_height()) // 25
@@ -222,7 +229,7 @@ def op_layer(image, params):
         raise OpError('There is no layer called "%s"' % name)
     for layer in layers:
         if action == 'duplicate':
-            image.insert_layer(layer.copy(), layer.get_parent(), image.get_item_position(layer))
+            _insert(image, layer.copy(), layer.get_parent(), image.get_item_position(layer))
         elif action == 'set_opacity':
             layer.set_opacity(_number(params, 'opacity', 0, 100))
         else:

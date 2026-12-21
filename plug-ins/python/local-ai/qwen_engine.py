@@ -540,7 +540,7 @@ class Runner:
         if process and process.poll() is None:
             process.terminate()
             try:
-                process.wait(5)
+                process.wait(1)                 # it has nothing to save
             except subprocess.TimeoutExpired:
                 process.kill()
 
