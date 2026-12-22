@@ -808,9 +808,10 @@ gimp_tool_options_bar_activate (GtkWidget          *button,
 
   if (bar->ui_manager)
     gimp_ui_manager_activate_action (bar->ui_manager,
-                                     g_str_has_prefix (action, "view-")  ? "view"  :
-                                     g_str_has_prefix (action, "image-") ? "image" :
-                                                                           "dialogs",
+                                     g_str_has_prefix (action, "view-")   ? "view"   :
+                                     g_str_has_prefix (action, "image-")  ? "image"  :
+                                     g_str_has_prefix (action, "select-") ? "select" :
+                                                                            "dialogs",
                                      action);
 }
 
