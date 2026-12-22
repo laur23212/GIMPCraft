@@ -12,3 +12,8 @@ They are [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), revision
     pip install torch torchvision timm onnx onnxscript
     PYTHONPATH=. python <gimpcraft>/tools/export-object-model.py \
       weights/mobile_sam.pt <gimpcraft>/data/models
+
+The model of Select Subject is not here, because of its size. `app/dialogs/select-subject.c`
+downloads it on first use: [BiRefNet HR Matting](https://github.com/ZhengPeng7/BiRefNet)
+by Peng Zheng, under the MIT License, converted by
+[PinkPixel](https://huggingface.co/PinkPixel/birefnet-hr-matting-onnx).
