@@ -66,13 +66,13 @@
 #include "gimp-intl.h"
 
 
-/*  BiRefNet HR Matting by Peng Zheng, MIT License  */
-#define MODEL_URL    "https://huggingface.co/PinkPixel/birefnet-hr-matting-onnx/" \
-                     "resolve/792518b9d4dfe9793891712677de25e554f948c6/"         \
-                     "model_fp16.onnx"
-#define MODEL_FILE   "birefnet-hr-matting-fp16.onnx"
-#define MODEL_SIZE   G_GINT64_CONSTANT (471320622)
-#define MODEL_SHA256 "c0216070c15542b7197bcf13eb3ea07af0fc5595c591037b7c9766c3cc6470f0"
+/*  BEN2 Base by Prama LLC, MIT License  */
+#define MODEL_URL    "https://huggingface.co/PramaLLC/BEN2/resolve/" \
+                     "e48a20765fb421d19dcdb0bf3cc61e802ca5ec8f/"     \
+                     "BEN2_Base.onnx"
+#define MODEL_FILE   "ben2-base-fp16.onnx"
+#define MODEL_SIZE   G_GINT64_CONSTANT (222932053)
+#define MODEL_SHA256 "22cea62108ff53b7ccc20f7a008bf30494228d84b1687f29ecbe76936a998101"
 
 #define PULSE_INTERVAL 150  /* ms */
 

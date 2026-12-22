@@ -4,17 +4,21 @@
 Photoshop does in the cloud, but on the user's own computer. Up to about a
 minute of waiting is fine. Approved 2026-12-22, built on pull request #12.
 
-**Approach:** BiRefNet HR Matting (MIT, 2048x2048 input) run with the ONNX
-Runtime that Object Selection already uses.
-- Not shipped in the installer (450 MB): downloaded on first use, after asking.
+**Approach:** BEN2 Base (MIT, 1024x1024 input) run with the ONNX Runtime that
+Object Selection already uses, a second time from closer if the subject is small.
+- Not shipped in the installer (223 MB): downloaded on first use, after asking.
 - Rejected: a cloud service (photos would leave the computer, costs money);
   MobileSAM alone (its masks are 256 pixels wide, no hair).
+- Changed on 2026-12-22: the first choice was BiRefNet HR Matting at 2048x2048.
+  Measured with random weights, it takes 4.3 GB at 512x512 and more than 5 GB at
+  1024x1024, so 2048x2048 does not fit in most computers. BEN2 takes 3.9 GB.
 
-**Model contract** (`PinkPixel/birefnet-hr-matting-onnx`, revision
-`792518b9d4dfe9793891712677de25e554f948c6`, `model_fp16.onnx`, 471320622 bytes,
-SHA-256 `c0216070c15542b7197bcf13eb3ea07af0fc5595c591037b7c9766c3cc6470f0`):
-input `image` float32 [1,3,2048,2048], ImageNet mean/std, stretched to the
-square; output `alpha` float32 [1,1,2048,2048], sigmoid already applied.
+**Model contract** (`PramaLLC/BEN2`, revision
+`e48a20765fb421d19dcdb0bf3cc61e802ca5ec8f`, `BEN2_Base.onnx`, 222932053 bytes,
+SHA-256 `22cea62108ff53b7ccc20f7a008bf30494228d84b1687f29ecbe76936a998101`):
+input float32 [1,3,1024,1024], RGB from 0 to 1 without mean and deviation,
+stretched to the square; output float32 [1,1,1024,1024], to be stretched so that
+it goes from 0 to 1.
 
 ## Parts
 

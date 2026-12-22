@@ -257,8 +257,12 @@ gimp_matte_clean_colors (GimpChannel *selection,
       {
         const gfloat opacity = CLAMP (pixels[4 * i + 3], 0.0f, 1.0f);
 
-        weight[i] = alpha[i] * opacity;
-        rest[i]   = (1.0f - alpha[i]) * opacity;
+        const gfloat a       = alpha[i];
+        const gfloat b       = 1.0f - a;
+
+        /*  mostly from pixels which are not mixed much themselves  */
+        weight[i] = a * a * a * opacity;
+        rest[i]   = b * b * b * opacity;
       }
 
     for (gint c = 0; c < 3; c++)

@@ -27,10 +27,14 @@
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | select-subject | created
  */
 
-/*  The network is BiRefNet, trained for matting at 2048x2048:
+/*  The network is BEN2, whose input is 1024x1024:
  *
- *    P. Zheng et al., "Bilateral Reference for High-Resolution Dichotomous
- *    Image Segmentation", CAAI Artificial Intelligence Research, 2024.
+ *    M. Meyer, J. Spruyt, "BEN: Using Confidence-Guided Matting for Dichotomous
+ *    Image Segmentation", 2025.
+ *
+ *  BiRefNet HR sees 2048x2048, but needs far more memory than most computers
+ *  have. Looking a second time, only at what is around the subject, gives most
+ *  of the difference.
  *
  *  It gives the coverage of each pixel, so hair needs no further matting. For
  *  images larger than its input, the detail that is missing in the coverage is
@@ -80,18 +84,19 @@ extern "C"
 
 
 
-#define DEFAULT_SIZE    2048
+#define DEFAULT_SIZE    1024
 #define MAX_ASPECT      4       /* more is reduced before it is squeezed      */
 #define GUIDE_MARGIN    0.15    /* what to see around the guide               */
 #define GUIDE_REACH     0.06    /* how far hair may stick out of the guide    */
 #define MIN_OVERLAP     0.5     /* less means that another object was found   */
 #define MIN_AREA        0.0005  /* less is noise and not a subject            */
+#define ZOOM_AREA       0.6     /* look again if the subject is smaller       */
 #define DETAIL_RADIUS   2
 #define DETAIL_EPSILON  1e-3f
 #define STRIP_HEIGHT    128
 
 /*  What the network needs at its default size, on the processor  */
-#define NEEDED_MEMORY   (G_GUINT64_CONSTANT (6) << 30)
+#define NEEDED_MEMORY   (G_GUINT64_CONSTANT (4) << 30)
 
 
 #ifdef HAVE_ONNXRUNTIME
@@ -577,73 +582,103 @@ render_mask (GeglBuffer          *colors,
   return result;
 }
 
-/*  Runs the network. @planes are the colors in, and stay as they are.  */
-static FloatVector
-run_network (GimpAsync   *async,
-             const Job   &job,
-             GeglBuffer  *colors,
-             const GeglRectangle *roi,
-             FloatVector *planes,
-             gint        *size)
+/*  Loads the model  */
+struct Network
 {
-  static const gfloat mean[3]      = { 0.485f, 0.456f, 0.406f };
-  static const gfloat deviation[3] = { 0.229f, 0.224f, 0.225f };
+  Ort::Env      env { ORT_LOGGING_LEVEL_ERROR, "GIMPCraft" };
+  Ort::Session  session { nullptr };
+  gint          size = DEFAULT_SIZE;
 
-  Ort::Env            env (ORT_LOGGING_LEVEL_ERROR, "GIMPCraft");
-  Ort::SessionOptions options;
+  Network (const gchar *model)
+  {
+    Ort::SessionOptions options;
 
-  /*  leave the processor to the rest of GIMPCraft between two steps  */
-  options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
-  options.DisableCpuMemArena ();
-  options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
+    /*  leave the processor to the rest of GIMPCraft between two steps  */
+    options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
+    options.DisableCpuMemArena ();
+    options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
 
 #ifdef G_OS_WIN32
-  std::unique_ptr<gunichar2, decltype (&g_free)>
-    path (g_utf8_to_utf16 (job.model, -1, NULL, NULL, NULL), g_free);
-  Ort::Session session (env, (const wchar_t *) path.get (), options);
+    std::unique_ptr<gunichar2, decltype (&g_free)>
+      path (g_utf8_to_utf16 (model, -1, NULL, NULL, NULL), g_free);
+
+    session = Ort::Session (env, (const wchar_t *) path.get (), options);
 #else
-  Ort::Session session (env, job.model, options);
+    session = Ort::Session (env, model, options);
 #endif
+
+    auto type  = session.GetInputTypeInfo (0);
+    auto shape = type.GetTensorTypeAndShapeInfo ().GetShape ();
+
+    if (shape.size () == 4 && shape[3] > 0)
+      size = shape[3];
+  }
+};
+
+/*  Gives the coverage in @roi, stretched to the square size of the network, and
+ *  the colors that it saw. Empty if there is nothing.
+ */
+static FloatVector
+run_network (Network             &network,
+             const Job           &job,
+             const GeglRectangle *roi,
+             FloatVector         *planes)
+{
+  const gint  size = network.size;
+  const gsize n    = (gsize) size * size;
+
+  read_colors (job.colors, roi, size, planes);
+
+  FloatVector input;
+
+  input.reserve (3 * n);
+  for (gint c = 0; c < 3; c++)
+    input.insert (input.end (), planes[c].begin (), planes[c].end ());
 
   Ort::AllocatorWithDefaultOptions allocator;
 
-  auto input_name  = session.GetInputNameAllocated  (0, allocator);
-  auto output_name = session.GetOutputNameAllocated (0, allocator);
-  auto type        = session.GetInputTypeInfo (0);
-  auto shape       = type.GetTensorTypeAndShapeInfo ().GetShape ();
-
-  *size = (shape.size () == 4 && shape[3] > 0) ? shape[3] : DEFAULT_SIZE;
-
-  if (gimp_async_is_canceled (async))
-    return FloatVector ();
-
-  read_colors (colors, roi, *size, planes);
-
-  const gsize n = (gsize) *size * *size;
-  FloatVector input (3 * n);
-
-  for (gint c = 0; c < 3; c++)
-    for (gsize i = 0; i < n; i++)
-      input[c * n + i] = (planes[c][i] - mean[c]) / deviation[c];
-
-  const int64_t dims[]    = { 1, 3, *size, *size };
-  const char   *inputs[]  = { input_name.get () };
-  const char   *outputs[] = { output_name.get () };
+  auto          input_name  = network.session.GetInputNameAllocated  (0, allocator);
+  auto          output_name = network.session.GetOutputNameAllocated (0, allocator);
+  const int64_t dims[]      = { 1, 3, size, size };
+  const char   *inputs[]    = { input_name.get () };
+  const char   *outputs[]   = { output_name.get () };
 
   auto info   = Ort::MemoryInfo::CreateCpu (OrtArenaAllocator, OrtMemTypeDefault);
   auto tensor = Ort::Value::CreateTensor<float> (info, input.data (),
                                                  input.size (), dims, 4);
-  auto output = session.Run (*job.options, inputs, &tensor, 1, outputs, 1);
+  auto output = network.session.Run (*job.options, inputs, &tensor, 1,
+                                     outputs, 1);
 
   if (output[0].GetTensorTypeAndShapeInfo ().GetElementCount () != n)
     throw std::runtime_error ("the model gives a mask of an unexpected size");
 
   const gfloat *data = output[0].GetTensorData<float> ();
   FloatVector   alpha (n);
+  gfloat        min  = 1.0f;
+  gfloat        max  = 0.0f;
+  gsize         area = 0;
 
   /*  written like this, it is 0 for values which are not numbers  */
   for (gsize i = 0; i < n; i++)
-    alpha[i] = data[i] > 0.0f ? MIN (data[i], 1.0f) : 0.0f;
+    {
+      alpha[i] = data[i] > 0.0f ? MIN (data[i], 1.0f) : 0.0f;
+
+      min = MIN (min, alpha[i]);
+      max = MAX (max, alpha[i]);
+      area += alpha[i] > 0.5f;
+    }
+
+  if (area < MAX (1.0, n * MIN_AREA))
+    return FloatVector ();
+
+  /*  What is surely inside or outside is not exactly 1 or 0. The authors
+   *  stretch it like this, but an image that only has the subject has no
+   *  outside.
+   */
+  min = MIN (min, 0.1f);
+
+  for (gfloat &a : alpha)
+    a = CLAMP ((a - min) / (max - min), 0.0f, 1.0f);
 
   return alpha;
 }
@@ -666,34 +701,63 @@ static GimpSubjectResult *
 find (GimpAsync *async,
       const Job &job)
 {
-  GeglRectangle roi         = *gegl_buffer_get_extent (job.colors);
-  gint          object_size = 0;
-  gint          size;
-  FloatVector   planes[3];
-  FloatVector   alpha;
+  const GeglRectangle  extent = *gegl_buffer_get_extent (job.colors);
+  GeglRectangle        roi    = extent;
+  gint                 object_size = 0;
+  FloatVector          planes[3];
+  FloatVector          alpha;
+  GeglBuffer          *mask;
 
-  if (gegl_rectangle_is_empty (&roi) ||
+  if (gegl_rectangle_is_empty (&extent) ||
       (job.guide && ! get_guide_region (job.guide, &roi, &object_size)))
     return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
 
-  alpha = run_network (async, job, job.colors, &roi, planes, &size);
-
-  if (alpha.empty ())
-    return NULL;
-
-  if (std::count_if (alpha.begin (), alpha.end (),
-                     [] (gfloat a) { return a > 0.5f; }) <
-      MAX (1.0, alpha.size () * MIN_AREA))
-    return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
-
-  if (job.guide && ! apply_guide (job.guide, &roi, object_size, size, alpha))
-    return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
+  Network network (job.model);
 
   if (gimp_async_is_canceled (async))
     return NULL;
 
-  return new_result (GIMP_SUBJECT_FOUND,
-                     render_mask (job.colors, &roi, planes, alpha, size), NULL);
+  alpha = run_network (network, job, &roi, planes);
+
+  if (alpha.empty () ||
+      (job.guide &&
+       ! apply_guide (job.guide, &roi, object_size, network.size, alpha)))
+    return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
+
+  mask = render_mask (job.colors, &roi, planes, alpha, network.size);
+
+  /*  Look again from closer, if that shows more: the first result is the guide
+   *  then.
+   */
+  if (! job.guide                                             &&
+      MAX (extent.width, extent.height) > network.size        &&
+      get_guide_region (mask, &roi, &object_size)             &&
+      (gdouble) roi.width * roi.height <
+      ZOOM_AREA * extent.width * extent.height)
+    {
+      try
+        {
+          alpha = run_network (network, job, &roi, planes);
+
+          if (! alpha.empty () &&
+              apply_guide (mask, &roi, object_size, network.size, alpha))
+            {
+              GeglBuffer *closer;
+
+              closer = render_mask (job.colors, &roi, planes, alpha,
+                                    network.size);
+              g_object_unref (mask);
+              mask = closer;
+            }
+        }
+      catch (...)
+        {
+          g_object_unref (mask);
+          throw;
+        }
+    }
+
+  return new_result (GIMP_SUBJECT_FOUND, mask, NULL);
 }
 
 static void
