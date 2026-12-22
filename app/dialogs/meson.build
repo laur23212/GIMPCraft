@@ -51,6 +51,7 @@ libappdialogs_sources = [
   'resize-dialog.c',
   'resolution-calibrate-dialog.c',
   'scale-dialog.c',
+  'select-subject.c',
   'stroke-dialog.c',
   'template-options-dialog.c',
   'template-gallery-dialog.c',

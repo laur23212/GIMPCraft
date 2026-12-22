@@ -94,6 +94,7 @@ libapptools_sources = [
   'gimppaintbrushtool.c',
   'gimppaintertools.c',
   'gimppaintoptions-gui.c',
+  'gimpobjectselecttool.c',
   'gimppaintselectoptions.c',
   'gimppaintselecttool.c',
   'gimppatchoptions.c',

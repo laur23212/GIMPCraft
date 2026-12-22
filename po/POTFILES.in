@@ -253,6 +253,7 @@ app/dialogs/quit-dialog.c
 app/dialogs/resize-dialog.c
 app/dialogs/resolution-calibrate-dialog.c
 app/dialogs/scale-dialog.c
+app/dialogs/select-subject.c
 app/dialogs/stroke-dialog.c
 app/dialogs/template-options-dialog.c
 app/dialogs/template-gallery-dialog.c
@@ -531,6 +532,7 @@ app/tools/gimpoperationtool.c
 app/tools/gimppaintbrushtool.c
 app/tools/gimppaintertools.c
 app/tools/gimppaintoptions-gui.c
+app/tools/gimpobjectselecttool.c
 app/tools/gimppaintselectoptions.c
 app/tools/gimppaintselecttool.c
 app/tools/gimppainttool.c

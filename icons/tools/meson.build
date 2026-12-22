@@ -19,6 +19,7 @@ foreach tool : [
   'magic-eraser',
   'mixer-brush',
   'note',
+  'object-select',
   'patch',
   'perspective-crop',
   'red-eye',

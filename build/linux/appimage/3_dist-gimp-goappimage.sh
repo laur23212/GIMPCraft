@@ -351,6 +351,11 @@ bund_usr "$GIMP_PREFIX" "lib/gegl-*/*"
 bund_usr "$GIMP_PREFIX" "lib/libgimp*"
 bund_usr "$GIMP_PREFIX" "lib/gimp"
 bund_usr "$GIMP_PREFIX" "share/gimp"
+### Needed by the Object Selection tool and Select Subject, which load it at run time
+if [ -f "$GIMP_PREFIX/${LIB_DIR}/${LIB_SUBDIR}libonnxruntime.so.1" ]; then
+  mkdir -p "$USR_DIR/lib"
+  cp "$GIMP_PREFIX/${LIB_DIR}/${LIB_SUBDIR}libonnxruntime.so.1" "$USR_DIR/lib/libonnxruntime.so.1"
+fi
 lang_list=$(echo $(ls po/*.po | sed -e 's|po/||g' -e 's|.po||g' | sort) | tr '\n\r' ' ')
 for lang in $lang_list; do
   bund_usr "$GIMP_PREFIX" share/locale/$lang/LC_MESSAGES
@@ -674,11 +679,8 @@ printf "\e[0Ksection_end:`date +%s`:${ARCH}_source\r\e[0K\n"
 # 5. CONSTRUCT .APPIMAGE
 APPIMAGETOOL_APP_NAME="GIMP-${CUSTOM_GIMP_VERSION}-${ARCH}.AppImage"
 printf "\e[0Ksection_start:`date +%s`:${ARCH}_making[collapsed=true]\r\e[0KSquashing $APPIMAGETOOL_APP_NAME\n"
-if [ "$GIMP_RELEASE" ] && [ -z "$GIMP_IS_RC_GIT" ]; then
-  #this allows users to optionally delta update with e.g. AppImageUpdate tool so without needing a browser
-  #see: https://github.com/AppImage/AppImageSpec/blob/6932f737883e5b57693398355587d6dc4666b729/draft.md?plain=1#L177
-  update_info="--updateinformation zsync|https://download.gimp.org/gimp/GIMP-${CHANNEL}-${ARCH}.AppImage.zsync --file-url v$GIMP_APP_VERSION/linux/$APPIMAGETOOL_APP_NAME"
-fi
+#GIMPCraft: no update information, it would replace GIMPCraft by GIMP
+unset update_info
 "$standard_appimagetool" $APP_DIR $APPIMAGETOOL_APP_NAME --exclude-file appimageignore-$ARCH \
                                                          --runtime-file ${PARENT_DIR}runtime-$ARCH $update_info
 file "./$APPIMAGETOOL_APP_NAME"

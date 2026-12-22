@@ -45,6 +45,9 @@ void   select_shrink_cmd_callback           (GimpAction *action,
 void   select_refine_edge_cmd_callback      (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);
+void   select_subject_cmd_callback          (GimpAction *action,
+                                             GVariant   *value,
+                                             gpointer    data);
 void   select_grow_cmd_callback             (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);

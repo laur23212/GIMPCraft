@@ -49,6 +49,7 @@ option('heif',              type: 'feature', value: 'auto', description: 'HEIF s
 option('jpeg2000',          type: 'feature', value: 'auto', description: 'Jpeg-2000 support')
 option('jpeg-xl',           type: 'feature', value: 'auto', description: 'JPEG XL support')
 option('mng',               type: 'feature', value: 'auto', description: 'Mng support')
+option('object-selection',  type: 'feature', value: 'auto', description: 'Find objects with a neural network (needs ONNX Runtime)')
 option('openexr',           type: 'feature', value: 'auto', description: 'Openexr support')
 option('openmp',            type: 'feature', value: 'auto', description: 'OpenMP support')
 option('print',             type: 'boolean', value: true,   description: 'Print support')

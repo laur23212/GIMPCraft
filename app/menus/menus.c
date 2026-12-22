@@ -108,6 +108,17 @@ menus_init (Gimp *gimp)
                                       "image-menu", image_menu_setup,
                                       NULL);
 
+  gimp_menu_factory_manager_register (global_menu_factory, "<SelectionTool>",
+                                      "edit",
+                                      "select",
+                                      "layers",
+                                      "paths",
+                                      "tools",
+                                      NULL,
+                                      "/selection-tool-popup",
+                                      "selection-tool-menu", NULL,
+                                      NULL);
+
   gimp_menu_factory_manager_register (global_menu_factory, "<QuickMask>",
                                       "quick-mask",
                                       NULL,

@@ -1,0 +1,360 @@
+#   This program is free software: you can redistribute it and/or modify
+#   it under the terms of the GNU General Public License as published by
+#   the Free Software Foundation; either version 3 of the License, or
+#   (at your option) any later version.
+#
+#   This program is distributed in the hope that it will be useful,
+#   but WITHOUT ANY WARRANTY; without even the implied warranty of
+#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#   GNU General Public License for more details.
+#
+#   You should have received a copy of the GNU General Public License
+#   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+"""AI Fill: fills the selection from a description, or removes what is in it.
+
+Nothing outside the selection can change: the result is a new layer whose mask is the selection, and
+the layers under it are never written to. See fill_engine.py for the model.
+"""
+
+import os
+import queue
+import random
+import shutil
+import tempfile
+import threading
+
+import gi
+gi.require_version('Gimp', '3.0')
+gi.require_version('Gegl', '0.4')
+from gi.repository import Gegl
+from gi.repository import Gimp
+from gi.repository import Gio
+from gi.repository import GLib
+from gi.repository import GObject
+
+import fill_engine
+from qwen_engine import Cancelled, LocalAiError
+
+def N_(message): return message
+def _(message): return GLib.dgettext(None, message)
+
+PROC_NAME = 'python-fu-ai-fill'
+MASK_FORMAT = 'Y float'
+
+
+def own_dir():
+    return os.path.join(Gimp.directory(), 'local-ai')
+
+
+class Job:
+    """One fill. __init__ and finish() use GIMP (main thread); generate() does not (any thread)."""
+
+    def __init__(self, image, model):
+        self.image = image
+        self.model = model
+        self.folder = None
+        _ok, not_empty, *bounds = Gimp.Selection.bounds(image)
+        if not not_empty:
+            raise LocalAiError(_("Select the area to fill first."))
+        self.x, self.y, self.width, self.height, *self.size = fill_engine.crop_for(
+            bounds, image.get_width(), image.get_height(), fill_engine.MODELS[model].area)
+        os.makedirs(own_dir(), exist_ok=True)
+        self.folder = tempfile.mkdtemp(prefix='fill-', dir=own_dir())
+        try:
+            self._export()
+        except Exception:
+            self.close()
+            raise
+
+    def _export(self):
+        """Writes what the model needs from a copy, so the image itself is not touched."""
+        copy = self.image.duplicate()
+        try:
+            copy.undo_disable()
+            if copy.get_base_type() != Gimp.ImageBaseType.RGB:
+                copy.convert_rgb()
+            copy.convert_color_profile(Gimp.ColorProfile.new_rgb_srgb(),
+                                       Gimp.ColorRenderingIntent.RELATIVE_COLORIMETRIC, True)
+            if copy.get_precision() != Gimp.Precision.U8_NON_LINEAR:
+                copy.convert_precision(Gimp.Precision.U8_NON_LINEAR)
+            selection = Gimp.Selection.save(copy)
+            # The model works in blocks of 16 pixels and must also cover a soft or slanted edge.
+            Gimp.Selection.grow(copy, max(1, round(8 * self.width / self.size[0])))
+            area = Gimp.Selection.save(copy)
+            Gimp.Selection.none(copy)
+            copy.crop(self.width, self.height, self.x, self.y)
+            self.mask = selection.get_buffer().get(self._rectangle(), 1.0, MASK_FORMAT, Gegl.AbyssPolicy.NONE)
+            copy.scale(*self.size)
+
+            mask = Gimp.Image.new(*self.size, Gimp.ImageBaseType.GRAY)
+            try:
+                layer = Gimp.Layer.new_from_drawable(area, mask)
+                mask.insert_layer(layer, None, 0)
+                layer.threshold(Gimp.HistogramChannel.VALUE, 0.01, 1.0)
+                self._save(mask, 'mask.png')
+            finally:
+                mask.delete()
+
+            copy.remove_channel(selection)
+            copy.remove_channel(area)
+            Gimp.context_push()
+            try:
+                Gimp.context_set_background(Gegl.Color.new('white'))
+                copy.flatten()
+            finally:
+                Gimp.context_pop()
+            self._save(copy, 'picture.png')
+        finally:
+            copy.delete()
+
+    def _rectangle(self):
+        return Gegl.Rectangle.new(0, 0, self.width, self.height)
+
+    def _save(self, image, name):
+        if not Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image,
+                              Gio.File.new_for_path(os.path.join(self.folder, name)), None):
+            raise LocalAiError(_("The selected area could not be prepared."))
+
+    def generate(self, filler, prompt, count, seed, progress):
+        return filler.run(self.model, os.path.join(self.folder, 'picture.png'), os.path.join(self.folder, 'mask.png'),
+                          self.size, prompt, count, seed, self.folder, progress)
+
+    def finish(self, results, prompt):
+        """Adds one layer for each result, only the first of them visible. Returns the layers."""
+        image = self.image
+        if not image.is_valid():
+            raise LocalAiError(_("The image was closed."))
+        name = prompt.strip() or _("Remove")
+        layers = []
+        image.undo_group_start()
+        try:
+            for number, path in enumerate(results, 1):
+                layer = Gimp.file_load_layer(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path(path))
+                if not layer:
+                    raise LocalAiError(_("The result could not be opened."))
+                layer.set_name('%s: %s%s' % (_("AI Fill"), name[:60],
+                                             ' (%d/%d)' % (number, len(results)) if len(results) > 1 else ''))
+                layer.set_visible(number == 1)
+                image.insert_layer(layer, None, len(layers))
+                layer.scale(self.width, self.height, False)
+                layer.set_offsets(self.x, self.y)
+                mask = layer.create_mask(Gimp.AddMaskType.BLACK)
+                layer.add_mask(mask)
+                shadow = mask.get_shadow_buffer()
+                shadow.set(self._rectangle(), MASK_FORMAT, self.mask)
+                shadow.flush()
+                mask.merge_shadow(True)
+                mask.update(0, 0, self.width, self.height)
+                layer.set_edit_mask(False)
+                layers.append(layer)
+            image.set_selected_layers(layers[:1])
+        finally:
+            image.undo_group_end()
+            Gimp.displays_flush()
+        return layers
+
+    def close(self):
+        if self.folder:
+            shutil.rmtree(self.folder, ignore_errors=True)
+
+
+def fill(image, prompt, count, seed, model=''):
+    """Without a window: for scripts and for the MCP server. Never downloads."""
+    model = model or fill_engine.pick_model(own_dir())
+    if model not in fill_engine.MODELS:
+        raise LocalAiError(_("The model must be one of: %s") % ', '.join(fill_engine.MODELS))
+    names, size = fill_engine.missing(own_dir(), model)
+    if names:
+        raise LocalAiError(_("The image model is not on this computer yet (%.1f GB). Choose Edit > AI Fill "
+                             "in GIMP once to download it.") % size)
+    job = Job(image, model)
+    try:
+        Gimp.progress_init(_("AI Fill"))
+        results = job.generate(fill_engine.Filler(own_dir()), prompt, count, seed, Gimp.progress_update)
+        return job.finish(results, prompt)
+    finally:
+        job.close()
+
+
+class Dialog:
+    """GIMP is only called on the main thread; the model and downloads run on a worker thread."""
+
+    def __init__(self, image):
+        gi.require_version('GimpUi', '3.0')
+        gi.require_version('Gtk', '3.0')
+        from gi.repository import GimpUi, Gtk
+        self.Gtk = Gtk
+        GimpUi.init(PROC_NAME)
+        self.image = image
+        self.filler = fill_engine.Filler(own_dir())
+        self.layers = []
+        self.busy = self.cancelled = False
+
+        self.dialog = GimpUi.Dialog(title=_("AI Fill"), role=PROC_NAME)
+        self.dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        self.ok = self.dialog.add_button(_("_Generate"), Gtk.ResponseType.OK)
+        self.dialog.set_default_response(Gtk.ResponseType.OK)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=12)
+        self.dialog.get_content_area().add(box)
+        self.models = Gtk.ComboBoxText()
+        row = Gtk.Box(spacing=6)
+        row.add(Gtk.Label(label=_("_Model:"), use_underline=True, mnemonic_widget=self.models))
+        row.pack_start(self.models, True, True, 0)
+        box.add(row)
+        self.entry = Gtk.Entry(width_chars=46, activates_default=True,
+                               placeholder_text=_("What should be there? Leave empty to remove"))
+        box.add(self.entry)
+        row = Gtk.Box(spacing=6)
+        self.count = Gtk.SpinButton.new_with_range(1, 4, 1)
+        self.count.set_value(3)
+        row.add(Gtk.Label(label=_("_Variations:"), use_underline=True, mnemonic_widget=self.count))
+        row.add(self.count)
+        box.add(row)
+        self.status = Gtk.Label(xalign=0, wrap=True, max_width_chars=50)
+        box.add(self.status)
+        self.bar = Gtk.ProgressBar(no_show_all=True)
+        box.add(self.bar)
+        self.models.connect('changed', self._look)
+        self._fill_list(fill_engine.pick_model(own_dir()))
+        self.dialog.show_all()
+
+    def _fill_list(self, chosen):
+        """The models, with what each still has to download."""
+        self.models.remove_all()
+        for key, model in fill_engine.MODELS.items():
+            size = fill_engine.missing(own_dir(), key)[1]
+            self.models.append(key, '%s (%s)' % (_(model.title), _("%.1f GB to download") % size if size else
+                                                 _("installed")))
+        self.models.set_active_id(chosen)
+        self._look()
+
+    def _look(self, _combo=None):
+        self.model = self.models.get_active_id()
+        if not self.model:                      # while the list is being filled
+            return
+        names, size = fill_engine.missing(own_dir(), self.model)
+        self.missing = bool(names)
+        self.ok.set_label(_("_Download and Install") if names else _("_Generate"))
+        self.entry.set_sensitive(not names)
+        self.count.set_sensitive(not names)
+        self.status.set_text(_(fill_engine.MODELS[self.model].about) + ' ' + (
+            _("Everything it needs is downloaded and set up for you.") if names else
+            _("Only the selected area changes. It runs on this computer and nothing is uploaded.")))
+
+    def run(self):
+        while True:
+            answer = self.dialog.run()
+            if answer != self.Gtk.ResponseType.OK:
+                break
+            if self.missing:
+                self._work(lambda: fill_engine.download_missing(
+                    own_dir(), self.model, self._show, lambda: self.cancelled), _("Downloading..."))
+                if not self.error:
+                    self._fill_list(self.model)
+            elif self._generate():
+                break
+        self.dialog.destroy()
+        return self.layers
+
+    def _generate(self):
+        prompt, count = self.entry.get_text(), self.count.get_value_as_int()
+        try:
+            job = Job(self.image, self.model)
+        except LocalAiError as error:
+            self.status.set_text(str(error))
+            return False
+        try:
+            results = self._work(lambda: job.generate(self.filler, prompt, count, random.randrange(2 ** 31),
+                                                      self._show), _("Generating..."))
+            if self.error:
+                return False
+            self.layers = job.finish(results, prompt)
+            fill_engine.save_choice(own_dir(), self.model)
+            return True
+        except LocalAiError as error:
+            self.status.set_text(str(error))
+            return False
+        finally:
+            job.close()
+
+    def _show(self, fraction):
+        GLib.idle_add(lambda: self.bar.set_fraction(min(1.0, fraction)) and False)
+
+    def _work(self, task, text):
+        """Runs task on a thread and keeps the window alive. Cancel stops it. Sets self.error."""
+        answer = queue.Queue()
+        loop = GLib.MainLoop()
+        self.error, self.cancelled = '', False
+
+        def work():
+            try:
+                answer.put((task(), ''))
+            except Cancelled:
+                answer.put((None, _("Stopped.")))
+            except (LocalAiError, OSError, ValueError) as problem:
+                answer.put((None, str(problem)))
+            GLib.idle_add(loop.quit)
+
+        def on_response(_dialog, _response):
+            self.cancelled = True
+            self.filler.stop()
+
+        self.status.set_text(text)
+        self.bar.set_fraction(0)
+        self.bar.show()
+        self.ok.set_sensitive(False)
+        self.entry.set_sensitive(False)
+        self.models.set_sensitive(False)
+        handler = self.dialog.connect('response', on_response)
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        loop.run()
+        thread.join()
+        self.dialog.disconnect(handler)
+        self.bar.hide()
+        self.ok.set_sensitive(True)
+        self.models.set_sensitive(True)
+        self.entry.set_sensitive(not self.missing)
+        result, self.error = answer.get()
+        if self.error:
+            self.status.set_text(self.error)
+        return result
+
+
+def run(procedure, run_mode, image, drawables, config, data):
+    try:
+        if run_mode == Gimp.RunMode.INTERACTIVE:
+            if not Dialog(image).run():
+                return procedure.new_return_values(Gimp.PDBStatusType.CANCEL, GLib.Error())
+        else:
+            seed = config.get_property('seed')
+            fill(image, config.get_property('prompt'), config.get_property('variations'),
+                 seed if seed >= 0 else random.randrange(2 ** 31), config.get_property('model'))
+    except (LocalAiError, OSError) as error:
+        return procedure.new_return_values(Gimp.PDBStatusType.EXECUTION_ERROR,
+                                           GLib.Error.new_literal(Gimp.PlugIn.error_quark(), str(error), 0))
+    return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
+
+
+def create_procedure(plug_in):
+    procedure = Gimp.ImageProcedure.new(plug_in, PROC_NAME, Gimp.PDBProcType.PLUGIN, run, None)
+    procedure.set_image_types('*')
+    procedure.set_sensitivity_mask(Gimp.ProcedureSensitivityMask.DRAWABLE |
+                                   Gimp.ProcedureSensitivityMask.DRAWABLES |
+                                   Gimp.ProcedureSensitivityMask.NO_DRAWABLES)
+    procedure.set_documentation(_("Fill the selection from a description, or remove what is in it"),
+                                _("Runs an image model on this computer. The result is a new layer that covers "
+                                  "only the selection; the other layers do not change."),
+                                PROC_NAME)
+    procedure.set_menu_label(_("_AI Fill..."))
+    procedure.set_attribution('GIMPCraft', 'GIMPCraft', '2026')
+    procedure.add_menu_path('<Image>/Edit')
+    flags = GObject.ParamFlags.READWRITE
+    procedure.add_string_argument('prompt', _("_Description"), _("What to put there; empty removes"), '', flags)
+    procedure.add_int_argument('variations', _("_Variations"), _("Number of results"), 1, 4, 1, flags)
+    procedure.add_int_argument('seed', _("_Seed"), _("The same seed gives the same result; -1 is random"),
+                               -1, 2 ** 31 - 1, -1, flags)
+    procedure.add_string_argument('model', _("_Model"), _("%s; empty is the one used last")
+                                  % ', '.join(fill_engine.MODELS), '', flags)
+    return procedure

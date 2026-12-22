@@ -32108,3 +32108,70 @@ msgstr "Căutare"
 
 msgid "%s Tool"
 msgstr "Instrument %s"
+
+msgctxt "select-action"
+msgid "Sub_ject"
+msgstr "Sub_iect"
+
+msgctxt "select-action"
+msgid "Select the main subject of the image, with soft edges for hair and fur. This can take a minute"
+msgstr "Selectează subiectul principal al imaginii, cu margini fine pentru păr și blană. Poate dura un minut"
+
+msgid "Best quality (slower)"
+msgstr "Calitate maximă (mai lent)"
+
+msgid "Best Quality (Slower)"
+msgstr "Calitate maximă (mai lent)"
+
+msgid "Soft edges for hair and fur, which can take a minute"
+msgstr "Margini fine pentru păr și blană; poate dura un minut"
+
+msgid "Select Subject"
+msgstr "Selectare subiect"
+
+msgctxt "undo-type"
+msgid "Select Subject"
+msgstr "Selectare subiect"
+
+#, c-format
+msgid "Downloading the model for Select Subject (%d%% of %d MB)"
+msgstr "Se descarcă modelul pentru Selectare subiect (%d%% din %d MB)"
+
+msgid "Downloading the model for Select Subject"
+msgstr "Se descarcă modelul pentru Selectare subiect"
+
+msgid "The size of the image was changed while its subject was searched. Please try again."
+msgstr "Dimensiunea imaginii s-a schimbat în timp ce era căutat subiectul. Încercați din nou."
+
+msgid "No clear subject was found. Click on what you want with the Object Selection tool instead."
+msgstr "Nu s-a găsit un subiect clar. Faceți clic pe ce doriți cu unealta Selecție obiecte."
+
+msgid "There is not enough free memory for Select Subject. Close other programs and try again, or use the Object Selection tool without \"Best quality\"."
+msgstr "Nu este destulă memorie liberă pentru Selectare subiect. Închideți alte programe și încercați din nou sau folosiți unealta Selecție obiecte fără „Calitate maximă”."
+
+#, c-format
+msgid "Select Subject failed: %s"
+msgstr "Selectarea subiectului a eșuat: %s"
+
+msgid "Selecting the subject, this can take a minute"
+msgstr "Se selectează subiectul; poate dura un minut"
+
+#, c-format
+msgid "The model for Select Subject could not be downloaded: %s"
+msgstr "Modelul pentru Selectare subiect nu a putut fi descărcat: %s"
+
+msgid "Download the model for Select Subject?"
+msgstr "Descărcați modelul pentru Selectare subiect?"
+
+msgid "_Download"
+msgstr "_Descarcă"
+
+#, c-format
+msgid "It is a download of %d MB from huggingface.co, needed only once. Your images stay on this computer."
+msgstr "Se descarcă %d MB de pe huggingface.co, o singură dată. Imaginile rămân pe acest calculator."
+
+msgid "Select Subject does not run on this computer: ONNX Runtime is missing, or the processor is too old for it."
+msgstr "Selectare subiect nu funcționează pe acest calculator: lipsește ONNX Runtime sau procesorul este prea vechi."
+
+msgid "A subject is being selected already. Please wait until it is done, or cancel it."
+msgstr "Un subiect este deja în curs de selectare. Așteptați să se termine sau anulați."

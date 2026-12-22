@@ -35,6 +35,9 @@
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell-appearance.h"
 
+#include "menus/menus.h"
+
+#include "widgets/gimpmenufactory.h"
 #include "widgets/gimpwidgets-utils.h"
 
 #include "gimpeditselectiontool.h"
@@ -63,6 +66,12 @@ static void       gimp_selection_tool_cursor_update       (GimpTool           *t
                                                            const GimpCoords   *coords,
                                                            GdkModifierType     state,
                                                            GimpDisplay        *display);
+
+static GimpUIManager * gimp_selection_tool_get_popup      (GimpTool           *tool,
+                                                           const GimpCoords   *coords,
+                                                           GdkModifierType     state,
+                                                           GimpDisplay        *display,
+                                                           const gchar       **ui_path);
 
 static gboolean   gimp_selection_tool_real_have_selection (GimpSelectionTool  *sel_tool,
                                                            GimpDisplay        *display);
@@ -94,6 +103,7 @@ gimp_selection_tool_class_init (GimpSelectionToolClass *klass)
   tool_class->key_press      = gimp_edit_selection_tool_key_press;
   tool_class->oper_update    = gimp_selection_tool_oper_update;
   tool_class->cursor_update  = gimp_selection_tool_cursor_update;
+  tool_class->get_popup      = gimp_selection_tool_get_popup;
   tool_class->is_destructive = FALSE;
 
   klass->have_selection      = gimp_selection_tool_real_have_selection;
@@ -470,6 +480,24 @@ gimp_selection_tool_cursor_update (GimpTool         *tool,
                         modifier);
 }
 
+static GimpUIManager *
+gimp_selection_tool_get_popup (GimpTool          *tool,
+                               const GimpCoords  *coords,
+                               GdkModifierType    state,
+                               GimpDisplay       *display,
+                               const gchar      **ui_path)
+{
+  GimpUIManager *ui_manager;
+
+  ui_manager = GIMP_TOOL_CLASS (parent_class)->get_popup (tool, coords, state,
+                                                          display, ui_path);
+
+  if (! ui_manager)
+    ui_manager = gimp_selection_tool_get_selection_popup (display, ui_path);
+
+  return ui_manager;
+}
+
 static gboolean
 gimp_selection_tool_real_have_selection (GimpSelectionTool *sel_tool,
                                          GimpDisplay       *display)
@@ -840,4 +868,28 @@ gimp_selection_tool_end_change (GimpSelectionTool *sel_tool,
     }
 
   gimp_image_flush (image);
+}
+
+/**
+ * gimp_selection_tool_get_selection_popup:
+ * @display: a display
+ * @ui_path: (out): the path of the menu
+ *
+ * Returns: (transfer none) (nullable): the manager of the menu with what can be
+ *          done with the selection, or %NULL if nothing is selected.
+ **/
+GimpUIManager *
+gimp_selection_tool_get_selection_popup (GimpDisplay  *display,
+                                         const gchar **ui_path)
+{
+  GimpImage *image = gimp_display_get_image (display);
+  Gimp      *gimp  = display->gimp;
+
+  if (! image || gimp_channel_is_empty (gimp_image_get_mask (image)))
+    return NULL;
+
+  *ui_path = "/selection-tool-popup";
+
+  return gimp_menu_factory_get_manager (menus_get_global_menu_factory (gimp),
+                                        "<SelectionTool>", gimp);
 }

@@ -1180,3 +1180,127 @@ msgstr "Rulează un model Qwen pe acest calculator. Un model instalat deja de Da
 #: plug-ins/python/local-ai/local-ai.py
 msgid "_Local AI (Qwen)..."
 msgstr "AI _local (Qwen)..."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "%.1f GB to download"
+msgstr "%.1f GB de descărcat"
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "%s; empty is the one used last"
+msgstr "%s; gol înseamnă ultimul folosit"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "AI Fill"
+msgstr "Umplere cu AI"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Everything it needs is downloaded and set up for you."
+msgstr "Tot ce îi trebuie se descarcă și se instalează automat."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Fill the selection from a description, or remove what is in it"
+msgstr "Umple selecția după o descriere sau elimină ce se află în ea"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Generating..."
+msgstr "Se generează..."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Number of results"
+msgstr "Numărul de rezultate"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Only the selected area changes. It runs on this computer and nothing is uploaded."
+msgstr "Se schimbă doar zona selectată. Rulează pe acest calculator și nu se încarcă nimic pe internet."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Remove"
+msgstr "Eliminare"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Runs an image model on this computer. The result is a new layer that covers only the selection; the other layers do not change."
+msgstr "Rulează un model de imagini pe acest calculator. Rezultatul este un strat nou care acoperă doar selecția; celelalte straturi nu se schimbă."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Select the area to fill first."
+msgstr "Selectați mai întâi zona de umplut."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "The image model is not on this computer yet (%.1f GB). Choose Edit > AI Fill in GIMP once to download it."
+msgstr "Modelul de imagini nu este încă pe acest calculator (%.1f GB). Alegeți o dată Editare > Umplere cu AI în GIMP pentru a-l descărca."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "The model must be one of: %s"
+msgstr "Modelul trebuie să fie unul dintre: %s"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "The result could not be opened."
+msgstr "Rezultatul nu a putut fi deschis."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "The same seed gives the same result; -1 is random"
+msgstr "Aceeași sămânță dă același rezultat; -1 înseamnă aleator"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "The selected area could not be prepared."
+msgstr "Zona selectată nu a putut fi pregătită."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "What should be there? Leave empty to remove"
+msgstr "Ce să apară acolo? Lăsați gol pentru a elimina"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "What to put there; empty removes"
+msgstr "Ce să apară acolo; gol înseamnă eliminare"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_AI Fill..."
+msgstr "Umplere cu _AI..."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Description"
+msgstr "_Descriere"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Download and Install"
+msgstr "_Descarcă și instalează"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Generate"
+msgstr "_Generează"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Model"
+msgstr "_Model"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Seed"
+msgstr "_Sămânță"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Variations"
+msgstr "_Variante"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Variations:"
+msgstr "_Variante:"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "installed"
+msgstr "instalat"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "An older model made for filling. For graphics cards with 8 GB."
+msgstr "Un model mai vechi, făcut pentru umplere. Pentru plăci video cu 8 GB."
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Best results. For graphics cards with 8 GB."
+msgstr "Cele mai bune rezultate. Pentru plăci video cu 8 GB."
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "The smallest and fastest. For graphics cards with 4 GB."
+msgstr "Cel mai mic și mai rapid. Pentru plăci video cu 4 GB."

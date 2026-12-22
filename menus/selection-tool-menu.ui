@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- What a right click shows with a selection tool, when something is selected -->
+<interface>
+  <menu id="/selection-tool-popup">
+    <section>
+      <item><attribute name="action">app.select-none</attribute></item>
+      <item><attribute name="action">app.select-invert</attribute></item>
+      <item><attribute name="action">app.select-feather</attribute></item>
+      <item><attribute name="action">app.select-refine-edge</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="action">app.select-save</attribute></item>
+      <item><attribute name="action">app.paths-selection-to-path</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="action">app.layers-via-copy</attribute></item>
+      <item><attribute name="action">app.layers-via-cut</attribute></item>
+      <item><attribute name="action">app.layers-new</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="action">app.tools-unified-transform</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="action">app.edit-cut</attribute></item>
+      <item><attribute name="action">app.edit-copy</attribute></item>
+      <item><attribute name="action">app.edit-clear</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="action">app.select-fill</attribute></item>
+      <item><attribute name="action">app.select-stroke</attribute></item>
+    </section>
+  </menu>
+</interface>

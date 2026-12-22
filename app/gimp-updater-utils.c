@@ -637,6 +637,130 @@ gimp_updater_http_get (const gchar          *url,
 
 #else /* ! G_OS_WIN32 */
 
+/*  GIO only reads from the web where GVfs is installed. Most other systems have
+ *  one of these programs. The result is as in gimp_updater_http_get().
+ */
+static gboolean
+http_get_with_program (const gchar          *url,
+                       gint64                offset,
+                       GimpUpdaterDataFunc   func,
+                       gpointer              user_data,
+                       GCancellable         *cancellable,
+                       GError              **error)
+{
+  GSubprocess  *process;
+  GInputStream *stream;
+  GError       *my_error = NULL;
+  gchar        *wget     = g_find_program_in_path ("wget");
+  gchar        *curl     = wget ? NULL : g_find_program_in_path ("curl");
+  gchar        *range;
+  gchar         message[1024] = "";
+  guint8       *buffer;
+  gint64        position = offset;
+  gssize        n_read;
+  gint          status;
+  gboolean      success  = FALSE;
+
+  const GSubprocessFlags flags = (G_SUBPROCESS_FLAGS_STDOUT_PIPE |
+                                  G_SUBPROCESS_FLAGS_STDERR_PIPE);
+
+  if (! curl && ! wget)
+    {
+      g_set_error_literal (error, GIMP_UPDATER_ERROR, GIMP_UPDATER_ERROR_REFUSED,
+                           "please install curl, wget or gvfs-backends");
+      return FALSE;
+    }
+
+  /*  If the server can't continue, wget skips what is known already. curl fails
+   *  then, so it is the second choice.
+   */
+  range = g_strdup_printf (curl ? "%" G_GINT64_FORMAT :
+                                  "--start-pos=%" G_GINT64_FORMAT,
+                           offset);
+
+  if (curl)
+    process = g_subprocess_new (flags, &my_error,
+                                curl, "-fsSL", "--connect-timeout", "30",
+                                "--proto", "=http,https",
+                                "--user-agent", USER_AGENT,
+                                "--continue-at", range, "--", url, NULL);
+  else
+    process = g_subprocess_new (flags, &my_error,
+                                wget, "-nv", "-O", "-", "--timeout=30",
+                                "--tries=1",
+                                "--user-agent=" USER_AGENT,
+                                range, "--", url, NULL);
+
+  g_free (range);
+
+  if (! process)
+    {
+      g_set_error_literal (error, GIMP_UPDATER_ERROR, GIMP_UPDATER_ERROR_REFUSED,
+                           my_error->message);
+      g_error_free (my_error);
+      g_free (curl);
+      g_free (wget);
+      return FALSE;
+    }
+
+  stream = g_subprocess_get_stdout_pipe (process);
+  buffer = g_malloc (READ_SIZE);
+
+  while ((n_read = g_input_stream_read (stream, buffer, READ_SIZE,
+                                        cancellable, &my_error)) > 0)
+    {
+      if (! func (position, buffer, n_read, user_data, error))
+        break;
+
+      position += n_read;
+    }
+
+  g_free (buffer);
+
+  if (n_read != 0)
+    {
+      /*  canceled, or what was received can't be written  */
+      g_subprocess_force_exit (process);
+      g_subprocess_wait (process, NULL, NULL);
+
+      if (my_error)
+        g_propagate_error (error, my_error);
+    }
+  else
+    {
+      gsize length = 0;
+
+      /*  a line or two, which only have to be read before it ends  */
+      g_input_stream_read_all (g_subprocess_get_stderr_pipe (process),
+                               message, sizeof (message) - 1, &length,
+                               NULL, NULL);
+      message[length] = '\0';
+
+      g_subprocess_wait (process, NULL, NULL);
+      status  = g_subprocess_get_if_exited (process) ?
+                g_subprocess_get_exit_status (process) : -1;
+      success = (status == 0);
+
+      /*  22 and 8 are answers of the server like "not found", 33 is that it
+       *  can't continue
+       */
+      if (! success)
+        g_set_error (error, GIMP_UPDATER_ERROR,
+                     status == (curl ? 22 : 8) || (curl && status == 33) ?
+                     (strstr (message, " 404") ?
+                      GIMP_UPDATER_ERROR_NOT_FOUND :
+                      GIMP_UPDATER_ERROR_REFUSED) : GIMP_UPDATER_ERROR_NETWORK,
+                     "%s", *g_strstrip (message) ? message : "no connection");
+    }
+
+  g_object_unref (process);
+  g_free (curl);
+  g_free (wget);
+
+  return success;
+}
+
+
 gboolean
 gimp_updater_http_get (const gchar          *url,
                        gint64                offset,
@@ -654,6 +778,16 @@ gimp_updater_http_get (const gchar          *url,
 
   stream = G_INPUT_STREAM (g_file_read (file, cancellable, &my_error));
   g_object_unref (file);
+
+  if (! stream                                                                &&
+      g_error_matches (my_error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED)        &&
+      (g_str_has_prefix (url, "https://") || g_str_has_prefix (url, "http://")))
+    {
+      g_error_free (my_error);
+
+      return http_get_with_program (url, offset, func, user_data,
+                                    cancellable, error);
+    }
 
   if (stream)
     {

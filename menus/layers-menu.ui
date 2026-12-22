@@ -54,6 +54,8 @@
         <item><attribute name="action">app.layers-lower</attribute></item>
         <item><attribute name="action">app.layers-lower-to-bottom</attribute></item>
      -->
+        <item><attribute name="action">app.layers-via-copy</attribute></item>
+        <item><attribute name="action">app.layers-via-cut</attribute></item>
         <item><attribute name="action">app.layers-duplicate</attribute></item>
         <item><attribute name="action">app.layers-anchor</attribute></item>
         <item><attribute name="action">app.layers-merge-down</attribute></item>

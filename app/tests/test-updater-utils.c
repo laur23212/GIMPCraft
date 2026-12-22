@@ -229,6 +229,19 @@ test_notes (void)
 
 /*  the downloads  */
 
+#ifndef G_OS_WIN32
+static gboolean
+has_program (const gchar *name)
+{
+  gchar    *path   = g_find_program_in_path (name);
+  gboolean  result = (path != NULL);
+
+  g_free (path);
+
+  return result;
+}
+#endif
+
 static gchar *
 server_url (const gchar *path)
 {
@@ -241,10 +254,12 @@ server_url (const gchar *path)
     }
 
 #ifndef G_OS_WIN32
-  if (! g_strv_contains (g_vfs_get_supported_uri_schemes (g_vfs_get_default ()),
+  if (! has_program ("curl") &&
+      ! has_program ("wget") &&
+      ! g_strv_contains (g_vfs_get_supported_uri_schemes (g_vfs_get_default ()),
                          "http"))
     {
-      g_test_skip ("GIO can't use HTTP here");
+      g_test_skip ("Nothing can use HTTP here");
       return NULL;
     }
 #endif

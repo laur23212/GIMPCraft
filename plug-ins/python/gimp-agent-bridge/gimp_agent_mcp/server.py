@@ -33,6 +33,7 @@ Working model:
 - gimp_context reports selected layers for an explicit image, never guesses the focused document.
 - gimp_run_python executes Python inside GIMP with Gimp, Gegl, Gio available and a persistent namespace.
   Prefer it for multi-step work; the expression value or a variable named `result` comes back.
+- To add, replace or remove something in part of a picture, use gimp_ai_fill: it changes only the selection.
 - Recipes are tested multi-step jobs (gimp_list_recipes). Prefer a recipe over re-deriving the steps.
 - Exports go through gimp_export; the extension selects the format. Save working files as .xcf.
 - If nothing responds, gimp_status tells you whether GIMP is running; gimp_launch starts it.
@@ -591,6 +592,15 @@ def gimp_layer_effect(
 ) -> dict[str, Any]:
     """Edit or delete a non-destructive layer effect (ids from gimp_layer_effects). action='set' updates params/visible/opacity/blend_mode; 'delete' removes it."""
     return _call("layer_effect", {"filter_id": filter_id, "action": action, "params": params or {}, "visible": visible, "opacity": opacity, "blend_mode": blend_mode})
+
+
+# --------------------------------------------------------------------------- AI fill
+
+
+@mcp.tool()
+def gimp_ai_fill(image_id: int, prompt: str = "", variations: int = 1, model: str = "", seed: int | None = None) -> dict[str, Any]:
+    """Generative fill: an image model on the user's computer repaints ONLY the current selection. prompt describes what should be there, in English for best results; empty removes what is selected and continues the background. The user's selection is used as it is; make one with gimp_select only if they did not. Adds a new layer per variation (1..4, first one visible), masked by the selection; existing layers never change. Takes from seconds to minutes. model: empty for the user's choice. Call gimp_render afterwards to check the result."""
+    return _call("ai_fill", {"image_id": image_id, "prompt": prompt, "variations": variations, "model": model, "seed": seed}, timeout=1800.0)
 
 
 # --------------------------------------------------------------------------- text + paths

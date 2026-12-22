@@ -81,6 +81,7 @@
 #include "gimpmybrushtool.h"
 #include "gimpnpointdeformationtool.h"
 #include "gimpoffsettool.h"
+#include "gimpobjectselecttool.h"
 #include "gimppaintbrushtool.h"
 #include "gimppaintselecttool.h"
 #include "gimppenciltool.h"
@@ -153,6 +154,7 @@ gimp_tools_init (Gimp *gimp)
     gimp_by_color_select_tool_register,
     gimp_iscissors_tool_register,
     gimp_foreground_select_tool_register,
+    gimp_object_select_tool_register,
     gimp_paint_select_tool_register,
 
     /*  path tool */

@@ -13,7 +13,7 @@ def test_help_topics_cover_the_surface():
 
 def test_tool_surface():
     names = sorted(t.name for t in server.mcp.tools.values())
-    assert len(names) == 38, names
+    assert len(names) == 39, names
     assert "gimp_help" in names
     for required in (
         "gimp_measure",
@@ -30,6 +30,7 @@ def test_tool_surface():
         "gimp_adjust",
         "gimp_canvas",
         "gimp_draw",
+        "gimp_ai_fill",
     ):
         assert required in names
 

@@ -26,6 +26,7 @@ ui_menus_files = files(
   'quick-mask-menu.ui',
   'sample-points-menu.ui',
   'selection-menu.ui',
+  'selection-tool-menu.ui',
   'templates-menu.ui',
   'text-editor-toolbar.ui',
   'text-tool-menu.ui',

@@ -48,6 +48,8 @@ struct _GimpPaintSelectTool
   GeglBuffer            *stroke;         /*  what the user painted so far         */
   GeglBuffer            *scribble;       /*  the shape of the brush               */
 
+  GArray                *path;           /*  the points of the stroke             */
+
   GimpVector2            start_pos;
   GimpVector2            last_pos;
 };
@@ -55,6 +57,9 @@ struct _GimpPaintSelectTool
 struct _GimpPaintSelectToolClass
 {
   GimpDrawToolClass  parent_class;
+
+  /*  Select whole objects, with a click or a rectangle, instead of painting  */
+  gboolean           whole_objects;
 };
 
 

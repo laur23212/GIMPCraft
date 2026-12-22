@@ -51,8 +51,10 @@
 #include "core/gimplink.h"
 #include "core/gimplinklayer.h"
 #include "core/gimplist.h"
+#include "core/gimpmatte.h"
 #include "core/gimppickable.h"
 #include "core/gimppickable-auto-shrink.h"
+#include "core/gimpselection.h"
 #include "core/gimprasterizable.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimpundostack.h"
@@ -865,6 +867,134 @@ layers_lower_to_bottom_cmd_callback (GimpAction *action,
 
   gimp_image_undo_group_end (image);
   gimp_image_flush (image);
+}
+
+/*  Copies or moves what is selected on each of the layers to a new layer right
+ *  above it, at the same place.
+ */
+static void
+layers_via_selection (GimpImage   *image,
+                      GList       *layers,
+                      GimpContext *context,
+                      gboolean     cut)
+{
+  GimpChannel *mask       = gimp_image_get_mask (image);
+  GList       *new_layers = NULL;
+  GError      *error      = NULL;
+
+  layers = g_list_copy (layers);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
+                               cut ? C_("undo-type", "Layer via Cut") :
+                                     C_("undo-type", "Layer via Copy"));
+
+  for (GList *iter = layers; iter; iter = iter->next)
+    {
+      GimpLayer  *layer    = iter->data;
+      GList      *drawable = g_list_prepend (NULL, layer);
+      GimpLayer  *new_layer;
+      GeglBuffer *buffer;
+      GeglBuffer *before;
+      gint        x, y, width, height;
+      gint        off_x, off_y;
+      gint        layer_x, layer_y;
+
+      /*  nothing of this layer is selected  */
+      if (! gimp_item_mask_intersect (GIMP_ITEM (layer), &x, &y, &width, &height))
+        {
+          g_list_free (drawable);
+          continue;
+        }
+
+      before = gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)));
+      gimp_item_get_offset (GIMP_ITEM (layer), &layer_x, &layer_y);
+
+      buffer = gimp_selection_extract (GIMP_SELECTION (mask), drawable, context,
+                                       cut, FALSE, TRUE,
+                                       &off_x, &off_y, &error);
+      g_list_free (drawable);
+
+      if (buffer && ! gimp_viewable_get_children (GIMP_VIEWABLE (layer)))
+        gimp_matte_clean_colors (mask, before, layer_x, layer_y,
+                                 buffer, off_x, off_y);
+      g_object_unref (before);
+
+      if (! buffer)
+        break;
+
+      new_layer =
+        gimp_layer_new_from_gegl_buffer (buffer, image,
+                                         gimp_image_get_layer_format (image, TRUE),
+                                         gimp_object_get_name (layer),
+                                         gimp_layer_get_opacity (layer),
+                                         gimp_layer_get_mode (layer),
+                                         gimp_color_managed_get_color_profile (GIMP_COLOR_MANAGED (layer)));
+      g_object_unref (buffer);
+
+      gimp_item_set_offset (GIMP_ITEM (new_layer), off_x, off_y);
+
+      gimp_image_add_layer (image, new_layer,
+                            gimp_layer_get_parent (layer),
+                            gimp_item_get_index (GIMP_ITEM (layer)),
+                            TRUE);
+      new_layers = g_list_prepend (new_layers, new_layer);
+    }
+
+  if (new_layers)
+    {
+      gimp_image_set_selected_layers (image, new_layers);
+
+      /*  like in Photoshop, the new layer is what to go on with  */
+      gimp_channel_clear (mask, NULL, TRUE);
+    }
+
+  gimp_image_undo_group_end (image);
+
+  if (error)
+    {
+      gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_WARNING,
+                            error->message);
+      g_clear_error (&error);
+    }
+  else if (! new_layers)
+    {
+      gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_WARNING,
+                            _("The selected layers have nothing where the "
+                              "selection is."));
+    }
+
+  g_list_free (layers);
+  g_list_free (new_layers);
+
+  gimp_image_flush (image);
+}
+
+void
+layers_via_copy_cmd_callback (GimpAction *action,
+                              GVariant   *value,
+                              gpointer    data)
+{
+  GimpImage *image;
+  GList     *layers;
+  return_if_no_layers (image, layers, data);
+
+  if (gimp_channel_is_empty (gimp_image_get_mask (image)))
+    layers_duplicate_cmd_callback (action, value, data);
+  else
+    layers_via_selection (image, layers, action_data_get_context (data), FALSE);
+}
+
+void
+layers_via_cut_cmd_callback (GimpAction *action,
+                             GVariant   *value,
+                             gpointer    data)
+{
+  GimpImage *image;
+  GList     *layers;
+  return_if_no_layers (image, layers, data);
+
+  if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
+    layers_via_selection (image, layers, action_data_get_context (data), TRUE);
 }
 
 void

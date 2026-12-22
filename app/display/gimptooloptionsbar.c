@@ -223,6 +223,23 @@ static const OptionItem paint_select_items[] =
   { ITEM_END }
 };
 
+static const OptionItem object_select_items[] =
+{
+  { ITEM_ICONS,     "operation",        NULL, "gimp-selection" },
+  { ITEM_SEPARATOR },
+  { ITEM_CHECK,     "sample-merged",    N_("Sample All Layers") },
+  { ITEM_CHECK,     "antialias",        N_("Anti-alias") },
+  { ITEM_CHECK,     "best-quality",     N_("Best Quality (Slower)") },
+  { ITEM_END }
+};
+
+static const OptionItem subject_items[] =
+{
+  { ITEM_SEPARATOR },
+  { ITEM_ACTION,    "select-subject",   N_("Select Subject") },
+  { ITEM_END }
+};
+
 static const OptionItem free_select_extra_items[] =
 {
   { ITEM_SEPARATOR },
@@ -560,8 +577,9 @@ static const ToolItems tool_items[] =
   { "gimp-free-select-tool",       { selection_items, free_select_items } },
   { "gimp-iscissors-tool",         { selection_items, free_select_extra_items } },
   { "gimp-foreground-select-tool", { selection_items, foreground_items } },
-  { "gimp-paint-select-tool",      { paint_select_items } },
-  { "gimp-fuzzy-select-tool",      { selection_items, region_items } },
+  { "gimp-object-select-tool",     { object_select_items, subject_items } },
+  { "gimp-paint-select-tool",      { paint_select_items, subject_items } },
+  { "gimp-fuzzy-select-tool",      { selection_items, region_items, subject_items } },
   { "gimp-by-color-select-tool",   { selection_items, region_items } },
   { "gimp-crop-tool",              { crop_items, rectangle_items } },
   { "gimp-color-picker-tool",      { picker_items } },
@@ -790,9 +808,10 @@ gimp_tool_options_bar_activate (GtkWidget          *button,
 
   if (bar->ui_manager)
     gimp_ui_manager_activate_action (bar->ui_manager,
-                                     g_str_has_prefix (action, "view-")  ? "view"  :
-                                     g_str_has_prefix (action, "image-") ? "image" :
-                                                                           "dialogs",
+                                     g_str_has_prefix (action, "view-")   ? "view"   :
+                                     g_str_has_prefix (action, "image-")  ? "image"  :
+                                     g_str_has_prefix (action, "select-") ? "select" :
+                                                                            "dialogs",
                                      action);
 }
 
