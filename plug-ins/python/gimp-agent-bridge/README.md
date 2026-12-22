@@ -23,6 +23,10 @@ The assistant can also start GIMPCraft itself, with or without a window. Nothing
 | `gimp_agent_mcp/mcp_stdio.py` | The MCP protocol, versions 2024-11-05 to 2026-07-28. |
 | `gimp_agent_mcp/recipes/` | Ready-made jobs, such as icon sets, watermarks and sprite sheets. |
 
+## AI Fill
+
+`gimp_ai_fill` repaints only the current selection, with an image model that runs on the same computer. It uses the **Edit > AI Fill** plug-in (`plug-ins/python/local-ai`), where the model is chosen and downloaded once.
+
 ## Security
 
 The bridge is off until someone starts it. It accepts connections only from the same computer, and only with the token stored in the user's GIMP configuration folder.

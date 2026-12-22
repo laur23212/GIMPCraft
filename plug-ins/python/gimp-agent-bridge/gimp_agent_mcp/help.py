@@ -26,7 +26,7 @@ HOW TO WORK WITH GIMP THROUGH THIS SERVER
 8. Export with gimp_export(image_id, path, options). Extension picks the format. Save working files as .xcf.
 9. Errors tell you what is valid: unknown argument -> valid list; unknown enum -> choices; refused op -> alternative.
 
-Other help topics: everyday, batch, filters, colours, text, masks, paths, layers, measure, recipes, compose, errors.
+Other help topics: everyday, batch, fill, filters, colours, text, masks, paths, layers, measure, recipes, compose, errors.
 """
 
 TOPICS["everyday"] = """\
@@ -47,6 +47,17 @@ gimp_draw(image_id, layer_id, action, color, coordinates):
   height; lines use x, y, x2, y2 and method paintbrush|pencil. line_width controls strokes. Drawing bakes pixels,
   resolves every PDB procedure before the first mutation, clears temporary shape selections and restores the
   previous foreground colour. All coordinates are image pixels and colours follow the shared CSS/#hex convention.
+"""
+
+TOPICS["fill"] = """\
+AI FILL (gimp_ai_fill(image_id, prompt, variations))
+
+Repaints only the current selection with an image model on the user's computer. The result is a new layer masked by
+the selection, so nothing outside it changes and Ctrl+Z or deleting the layer takes it back.
+- The user usually makes the selection. Check it with gimp_context(image_id); an empty one is refused.
+- To remove something, select it with some room around it, including its shadow, and leave prompt empty.
+- To add or replace, describe the thing and its light: "a red vintage bicycle leaning on the wall, soft daylight".
+- "not on this computer yet": ask the user to choose Edit > AI Fill in GIMP, which downloads the model. You cannot.
 """
 
 TOPICS["filters"] = """\

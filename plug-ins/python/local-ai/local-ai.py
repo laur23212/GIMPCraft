@@ -32,6 +32,7 @@ from gi.repository import Gimp
 from gi.repository import GLib
 from gi.repository import GObject
 
+import ai_fill
 import gimp_ops
 import qwen_engine
 
@@ -47,7 +48,7 @@ When the person asks for a change to the image, call the tools, then say in one 
 Make every change they asked for, in one go, and nothing else. Use moderate values unless they ask for a strong effect.
 When they ask a question, answer it briefly without tools.
 You have only the tools listed. If something cannot be done with them (removing an object, making new pictures), \
-say so and name the GIMP tool that can help.
+say so. For those two, tell them to select the area and choose Edit > AI Fill.
 Never say a change was made if its tool returned an error.
 Answer in the language of the person's last message."""
 
@@ -396,9 +397,11 @@ class LocalAi(Gimp.PlugIn):
         return True, 'gimp30-python', None
 
     def do_query_procedures(self):
-        return [PROC_NAME]
+        return [PROC_NAME, ai_fill.PROC_NAME]
 
     def do_create_procedure(self, name):
+        if name == ai_fill.PROC_NAME:
+            return ai_fill.create_procedure(self)
         procedure = Gimp.ImageProcedure.new(self, name, Gimp.PDBProcType.PLUGIN, local_ai, None)
         procedure.set_sensitivity_mask(Gimp.ProcedureSensitivityMask.DRAWABLE |
                                        Gimp.ProcedureSensitivityMask.DRAWABLES |
