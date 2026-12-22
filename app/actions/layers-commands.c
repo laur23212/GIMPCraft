@@ -51,6 +51,7 @@
 #include "core/gimplink.h"
 #include "core/gimplinklayer.h"
 #include "core/gimplist.h"
+#include "core/gimpmatte.h"
 #include "core/gimppickable.h"
 #include "core/gimppickable-auto-shrink.h"
 #include "core/gimpselection.h"
@@ -893,8 +894,10 @@ layers_via_selection (GimpImage   *image,
       GList      *drawable = g_list_prepend (NULL, layer);
       GimpLayer  *new_layer;
       GeglBuffer *buffer;
+      GeglBuffer *before;
       gint        x, y, width, height;
       gint        off_x, off_y;
+      gint        layer_x, layer_y;
 
       /*  nothing of this layer is selected  */
       if (! gimp_item_mask_intersect (GIMP_ITEM (layer), &x, &y, &width, &height))
@@ -903,10 +906,18 @@ layers_via_selection (GimpImage   *image,
           continue;
         }
 
+      before = gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)));
+      gimp_item_get_offset (GIMP_ITEM (layer), &layer_x, &layer_y);
+
       buffer = gimp_selection_extract (GIMP_SELECTION (mask), drawable, context,
                                        cut, FALSE, TRUE,
                                        &off_x, &off_y, &error);
       g_list_free (drawable);
+
+      if (buffer && ! gimp_viewable_get_children (GIMP_VIEWABLE (layer)))
+        gimp_matte_clean_colors (mask, before, layer_x, layer_y,
+                                 buffer, off_x, off_y);
+      g_object_unref (before);
 
       if (! buffer)
         break;

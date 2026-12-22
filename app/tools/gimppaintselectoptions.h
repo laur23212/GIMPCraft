@@ -41,6 +41,7 @@ struct _GimpPaintSelectOptions
   gboolean               sample_merged;
   gboolean               antialias;
   gboolean               show_scribbles;
+  gboolean               best_quality;  /*  only of Object Selection  */
 };
 
 struct _GimpPaintSelectOptionsClass

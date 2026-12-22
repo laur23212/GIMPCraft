@@ -76,6 +76,7 @@
 #define GIMP_HELP_SELECTION_SHARPEN               "gimp-selection-sharpen"
 #define GIMP_HELP_SELECTION_SHRINK                "gimp-selection-shrink"
 #define GIMP_HELP_SELECTION_REFINE_EDGE           "gimp-selection-refine-edge"
+#define GIMP_HELP_SELECTION_SUBJECT               "gimp-selection-subject"
 #define GIMP_HELP_SELECTION_GROW                  "gimp-selection-grow"
 #define GIMP_HELP_SELECTION_BORDER                "gimp-selection-border"
 #define GIMP_HELP_SELECTION_FLOOD                 "gimp-selection-flood"

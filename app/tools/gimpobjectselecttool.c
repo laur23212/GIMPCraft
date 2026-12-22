@@ -52,7 +52,8 @@
 enum
 {
   PROP_0,
-  PROP_OPERATION
+  PROP_OPERATION,
+  PROP_BEST_QUALITY
 };
 
 typedef GimpPaintSelectOptions      GimpObjectSelectOptions;
@@ -97,6 +98,14 @@ gimp_object_select_options_class_init (GimpObjectSelectOptionsClass *klass)
                          GIMP_TYPE_CHANNEL_OPS,
                          GIMP_CHANNEL_OP_REPLACE,
                          GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_BEST_QUALITY,
+                            "best-quality",
+                            _("Best quality (slower)"),
+                            _("Soft edges for hair and fur, which can take "
+                              "a minute"),
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
 }
 
 static void
@@ -116,6 +125,10 @@ gimp_object_select_options_set_property (GObject      *object,
     {
     case PROP_OPERATION:
       options->operation = g_value_get_enum (value);
+      break;
+
+    case PROP_BEST_QUALITY:
+      options->best_quality = g_value_get_boolean (value);
       break;
 
     default:
@@ -138,6 +151,10 @@ gimp_object_select_options_get_property (GObject    *object,
       g_value_set_enum (value, options->operation);
       break;
 
+    case PROP_BEST_QUALITY:
+      g_value_set_boolean (value, options->best_quality);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -156,6 +173,9 @@ gimp_object_select_options_gui (GimpToolOptions *tool_options)
   gtk_widget_set_visible (widget, TRUE);
 
   widget = gimp_prop_check_button_new (config, "antialias", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), widget, FALSE, FALSE, 0);
+
+  widget = gimp_prop_check_button_new (config, "best-quality", NULL);
   gtk_box_pack_start (GTK_BOX (vbox), widget, FALSE, FALSE, 0);
 
   widget = gimp_prop_check_button_new (config, "sample-merged", NULL);

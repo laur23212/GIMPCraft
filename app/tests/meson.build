@@ -40,6 +40,7 @@ app_tests = [
   'layout',
   'object-finder',
   'retouch',
+  'subject-finder',
 #'session-2-8-compatibility-multi-window',
 #'session-2-8-compatibility-single-window',
 #'single-window-mode',

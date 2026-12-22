@@ -222,7 +222,7 @@ libappcore_sources = [
   'gimppattern-save.c',
   'gimppattern.c',
   'gimppatternclipboard.c',
-  'gimpobjectfinder.cc',
+  'gimpmatte.cc',
   'gimppdbprogress.c',
   'gimppickable-auto-shrink.c',
   'gimppickable-contiguous-region.cc',
@@ -280,8 +280,26 @@ libappcore_sources = [
   icons_core_sources,
 ]
 
+# The headers of ONNX Runtime need a newer C++ than maxflow accepts.
+libappcore_neural = static_library('appcore-neural',
+  'gimpobjectfinder.cc',
+  'gimponnx.cc',
+  'gimpsubjectfinder.cc',
+  include_directories: [ rootInclude, rootAppInclude, ],
+  cpp_args: '-DG_LOG_DOMAIN="Gimp-Core"',
+  dependencies: [
+    cairo,
+    gegl,
+    gdk_pixbuf,
+    gmodule,
+    onnxruntime_headers,
+  ],
+  override_options: [ 'cpp_std=c++17' ],
+)
+
 libappcore = static_library('appcore',
   libappcore_sources,
+  objects: libappcore_neural.extract_all_objects(recursive: false),
   include_directories: [ rootInclude, rootAppInclude, ],
   c_args: '-DG_LOG_DOMAIN="Gimp-Core"',
   dependencies: [
@@ -297,6 +315,5 @@ libappcore = static_library('appcore',
     libunwind,
     pango,
     gmodule,
-    onnxruntime_headers,
   ],
 )

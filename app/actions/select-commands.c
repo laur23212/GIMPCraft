@@ -33,6 +33,7 @@
 #include "core/gimpchannel-select.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpimage.h"
+#include "core/gimpmatte.h"
 #include "core/gimppickable.h"
 #include "core/gimpsegmentation.h"
 #include "core/gimpselection.h"
@@ -46,6 +47,7 @@
 #include "display/gimpdisplayshell.h"
 
 #include "dialogs/dialogs.h"
+#include "dialogs/select-subject.h"
 
 #include "actions.h"
 #include "items-commands.h"
@@ -268,6 +270,42 @@ select_shrink_cmd_callback (GimpAction *action,
     }
 
   gtk_window_present (GTK_WINDOW (dialog));
+}
+
+void
+select_subject_cmd_callback (GimpAction *action,
+                             GVariant   *value,
+                             gpointer    data)
+{
+  GimpDisplay  *display;
+  GimpImage    *image;
+  GimpPickable *pickable;
+  GeglBuffer   *colors;
+  GList        *drawables;
+  gint          x = 0;
+  gint          y = 0;
+  return_if_no_display (display, data);
+
+  image     = gimp_display_get_image (display);
+  pickable  = GIMP_PICKABLE (image);
+  drawables = gimp_image_get_selected_drawables (image);
+
+  /*  with several layers, look at the whole image  */
+  if (g_list_length (drawables) == 1 &&
+      ! gimp_viewable_get_children (drawables->data))
+    {
+      pickable = GIMP_PICKABLE (drawables->data);
+      gimp_item_get_offset (GIMP_ITEM (pickable), &x, &y);
+    }
+
+  g_list_free (drawables);
+
+  gimp_pickable_flush (pickable);
+  colors = gimp_pickable_get_buffer_with_effects (pickable);
+
+  select_subject_start (display, colors, x, y, NULL, GIMP_CHANNEL_OP_REPLACE);
+
+  g_object_unref (colors);
 }
 
 void
@@ -704,6 +742,8 @@ select_refine_edge_callback (GtkWidget *widget,
                               result, x, y,
                               GIMP_CHANNEL_OP_REPLACE,
                               FALSE, 0.0, 0.0);
+
+  gimp_matte_remember (selection);
 
   gimp_unset_busy (image->gimp);
 

@@ -61,6 +61,8 @@
 #include "display/gimpdisplayshell-cursor.h"
 #include "display/gimptoolgui.h"
 
+#include "dialogs/select-subject.h"
+
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
 #include "gimppaintselecttool.h"
@@ -498,6 +500,10 @@ gimp_paint_select_tool_find_object (GimpPaintSelectTool *ps_tool,
                                     options->antialias);
   g_array_unref (points);
 
+  /*  this one is only the guide for the slow network, see _tool_select()  */
+  if (options->best_quality)
+    return result;
+
   if (! result ||
       (ps_tool->painting_op != GIMP_CHANNEL_OP_ADD &&
        ps_tool->painting_op != GIMP_CHANNEL_OP_SUBTRACT))
@@ -536,6 +542,20 @@ gimp_paint_select_tool_find_object (GimpPaintSelectTool *ps_tool,
   return result;
 }
 
+/*  Selects the object that @guide roughly is, in the background  */
+static void
+gimp_paint_select_tool_select_best (GimpPaintSelectTool *ps_tool,
+                                    GimpDisplay         *display,
+                                    GeglBuffer          *guide)
+{
+  gimp_display_shell_unset_override_cursor (gimp_display_get_shell (display));
+
+  select_subject_start (display, ps_tool->colors,
+                        ps_tool->colors_x, ps_tool->colors_y,
+                        guide, ps_tool->painting_op);
+  g_object_unref (guide);
+}
+
 static void
 gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
                                GimpDisplay         *display)
@@ -567,6 +587,12 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
 
       result = gimp_paint_select_tool_find_object (ps_tool, selection, &bounds);
 
+      if (result && options->best_quality)
+        {
+          gimp_paint_select_tool_select_best (ps_tool, display, result);
+          return;
+        }
+
       /*  the colors are better than nothing  */
       if (! result)
         result = gimp_segmentation_select_object (ps_tool->colors, &bounds,
@@ -575,6 +601,12 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
   else
     {
       result = gimp_paint_select_tool_find_object (ps_tool, selection, NULL);
+
+      if (result && options->best_quality)
+        {
+          gimp_paint_select_tool_select_best (ps_tool, display, result);
+          return;
+        }
 
       if (! result)
         {
