@@ -22,6 +22,7 @@ on:
       - ".github/workflows/linux-appimage.yml"
       - "app/core/gimp*finder*"
       - "app/core/gimponnx*"
+      - "app/tools/gimp*select*"
       - "build/linux/appimage/**"
 
 permissions:
@@ -47,7 +48,7 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
       GITLAB_CI: "true"
-      # The same version as on Windows, see mingw-w64-onnxruntime
+      # Its headers come with it, so it can differ from the one for Windows
       ONNXRUNTIME: "1.24.4"
     steps:
       # The packages which .gitlab-ci.yml has for Debian, without the ones for
@@ -144,7 +145,7 @@ jobs:
           xvfb-run -a dbus-run-session -- \
             meson test -C _build-x86_64 --no-rebuild --print-errorlogs --suite app
           # Skipped tests pass as well, these must have run.
-          for test in object-finder subject-finder; do
+          for test in object-finder subject-finder replace-color select-preview; do
             grep -A60 "$test" _build-x86_64/meson-logs/testlog.txt | grep -q '^ok' || { echo "::error::$test did not run"; exit 1; }
             ! grep -q 'There is no ONNX Runtime\|There is no neural network' _build-x86_64/meson-logs/testlog.txt
           done
@@ -196,6 +197,21 @@ jobs:
           Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path('$PWD/try.png'), None)
           "
           file try.png | grep '64 x 64'
+
+      # Without it, the tools which select objects see nothing but colors.
+      - name: Load ONNX Runtime from the finished file
+        run: |
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          timeout 300 ./GIMPCraft-*.AppImage --no-interface --quit \
+            --batch-interpreter=python-fu-eval \
+            --batch "
+          import ctypes
+          library = ctypes.CDLL(Gimp.installation_directory() + '/lib/libonnxruntime.so.1')
+          library.OrtGetApiBase.restype = ctypes.POINTER(ctypes.c_void_p)
+          version = ctypes.CFUNCTYPE(ctypes.c_char_p)(library.OrtGetApiBase()[1])()
+          open('$PWD/onnxruntime.txt', 'w').write(version.decode())
+          "
+          grep '^1\.' onnxruntime.txt
 
       - name: Open the window
         run: |

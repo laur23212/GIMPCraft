@@ -31,12 +31,20 @@ Quick Selection and Select Subject then use only colors, and only Select Subject
 says so. Fixed by `build/windows/2_bundle-onnxruntime.ps1`, which also stops the
 build when the library does not load.
 
-**Not known yet:** how good the selections are when the network runs. It has to
-be tried on the same photo before the tools are changed any further.
+**Confirmed on the same photo**, with ONNX Runtime 1.29.0 of Microsoft put into the
+installed `1cd38cd` by hand: one click with Object Selection selects the whole
+tulip with its stem, one stroke with Quick Selection selects the flower along its
+petals, and Select Subject starts (it offers its model of 222 MB, which was not
+downloaded). The version must be the one of the headers: 1.24.4 loads, but does
+not have API 29 and is refused.
+
+Linux has its own ONNX Runtime from Microsoft, whose tests run in the build. The
+finished AppImage was not tried by hand. `linux-appimage.yml` now also loads the
+library from the AppImage on Ubuntu. Everything below is for both systems.
 
 ## What to build, in this order
 
-1. **The network runs** (done on this branch, needs a build).
+1. **The network runs** (done on this branch, tried by hand on Windows).
 2. **Live selections, Replace Color, Refine Edge preview** (done on this branch,
    needs a build).
 3. **Adjustment layers.** Hue-Saturation first, then Levels, Curves and
