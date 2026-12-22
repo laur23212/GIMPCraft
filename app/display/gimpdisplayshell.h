@@ -227,6 +227,7 @@ struct _GimpDisplayShell
   GimpLayer         *picked_layer;
 
   GeglBuffer        *mask;
+  gdouble            mask_scale;       /*  size of the mask, 1.0 is all of it */
   gint               mask_offset_x;
   gint               mask_offset_y;
   GeglColor         *mask_color;
@@ -357,6 +358,14 @@ void              gimp_display_shell_set_highlight (GimpDisplayShell   *shell,
                                                     double              opacity);
 void              gimp_display_shell_set_mask      (GimpDisplayShell   *shell,
                                                     GeglBuffer         *mask,
+                                                    gint                offset_x,
+                                                    gint                offset_y,
+                                                    GeglColor          *color,
+                                                    gboolean            inverted);
+void              gimp_display_shell_set_reduced_mask
+                                                   (GimpDisplayShell   *shell,
+                                                    GeglBuffer         *mask,
+                                                    gdouble             mask_scale,
                                                     gint                offset_x,
                                                     gint                offset_y,
                                                     GeglColor          *color,

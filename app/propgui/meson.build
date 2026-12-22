@@ -15,6 +15,7 @@ libapppropgui_sources = [
   'gimppropgui-newsprint.c',
   'gimppropgui-panorama-projection.c',
   'gimppropgui-recursive-transform.c',
+  'gimppropgui-replace-color.c',
   'gimppropgui-shadows-highlights.c',
   'gimppropgui-spiral.c',
   'gimppropgui-supernova.c',

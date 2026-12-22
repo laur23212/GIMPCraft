@@ -504,6 +504,7 @@
 #define GIMP_HELP_FILTER_RECURSIVE_TRANSFORM      "gimp-filter-recursive-transform"
 #define GIMP_HELP_FILTER_RED_EYE_REMOVAL          "gimp-filter-red-eye-removal"
 #define GIMP_HELP_FILTER_REINHARD_2005            "gimp-filter-reinhard-2005"
+#define GIMP_HELP_FILTER_REPLACE_COLOR            "gimp-filter-replace-color"
 #define GIMP_HELP_FILTER_RGB_CLIP                 "gimp-filter-rgb-clip"
 #define GIMP_HELP_FILTER_RIPPLE                   "gimp-filter-ripple"
 #define GIMP_HELP_FILTER_SATURATION               "gimp-filter-saturation"

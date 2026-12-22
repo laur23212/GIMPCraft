@@ -129,20 +129,22 @@ gboolean
 gimp_onnx_init (void)
 {
 #ifdef HAVE_ONNXRUNTIME
-  static gboolean tried     = FALSE;
+  static gsize    tried     = 0;
   static gboolean available = FALSE;
 
-  if (tried)
+  /*  other threads wait here until it is known  */
+  if (! g_once_init_enter (&tried))
     return available;
-
-  tried = TRUE;
 
 #if defined (G_OS_WIN32) && defined (__x86_64__)
   /*  The one of MSYS2 is built for these processors  */
   __builtin_cpu_init ();
 
   if (! __builtin_cpu_supports ("avx2") || ! __builtin_cpu_supports ("fma"))
-    return FALSE;
+    {
+      g_once_init_leave (&tried, 1);
+      return FALSE;
+    }
 #endif
 
   const OrtApi *api = load_runtime ();
@@ -152,6 +154,8 @@ gimp_onnx_init (void)
       Ort::InitApi (api);
       available = TRUE;
     }
+
+  g_once_init_leave (&tried, 1);
 
   return available;
 #else

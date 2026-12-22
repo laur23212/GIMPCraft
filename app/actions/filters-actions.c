@@ -585,6 +585,11 @@ static const GimpStringActionEntry filters_interactive_actions[] =
     "gegl:recursive-transform",
     GIMP_HELP_FILTER_RECURSIVE_TRANSFORM },
 
+  { "filters-replace-color", GIMP_ICON_GEGL,
+    NC_("filters-action", "_Replace Color..."), NULL, { NULL }, NULL,
+    "gimp:replace-color",
+    GIMP_HELP_FILTER_REPLACE_COLOR },
+
   { "filters-red-eye-removal", GIMP_ICON_GEGL,
     NC_("filters-action", "_Red Eye Removal..."), NULL, { NULL }, NULL,
     "gegl:red-eye-removal",
@@ -969,6 +974,7 @@ filters_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("filters-mono-mixer",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-noise-hsv",         writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-red-eye-removal",   writable && ! gray, filters_get_grayscale_reason (drawable, gray));
+  SET_SENSITIVE ("filters-replace-color",     writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-saturation",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-semi-flatten",      writable && alpha,  filters_get_alpha_reason (drawable, alpha));
   SET_SENSITIVE ("filters-sepia",             writable && ! gray, filters_get_grayscale_reason (drawable, gray));

@@ -30,12 +30,9 @@
 
 #include "core/gimp.h"
 #include "core/gimpchannel.h"
-#include "core/gimpchannel-select.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpimage.h"
-#include "core/gimpmatte.h"
 #include "core/gimppickable.h"
-#include "core/gimpsegmentation.h"
 #include "core/gimpselection.h"
 
 #include "widgets/gimphelp-ids.h"
@@ -47,6 +44,7 @@
 #include "display/gimpdisplayshell.h"
 
 #include "dialogs/dialogs.h"
+#include "dialogs/refine-edge-dialog.h"
 #include "dialogs/select-subject.h"
 
 #include "actions.h"
@@ -66,10 +64,6 @@ static void   select_border_callback  (GtkWidget *widget,
                                        gdouble    size,
                                        GimpUnit  *unit,
                                        gpointer   data);
-static void   select_refine_edge_callback (GtkWidget *widget,
-                                           gdouble    size,
-                                           GimpUnit  *unit,
-                                           gpointer   data);
 static void   select_grow_callback    (GtkWidget *widget,
                                        gdouble    size,
                                        GimpUnit  *unit,
@@ -326,25 +320,7 @@ select_refine_edge_cmd_callback (GimpAction *action,
 
   if (! dialog)
     {
-      GimpDialogConfig *config = GIMP_DIALOG_CONFIG (image->gimp->config);
-      gdouble           xres;
-      gdouble           yres;
-
-      gimp_image_get_resolution (image, &xres, &yres);
-
-      dialog = gimp_query_size_box (_("Refine Edge"),
-                                    GTK_WIDGET (gimp_display_get_shell (display)),
-                                    gimp_standard_help_func,
-                                    GIMP_HELP_SELECTION_REFINE_EDGE,
-                                    _("Look for hair and fine details within"),
-                                    config->selection_refine_radius,
-                                    1, 250, 0,
-                                    gimp_display_get_shell (display)->unit,
-                                    MIN (xres, yres),
-                                    FALSE,
-                                    G_OBJECT (image), "disconnect",
-                                    select_refine_edge_callback,
-                                    image, NULL);
+      dialog = refine_edge_dialog_new (display);
 
       dialogs_attach_dialog (G_OBJECT (image), REFINE_EDGE_DIALOG_KEY, dialog);
     }
@@ -686,71 +662,6 @@ select_border_callback (GtkWidget *widget,
                        config->selection_border_style,
                        config->selection_border_edge_lock,
                        TRUE);
-  gimp_image_flush (image);
-}
-
-static void
-select_refine_edge_callback (GtkWidget *widget,
-                             gdouble    size,
-                             GimpUnit  *unit,
-                             gpointer   data)
-{
-  GimpImage        *image     = GIMP_IMAGE (data);
-  GimpDialogConfig *config    = GIMP_DIALOG_CONFIG (image->gimp->config);
-  GList            *drawables = gimp_image_get_selected_drawables (image);
-  GimpChannel      *selection = gimp_image_get_mask (image);
-  GeglBuffer       *selected  = gimp_drawable_get_buffer (GIMP_DRAWABLE (selection));
-  GimpPickable     *pickable  = GIMP_PICKABLE (image);
-  GeglBuffer       *colors;
-  GeglBuffer       *mask;
-  GeglBuffer       *result;
-  gint              x = 0;
-  gint              y = 0;
-
-  g_object_set (config,
-                "selection-refine-radius", size,
-                NULL);
-
-  /*  with several layers, look at the whole image  */
-  if (g_list_length (drawables) == 1 &&
-      ! gimp_viewable_get_children (drawables->data))
-    {
-      pickable = GIMP_PICKABLE (drawables->data);
-      gimp_item_get_offset (GIMP_ITEM (pickable), &x, &y);
-    }
-
-  g_list_free (drawables);
-
-  gimp_pickable_flush (pickable);
-  colors = gimp_pickable_get_buffer_with_effects (pickable);
-
-  mask = gegl_buffer_new (gegl_buffer_get_extent (colors),
-                          babl_format ("Y float"));
-  gegl_buffer_copy (selected,
-                    GEGL_RECTANGLE (x, y,
-                                    gegl_buffer_get_width  (colors),
-                                    gegl_buffer_get_height (colors)),
-                    GEGL_ABYSS_NONE,
-                    mask, NULL);
-
-  gimp_set_busy (image->gimp);
-
-  result = gimp_segmentation_refine_edges (colors, mask,
-                                           ROUND (config->selection_refine_radius));
-
-  gimp_channel_select_buffer (selection, C_("undo-type", "Refine Edge"),
-                              result, x, y,
-                              GIMP_CHANNEL_OP_REPLACE,
-                              FALSE, 0.0, 0.0);
-
-  gimp_matte_remember (selection);
-
-  gimp_unset_busy (image->gimp);
-
-  g_object_unref (result);
-  g_object_unref (mask);
-  g_object_unref (colors);
-
   gimp_image_flush (image);
 }
 

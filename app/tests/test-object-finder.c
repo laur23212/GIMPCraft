@@ -116,7 +116,7 @@ rectangle (void)
                                 2 * RADIUS + 16, 2 * RADIUS + 16 };
       GeglBuffer    *mask;
 
-      mask = gimp_object_finder_find (colors, &bounds, NULL, 0, TRUE, TRUE);
+      mask = gimp_object_finder_find (colors, NULL, &bounds, NULL, 0, TRUE, TRUE);
       g_object_unref (colors);
 
       if (! mask)
@@ -136,7 +136,8 @@ outside (void)
   GeglBuffer    *colors   = new_disc (0, 0);
   const gdouble  points[] = { -50.0, -50.0, -60.0, 1000.0 };
 
-  g_assert_null (gimp_object_finder_find (colors, NULL, points, 2, TRUE, TRUE));
+  g_assert_null (gimp_object_finder_find (colors, NULL, NULL, points, 2,
+                                          TRUE, TRUE));
 
   g_object_unref (colors);
 }

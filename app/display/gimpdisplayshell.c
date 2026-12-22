@@ -2313,9 +2313,36 @@ gimp_display_shell_set_mask (GimpDisplayShell *shell,
                              GeglColor        *color,
                              gboolean          inverted)
 {
+  gimp_display_shell_set_reduced_mask (shell, mask, 1.0, offset_x, offset_y,
+                                       color, inverted);
+}
+
+/**
+ * gimp_display_shell_set_reduced_mask:
+ * @shell:      a #GimpDisplayShell
+ * @mask:       a mask which starts at 0, 0
+ * @mask_scale: how large @mask is, compared to the image
+ * @offset_x:   where to draw it, in pixels of the image
+ * @offset_y:   where to draw it, in pixels of the image
+ * @color:      the color to use for drawing the mask
+ * @inverted:   %TRUE if the mask should be drawn inverted
+ *
+ * Like gimp_display_shell_set_mask(), for previews which were made from a
+ * smaller copy of the image.
+ **/
+void
+gimp_display_shell_set_reduced_mask (GimpDisplayShell *shell,
+                                     GeglBuffer       *mask,
+                                     gdouble           mask_scale,
+                                     gint              offset_x,
+                                     gint              offset_y,
+                                     GeglColor        *color,
+                                     gboolean          inverted)
+{
   g_return_if_fail (GIMP_IS_DISPLAY_SHELL (shell));
   g_return_if_fail (mask == NULL || GEGL_IS_BUFFER (mask));
   g_return_if_fail (mask == NULL || GEGL_IS_COLOR (color));
+  g_return_if_fail (mask_scale > 0.0);
 
   if (mask)
     g_object_ref (mask);
@@ -2323,7 +2350,8 @@ gimp_display_shell_set_mask (GimpDisplayShell *shell,
   if (shell->mask)
     g_object_unref (shell->mask);
 
-  shell->mask = mask;
+  shell->mask       = mask;
+  shell->mask_scale = mask_scale;
 
   shell->mask_offset_x = offset_x;
   shell->mask_offset_y = offset_y;

@@ -60,6 +60,7 @@
 #include "gimppropgui-newsprint.h"
 #include "gimppropgui-panorama-projection.h"
 #include "gimppropgui-recursive-transform.h"
+#include "gimppropgui-replace-color.h"
 #include "gimppropgui-shadows-highlights.h"
 #include "gimppropgui-spiral.h"
 #include "gimppropgui-supernova.h"
@@ -460,6 +461,8 @@ gui_new_funcs[] =
     _gimp_prop_gui_new_color_balance },
   { "GimpHueSaturationConfig",
     _gimp_prop_gui_new_hue_saturation },
+  { "GimpGegl-gimp-replace-color-config",
+    _gimp_prop_gui_new_replace_color },
   { "GimpGegl-gegl-color-rotate-config",
     _gimp_prop_gui_new_color_rotate },
   { "GimpGegl-gegl-color-to-alpha-config",

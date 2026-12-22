@@ -59,11 +59,6 @@ static void   gimp_region_select_tool_button_release (GimpTool              *too
                                                       GdkModifierType        state,
                                                       GimpButtonReleaseType  release_type,
                                                       GimpDisplay           *display);
-static void   gimp_region_select_tool_motion         (GimpTool              *tool,
-                                                      const GimpCoords      *coords,
-                                                      guint32                time,
-                                                      GdkModifierType        state,
-                                                      GimpDisplay           *display);
 static void   gimp_region_select_tool_cursor_update  (GimpTool              *tool,
                                                       const GimpCoords      *coords,
                                                       GdkModifierType        state,
@@ -92,7 +87,6 @@ gimp_region_select_tool_class_init (GimpRegionSelectToolClass *klass)
 
   tool_class->button_press   = gimp_region_select_tool_button_press;
   tool_class->button_release = gimp_region_select_tool_button_release;
-  tool_class->motion         = gimp_region_select_tool_motion;
   tool_class->cursor_update  = gimp_region_select_tool_cursor_update;
 
   draw_tool_class->draw      = gimp_region_select_tool_draw;
@@ -105,13 +99,12 @@ gimp_region_select_tool_init (GimpRegionSelectTool *region_select)
 
   gimp_tool_control_set_scroll_lock (tool->control, TRUE);
 
-  region_select->x               = 0;
-  region_select->y               = 0;
-  region_select->saved_threshold = 0.0;
+  region_select->x           = 0;
+  region_select->y           = 0;
 
-  region_select->region_mask     = NULL;
-  region_select->segs            = NULL;
-  region_select->n_segs          = 0;
+  region_select->region_mask = NULL;
+  region_select->segs        = NULL;
+  region_select->n_segs      = 0;
 }
 
 static void
@@ -136,12 +129,13 @@ gimp_region_select_tool_button_press (GimpTool            *tool,
                                       GimpButtonPressType  press_type,
                                       GimpDisplay         *display)
 {
-  GimpRegionSelectTool    *region_sel = GIMP_REGION_SELECT_TOOL (tool);
-  GimpRegionSelectOptions *options    = GIMP_REGION_SELECT_TOOL_GET_OPTIONS (tool);
+  GimpRegionSelectTool *region_sel = GIMP_REGION_SELECT_TOOL (tool);
 
-  region_sel->x               = coords->x;
-  region_sel->y               = coords->y;
-  region_sel->saved_threshold = options->threshold;
+  /*  Moving the pointer while the button is pressed does not change anything:
+   *  the threshold is the one in the tool options. A hand is never that still.
+   */
+  region_sel->x = coords->x;
+  region_sel->y = coords->y;
 
   if (gimp_selection_tool_start_edit (GIMP_SELECTION_TOOL (region_sel),
                                       display, coords))
@@ -151,9 +145,6 @@ gimp_region_select_tool_button_press (GimpTool            *tool,
 
   gimp_tool_control_activate (tool->control);
   tool->display = display;
-
-  gimp_tool_push_status (tool, display,
-                         _("Move the mouse to change threshold"));
 
   gimp_region_select_tool_get_mask (region_sel, display);
 
@@ -172,8 +163,6 @@ gimp_region_select_tool_button_release (GimpTool              *tool,
   GimpSelectionOptions    *sel_options = GIMP_SELECTION_TOOL_GET_OPTIONS (tool);
   GimpRegionSelectOptions *options     = GIMP_REGION_SELECT_TOOL_GET_OPTIONS (tool);
   GimpImage               *image       = gimp_display_get_image (display);
-
-  gimp_tool_pop_status (tool, display);
 
   gimp_draw_tool_stop (GIMP_DRAW_TOOL (tool));
 
@@ -215,7 +204,6 @@ gimp_region_select_tool_button_release (GimpTool              *tool,
               g_list_free (drawables);
             }
 
-          /*  this would be too slow while changing the threshold  */
           if (sel_options->antialias && options->precise_edges &&
               region_sel->colors)
             {
@@ -247,47 +235,6 @@ gimp_region_select_tool_button_release (GimpTool              *tool,
 
   g_clear_pointer (&region_sel->segs, g_free);
   region_sel->n_segs = 0;
-
-  /*  Restore the original threshold  */
-  g_object_set (options,
-                "threshold", region_sel->saved_threshold,
-                NULL);
-}
-
-static void
-gimp_region_select_tool_motion (GimpTool         *tool,
-                                const GimpCoords *coords,
-                                guint32           time,
-                                GdkModifierType   state,
-                                GimpDisplay      *display)
-{
-  GimpRegionSelectTool    *region_sel = GIMP_REGION_SELECT_TOOL (tool);
-  GimpRegionSelectOptions *options    = GIMP_REGION_SELECT_TOOL_GET_OPTIONS (tool);
-  gint                     diff_x, diff_y;
-  gdouble                  diff;
-
-  static guint32 last_time = 0;
-
-  /* don't let the events come in too fast, ignore below a delay of 100 ms */
-  if (time - last_time < 100)
-    return;
-
-  last_time = time;
-
-  diff_x = coords->x - region_sel->x;
-  diff_y = coords->y - region_sel->y;
-
-  diff = ((ABS (diff_x) > ABS (diff_y)) ? diff_x : diff_y) / 2.0;
-
-  g_object_set (options,
-                "threshold", CLAMP (region_sel->saved_threshold + diff, 0, 255),
-                NULL);
-
-  gimp_draw_tool_pause (GIMP_DRAW_TOOL (tool));
-
-  gimp_region_select_tool_get_mask (region_sel, display);
-
-  gimp_draw_tool_resume (GIMP_DRAW_TOOL (tool));
 }
 
 static void

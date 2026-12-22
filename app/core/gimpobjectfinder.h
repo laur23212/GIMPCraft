@@ -17,10 +17,13 @@
 
 /* gimpobjectfinder.h — Finds objects with a neural network.
  *
- * exports: gimp_object_finder_find()
+ * exports: gimp_object_finder_reduce(), gimp_object_finder_prepare(),
+ *          gimp_object_finder_find()
  * used_by: app/tools/gimppaintselecttool.c → gimp_paint_select_tool_select
+ *          app/tools/gimpselectpreview.c
  * rules:   returns NULL when there is no network, callers need a fallback
- *          only call it from the main thread, it keeps the last image
+ *          any thread can call it, but only one at a time is served. It keeps
+ *          the last image
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | object-selection | created
  */
 
@@ -29,12 +32,19 @@
 G_BEGIN_DECLS
 
 
-GeglBuffer * gimp_object_finder_find (GeglBuffer          *colors,
-                                      const GeglRectangle *bounds,
-                                      const gdouble       *points,
-                                      gint                 n_points,
-                                      gboolean             whole_object,
-                                      gboolean             smooth_edges);
+/*  the network looks at images of this size  */
+#define GIMP_OBJECT_FINDER_SIZE 1024
+
+
+GeglBuffer * gimp_object_finder_reduce  (GeglBuffer          *colors);
+gboolean     gimp_object_finder_prepare (GeglBuffer          *reduced);
+GeglBuffer * gimp_object_finder_find    (GeglBuffer          *colors,
+                                         GeglBuffer          *reduced,
+                                         const GeglRectangle *bounds,
+                                         const gdouble       *points,
+                                         gint                 n_points,
+                                         gboolean             whole_object,
+                                         gboolean             smooth_edges);
 
 
 G_END_DECLS

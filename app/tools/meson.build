@@ -122,6 +122,7 @@ libapptools_sources = [
   'gimpseamlessclonetool.c',
   'gimpselectionoptions.c',
   'gimpselectiontool.c',
+  'gimpselectpreview.c',
   'gimpsheartool.c',
   'gimpshapeoptions.c',
   'gimpshapetool.c',

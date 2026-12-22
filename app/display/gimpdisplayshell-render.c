@@ -499,7 +499,7 @@ gimp_display_shell_render (GimpDisplayShell *shell,
                        GEGL_RECTANGLE (x - floor (shell->mask_offset_x * scale),
                                        y - floor (shell->mask_offset_y * scale),
                                        width, height),
-                       scale,
+                       scale / shell->mask_scale,
                        babl_format ("Y u8"),
                        cairo_data, cairo_stride,
                        GEGL_ABYSS_NONE | filter);

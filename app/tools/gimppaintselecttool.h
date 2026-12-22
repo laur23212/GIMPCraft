@@ -52,6 +52,25 @@ struct _GimpPaintSelectTool
 
   GimpVector2            start_pos;
   GimpVector2            last_pos;
+
+  struct _GimpSelectPreview *preview;    /*  searches while the pointer moves    */
+
+  GeglBuffer            *reduced;        /*  a small copy of the image, for it   */
+  gdouble                reduced_scale;
+  gint                   reduced_x;
+  gint                   reduced_y;
+  GimpImage             *reduced_image;  /*  weak  */
+  gpointer               reduced_source; /*  only to compare it  */
+
+  GimpBoundSeg          *segs;           /*  the outline while painting          */
+  gint                   n_segs;
+
+  guint                  hover_id;
+  GimpDisplay           *hover_display;  /*  weak  */
+  GimpVector2            hover_pos;
+
+  GeglBuffer            *shown_mask;     /*  on top of the image  */
+  GimpDisplay           *shown_display;  /*  weak  */
 };
 
 struct _GimpPaintSelectToolClass

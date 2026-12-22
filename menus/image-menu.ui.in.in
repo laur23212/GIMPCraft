@@ -218,6 +218,7 @@
           <section>
             <item><attribute name="action">app.filters-saturation</attribute></item>
             <item><attribute name="action">app.filters-hue-saturation</attribute></item>
+            <item><attribute name="action">app.filters-replace-color</attribute></item>
             <item><attribute name="action">app.filters-hue-chroma</attribute></item>
             <item><attribute name="action">app.filters-color-balance</attribute></item>
             <item><attribute name="action">app.filters-color-temperature</attribute></item>
@@ -266,7 +267,6 @@
               </section>
               <section>
                 <item><attribute name="action">app.filters-alien-map</attribute></item>
-                <item><attribute name="action">app.filters-color-exchange</attribute></item>
                 <item><attribute name="action">app.filters-color-rotate</attribute></item>
               </section>
             </submenu>

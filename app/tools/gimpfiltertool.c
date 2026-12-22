@@ -1002,9 +1002,30 @@ gimp_filter_tool_pick_color (GimpColorTool     *color_tool,
   g_return_val_if_fail (color != NULL && GEGL_IS_COLOR (*color), FALSE);
   g_return_val_if_fail (sample_format != NULL, FALSE);
 
-  picked = GIMP_COLOR_TOOL_CLASS (parent_class)->pick (color_tool, coords, display,
-                                                       picked_buffer_copy,
-                                                       sample_format, pixel, color);
+  if (filter_tool->active_picker &&
+      g_object_get_data (G_OBJECT (filter_tool->active_picker),
+                         "picker-original"))
+    {
+      /*  The image shows the preview already. This picker wants the color
+       *  the layer had before.
+       */
+      GimpColorOptions *options = GIMP_COLOR_TOOL_GET_OPTIONS (color_tool);
+
+      picked = gimp_image_pick_color (gimp_display_get_image (display),
+                                      tool->drawables,
+                                      coords->x, coords->y,
+                                      FALSE, FALSE,
+                                      options->sample_average,
+                                      options->average_radius,
+                                      picked_buffer_copy,
+                                      sample_format, pixel, color);
+    }
+  else
+    {
+      picked = GIMP_COLOR_TOOL_CLASS (parent_class)->pick (color_tool, coords, display,
+                                                           picked_buffer_copy,
+                                                           sample_format, pixel, color);
+    }
 
   if (! picked && filter_tool->pick_abyss)
     {

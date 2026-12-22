@@ -17,7 +17,8 @@
 
 /* gimpobjectfinder.cc — Finds objects with a neural network.
  *
- * exports: gimp_object_finder_find()
+ * exports: gimp_object_finder_reduce(), gimp_object_finder_prepare(),
+ *          gimp_object_finder_find()
  * used_by: app/tools/gimppaintselecttool.c → gimp_paint_select_tool_select
  * related: app/core/gimpsegmentation.cc — moves the outline to the exact edges
  *          app/core/gimponnx.cc — loads ONNX Runtime
@@ -64,7 +65,7 @@
 
 #ifdef HAVE_ONNXRUNTIME
 
-#define INPUT_SIZE  1024  /* the network looks at images of this size  */
+#define INPUT_SIZE  GIMP_OBJECT_FINDER_SIZE
 #define MASK_SIZE   256   /* and gives masks of this size              */
 #define N_MASKS     4     /* the first one is for unambiguous prompts  */
 #define MAX_POINTS  8
@@ -174,35 +175,28 @@ get_network (void)
   return network;
 }
 
+/*  @reduced is what gimp_object_finder_reduce() returns  */
 static void
-read_input (GeglBuffer *colors,
+read_input (GeglBuffer *reduced,
             Input      &input)
 {
   static const gfloat mean[3]      = { 123.675f, 116.28f, 103.53f };
   static const gfloat deviation[3] = { 58.395f, 57.12f, 57.375f };
 
-  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
-  gdouble              reduce;
-  GeglRectangle        roi;
+  const GeglRectangle roi = *gegl_buffer_get_extent (reduced);
 
-  input.scale  = (gdouble) INPUT_SIZE / MAX (extent->width, extent->height);
-  input.width  = CLAMP (ROUND (extent->width  * input.scale), 1, INPUT_SIZE);
-  input.height = CLAMP (ROUND (extent->height * input.scale), 1, INPUT_SIZE);
+  input.scale  = (gdouble) INPUT_SIZE / MAX (roi.width, roi.height);
+  input.width  = CLAMP (ROUND (roi.width  * input.scale), 1, INPUT_SIZE);
+  input.height = CLAMP (ROUND (roi.height * input.scale), 1, INPUT_SIZE);
 
   input.mask_width  = (input.width  * MASK_SIZE + INPUT_SIZE - 1) / INPUT_SIZE;
   input.mask_height = (input.height * MASK_SIZE + INPUT_SIZE - 1) / INPUT_SIZE;
 
-  reduce     = MIN (input.scale, 1.0);
-  roi.x      = floor (extent->x * reduce);
-  roi.y      = floor (extent->y * reduce);
-  roi.width  = MAX (1, ROUND (extent->width  * reduce));
-  roi.height = MAX (1, ROUND (extent->height * reduce));
-
   FloatVector source ((gsize) roi.width * roi.height * 4);
 
-  gegl_buffer_get (colors, &roi, reduce,
+  gegl_buffer_get (reduced, &roi, 1.0,
                    babl_format_with_space ("R'G'B'A float", babl_space ("sRGB")),
-                   source.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+                   source.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
   input.pixels.assign ((gsize) 3 * INPUT_SIZE * INPUT_SIZE, 0.0f);
 
@@ -612,14 +606,107 @@ render_mask (GeglBuffer        *colors,
   return result;
 }
 
+/*  Only one thread at a time may use the network and its embedding  */
+G_LOCK_DEFINE_STATIC (network);
+
 #endif /* HAVE_ONNXRUNTIME */
 
 
 /*  public functions  */
 
 /**
+ * gimp_object_finder_reduce:
+ * @colors: the image
+ *
+ * Copies @colors to at most %GIMP_OBJECT_FINDER_SIZE pixels in each direction.
+ * That is all that the network looks at. Nothing changes the copy later, so
+ * other threads can use it.
+ *
+ * Returns: (transfer full): the copy, which starts at 0, 0.
+ **/
+GeglBuffer *
+gimp_object_finder_reduce (GeglBuffer *colors)
+{
+  const Babl          *format;
+  const GeglRectangle *extent;
+  GeglRectangle        roi;
+  gdouble              scale;
+  gfloat              *pixels;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
+
+  format = babl_format_with_space ("R'G'B'A float", babl_space ("sRGB"));
+  extent = gegl_buffer_get_extent (colors);
+  scale  = MIN (1.0, (gdouble) GIMP_OBJECT_FINDER_SIZE /
+                     MAX (1, MAX (extent->width, extent->height)));
+
+  roi.x      = floor (extent->x * scale);
+  roi.y      = floor (extent->y * scale);
+  roi.width  = MAX (1, ROUND (extent->width  * scale));
+  roi.height = MAX (1, ROUND (extent->height * scale));
+
+  pixels = g_new (gfloat, (gsize) roi.width * roi.height * 4);
+
+  gegl_buffer_get (colors, &roi, scale, format,
+                   pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+
+  return gegl_buffer_linear_new_from_data (pixels, format,
+                                           GEGL_RECTANGLE (0, 0,
+                                                           roi.width,
+                                                           roi.height),
+                                           GEGL_AUTO_ROWSTRIDE,
+                                           g_free, pixels);
+}
+
+/**
+ * gimp_object_finder_prepare:
+ * @reduced: what gimp_object_finder_reduce() returned
+ *
+ * Does the slow part of gimp_object_finder_find(), which is the same for all
+ * objects in an image. Can be called from any thread.
+ *
+ * Returns: whether objects can be found.
+ **/
+gboolean
+gimp_object_finder_prepare (GeglBuffer *reduced)
+{
+  gboolean success = FALSE;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (reduced), FALSE);
+
+#ifdef HAVE_ONNXRUNTIME
+  G_LOCK (network);
+
+  Network *network = get_network ();
+
+  if (network)
+    {
+      try
+        {
+          Input input;
+
+          read_input (reduced, input);
+          encode (*network, input);
+
+          success = TRUE;
+        }
+      catch (const std::exception &e)
+        {
+          g_printerr ("Object selection: %s\n", e.what ());
+        }
+    }
+
+  G_UNLOCK (network);
+#endif
+
+  return success;
+}
+
+/**
  * gimp_object_finder_find:
  * @colors:       the image
+ * @reduced:        (nullable): what gimp_object_finder_reduce() returned for the
+ *                same image, to not do it again
  * @bounds:       (nullable): a rectangle around the object
  * @points:       (nullable): x and y of points on the object
  * @n_points:     the number of points
@@ -628,13 +715,15 @@ render_mask (GeglBuffer        *colors,
  * @smooth_edges: whether to compute the coverage of the pixels on the outline
  *
  * Finds the object that the user points at. All coordinates are the ones of
- * @colors.
+ * @colors. Can be called from any thread, with a buffer that no other one
+ * writes to.
  *
  * Returns: (transfer full) (nullable): the mask of the object, with the extent
  *          of @colors, or %NULL if nothing can be said about it.
  **/
 GeglBuffer *
 gimp_object_finder_find (GeglBuffer          *colors,
+                         GeglBuffer          *reduced,
                          const GeglRectangle *bounds,
                          const gdouble       *points,
                          gint                 n_points,
@@ -642,34 +731,54 @@ gimp_object_finder_find (GeglBuffer          *colors,
                          gboolean             smooth_edges)
 {
   g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
+  g_return_val_if_fail (reduced == NULL || GEGL_IS_BUFFER (reduced), NULL);
   g_return_val_if_fail (bounds != NULL || n_points > 0, NULL);
   g_return_val_if_fail (points != NULL || n_points == 0, NULL);
 
 #ifdef HAVE_ONNXRUNTIME
+  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
+  Input                input;
+  FloatVector          mask;
+
+  if (gegl_rectangle_is_empty (extent))
+    return NULL;
+
+  if (reduced)
+    g_object_ref (reduced);
+  else
+    reduced = gimp_object_finder_reduce (colors);
+
+  G_LOCK (network);
+
   Network *network = get_network ();
 
-  if (network && ! gegl_rectangle_is_empty (gegl_buffer_get_extent (colors)))
+  if (network)
     {
       try
         {
-          Input input;
-
-          read_input (colors, input);
+          read_input (reduced, input);
           encode (*network, input);
 
-          FloatVector mask = predict_mask (*network, input,
-                                           gegl_buffer_get_extent (colors),
-                                           bounds, points, n_points,
-                                           whole_object);
+          /*  the coordinates are not the ones of the copy  */
+          input.scale = (gdouble) INPUT_SIZE / MAX (extent->width,
+                                                    extent->height);
 
-          if (! mask.empty ())
-            return render_mask (colors, input, mask, smooth_edges);
+          mask = predict_mask (*network, input, extent,
+                               bounds, points, n_points, whole_object);
         }
       catch (const std::exception &e)
         {
           g_printerr ("Object selection: %s\n", e.what ());
+          mask.clear ();
         }
     }
+
+  G_UNLOCK (network);
+
+  g_object_unref (reduced);
+
+  if (! mask.empty ())
+    return render_mask (colors, input, mask, smooth_edges);
 #endif
 
   return NULL;

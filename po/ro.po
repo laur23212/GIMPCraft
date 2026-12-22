@@ -32175,3 +32175,43 @@ msgstr "Selectare subiect nu funcționează pe acest calculator: lipsește ONNX 
 
 msgid "A subject is being selected already. Please wait until it is done, or cancel it."
 msgstr "Un subiect este deja în curs de selectare. Așteptați să se termine sau anulați."
+
+msgctxt "filters-action"
+msgid "_Replace Color..."
+msgstr "În_locuiește culoarea..."
+
+msgid "Replace Color"
+msgstr "Înlocuiește culoarea"
+
+msgid "Replace a color by another one, and keep its light and shadow"
+msgstr "Înlocuiește o culoare cu alta și păstrează luminile și umbrele"
+
+msgid "From color"
+msgstr "Culoarea de înlocuit"
+
+msgid "The color to replace. Nothing changes while it is transparent."
+msgstr "Culoarea de înlocuit. Nimic nu se schimbă cât timp este transparentă."
+
+msgid "Fuzziness"
+msgstr "Toleranță"
+
+msgid "How different the colors to replace can be"
+msgstr "Cât de diferite pot fi culorile de înlocuit"
+
+msgid "To color"
+msgstr "Culoarea nouă"
+
+msgid "The new color"
+msgstr "Culoarea nouă"
+
+msgid "Click the color to replace in the image, then choose the new one."
+msgstr "Faceți clic în imagine pe culoarea de înlocuit, apoi alegeți culoarea nouă."
+
+msgid "Color to _replace:"
+msgstr "Culoarea de în_locuit:"
+
+msgid "Pick the color to replace from the image"
+msgstr "Alegeți din imagine culoarea de înlocuit"
+
+msgid "_New color:"
+msgstr "Culoarea _nouă:"

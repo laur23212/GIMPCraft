@@ -48,6 +48,7 @@ libappdialogs_sources = [
   'preferences-dialog.c',
   'print-size-dialog.c',
   'quit-dialog.c',
+  'refine-edge-dialog.c',
   'resize-dialog.c',
   'resolution-calibrate-dialog.c',
   'scale-dialog.c',

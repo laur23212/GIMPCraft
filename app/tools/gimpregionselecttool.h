@@ -40,7 +40,6 @@ struct _GimpRegionSelectTool
   GimpSelectionTool  parent_instance;
 
   gint               x, y;
-  gdouble            saved_threshold;
 
   GeglBuffer        *region_mask;
   GeglBuffer        *colors;     /*  what region_mask was made from  */
