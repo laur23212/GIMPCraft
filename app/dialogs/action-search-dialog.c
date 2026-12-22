@@ -34,18 +34,34 @@
 #include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
+#include "core/gimptoolinfo.h"
 
 #include "widgets/gimpaction.h"
 #include "widgets/gimpactiongroup.h"
 #include "widgets/gimpaction-history.h"
 #include "widgets/gimpdialogfactory.h"
 #include "widgets/gimpsearchpopup.h"
+#include "widgets/gimptoggleaction.h"
 
 #include "action-search-dialog.h"
 
 #include "gimp-intl.h"
 
 #define ACTION_SECTION_INACTIVE 7
+#define ACTION_SECTION_TOOL     -1   /*  before everything else  */
+#define MAX_RECENT              6
+
+
+/*  Shown before anything is typed, below what was used recently  */
+static const gchar * const suggestions[] =
+{
+  "image-new-from-template",
+  "tools-crop",
+  "image-scale",
+  "tools-spot-heal",
+  "tools-text",
+  "file-export-as"
+};
 
 static void         action_search_history_and_actions      (GimpSearchPopup   *popup,
                                                             const gchar       *keyword,
@@ -65,13 +81,82 @@ action_search_dialog_create (Gimp *gimp)
 
   dialog = gimp_search_popup_new (gimp,
                                   "gimp-action-search-dialog",
-                                  _("Search Actions"),
+                                  _("Search"),
                                   action_search_history_and_actions,
                                   gimp);
   return dialog;
 }
 
 /* Private Functions */
+
+/*  Whether the action is a tool whose name starts with the keyword  */
+static gboolean
+action_search_is_tool (GimpAction  *action,
+                       const gchar *keyword,
+                       Gimp        *gimp)
+{
+  const gchar  *name = gimp_action_get_name (action);
+  GimpToolInfo *tool_info;
+  gchar        *identifier;
+  gchar        *label;
+  gchar        *key;
+  gboolean      match;
+
+  if (! keyword || ! g_str_has_prefix (name, "tools-"))
+    return FALSE;
+
+  identifier = g_strdup_printf ("gimp-%s-tool", name + strlen ("tools-"));
+  tool_info  = gimp_get_tool_info (gimp, identifier);
+  g_free (identifier);
+
+  if (! tool_info)
+    return FALSE;
+
+  label = g_utf8_casefold (tool_info->label, -1);
+  key   = g_utf8_casefold (keyword, -1);
+  match = g_str_has_prefix (label, key);
+  g_free (label);
+  g_free (key);
+
+  return match;
+}
+
+static void
+action_search_add_suggestions (GimpSearchPopup *popup,
+                               Gimp            *gimp)
+{
+  GList *history;
+  GList *shown = NULL;
+  GList *list;
+  gint   n     = 0;
+  gint   i;
+
+  history = gimp_action_history_search (gimp, action_search_match_keyword,
+                                        NULL);
+
+  /*  the program itself sets the options at startup, that is not of interest  */
+  for (list = history; list && n < MAX_RECENT; list = g_list_next (list))
+    if (! GIMP_IS_TOGGLE_ACTION (list->data))
+      {
+        gimp_search_popup_add_result (popup, list->data, 0);
+        shown = g_list_prepend (shown, list->data);
+        n++;
+      }
+
+  for (i = 0; i < G_N_ELEMENTS (suggestions); i++)
+    {
+      GAction *action;
+
+      action = g_action_map_lookup_action (G_ACTION_MAP (gimp->app),
+                                           suggestions[i]);
+
+      if (GIMP_IS_ACTION (action) && ! g_list_find (shown, action))
+        gimp_search_popup_add_result (popup, GIMP_ACTION (action), 1);
+    }
+
+  g_list_free (shown);
+  g_list_free_full (history, g_object_unref);
+}
 
 static void
 action_search_history_and_actions (GimpSearchPopup *popup,
@@ -88,7 +173,10 @@ action_search_history_and_actions (GimpSearchPopup *popup,
   gimp = GIMP (data);
 
   if (g_strcmp0 (keyword, "") == 0)
-    return;
+    {
+      action_search_add_suggestions (popup, gimp);
+      return;
+    }
 
   history_actions = gimp_action_history_search (gimp,
                                                 action_search_match_keyword,
@@ -97,6 +185,8 @@ action_search_history_and_actions (GimpSearchPopup *popup,
   /* 0. Top result: matching action in run history. */
   for (list = history_actions; list; list = g_list_next (list))
     gimp_search_popup_add_result (popup, list->data,
+                                  action_search_is_tool (list->data, keyword, gimp) ?
+                                  ACTION_SECTION_TOOL :
                                   gimp_action_is_sensitive (list->data, NULL) ? 0 : ACTION_SECTION_INACTIVE);
 
   /* 1. Then other matching actions. */
@@ -132,6 +222,9 @@ action_search_history_and_actions (GimpSearchPopup *popup,
           for (redundant = history_actions; redundant; redundant = g_list_next (redundant))
             if (strcmp (gimp_action_get_name (redundant->data), actions[i]) == 0)
               break;
+
+          if (action_search_is_tool (GIMP_ACTION (action), keyword, gimp))
+            section = ACTION_SECTION_TOOL;
 
           if (redundant == NULL)
             gimp_search_popup_add_result (popup, GIMP_ACTION (action), section);

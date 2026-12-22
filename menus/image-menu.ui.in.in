@@ -9,6 +9,7 @@
       <section>
         <attribute name="section-name" translatable="no">Open</attribute>
         <item><attribute name="action">app.image-new</attribute></item>
+        <item><attribute name="action">app.image-new-from-template</attribute></item>
         <submenu>
           <attribute name="label" translatable="yes" context="file-action">Crea_te</attribute>
           <item><attribute name="action">app.edit-paste-as-new-image</attribute></item>
@@ -44,6 +45,7 @@
         <item><attribute name="action">app.file-save</attribute></item>
         <item><attribute name="action">app.file-save-as</attribute></item>
         <item><attribute name="action">app.file-save-a-copy</attribute></item>
+        <item><attribute name="action">app.image-save-as-template</attribute></item>
         <item><attribute name="action">app.file-revert</attribute></item>
       </section>
       <section>

@@ -322,6 +322,18 @@ button.default label {
   color: white;
 }
 
+/* The default button of a dialog must not look usable while it is not. */
+button.suggested-action:disabled,
+button.default:disabled {
+  background-color: transparent;
+  border-color: alpha(@fg-color, 0.2);
+}
+
+button.suggested-action:disabled label,
+button.default:disabled label {
+  color: alpha(@fg-color, 0.4);
+}
+
 scrollbar {
   background-color: @scrollbar-trough-color;
   border-width:     0px;

@@ -260,6 +260,8 @@ static const GimpDialogFactoryEntry entries[] =
   /*  ordinary toplevels  */
   TOPLEVEL ("gimp-image-new-dialog",
             dialogs_image_new_new,          FALSE, TRUE, FALSE),
+  TOPLEVEL ("gimp-template-gallery-dialog",
+            dialogs_template_gallery_new,   TRUE,  TRUE, TRUE),
   TOPLEVEL ("gimp-file-open-dialog",
             dialogs_file_open_new,          TRUE,  TRUE, TRUE),
   TOPLEVEL ("gimp-file-open-location-dialog",

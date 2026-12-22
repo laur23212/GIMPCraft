@@ -827,7 +827,7 @@ tools_actions_setup (GimpActionGroup *group)
           name       = gimp_tool_info_get_action_name (tool_info);
           icon_name  = gimp_viewable_get_icon_name (GIMP_VIEWABLE (tool_info));
           identifier = gimp_object_get_name (tool_info);
-          long_label = g_strdup_printf (_("Activate tool \"%s\""), tool_info->label);
+          long_label = g_strdup_printf (_("%s Tool"), tool_info->label);
 
           entry.name           = name;
           entry.icon_name      = icon_name;

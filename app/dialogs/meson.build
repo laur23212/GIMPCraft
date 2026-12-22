@@ -53,6 +53,7 @@ libappdialogs_sources = [
   'scale-dialog.c',
   'stroke-dialog.c',
   'template-options-dialog.c',
+  'template-gallery-dialog.c',
   'tips-dialog.c',
   'tips-parser.c',
   'update-dialog.c',

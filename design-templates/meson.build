@@ -1,0 +1,29 @@
+# Ready-made designs for File > New from Template, and the fonts that they use.
+# make-templates.py draws them. To add one by hand, save an XCF file and a small
+# PNG preview with the same name, and list it here.
+
+design_templates = {
+  'instagram-post': [ 'new-product', 'quote', 'summer-sale' ],
+  'poster':         [ 'flea-market', 'live-music', 'open-day' ],
+  'story':          [ 'new-video', 'opening', 'questions' ],
+  'thumbnail':      [ 'comparison', 'travel', 'tutorial' ],
+}
+
+foreach category, names : design_templates
+  files_to_install = []
+  foreach name : names
+    files_to_install += [ category / name + '.xcf', category / name + '.png' ]
+  endforeach
+  install_data(files_to_install,
+               install_dir: gimpdatadir / 'design-templates' / category)
+endforeach
+
+install_data(
+  'fonts/BebasNeue-LICENSE.txt',
+  'fonts/BebasNeue-Regular.otf',
+  'fonts/Montserrat-Black.otf',
+  'fonts/Montserrat-Bold.otf',
+  'fonts/Montserrat-LICENSE.txt',
+  'fonts/Montserrat-Medium.otf',
+  install_dir: gimpdatadir / 'fonts',
+)
