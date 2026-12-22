@@ -18,7 +18,7 @@
 /* gimpobjectfinder.h — Finds objects with a neural network.
  *
  * exports: gimp_object_finder_reduce(), gimp_object_finder_prepare(),
- *          gimp_object_finder_find()
+ *          gimp_object_finder_find(), gimp_object_finder_is_available()
  * used_by: app/tools/gimppaintselecttool.c → gimp_paint_select_tool_select
  *          app/tools/gimpselectpreview.c
  * rules:   returns NULL when there is no network, callers need a fallback
@@ -36,6 +36,7 @@ G_BEGIN_DECLS
 #define GIMP_OBJECT_FINDER_SIZE 1024
 
 
+gboolean     gimp_object_finder_is_available (void);
 GeglBuffer * gimp_object_finder_reduce  (GeglBuffer          *colors);
 gboolean     gimp_object_finder_prepare (GeglBuffer          *reduced);
 GeglBuffer * gimp_object_finder_find    (GeglBuffer          *colors,

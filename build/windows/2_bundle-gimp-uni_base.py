@@ -137,7 +137,8 @@ bundle(GIMP_PREFIX, "bin/libgegl*.dll")
 bundle(GIMP_PREFIX, "lib/gegl-*")
 bundle(GIMP_PREFIX, "bin/libgimp*.dll")
 bundle(GIMP_PREFIX, "lib/gimp")
-### Needed by the Object Selection and Quick Selection tools, which load it at run time
+### Needed by the Object Selection and Quick Selection tools, which load it at run time.
+### Replaced for the installer, see 2_bundle-onnxruntime.ps1
 bundle(MSYSTEM_PREFIX, "bin/*onnxruntime*.dll")
 bundle(GIMP_PREFIX, "share/gimp")
 lang_array = [Path(f).stem for f in glob(str(Path(GIMP_SOURCE)/"po/*.po"))]

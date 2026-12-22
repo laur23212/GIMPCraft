@@ -622,6 +622,7 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
   GimpChannel            *mask    = gimp_image_get_mask (image);
   GeglBuffer             *selection;
   GeglBuffer             *result;
+  gboolean                found = TRUE;
 
   selection = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
 
@@ -651,8 +652,11 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
 
       /*  the colors are better than nothing  */
       if (! result)
-        result = gimp_segmentation_select_object (ps_tool->colors, &bounds,
-                                                  options->antialias);
+        {
+          found  = FALSE;
+          result = gimp_segmentation_select_object (ps_tool->colors, &bounds,
+                                                    options->antialias);
+        }
     }
   else
     {
@@ -667,6 +671,8 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
       if (! result)
         {
           GeglBuffer *nothing = NULL;
+
+          found = FALSE;
 
           /*  what is selected does not matter when it is replaced  */
           if (ps_tool->painting_op == GIMP_CHANNEL_OP_REPLACE ||
@@ -696,6 +702,13 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
                               0,
                               0);
   gimp_image_flush (image);
+
+  /*  Do not let a poor selection look like the best there is  */
+  if (! found && ! gimp_object_finder_is_available ())
+    gimp_tool_message_literal (GIMP_TOOL (ps_tool), display,
+                               _("Objects cannot be recognized on this "
+                                 "computer, only colors were used. "
+                                 "Reinstalling GIMPCraft may help."));
 
   g_object_unref (result);
 

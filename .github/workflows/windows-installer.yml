@@ -20,6 +20,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/windows-installer.yml"
+      - "app/core/gimponnx*"
       - "app/generate-updater-script.py"
       - "app/gimp-updater*"
       - "app/tests/test-updater*"
@@ -77,6 +78,11 @@ jobs:
           Remove-Variable CI_COMMIT_TAG
           .\build\windows\2_build-gimp-msys2.ps1
           if ($LASTEXITCODE -gt 0) { exit 1 }
+
+      # Without it, the tools which select objects see nothing but colors.
+      - name: Bundle an ONNX Runtime which loads
+        shell: powershell
+        run: .\build\windows\2_bundle-onnxruntime.ps1 -Bundle gimp-clang64 -MsysPrefix C:\msys64\clang64
 
       - name: Test the updater's downloads
         shell: pwsh

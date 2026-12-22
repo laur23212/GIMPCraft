@@ -32215,3 +32215,6 @@ msgstr "Alegeți din imagine culoarea de înlocuit"
 
 msgid "_New color:"
 msgstr "Culoarea _nouă:"
+
+msgid "Objects cannot be recognized on this computer, only colors were used. Reinstalling GIMPCraft may help."
+msgstr "Obiectele nu pot fi recunoscute pe acest calculator, au fost folosite doar culorile. Reinstalarea GIMPCraft poate ajuta."

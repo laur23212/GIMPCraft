@@ -615,6 +615,25 @@ G_LOCK_DEFINE_STATIC (network);
 /*  public functions  */
 
 /**
+ * gimp_object_finder_is_available:
+ *
+ * Returns: whether the network runs on this computer. The first call loads it.
+ **/
+gboolean
+gimp_object_finder_is_available (void)
+{
+  gboolean available = FALSE;
+
+#ifdef HAVE_ONNXRUNTIME
+  G_LOCK (network);
+  available = (get_network () != NULL);
+  G_UNLOCK (network);
+#endif
+
+  return available;
+}
+
+/**
  * gimp_object_finder_reduce:
  * @colors: the image
  *
