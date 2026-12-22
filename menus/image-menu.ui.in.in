@@ -378,6 +378,10 @@
           <item><attribute name="action">app.layers-new</attribute></item>
           <item><attribute name="action">app.layers-new-group</attribute></item>
           <item><attribute name="action">app.layers-new-from-visible</attribute></item>
+          <section>
+            <item><attribute name="action">app.layers-via-copy</attribute></item>
+            <item><attribute name="action">app.layers-via-cut</attribute></item>
+          </section>
         </submenu>
         <item><attribute name="action">app.layers-duplicate</attribute></item>
         <item><attribute name="action">app.layers-group</attribute></item>
@@ -510,6 +514,7 @@
       </section>
       <section>
         <item><attribute name="action">app.tools-by-color-select-short</attribute></item>
+        <item><attribute name="action">app.tools-object-select</attribute></item>
         <item><attribute name="action">app.tools-foreground-select</attribute></item>
         <item><attribute name="action">app.dialogs-selection-editor</attribute></item>
       </section>
@@ -884,6 +889,7 @@
             <item><attribute name="action">app.tools-row-select</attribute></item>
             <item><attribute name="action">app.tools-column-select</attribute></item>
             <item><attribute name="action">app.tools-free-select</attribute></item>
+            <item><attribute name="action">app.tools-object-select</attribute></item>
             <item><attribute name="action">app.tools-foreground-select</attribute></item>
             <item><attribute name="action">app.tools-fuzzy-select</attribute></item>
             <item><attribute name="action">app.tools-by-color-select</attribute></item>

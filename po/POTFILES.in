@@ -531,6 +531,7 @@ app/tools/gimpoperationtool.c
 app/tools/gimppaintbrushtool.c
 app/tools/gimppaintertools.c
 app/tools/gimppaintoptions-gui.c
+app/tools/gimpobjectselecttool.c
 app/tools/gimppaintselectoptions.c
 app/tools/gimppaintselecttool.c
 app/tools/gimppainttool.c

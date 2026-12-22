@@ -508,6 +508,12 @@ gtk_min_macro = 'GDK_VERSION_@0@_@1@'.format(gtk_major, gtk_minor)
 add_project_arguments('-DGDK_VERSION_MIN_REQUIRED=' + gtk_min_macro, language: 'c')
 add_project_arguments('-DGDK_VERSION_MAX_ALLOWED=' + gtk_min_macro, language: 'c')
 
+# Only the headers: it is loaded when an object is selected for the first time,
+# see app/core/gimpobjectfinder.cc
+onnxruntime         = dependency('libonnxruntime', required: get_option('object-selection'))
+onnxruntime_headers = onnxruntime.partial_dependency(compile_args: true, includes: true)
+conf.set('HAVE_ONNXRUNTIME', onnxruntime.found() ? 1 : false)
+
 harfbuzz_minver   = '2.8.2'
 harfbuzz          = dependency('harfbuzz',           version: '>='+harfbuzz_minver)
 

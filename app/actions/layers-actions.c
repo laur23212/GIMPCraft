@@ -106,8 +106,21 @@ static const GimpActionEntry layers_actions[] =
     layers_group_cmd_callback,
     GIMP_HELP_LAYER_NEW },
 
+  { "layers-via-copy", GIMP_ICON_OBJECT_DUPLICATE,
+    NC_("layers-action", "Layer via _Copy"), NULL, { "<primary>J", NULL },
+    NC_("layers-action",
+        "Copy what is selected to a new layer, or the whole layers if nothing is"),
+    layers_via_copy_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-via-cut", GIMP_ICON_EDIT_CUT,
+    NC_("layers-action", "Layer via Cu_t"), NULL, { "<primary><shift>J", NULL },
+    NC_("layers-action", "Move what is selected to a new layer"),
+    layers_via_cut_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
   { "layers-duplicate", GIMP_ICON_OBJECT_DUPLICATE,
-    NC_("layers-action", "D_uplicate Layers"), NULL, { "<primary>J", NULL },
+    NC_("layers-action", "D_uplicate Layers"), NULL, { NULL },
     NC_("layers-action",
         "Create duplicates of selected layers and add them to the image"),
     layers_duplicate_cmd_callback,
@@ -1044,6 +1057,8 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-new-from-visible", image);
   SET_SENSITIVE ("layers-new-group",        image && !indexed && !fs);
   SET_SENSITIVE ("layers-group",            n_selected_layers > 0 && !indexed && !fs && !ac);
+  SET_SENSITIVE ("layers-via-copy",         n_selected_layers > 0 && !fs && !ac);
+  SET_SENSITIVE ("layers-via-cut",          n_selected_layers > 0 && !fs && !ac && sel && all_writable && have_no_groups);
   SET_SENSITIVE ("layers-duplicate",        n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-delete",           n_selected_layers > 0 && !ac);
 

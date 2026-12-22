@@ -66,6 +66,7 @@ icons = [
   'scalable/gimp-tool-move-symbolic.svg',
   'scalable/gimp-tool-mypaint-brush-symbolic.svg',
   'scalable/gimp-tool-n-point-deformation-symbolic.svg',
+  'scalable/gimp-tool-object-select-symbolic.svg',
   'scalable/gimp-tool-offset-symbolic.svg',
   'scalable/gimp-tool-options-symbolic.svg',
   'scalable/gimp-tool-paint-select-symbolic.svg',

@@ -76,3 +76,6 @@ void       gimp_selection_tool_end_change   (GimpSelectionTool *sel_tool,
                                              gboolean           cancel);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (GimpSelectionTool, g_object_unref);
+
+GimpUIManager * gimp_selection_tool_get_selection_popup (GimpDisplay  *display,
+                                                         const gchar **ui_path);

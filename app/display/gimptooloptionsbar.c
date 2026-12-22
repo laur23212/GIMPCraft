@@ -223,6 +223,15 @@ static const OptionItem paint_select_items[] =
   { ITEM_END }
 };
 
+static const OptionItem object_select_items[] =
+{
+  { ITEM_ICONS,     "operation",        NULL, "gimp-selection" },
+  { ITEM_SEPARATOR },
+  { ITEM_CHECK,     "sample-merged",    N_("Sample All Layers") },
+  { ITEM_CHECK,     "antialias",        N_("Anti-alias") },
+  { ITEM_END }
+};
+
 static const OptionItem free_select_extra_items[] =
 {
   { ITEM_SEPARATOR },
@@ -560,6 +569,7 @@ static const ToolItems tool_items[] =
   { "gimp-free-select-tool",       { selection_items, free_select_items } },
   { "gimp-iscissors-tool",         { selection_items, free_select_extra_items } },
   { "gimp-foreground-select-tool", { selection_items, foreground_items } },
+  { "gimp-object-select-tool",     { object_select_items } },
   { "gimp-paint-select-tool",      { paint_select_items } },
   { "gimp-fuzzy-select-tool",      { selection_items, region_items } },
   { "gimp-by-color-select-tool",   { selection_items, region_items } },

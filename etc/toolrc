@@ -43,19 +43,22 @@
             (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)
-    (active-tool "gimp-paint-select-tool")
+    (active-tool "gimp-object-select-tool")
     (children
+        (GimpToolInfo "gimp-object-select-tool"
+            (icon-name "gimp-tool-object-select")
+            (visible yes))
         (GimpToolInfo "gimp-paint-select-tool"
             (icon-name "gimp-tool-paint-select")
-            (visible yes))
-        (GimpToolInfo "gimp-foreground-select-tool"
-            (icon-name "gimp-tool-foreground-select")
             (visible yes))
         (GimpToolInfo "gimp-fuzzy-select-tool"
             (icon-name "gimp-tool-fuzzy-select")
             (visible yes))
         (GimpToolInfo "gimp-by-color-select-tool"
             (icon-name "gimp-tool-by-color-select")
+            (visible yes))
+        (GimpToolInfo "gimp-foreground-select-tool"
+            (icon-name "gimp-tool-foreground-select")
             (visible yes))))
 (GimpToolGroup "tool group"
     (visible yes)

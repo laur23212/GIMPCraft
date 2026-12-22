@@ -347,6 +347,7 @@
 #define GIMP_HELP_TOOL_FLIP                       "gimp-tool-flip"
 #define GIMP_HELP_TOOL_FREE_SELECT                "gimp-tool-free-select"
 #define GIMP_HELP_TOOL_PAINT_SELECT               "gimp-tool-paint-select"
+#define GIMP_HELP_TOOL_OBJECT_SELECT              "gimp-tool-object-select"
 #define GIMP_HELP_TOOL_FOREGROUND_SELECT          "gimp-tool-foreground-select"
 #define GIMP_HELP_TOOL_FUZZY_SELECT               "gimp-tool-fuzzy-select"
 #define GIMP_HELP_TOOL_GEGL                       "gimp-tool-gegl"
