@@ -83,7 +83,17 @@ load_runtime (void)
 #elif defined (PLATFORM_OSX)
   module = g_module_open ("libonnxruntime.dylib", G_MODULE_BIND_LAZY);
 #else
-  module = g_module_open ("libonnxruntime.so.1", G_MODULE_BIND_LAZY);
+  /*  the AppImage has its own  */
+  gchar *path = g_build_filename (gimp_installation_directory (), "lib",
+                                  "libonnxruntime.so.1", NULL);
+
+  if (g_file_test (path, G_FILE_TEST_EXISTS))
+    module = g_module_open (path, G_MODULE_BIND_LAZY);
+
+  g_free (path);
+
+  if (! module)
+    module = g_module_open ("libonnxruntime.so.1", G_MODULE_BIND_LAZY);
 
   if (! module)
     module = g_module_open ("libonnxruntime.so", G_MODULE_BIND_LAZY);

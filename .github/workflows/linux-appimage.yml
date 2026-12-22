@@ -1,0 +1,224 @@
+name: Linux AppImage
+
+# Builds GIMPCraft for Linux as one file that runs on most distributions, with
+# the scripts GIMP itself uses, then starts it on another distribution. Used by
+# "Release", and run on its own for changes to what it is made of.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version of GIMPCraft"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version of GIMPCraft, for a try which is not published"
+        required: true
+        default: "0.0.1"
+        type: string
+  pull_request:
+    paths:
+      - ".github/workflows/linux-appimage.yml"
+      - "app/core/gimp*finder*"
+      - "app/core/gimponnx*"
+      - "build/linux/appimage/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-appimage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VERSION: ${{ inputs.version || format('0.0.{0}', github.run_number) }}
+
+jobs:
+  build:
+    name: Build and test (x86_64)
+    runs-on: ubuntu-latest
+    # What the scripts are written for, see .gitlab-ci.yml
+    container: debian:trixie
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      GITLAB_CI: "true"
+      # The same version as on Windows, see mingw-w64-onnxruntime
+      ONNXRUNTIME: "1.24.4"
+    steps:
+      # The packages which .gitlab-ci.yml has for Debian, without the ones for
+      # its documentation and for the tests of the interface.
+      - name: Install what it needs
+        run: |
+          apt-get update -qq
+          apt-get install -qq -y --no-install-recommends \
+            ca-certificates curl git wget file patchelf xvfb xauth dbus \
+            build-essential appstream bison desktop-file-utils flex gettext \
+            gobject-introspection libgtk-3-bin locales meson valac xsltproc \
+            at-spi2-core gjs glib-networking graphviz graphviz-dev gvfs \
+            iso-codes libaa1-dev libappstream-dev libarchive-dev \
+            libasound2-dev libbacktrace-dev libbz2-dev libcfitsio-dev \
+            libgexiv2-dev libgirepository1.0-dev libgs10 libgs-dev \
+            libgtk-3-dev libgudev-1.0-dev libheif-dev libheif-plugin-dav1d \
+            libheif-plugin-aomenc libheif-plugin-libde265 \
+            libheif-plugin-x265 libheif-plugin-j2kdec libheif-plugin-j2kenc \
+            libjson-glib-dev libjxl-dev liblcms2-dev liblzma-dev \
+            libmaxflow-dev libmng-dev libmypaint-dev libomp-dev \
+            libopenexr-dev libopenjp2-7-dev libpoppler-glib-dev libqoi-dev \
+            libraw-dev librsvg2-dev libsuitesparse-dev libumfpack6 \
+            libtiff-dev libwebp-dev libwmf-dev libxmu-dev libxpm-dev \
+            mypaint-brushes poppler-data python3 python3-gi \
+            python3-gi-cairo xdg-utils > /dev/null
+          echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen && locale-gen
+
+      - name: Use the GitHub mirrors
+        run: |
+          git config --global url."https://github.com/GNOME/".insteadOf "https://gitlab.gnome.org/GNOME/"
+          git config --global --add safe.directory '*'
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Prepare the environment
+        run: |
+          prefix="$PWD/_install"
+          {
+            echo "GIMP_PREFIX=$prefix"
+            echo "LIB_DIR=lib"
+            echo "LIB_SUBDIR=x86_64-linux-gnu/"
+            echo "PKG_CONFIG_PATH=$prefix/lib/x86_64-linux-gnu/pkgconfig:$prefix/share/pkgconfig"
+            echo "XDG_DATA_DIRS=$prefix/share:/usr/share"
+            echo "LD_LIBRARY_PATH=$prefix/lib/x86_64-linux-gnu"
+            echo "GI_TYPELIB_PATH=$prefix/lib/x86_64-linux-gnu/girepository-1.0"
+          } >> "$GITHUB_ENV"
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+
+      # Debian's own gives its library a name that changes with every version.
+      - name: Get ONNX Runtime
+        run: |
+          name="onnxruntime-linux-x64-${ONNXRUNTIME}"
+          curl -fsSL --retry 5 "https://github.com/microsoft/onnxruntime/releases/download/v${ONNXRUNTIME}/${name}.tgz" | tar xz -C /tmp
+          lib="$GIMP_PREFIX/lib/x86_64-linux-gnu"
+          mkdir -p "$lib/pkgconfig" "$GIMP_PREFIX/include/onnxruntime"
+          cp /tmp/$name/lib/libonnxruntime.so.${ONNXRUNTIME} "$lib/libonnxruntime.so.1"
+          cp -r /tmp/$name/include/* "$GIMP_PREFIX/include/onnxruntime"
+          cat > "$lib/pkgconfig/libonnxruntime.pc" <<EOF
+          Name: onnxruntime
+          Description: ONNX runtime
+          Version: ${ONNXRUNTIME}
+          Libs: -L$lib -l:libonnxruntime.so.1
+          Cflags: -I$GIMP_PREFIX/include/onnxruntime
+          EOF
+          sed -i 's/^ *//' "$lib/pkgconfig/libonnxruntime.pc"
+
+      # Their last releases, as on Windows
+      - name: Build babl and GEGL
+        run: |
+          for name in babl gegl; do
+            url="https://gitlab.gnome.org/GNOME/$name.git"
+            tag="$(git ls-remote --tags --exit-code --refs "$url" | grep -oi "${name}_[0-9]*_[0-9]*_[0-9]*" | sort --version-sort | tail -1)"
+            git clone -q --depth 1 --branch "$tag" "$url" "/tmp/$name"
+            meson setup "/tmp/$name/_build" "/tmp/$name" -Dprefix="$GIMP_PREFIX" \
+                        -Drelocatable-bundle=yes -Dpkgconfig.relocatable=true
+            ninja -C "/tmp/$name/_build" install
+          done
+
+      - name: Build GIMPCraft
+        run: |
+          meson setup _build-x86_64 -Dprefix="$GIMP_PREFIX" \
+                      -Drelocatable-bundle=yes -Dpkgconfig.relocatable=true \
+                      -Dgi-docgen=disabled -Dcheck-update=yes \
+                      -Dobject-selection=enabled \
+                      -Dgimpcraft-version="$VERSION" \
+                      -Dbuild-id=org.gimp.GIMP_official.AppImage.x86_64
+          ninja -C _build-x86_64
+          ninja -C _build-x86_64 install > ninja_install.log 2>&1 || { cat ninja_install.log; exit 1; }
+
+      - name: Test
+        run: |
+          xvfb-run -a dbus-run-session -- \
+            meson test -C _build-x86_64 --no-rebuild --print-errorlogs --suite app
+          # Skipped tests pass as well, these must have run.
+          for test in object-finder subject-finder; do
+            grep -A60 "$test" _build-x86_64/meson-logs/testlog.txt | grep -q '^ok' || { echo "::error::$test did not run"; exit 1; }
+            ! grep -q 'There is no ONNX Runtime\|There is no neural network' _build-x86_64/meson-logs/testlog.txt
+          done
+
+      - name: Make the AppImage
+        run: |
+          sh build/linux/appimage/3_dist-gimp-goappimage.sh --bundle-only > goappimage.log 2>&1 || { tail -n 200 goappimage.log; exit 1; }
+          test -f AppDir-x86_64/usr/lib/libonnxruntime.so.1
+          sh build/linux/appimage/3_dist-gimp-goappimage.sh
+          mv build/linux/appimage/_Output/GIMP-*.AppImage "GIMPCraft-${VERSION}-x86_64.AppImage"
+          ls -l GIMPCraft-*.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: GIMPCraft-*.AppImage
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-logs
+          path: |
+            goappimage.log
+            appimagetool.log
+            _build-*/meson-logs/*.txt
+          if-no-files-found: ignore
+
+  start:
+    name: Start it on Ubuntu
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage
+
+      - name: Edit an image without the interface
+        run: |
+          chmod +x GIMPCraft-*.AppImage
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          ./GIMPCraft-*.AppImage --version
+          timeout 300 ./GIMPCraft-*.AppImage --no-interface --quit \
+            --batch-interpreter=python-fu-eval \
+            --batch "
+          image = Gimp.Image.new(64, 64, Gimp.ImageBaseType.RGB)
+          image.insert_layer(Gimp.Layer.new(image, 'a', 64, 64, Gimp.ImageType.RGB_IMAGE, 100, Gimp.LayerMode.NORMAL), None, 0)
+          Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path('$PWD/try.png'), None)
+          "
+          file try.png | grep '64 x 64'
+
+      - name: Open the window
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y xvfb imagemagick x11-utils > /dev/null
+          export APPIMAGE_EXTRACT_AND_RUN=1 DISPLAY=:99
+          Xvfb :99 -screen 0 1600x1000x24 > /dev/null 2>&1 &
+          sleep 2
+          ./GIMPCraft-*.AppImage > start.log 2>&1 &
+          for i in $(seq 60); do
+            sleep 3
+            xwininfo -root -tree | grep -i 'gimp' | grep -qv '1x1\|10x10' && [ "$i" -gt 15 ] && break
+          done
+          import -window root start.png
+          cat start.log
+          xwininfo -root -tree | grep -i 'gimp'
+          pgrep -f 'bin/.*[Gg][Ii][Mm][Pp]' > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-screenshot
+          path: |
+            start.png
+            start.log
+          if-no-files-found: ignore
