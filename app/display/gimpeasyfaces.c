@@ -687,6 +687,7 @@ gimp_easy_faces_new (GimpContext *context)
 
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");
   gtk_box_pack_start (GTK_BOX (faces->content), hbox, FALSE, FALSE, 0);
 
   button = gtk_button_new_with_label (_("Surprise me"));

@@ -294,9 +294,11 @@ GimpToolOptionsBar button.easy-mode:hover * {
   padding: 4px 6px 10px 6px;
 }
 
-#gimp-easy-panel .controls button,
+#gimp-easy-panel .page .buttons button,
 #gimp-easy-panel .page stackswitcher button {
-  min-height: 22px;
+  min-height: 24px;
+  min-width:  20px;
+  padding:    2px 4px;
 }
 
 #gimp-easy-panel .slider {

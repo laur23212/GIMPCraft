@@ -84,6 +84,10 @@ extern "C"
 typedef std::vector<gfloat> FloatVector;
 typedef std::vector<guchar> ByteVector;
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 struct Job
 {
   GeglBuffer                       *photo  = NULL;
@@ -100,6 +104,8 @@ struct Job
     g_free (model);
   }
 };
+
+}
 
 
 /*  private functions  */

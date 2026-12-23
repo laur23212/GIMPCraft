@@ -69,10 +69,16 @@ extern "C"
 
 typedef std::vector<gfloat> FloatVector;
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 struct Color
 {
   gfloat c[3];
 };
+
+}
 
 
 static inline gfloat
@@ -177,6 +183,9 @@ blur (FloatVector &plane,
     }
 }
 
+
+namespace
+{
 
 /*  The colors of the background, also where something is in front of it  */
 struct Background
@@ -366,6 +375,8 @@ struct Background
                    (y - area.y + 0.5) * height / area.height - 0.5);
   }
 };
+
+}
 
 
 /*  public functions  */

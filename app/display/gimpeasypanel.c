@@ -69,6 +69,7 @@
 #include "widgets/gimptooldemo.h"
 #include "widgets/gimpwidgets-utils.h"
 
+#include "gimpdisplayshell-selectionbar.h"
 #include "gimpeasyfaces.h"
 #include "gimpeasylooks.h"
 #include "gimpeasypanel.h"
@@ -148,6 +149,7 @@ typedef struct
   const Job   *files_job;     /*  what the chosen file is for    */
 
   GimpImage   *live;          /*  its face effects are kept right  */
+  GimpImage   *quiet;         /*  has no bar next to the selection */
 } EasyPanel;
 
 
@@ -492,6 +494,23 @@ easy_find_action (Gimp        *gimp,
   return GIMP_IS_ACTION (action) ? GIMP_ACTION (action) : NULL;
 }
 
+/*  "Remove it" is in the panel, the other next steps would only confuse  */
+static void
+easy_panel_set_quiet (EasyPanel *panel,
+                      GimpImage *image)
+{
+  if (image == panel->quiet)
+    return;
+
+  if (panel->quiet)
+    gimp_selection_bar_set_quiet (panel->quiet, FALSE);
+
+  g_set_weak_pointer (&panel->quiet, image);
+
+  if (image)
+    gimp_selection_bar_set_quiet (image, TRUE);
+}
+
 /*  Shows which tool is in use, and what to do with it  */
 static void
 easy_panel_update_cards (EasyPanel *panel)
@@ -503,6 +522,11 @@ easy_panel_update_cards (EasyPanel *panel)
   /*  another one was chosen, with a key for example  */
   if (panel->current && g_strcmp0 (panel->current->name, tool))
     panel->current = NULL;
+
+  easy_panel_set_quiet (panel,
+                        panel->current &&
+                        panel->current->type == JOB_REMOVE_PERSON ?
+                        gimp_context_get_image (panel->context) : NULL);
 
   for (list = panel->cards; list; list = g_list_next (list))
     {
@@ -1018,7 +1042,6 @@ easy_panel_add_remove_button (EasyPanel *panel,
   gtk_widget_set_focus_on_click (button, FALSE);
   gtk_style_context_add_class (gtk_widget_get_style_context (button),
                                "suggested-action");
-  gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "controls");
   g_signal_connect_swapped (button, "clicked",
                             G_CALLBACK (gimp_action_activate),
                             action);
@@ -1028,7 +1051,7 @@ easy_panel_add_remove_button (EasyPanel *panel,
   g_object_set_data (G_OBJECT (card), "extra", button);
 
   gtk_box_pack_start (GTK_BOX (vbox), card,   FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 4);
   gtk_widget_set_no_show_all (button, TRUE);
 
   return vbox;
@@ -1190,6 +1213,7 @@ easy_panel_unmap (GtkWidget *box,
                   EasyPanel *panel)
 {
   easy_panel_set_live (panel, NULL);
+  easy_panel_set_quiet (panel, NULL);
 }
 
 /*  Without a picture there is only one thing to do  */
@@ -1238,6 +1262,7 @@ easy_panel_destroy (GtkWidget *box,
 {
   easy_panel_cut_out_stop (panel);
   easy_panel_set_live (panel, NULL);
+  easy_panel_set_quiet (panel, NULL);
   g_signal_handlers_disconnect_by_data (panel->context, panel);
 }
 

@@ -67,6 +67,9 @@
 #define MARGIN    8  /*  from the edges of the view  */
 
 
+#define QUIET_KEY "gimp-selection-bar-quiet"
+
+
 typedef struct
 {
   const gchar *group;
@@ -180,6 +183,7 @@ selection_bar_get_selection (GimpDisplayShell *shell,
   gdouble    x1, y1, x2, y2;
 
   if (! image                                       ||
+      g_object_get_data (G_OBJECT (image), QUIET_KEY) ||
       ! shell->selection_bar_wanted                 ||
       ! shell->display->config->show_selection_bar  ||
       ! gimp_display_shell_get_show_selection (shell) ||
@@ -398,4 +402,13 @@ gimp_selection_bar_place (const GdkRectangle *selection,
     *y = MAX (MARGIN, lowest);
 
   return TRUE;
+}
+
+void
+gimp_selection_bar_set_quiet (GimpImage *image,
+                              gboolean   quiet)
+{
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+
+  g_object_set_data (G_OBJECT (image), QUIET_KEY, GINT_TO_POINTER (quiet));
 }

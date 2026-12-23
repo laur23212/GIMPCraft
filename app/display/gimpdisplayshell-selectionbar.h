@@ -19,9 +19,11 @@
  *                                   selection.
  *
  * exports: gimp_display_shell_selection_bar_connect, …_disconnect, …_update,
- *          …_free, gimp_selection_bar_place
+ *          …_free, gimp_selection_bar_place,
+ *          gimp_selection_bar_set_quiet
  * used_by: gimpdisplayshell.c, gimpdisplayshell-handlers.c,
  *          gimpdisplayshell-grab.c, gimpdisplayshell-appearance.c,
+ *          gimpeasyportrait.c, gimpeasypanel.c,
  *          app/tests/test-selection-bar.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | selection bar | created
  */
@@ -40,6 +42,10 @@ void   gimp_display_shell_selection_bar_disconnect (GimpDisplayShell   *shell,
 void   gimp_display_shell_selection_bar_update     (GimpDisplayShell   *shell);
 
 void   gimp_display_shell_selection_bar_free       (GimpDisplayShell   *shell);
+
+/*  While a job of Easy Mode uses the selection, other next steps only confuse  */
+void   gimp_selection_bar_set_quiet                (GimpImage          *image,
+                                                    gboolean            quiet);
 
 /*  Where the bar goes, in pixels of the view. FALSE if nothing of the
  *  selection is in the view.

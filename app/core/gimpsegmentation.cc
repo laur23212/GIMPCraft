@@ -86,6 +86,10 @@ typedef std::vector<guint8> ByteVector;
 
 /*  color model  */
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 struct Gaussian
 {
   gfloat weight;
@@ -168,6 +172,8 @@ private:
     g.log_norm   = log (MAX (weight, 1e-6)) - 0.5 * log (det);
   }
 };
+
+}
 
 void
 ColorModel::estimate (const FloatVector &samples)
@@ -312,6 +318,9 @@ ColorModel::estimate (const FloatVector &samples)
 
 /*  an image at one resolution  */
 
+namespace
+{
+
 struct Level
 {
   gint        width;
@@ -322,6 +331,8 @@ struct Level
 
   gfloat      beta;     /* contrast of the image */
 };
+
+}
 
 static const gint neighbor_x[4] = { 1, 0, 1, -1 };
 static const gint neighbor_y[4] = { 0, 1, 1,  1 };

@@ -113,6 +113,10 @@ extern "C"
 
 typedef std::vector<gfloat> FloatVector;
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 struct Job
 {
   GeglBuffer                       *colors = NULL;
@@ -129,6 +133,8 @@ struct Job
     g_free (model);
   }
 };
+
+}
 
 
 /*  0 if it is not known  */
@@ -595,6 +601,9 @@ render_mask (GeglBuffer          *colors,
   return result;
 }
 
+namespace
+{
+
 /*  Loads the model  */
 struct Network
 {
@@ -627,6 +636,8 @@ struct Network
       size = shape[3];
   }
 };
+
+}
 
 /*  Gives the coverage in @roi, stretched to the square size of the network, and
  *  the colors that it saw. Empty if there is nothing. A @part of something
@@ -747,6 +758,9 @@ set_percent (const Job &job,
 
 
 /*  fine detail  */
+
+namespace
+{
 
 /*  The first result, reduced: what is surely outside, and surely inside  */
 struct Certain
@@ -874,6 +888,8 @@ struct Certain
                   3.0f, 0.0f, 1.0f);
   }
 };
+
+}
 
 /*  Where parts of @size start which cover @length pixels from @start on, in an
  *  image which goes from @min to @max

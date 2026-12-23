@@ -71,6 +71,10 @@ extern "C"
 
 typedef std::vector<gfloat> FloatVector;
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 /*  R'G'B', 0..1  */
 struct Picture
 {
@@ -92,6 +96,8 @@ struct Network
   Ort::Session detector { nullptr };
   Ort::Session mesh     { nullptr };
 };
+
+}
 
 
 /*  private functions  */

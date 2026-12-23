@@ -64,6 +64,10 @@ extern "C"
 
 typedef std::vector<gfloat> FloatVector;
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 /*  The colors of something see-through  */
 struct Plate
 {
@@ -71,6 +75,8 @@ struct Plate
   gint        x;        /*  where it is in the image  */
   gint        y;
 };
+
+}
 
 static void
 plate_free (gpointer data)

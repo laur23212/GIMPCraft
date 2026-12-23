@@ -45,6 +45,7 @@
 #include "core/gimp.h"
 #include "core/gimpbrushgenerated.h"
 #include "core/gimpchannel.h"
+#include "core/gimpchannel-select.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-faces.h"
@@ -57,6 +58,7 @@
 #include "core/gimptooloptions.h"
 #include "core/gimpundostack.h"
 
+#include "gimpdisplayshell-selectionbar.h"
 #include "gimpeasyportrait.h"
 #include "gimpeasywidgets.h"
 
@@ -92,6 +94,8 @@ typedef struct
   GList             *cards;
 
   GtkWidget         *controls;    /*  moves below the card that is open */
+  GtkWidget         *card;
+  GtkWidget         *scroll_to;   /*  this card                       */
   GtkWidget         *hint;
   GtkWidget         *colors;
   GtkWidget         *strength;
@@ -169,11 +173,11 @@ static const PortraitJob jobs[] =
 
   { N_("Hair and clothes") },
   { N_("Hair color"), N_("Try another one, without regrets"),
-    "gimp-hair", GIMP_PORTRAIT_HAIR, 0.8, 0.30,
+    "gimp-hair", GIMP_PORTRAIT_HAIR, 0.9, 0.30,
     hair_colors, G_N_ELEMENTS (hair_colors),
     N_("Paint roughly over the hair, the edges are found for you.") },
   { N_("Color of clothes"), N_("The folds and shadows stay"),
-    "gimp-clothes", GIMP_PORTRAIT_HAIR, 0.9, 0.40,
+    "gimp-clothes", GIMP_PORTRAIT_HAIR, 1.0, 0.40,
     clothes_colors, G_N_ELEMENTS (clothes_colors),
     N_("Paint roughly over the piece of clothing, the edges are found for you."),
     TRUE },
@@ -403,6 +407,10 @@ easy_portrait_sync_controls (EasyPortrait *portrait)
 
   portrait->updating = FALSE;
 
+  /*  more controls than before  */
+  if (ready && ! gtk_widget_get_visible (portrait->strength))
+    portrait->scroll_to = portrait->card;
+
   gtk_widget_set_visible (portrait->strength,  ready);
   gtk_widget_set_visible (portrait->paint_row, ready);
 }
@@ -552,6 +560,35 @@ easy_portrait_mask_changed (GimpImage    *image,
                                           portrait);
 }
 
+/*  The controls have to be seen, also at the bottom of the panel  */
+static void
+easy_portrait_controls_allocated (GtkWidget     *controls,
+                                  GtkAllocation *allocation,
+                                  EasyPortrait  *portrait)
+{
+  if (portrait->scroll_to)
+    {
+      GtkWidget     *viewport;
+      GtkAdjustment *adjustment;
+      gint           top, bottom;
+
+      viewport = gtk_widget_get_ancestor (controls, GTK_TYPE_VIEWPORT);
+
+      if (! viewport ||
+          ! gtk_widget_translate_coordinates (portrait->scroll_to,
+                                              gtk_bin_get_child (GTK_BIN (viewport)),
+                                              0, 0, NULL, &top) ||
+          ! gtk_widget_translate_coordinates (controls,
+                                              gtk_bin_get_child (GTK_BIN (viewport)),
+                                              0, allocation->height, NULL, &bottom))
+        return;
+
+      adjustment = gtk_scrollable_get_vadjustment (GTK_SCROLLABLE (viewport));
+      gtk_adjustment_clamp_page (adjustment, top, bottom);
+      portrait->scroll_to = NULL;
+    }
+}
+
 /*  Shows the controls below the card  */
 static void
 easy_portrait_show_controls (EasyPortrait *portrait,
@@ -577,6 +614,7 @@ easy_portrait_show_controls (EasyPortrait *portrait,
                            "position", &index,
                            NULL);
   gtk_box_reorder_child (GTK_BOX (portrait->box), portrait->controls, index + 1);
+  portrait->card = portrait->scroll_to = card;
   gtk_widget_show (portrait->controls);
 }
 
@@ -599,9 +637,32 @@ easy_portrait_open (EasyPortrait      *portrait,
   if (layer)
     {
       portrait->layer = g_object_ref (layer);
+
+      if (job->how)
+        {
+          GimpLayerMask *mask = gimp_layer_get_mask (layer);
+
+          gimp_selection_bar_set_quiet (image, TRUE);
+
+          /*  what is painted now is added to what there was  */
+          if (mask && gimp_channel_is_empty (gimp_image_get_mask (image)))
+            {
+              gimp_channel_select_channel (gimp_image_get_mask (image),
+                                           gettext (job->title),
+                                           GIMP_CHANNEL (mask), 0, 0,
+                                           GIMP_CHANNEL_OP_REPLACE,
+                                           FALSE, 0.0, 0.0);
+              g_clear_handle_id (&portrait->selection_id, g_source_remove);
+            }
+
+          easy_portrait_set_hint (portrait, gettext (job->how));
+          easy_portrait_choose_area_tool (portrait);
+        }
     }
   else if (job->how)
     {
+      gimp_selection_bar_set_quiet (image, TRUE);
+
       if (gimp_channel_is_empty (gimp_image_get_mask (image)))
         easy_portrait_set_hint (portrait, gettext (job->how));
       else
@@ -658,6 +719,7 @@ easy_portrait_close (EasyPortrait *portrait)
       if (job->how && ! gimp_channel_is_empty (selection))
         gimp_channel_clear (selection, NULL, TRUE);
 
+      gimp_selection_bar_set_quiet (portrait->image, FALSE);
       gimp_image_flush (portrait->image);
     }
 
@@ -935,6 +997,10 @@ gimp_easy_portrait_new (GimpContext *context)
   gtk_box_pack_start (GTK_BOX (portrait->box), portrait->controls,
                       FALSE, FALSE, 0);
 
+  g_signal_connect_after (portrait->controls, "size-allocate",
+                          G_CALLBACK (easy_portrait_controls_allocated),
+                          portrait);
+
   portrait->hint = gimp_easy_label_new (NULL, NULL);
   gtk_box_pack_start (GTK_BOX (portrait->controls), portrait->hint,
                       FALSE, FALSE, 0);
@@ -949,6 +1015,7 @@ gimp_easy_portrait_new (GimpContext *context)
 
   portrait->paint_row = hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");
   gtk_box_pack_start (GTK_BOX (portrait->controls), hbox, FALSE, FALSE, 0);
 
   portrait->paint_more = button = gtk_toggle_button_new_with_label (_("Paint more"));
@@ -967,6 +1034,7 @@ gimp_easy_portrait_new (GimpContext *context)
 
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");
   gtk_box_pack_start (GTK_BOX (portrait->controls), hbox, FALSE, FALSE, 0);
 
   button = gtk_button_new_with_label (_("Take it away"));

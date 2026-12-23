@@ -106,6 +106,10 @@ static gfloat * read_area (GeglBuffer          *colors,
 
 typedef std::vector<gfloat> FloatVector;
 
+/*  Other files have types with the same names, the linker must not mix them  */
+namespace
+{
+
 /*  a part of the image, scaled to the input of the network  */
 struct View
 {
@@ -122,12 +126,17 @@ struct Embedding
   FloatVector  levels[3];
 };
 
+}
+
 enum
 {
   LOOK_WHOLE,
   LOOK_CLOSE,
   N_LOOKS
 };
+
+namespace
+{
 
 struct Network
 {
@@ -153,6 +162,8 @@ struct Prompt
   FloatVector       bounds;     /* x1, y1, x2, y2, or empty */
   std::vector<gint> seeds;      /* pixels of the mask which the user pointed at */
 };
+
+}
 
 
 static Ort::Session
