@@ -649,14 +649,36 @@ run_network (Network             &network,
   auto output = network.session.Run (*job.options, inputs, &tensor, 1,
                                      outputs, 1);
 
-  if (output[0].GetTensorTypeAndShapeInfo ().GetElementCount () != n)
+  auto output_info = output[0].GetTensorTypeAndShapeInfo ();
+
+  if (output_info.GetElementCount () != n)
     throw std::runtime_error ("the model gives a mask of an unexpected size");
 
-  const gfloat *data = output[0].GetTensorData<float> ();
+  FloatVector   data  (n);
   FloatVector   alpha (n);
   gfloat        min  = 1.0f;
   gfloat        max  = 0.0f;
   gsize         area = 0;
+
+  /*  BEN2 takes float, but answers with half. Nothing checks this for us.  */
+  switch (output_info.GetElementType ())
+    {
+    case ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT:
+      std::copy_n (output[0].GetTensorData<float> (), n, data.begin ());
+      break;
+
+    case ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT16:
+      {
+        const Ort::Float16_t *half = output[0].GetTensorData<Ort::Float16_t> ();
+
+        for (gsize i = 0; i < n; i++)
+          data[i] = half[i].ToFloat ();
+      }
+      break;
+
+    default:
+      throw std::runtime_error ("the model gives numbers of an unexpected type");
+    }
 
   /*  written like this, it is 0 for values which are not numbers  */
   for (gsize i = 0; i < n; i++)

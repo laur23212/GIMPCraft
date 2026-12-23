@@ -21,7 +21,8 @@
  * used_by: app/tests/meson.build
  * rules:   files/subject-red-things.onnx stands in for the real model, which is
  *          too large: its input is 64x64, and what is more red than green is the
- *          subject.
+ *          subject. subject-red-things-half.onnx is the same, but answers with
+ *          half precision numbers, like the real one.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | select-subject | created
  */
 
@@ -89,16 +90,17 @@ new_discs (gint off_x,
 }
 
 static gchar *
-get_model (void)
+get_model (const gchar *name)
 {
   return g_build_filename (g_getenv ("GIMP_TESTING_ABS_TOP_SRCDIR"),
-                           "app", "tests", "files", "subject-red-things.onnx",
+                           "app", "tests", "files", name,
                            NULL);
 }
 
 static GimpAsync *
-start (GeglBuffer *colors,
-       GeglBuffer *guide)
+start_model (GeglBuffer  *colors,
+             GeglBuffer  *guide,
+             const gchar *name)
 {
   GimpAsync *async;
   gchar     *model;
@@ -109,11 +111,18 @@ start (GeglBuffer *colors,
       return NULL;
     }
 
-  model = get_model ();
+  model = get_model (name);
   async = gimp_subject_finder_find_async (colors, guide, model);
   g_free (model);
 
   return async;
+}
+
+static GimpAsync *
+start (GeglBuffer *colors,
+       GeglBuffer *guide)
+{
+  return start_model (colors, guide, "subject-red-things.onnx");
 }
 
 static gfloat
@@ -130,13 +139,13 @@ get_value (GeglBuffer *mask,
 }
 
 static void
-whole_image (void)
+check_whole_image (const gchar *model)
 {
   /*  the coordinates of layers may start anywhere  */
   for (gint offset = 0; offset <= 50; offset += 50)
     {
       GeglBuffer              *colors = new_discs (offset, - offset, 1);
-      GimpAsync               *async  = start (colors, NULL);
+      GimpAsync               *async  = start_model (colors, NULL, model);
       const GimpSubjectResult *result;
       gfloat                  *pixels;
       gdouble                  wrong  = 0.0;
@@ -171,6 +180,18 @@ whole_image (void)
 
       g_object_unref (async);
     }
+}
+
+static void
+whole_image (void)
+{
+  check_whole_image ("subject-red-things.onnx");
+}
+
+static void
+half_precision (void)
+{
+  check_whole_image ("subject-red-things-half.onnx");
 }
 
 static void
@@ -372,6 +393,7 @@ main (int    argc,
   gimp = gimp_init_for_testing ();
 
   g_test_add_func ("/gimp-subject-finder/whole-image",      whole_image);
+  g_test_add_func ("/gimp-subject-finder/half-precision",   half_precision);
   g_test_add_func ("/gimp-subject-finder/guided",           guided);
   g_test_add_func ("/gimp-subject-finder/guided-elsewhere", guided_elsewhere);
   g_test_add_func ("/gimp-subject-finder/nothing",          nothing);
