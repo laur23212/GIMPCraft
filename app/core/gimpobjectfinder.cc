@@ -78,6 +78,8 @@
 #define GRID_WINDOW 1024  /* the part of the image which is searched    */
 #define GRID_MAX    40    /* the largest squares                        */
 
+#define ROUNDING    1.05f /* of 255. A clear sky changes in steps of one, they
+                           * are not the squares of a bad photo           */
 #define GRID_KEY    "gimp-object-finder-grid"
 
 
@@ -1055,6 +1057,8 @@ find_grid (GeglBuffer *colors)
   gfloat               strength[GRID_MAX + 1] = { 0.0f, };
   gfloat               inside[GRID_MAX + 1]   = { 0.0f, };
   gdouble              squares[2];
+  gdouble              all    = 0.0;
+  gdouble              clear  = 0.0;
   gfloat               most   = 0.0f;
   gint                 period = 0;
 
@@ -1079,10 +1083,31 @@ find_grid (GeglBuffer *colors)
         const gfloat *p = &pixels[(gsize) y * roi.width + x];
 
         if (x < roi.width - 1)
-          steps[0][x] += fabsf (p[1] - p[0]) * 255.0f / roi.height;
+          {
+            gfloat step = fabsf (p[1] - p[0]) * 255.0f;
+
+            all += step;
+            if (step > ROUNDING)
+              {
+                clear       += step;
+                steps[0][x] += step / roi.height;
+              }
+          }
         if (y < roi.height - 1)
-          steps[1][y] += fabsf (p[roi.width] - p[0]) * 255.0f / roi.width;
+          {
+            gfloat step = fabsf (p[roi.width] - p[0]) * 255.0f;
+
+            all += step;
+            if (step > ROUNDING)
+              {
+                clear       += step;
+                steps[1][y] += step / roi.width;
+              }
+          }
       }
+
+  if (clear < all / 2.0)
+    return 0.0;
 
   squares[0] = find_squares (steps[0]);
   squares[1] = find_squares (steps[1]);
@@ -1100,6 +1125,8 @@ find_grid (GeglBuffer *colors)
           const std::vector<gfloat> &s = steps[direction];
           const gint                 n = s.size ();
           std::vector<gfloat>        phase (p, 0.0f);
+          std::vector<gint>          lines (p, 0);
+          gint                       best    = 0;
           gfloat                     highest = 0.0f;
           gfloat                     total   = 0.0f;
           gfloat                     others;
@@ -1124,12 +1151,29 @@ find_grid (GeglBuffer *colors)
 
               phase[i % p] += (s[i] + 0.02f) / (around + 0.02f) /
                               ((n - 1 - i % p) / p + 1);
+
+              if (s[i] > around)
+                lines[i % p]++;
             }
 
-          for (gfloat value : phase)
+          for (gint k = 0; k < p; k++)
             {
-              highest  = MAX (highest, value);
-              total   += value;
+              total += phase[k];
+
+              if (phase[k] > highest)
+                {
+                  highest = phase[k];
+                  best    = k;
+                }
+            }
+
+          /*  A grid is everywhere. The two sides of one thing in front of a
+           *  plain wall are not a grid.
+           */
+          if (lines[best] < 0.4 * n / p)
+            {
+              weakest = 0.0f;
+              break;
             }
 
           others = (total - highest) / (p - 1);
