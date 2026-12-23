@@ -89,12 +89,13 @@ typedef struct
   gint            y;
   GeglBuffer     *guide;
   GimpChannelOps  operation;
+  gboolean        fine;
 
   gchar          *model;
   GtkWidget      *question;
   GCancellable   *download;
   GimpAsync      *async;
-  gint            percent;    /*  written by the thread which downloads  */
+  gint            percent;    /*  written by the thread which works  */
 
   GimpProgress   *progress;
   guint           pulse_id;
@@ -225,7 +226,19 @@ select_subject_pulse (gpointer data)
 
   if (job->async)
     {
-      gimp_progress_pulse (job->progress);
+      gint percent = g_atomic_int_get (&job->percent);
+
+      if (percent > 0)
+        {
+          gimp_progress_set_value (job->progress, percent / 100.0);
+          gimp_progress_set_text (job->progress,
+                                  _("Looking at the fine details (%d%%)"),
+                                  percent);
+        }
+      else
+        {
+          gimp_progress_pulse (job->progress);
+        }
     }
   else
     {
@@ -342,7 +355,7 @@ select_subject_apply (Job        *job,
                               FALSE, 0.0, 0.0);
   g_object_unref (result);
 
-  gimp_matte_remember (selection);
+  gimp_matte_remember (selection, NULL, 0, 0);
 
   gimp_image_flush (job->image);
 }
@@ -421,8 +434,12 @@ select_subject_found (GimpAsync *async,
 static void
 select_subject_find (Job *job)
 {
+  g_atomic_int_set (&job->percent, 0);
+
   job->async = gimp_subject_finder_find_async (job->colors, job->guide,
-                                               job->model);
+                                               job->model,
+                                               job->fine,
+                                               &job->percent);
 
   select_subject_start_progress (job, _("Selecting the subject, this can take "
                                         "a minute"));
@@ -586,6 +603,7 @@ select_subject_ask (Job *job)
  * @guide:     (nullable): a rough mask of the object to select, with the extent
  *             of @colors. %NULL selects the main subject
  * @operation: what to do with the current selection
+ * @fine:      whether to take more time for thin things in large images
  *
  * Selects the subject. Returns immediately, the selection changes when it is
  * done. Asks before it downloads the model.
@@ -596,7 +614,8 @@ select_subject_start (GimpDisplay    *display,
                       gint            colors_x,
                       gint            colors_y,
                       GeglBuffer     *guide,
-                      GimpChannelOps  operation)
+                      GimpChannelOps  operation,
+                      gboolean        fine)
 {
   Job      *job;
   GStatBuf  info;
@@ -642,6 +661,7 @@ select_subject_start (GimpDisplay    *display,
   job->y         = colors_y;
   job->guide     = guide ? g_object_ref (guide) : NULL;
   job->operation = operation;
+  job->fine      = fine;
   job->model     = select_subject_get_model ();
 
   g_signal_connect (display, "disconnect",

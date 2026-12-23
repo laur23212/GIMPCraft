@@ -31,4 +31,5 @@ void   select_subject_start (GimpDisplay    *display,
                              gint            colors_x,
                              gint            colors_y,
                              GeglBuffer     *guide,
-                             GimpChannelOps  operation);
+                             GimpChannelOps  operation,
+                             gboolean        fine);

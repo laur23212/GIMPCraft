@@ -35,6 +35,7 @@
 
 #include "tools-types.h"
 
+#include "config/gimpdialogconfig.h"
 #include "config/gimpguiconfig.h"
 
 #include "gegl/gimp-gegl-loops.h"
@@ -608,7 +609,8 @@ gimp_paint_select_tool_select_best (GimpPaintSelectTool *ps_tool,
 
   select_subject_start (display, ps_tool->colors,
                         ps_tool->colors_x, ps_tool->colors_y,
-                        guide, ps_tool->painting_op);
+                        guide, ps_tool->painting_op,
+                        GIMP_DIALOG_CONFIG (display->config)->select_subject_fine);
   g_object_unref (guide);
 }
 
@@ -1395,6 +1397,12 @@ gimp_paint_select_tool_preview_found (GeglBuffer *mask,
                               &ps_tool->n_segs);
 
       gimp_draw_tool_resume (GIMP_DRAW_TOOL (ps_tool));
+    }
+  else if (ps_tool->hover_display &&
+           gimp_display_get_shell (ps_tool->hover_display)->mask &&
+           gimp_display_get_shell (ps_tool->hover_display)->mask != ps_tool->shown_mask)
+    {
+      /*  something else, like Refine Edge, shows a preview: don't replace it  */
     }
   else if (! mask || ! ps_tool->hover_display)
     {

@@ -50,7 +50,9 @@ gboolean    gimp_subject_finder_is_supported (void);
 
 GimpAsync * gimp_subject_finder_find_async   (GeglBuffer        *colors,
                                               GeglBuffer        *guide,
-                                              const gchar       *model);
+                                              const gchar       *model,
+                                              gboolean           fine,
+                                              gint              *percent);
 
 void        gimp_subject_result_free         (GimpSubjectResult *result);
 

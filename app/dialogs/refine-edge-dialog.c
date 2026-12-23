@@ -20,11 +20,14 @@
  * exports: refine_edge_dialog_new()
  * used_by: app/actions/select-commands.c → select_refine_edge_cmd_callback
  * related: app/core/gimpsegmentation.cc → gimp_segmentation_refine_edges
+ *          app/core/gimpsheer.cc → gimp_sheer_refine_mask
  * rules:   nothing changes before OK: not the selection, not the preferences
  *          the preview runs on the main thread, as it needs GEGL operations. It
  *          has to stay small, and wait until the slider rests
  *          never hold a reference to the image: it would not close
  *          only hide the mask on the image if it is still the one from here
+ *          while the brush is on, the tool must not see the pointer, but moving
+ *          and zooming the image has to work
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | live-selections | created
  *          the dialog, with refine_edge_apply() from select-commands.c
  */
@@ -53,11 +56,17 @@
 #include "core/gimpmatte.h"
 #include "core/gimppickable.h"
 #include "core/gimpsegmentation.h"
+#include "core/gimpsheer.h"
 
 #include "widgets/gimphelp-ids.h"
 
+#include "display/gimpcanvasarc.h"
+#include "display/gimpcanvasitem.h"
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-cursor.h"
+#include "display/gimpdisplayshell-items.h"
+#include "display/gimpdisplayshell-transform.h"
 
 #include "refine-edge-dialog.h"
 
@@ -66,6 +75,8 @@
 
 #define PREVIEW_SIZE  800  /* pixels, takes less than half a second  */
 #define PREVIEW_DELAY 150  /* ms                                     */
+#define PAINT_DELAY   40   /* ms, only the painted part is new then  */
+#define FEATHER       0.15 /* of the size of the brush               */
 
 
 typedef struct
@@ -85,7 +96,21 @@ typedef struct
   gint           width;      /*  of the original  */
   gint           height;
 
+  GeglBuffer    *refined;    /*  the small result, before see-through  */
   GeglBuffer    *shown;
+
+  /*  the brush for see-through cloth  */
+  GtkWidget     *brush;
+  GtkAdjustment *brush_size;
+  GtkWidget     *clear;
+  GtkWidget     *notice;
+  GeglBuffer    *painted;    /*  in the image, NULL if there is nothing     */
+  GtkWidget     *canvas;     /*  weak, only while the brush is on           */
+  GimpCanvasItem *outline;
+  gboolean       painting;
+  gboolean       erasing;
+  gdouble        last_x;
+  gdouble        last_y;
 } RefineEdge;
 
 
@@ -115,15 +140,38 @@ refine_edge_get_colors (GimpImage *image,
   return gimp_pickable_get_buffer_with_effects (pickable);
 }
 
+/*  What is painted, with the extent of @colors, which start at @x, @y  */
+static GeglBuffer *
+refine_edge_get_painted (GeglBuffer *painted,
+                         GeglBuffer *colors,
+                         gint        x,
+                         gint        y)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
+  GeglBuffer          *result;
+  GeglRectangle        area   = *extent;
+
+  area.x += x;
+  area.y += y;
+
+  result = gegl_buffer_new (extent, babl_format ("Y u8"));
+  gegl_buffer_copy (painted, &area, GEGL_ABYSS_NONE, result, extent);
+
+  return result;
+}
+
 static void
-refine_edge_apply (GimpImage *image,
-                   gint       radius)
+refine_edge_apply (GimpImage  *image,
+                   gint        radius,
+                   GeglBuffer *painted,
+                   gint        feather)
 {
   GimpChannel *selection = gimp_image_get_mask (image);
   GeglBuffer  *selected  = gimp_drawable_get_buffer (GIMP_DRAWABLE (selection));
   GeglBuffer  *colors;
   GeglBuffer  *mask;
   GeglBuffer  *result;
+  GeglBuffer  *cleaned    = NULL;
   gint         x;
   gint         y;
 
@@ -142,15 +190,31 @@ refine_edge_apply (GimpImage *image,
 
   result = gimp_segmentation_refine_edges (colors, mask, radius);
 
+  if (painted)
+    {
+      GeglBuffer *zone  = refine_edge_get_painted (painted, colors, x, y);
+      GeglBuffer *sheer = gimp_sheer_refine_mask (colors, result, zone,
+                                                  feather, &cleaned);
+
+      if (sheer)
+        {
+          g_object_unref (result);
+          result = sheer;
+        }
+
+      g_object_unref (zone);
+    }
+
   gimp_channel_select_buffer (selection, C_("undo-type", "Refine Edge"),
                               result, x, y,
                               GIMP_CHANNEL_OP_REPLACE,
                               FALSE, 0.0, 0.0);
 
-  gimp_matte_remember (selection);
+  gimp_matte_remember (selection, cleaned, x, y);
 
   gimp_unset_busy (image->gimp);
 
+  g_clear_object (&cleaned);
   g_object_unref (result);
   g_object_unref (mask);
   g_object_unref (colors);
@@ -203,6 +267,20 @@ refine_edge_hide_preview (RefineEdge *refine)
   g_clear_object (&refine->shown);
 }
 
+static gint
+refine_edge_get_feather (RefineEdge *refine,
+                         gdouble     scale)
+{
+  return ROUND (gtk_adjustment_get_value (refine->brush_size) * FEATHER * scale);
+}
+
+static void
+refine_edge_forget_colors (RefineEdge *refine)
+{
+  g_clear_object (&refine->colors);
+  g_clear_object (&refine->refined);
+}
+
 static gboolean
 refine_edge_preview (gpointer data)
 {
@@ -251,9 +329,43 @@ refine_edge_preview (gpointer data)
                           refine->x, refine->y,
                           babl_format ("Y float"));
 
-  radius = ROUND (gtk_adjustment_get_value (refine->radius) * refine->scale);
-  result = gimp_segmentation_refine_edges (refine->colors, refine->selected,
-                                           MAX (radius, 1));
+  /*  takes most of the time, and painting does not change it  */
+  if (! refine->refined)
+    {
+      radius = ROUND (gtk_adjustment_get_value (refine->radius) * refine->scale);
+      refine->refined = gimp_segmentation_refine_edges (refine->colors,
+                                                        refine->selected,
+                                                        MAX (radius, 1));
+    }
+
+  result = g_object_ref (refine->refined);
+
+  if (refine->painted)
+    {
+      GeglBuffer *zone;
+      GeglBuffer *sheer;
+
+      zone  = refine_edge_reduce (refine, refine->painted,
+                                  refine->x, refine->y, babl_format ("Y u8"));
+      sheer = gimp_sheer_refine_mask (refine->colors, result, zone,
+                                      refine_edge_get_feather (refine,
+                                                               refine->scale),
+                                      NULL);
+
+      gtk_widget_set_visible (refine->notice, sheer == NULL);
+
+      if (sheer)
+        {
+          g_object_unref (result);
+          result = sheer;
+        }
+
+      g_object_unref (zone);
+    }
+  else
+    {
+      gtk_widget_set_visible (refine->notice, FALSE);
+    }
 
   /*  what is not selected turns red, like with the quick mask  */
   color = gegl_color_new ("red");
@@ -282,13 +394,20 @@ refine_edge_queue_preview (RefineEdge *refine)
 }
 
 static void
+refine_edge_radius_changed (RefineEdge *refine)
+{
+  g_clear_object (&refine->refined);
+  refine_edge_queue_preview (refine);
+}
+
+static void
 refine_edge_image_changed (GimpImage     *image,
                            GimpDirtyMask  dirty_mask,
                            RefineEdge    *refine)
 {
   if (dirty_mask & ~GIMP_DIRTY_SELECTION)
     {
-      g_clear_object (&refine->colors);
+      refine_edge_forget_colors (refine);
       refine_edge_queue_preview (refine);
     }
 }
@@ -297,7 +416,7 @@ static void
 refine_edge_layers_changed (GimpImage  *image,
                             RefineEdge *refine)
 {
-  g_clear_object (&refine->colors);
+  refine_edge_forget_colors (refine);
   refine_edge_queue_preview (refine);
 }
 
@@ -306,6 +425,247 @@ refine_edge_selection_changed (GimpImage  *image,
                                RefineEdge *refine)
 {
   g_clear_object (&refine->selected);
+  g_clear_object (&refine->refined);
+  refine_edge_queue_preview (refine);
+}
+
+
+/*  the brush  */
+
+static void
+refine_edge_hide_outline (RefineEdge *refine)
+{
+  if (refine->outline)
+    {
+      if (refine->display)
+        gimp_display_shell_remove_tool_item (gimp_display_get_shell (refine->display),
+                                             refine->outline);
+
+      g_clear_object (&refine->outline);
+    }
+}
+
+static void
+refine_edge_show_outline (RefineEdge *refine,
+                          gdouble     x,
+                          gdouble     y)
+{
+  gdouble radius = gtk_adjustment_get_value (refine->brush_size) / 2.0;
+
+  if (refine->outline)
+    {
+      gimp_canvas_item_begin_change (refine->outline);
+      gimp_canvas_arc_set (refine->outline, x, y, radius, radius,
+                           0.0, 2.0 * G_PI);
+      gimp_canvas_item_end_change (refine->outline);
+    }
+  else
+    {
+      GimpDisplayShell *shell = gimp_display_get_shell (refine->display);
+
+      refine->outline = gimp_canvas_arc_new (shell, x, y, radius, radius,
+                                             0.0, 2.0 * G_PI, FALSE);
+      gimp_display_shell_add_tool_item (shell, refine->outline);
+    }
+}
+
+/*  Draws a line with round ends from the last position  */
+static void
+refine_edge_paint (RefineEdge *refine,
+                   gdouble     x,
+                   gdouble     y)
+{
+  const gdouble  radius = MAX (0.5, gtk_adjustment_get_value (refine->brush_size) / 2.0);
+  const gdouble  dx     = x - refine->last_x;
+  const gdouble  dy     = y - refine->last_y;
+  const gdouble  length = dx * dx + dy * dy;
+  GeglRectangle  area;
+  guint8        *pixels;
+
+  if (! refine->painted)
+    {
+      if (refine->erasing)
+        return;
+
+      refine->painted =
+        gegl_buffer_new (GEGL_RECTANGLE (0, 0,
+                                         gimp_image_get_width  (refine->image),
+                                         gimp_image_get_height (refine->image)),
+                         babl_format ("Y u8"));
+    }
+
+  area.x      = floor (MIN (x, refine->last_x) - radius) - 1;
+  area.y      = floor (MIN (y, refine->last_y) - radius) - 1;
+  area.width  = ceil (MAX (x, refine->last_x) + radius) + 1 - area.x;
+  area.height = ceil (MAX (y, refine->last_y) + radius) + 1 - area.y;
+
+  if (gegl_rectangle_intersect (&area, &area,
+                                gegl_buffer_get_extent (refine->painted)))
+    {
+      pixels = g_malloc ((gsize) area.width * area.height);
+      gegl_buffer_get (refine->painted, &area, 1.0, babl_format ("Y u8"),
+                       pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (gint py = 0; py < area.height; py++)
+        for (gint px = 0; px < area.width; px++)
+          {
+            const gdouble cx = area.x + px + 0.5 - refine->last_x;
+            const gdouble cy = area.y + py + 0.5 - refine->last_y;
+            const gdouble t  = (length > 0.0 ?
+                                CLAMP ((cx * dx + cy * dy) / length, 0.0, 1.0) :
+                                0.0);
+
+            if (hypot (cx - t * dx, cy - t * dy) <= radius)
+              pixels[(gsize) py * area.width + px] = refine->erasing ? 0 : 255;
+          }
+
+      gegl_buffer_set (refine->painted, &area, 0, babl_format ("Y u8"),
+                       pixels, GEGL_AUTO_ROWSTRIDE);
+      g_free (pixels);
+    }
+
+  refine->last_x = x;
+  refine->last_y = y;
+
+  gtk_widget_set_sensitive (refine->clear, TRUE);
+
+  /*  goes on while the pointer moves, unlike with the slider  */
+  if (! refine->preview_id)
+    refine->preview_id = g_timeout_add (PAINT_DELAY, refine_edge_preview, refine);
+}
+
+/*  Comes before the canvas gives the events to the tool. TRUE hides them  */
+static gboolean
+refine_edge_canvas_event (GtkWidget  *canvas,
+                          GdkEvent   *event,
+                          RefineEdge *refine)
+{
+  GimpDisplayShell *shell;
+  GdkModifierType   state = 0;
+  gdouble           x;
+  gdouble           y;
+
+  if (! refine->display ||
+      gimp_display_get_image (refine->display) != refine->image)
+    return FALSE;
+
+  shell = gimp_display_get_shell (refine->display);
+
+  /*  the image is being moved  */
+  if (! refine->painting &&
+      (shell->space_release_pending ||
+       shell->mod_action != GIMP_MODIFIER_ACTION_NONE))
+    {
+      refine_edge_hide_outline (refine);
+      return FALSE;
+    }
+
+  /*  from something on top of the canvas  */
+  if (event->any.window != gtk_widget_get_window (canvas))
+    return FALSE;
+
+  if (gdk_event_get_coords (event, &x, &y))
+    gimp_display_shell_untransform_xy_f (shell, x, y, &x, &y);
+
+  gdk_event_get_state (event, &state);
+
+  switch (event->type)
+    {
+    case GDK_BUTTON_PRESS:
+      if (event->button.button != 1)
+        return FALSE;
+
+      gtk_widget_grab_focus (canvas);
+
+      refine->painting = TRUE;
+      refine->erasing  = (state & GDK_CONTROL_MASK) != 0;
+      refine->last_x   = x;
+      refine->last_y   = y;
+      refine_edge_paint (refine, x, y);
+      return TRUE;
+
+    case GDK_2BUTTON_PRESS:
+    case GDK_3BUTTON_PRESS:
+      return event->button.button == 1;
+
+    case GDK_MOTION_NOTIFY:
+      refine_edge_show_outline (refine, x, y);
+
+      /*  the release was not seen  */
+      if (! (state & GDK_BUTTON1_MASK))
+        refine->painting = FALSE;
+
+      if (refine->painting)
+        refine_edge_paint (refine, x, y);
+
+      /*  tells that the next motion is wanted  */
+      gdk_event_request_motions (&event->motion);
+
+      return ! (state & (GDK_BUTTON2_MASK | GDK_BUTTON3_MASK));
+
+    case GDK_BUTTON_RELEASE:
+      if (event->button.button != 1 || ! refine->painting)
+        return FALSE;
+
+      refine->painting = FALSE;
+      return TRUE;
+
+    case GDK_ENTER_NOTIFY:
+      return TRUE;
+
+    case GDK_LEAVE_NOTIFY:
+      if (! refine->painting)
+        refine_edge_hide_outline (refine);
+      return FALSE;
+
+    default:
+      return FALSE;
+    }
+}
+
+static void
+refine_edge_stop_brush (RefineEdge *refine)
+{
+  refine_edge_hide_outline (refine);
+  refine->painting = FALSE;
+
+  if (refine->canvas)
+    {
+      g_signal_handlers_disconnect_by_func (refine->canvas,
+                                            refine_edge_canvas_event, refine);
+      g_clear_weak_pointer (&refine->canvas);
+
+      if (refine->display)
+        gimp_display_shell_unset_override_cursor (gimp_display_get_shell (refine->display));
+    }
+}
+
+static void
+refine_edge_brush_toggled (GtkWidget  *button,
+                           RefineEdge *refine)
+{
+  refine_edge_stop_brush (refine);
+
+  if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (button)) &&
+      refine->display)
+    {
+      GimpDisplayShell *shell = gimp_display_get_shell (refine->display);
+
+      g_set_weak_pointer (&refine->canvas, shell->canvas);
+      g_signal_connect (shell->canvas, "event",
+                        G_CALLBACK (refine_edge_canvas_event), refine);
+
+      gimp_display_shell_set_override_cursor (shell,
+                                              (GimpCursorType) GDK_CROSSHAIR);
+    }
+}
+
+static void
+refine_edge_clear (GtkWidget  *button,
+                   RefineEdge *refine)
+{
+  g_clear_object (&refine->painted);
+  gtk_widget_set_sensitive (refine->clear, FALSE);
   refine_edge_queue_preview (refine);
 }
 
@@ -319,6 +679,7 @@ refine_edge_stop (RefineEdge *refine)
 
   g_signal_handlers_disconnect_by_data (refine->image, refine);
 
+  refine_edge_stop_brush (refine);
   refine_edge_hide_preview (refine);
 }
 
@@ -331,6 +692,8 @@ refine_edge_destroy (GtkWidget  *dialog,
   g_clear_weak_pointer (&refine->display);
   g_clear_object (&refine->colors);
   g_clear_object (&refine->selected);
+  g_clear_object (&refine->refined);
+  g_clear_object (&refine->painted);
 
   g_free (refine);
 }
@@ -352,7 +715,8 @@ refine_edge_response (GtkWidget  *dialog,
                     NULL);
 
       if (! gimp_channel_is_empty (gimp_image_get_mask (refine->image)))
-        refine_edge_apply (refine->image, radius);
+        refine_edge_apply (refine->image, radius, refine->painted,
+                           refine_edge_get_feather (refine, 1.0));
     }
 
   gtk_widget_destroy (dialog);
@@ -373,6 +737,9 @@ refine_edge_dialog_new (GimpDisplay *display)
   GtkWidget        *dialog;
   GtkWidget        *vbox;
   GtkWidget        *scale;
+  GtkWidget        *box;
+  GtkWidget        *label;
+  gint              size;
 
   g_return_val_if_fail (GIMP_IS_DISPLAY (display), NULL);
   g_return_val_if_fail (gimp_display_get_image (display) != NULL, NULL);
@@ -417,13 +784,61 @@ refine_edge_dialog_new (GimpDisplay *display)
   gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
   gtk_widget_set_visible (scale, TRUE);
 
+  /*  see-through cloth  */
+  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_box_pack_start (GTK_BOX (vbox), box, FALSE, FALSE, 0);
+  gtk_widget_set_visible (box, TRUE);
+
+  refine->brush = gtk_toggle_button_new_with_mnemonic (_("Paint Over _See-Through Cloth"));
+  gimp_help_set_help_data (refine->brush,
+                           _("Paint over a veil, lace or thin sleeve on the "
+                             "image, and a little beyond its edges. It becomes "
+                             "as see-through as it is. This needs a plain "
+                             "background. Hold Ctrl to erase."),
+                           NULL);
+  gtk_box_pack_start (GTK_BOX (box), refine->brush, TRUE, TRUE, 0);
+  gtk_widget_set_visible (refine->brush, TRUE);
+
+  refine->clear = gtk_button_new_with_mnemonic (_("C_lear"));
+  gimp_help_set_help_data (refine->clear,
+                           _("Forget everything that was painted"), NULL);
+  gtk_widget_set_sensitive (refine->clear, FALSE);
+  gtk_box_pack_start (GTK_BOX (box), refine->clear, FALSE, FALSE, 0);
+  gtk_widget_set_visible (refine->clear, TRUE);
+
+  size = MAX (gimp_image_get_width  (refine->image),
+              gimp_image_get_height (refine->image));
+
+  refine->brush_size = gtk_adjustment_new (CLAMP (size / 30, 5, 1000),
+                                           1.0, 1000.0, 1.0, 10.0, 0.0);
+
+  scale = gimp_spin_scale_new (refine->brush_size, _("Brush size"), 0);
+  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
+  gtk_widget_set_visible (scale, TRUE);
+  g_object_bind_property (refine->brush, "active",
+                          scale,         "sensitive",
+                          G_BINDING_SYNC_CREATE);
+
+  label = gtk_label_new (_("No background was found next to what you painted. "
+                           "Some of it has to be visible and not selected."));
+  gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
+  gtk_label_set_max_width_chars (GTK_LABEL (label), 40);
+  gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+  gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+  refine->notice = label;
+
+  g_signal_connect (refine->brush, "toggled",
+                    G_CALLBACK (refine_edge_brush_toggled), refine);
+  g_signal_connect (refine->clear, "clicked",
+                    G_CALLBACK (refine_edge_clear), refine);
+
   refine->toggle = gtk_check_button_new_with_mnemonic (_("_Preview"));
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (refine->toggle), TRUE);
   gtk_box_pack_start (GTK_BOX (vbox), refine->toggle, FALSE, FALSE, 0);
   gtk_widget_set_visible (refine->toggle, TRUE);
 
   g_signal_connect_swapped (refine->radius, "value-changed",
-                            G_CALLBACK (refine_edge_queue_preview), refine);
+                            G_CALLBACK (refine_edge_radius_changed), refine);
   g_signal_connect_swapped (refine->toggle, "toggled",
                             G_CALLBACK (refine_edge_queue_preview), refine);
 

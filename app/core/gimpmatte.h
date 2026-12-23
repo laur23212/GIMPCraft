@@ -18,7 +18,7 @@
 /* gimpmatte.h — Takes the old background out of soft edges.
  *
  * exports: gimp_matte_remember(), gimp_matte_clean_colors()
- * used_by: app/dialogs/select-subject.c → remember
+ * used_by: app/dialogs/select-subject.c, refine-edge-dialog.c → remember
  *          app/actions/layers-commands.c → layers_via_selection
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | select-subject | created
  */
@@ -28,7 +28,10 @@
 G_BEGIN_DECLS
 
 
-void   gimp_matte_remember     (GimpChannel *selection);
+void   gimp_matte_remember     (GimpChannel *selection,
+                                GeglBuffer  *cleaned,
+                                gint         cleaned_x,
+                                gint         cleaned_y);
 
 void   gimp_matte_clean_colors (GimpChannel *selection,
                                 GeglBuffer  *source,

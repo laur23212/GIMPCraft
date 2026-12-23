@@ -103,6 +103,7 @@ enum
   PROP_SELECTION_FEATHER_EDGE_LOCK,
 
   PROP_SELECTION_REFINE_RADIUS,
+  PROP_SELECT_SUBJECT_FINE,
 
   PROP_SELECTION_GROW_RADIUS,
 
@@ -499,6 +500,13 @@ gimp_dialog_config_class_init (GimpDialogConfigClass *klass)
                             TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SELECT_SUBJECT_FINE,
+                            "select-subject-fine",
+                            "Select Subject with fine detail",
+                            SELECT_SUBJECT_FINE_BLURB,
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_SELECTION_REFINE_RADIUS,
                            "selection-refine-radius",
                            "Selection refine radius",
@@ -783,6 +791,9 @@ gimp_dialog_config_set_property (GObject      *object,
       config->selection_feather_edge_lock = g_value_get_boolean (value);
       break;
 
+    case PROP_SELECT_SUBJECT_FINE:
+      config->select_subject_fine = g_value_get_boolean (value);
+      break;
     case PROP_SELECTION_REFINE_RADIUS:
       config->selection_refine_radius = g_value_get_double (value);
       break;
@@ -981,6 +992,9 @@ gimp_dialog_config_get_property (GObject    *object,
       g_value_set_boolean (value, config->selection_feather_edge_lock);
       break;
 
+    case PROP_SELECT_SUBJECT_FINE:
+      g_value_set_boolean (value, config->select_subject_fine);
+      break;
     case PROP_SELECTION_REFINE_RADIUS:
       g_value_set_double (value, config->selection_refine_radius);
       break;

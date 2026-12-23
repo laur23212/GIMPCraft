@@ -266,19 +266,16 @@ select_shrink_cmd_callback (GimpAction *action,
   gtk_window_present (GTK_WINDOW (dialog));
 }
 
-void
-select_subject_cmd_callback (GimpAction *action,
-                             GVariant   *value,
-                             gpointer    data)
+static void
+select_subject (GimpDisplay *display,
+                gboolean     fine)
 {
-  GimpDisplay  *display;
   GimpImage    *image;
   GimpPickable *pickable;
   GeglBuffer   *colors;
   GList        *drawables;
   gint          x = 0;
   gint          y = 0;
-  return_if_no_display (display, data);
 
   image     = gimp_display_get_image (display);
   pickable  = GIMP_PICKABLE (image);
@@ -297,9 +294,33 @@ select_subject_cmd_callback (GimpAction *action,
   gimp_pickable_flush (pickable);
   colors = gimp_pickable_get_buffer_with_effects (pickable);
 
-  select_subject_start (display, colors, x, y, NULL, GIMP_CHANNEL_OP_REPLACE);
+  select_subject_start (display, colors, x, y, NULL, GIMP_CHANNEL_OP_REPLACE,
+                        fine);
 
   g_object_unref (colors);
+}
+
+void
+select_subject_cmd_callback (GimpAction *action,
+                             GVariant   *value,
+                             gpointer    data)
+{
+  GimpDisplay *display;
+  return_if_no_display (display, data);
+
+  select_subject (display,
+                  GIMP_DIALOG_CONFIG (display->config)->select_subject_fine);
+}
+
+void
+select_subject_fine_cmd_callback (GimpAction *action,
+                                  GVariant   *value,
+                                  gpointer    data)
+{
+  GimpDisplay *display;
+  return_if_no_display (display, data);
+
+  select_subject (display, TRUE);
 }
 
 void

@@ -112,7 +112,7 @@ start_model (GeglBuffer  *colors,
     }
 
   model = get_model (name);
-  async = gimp_subject_finder_find_async (colors, guide, model);
+  async = gimp_subject_finder_find_async (colors, guide, model, FALSE, NULL);
   g_free (model);
 
   return async;
@@ -192,6 +192,100 @@ static void
 half_precision (void)
 {
   check_whole_image ("subject-red-things-half.onnx");
+}
+
+/*  A ring with thin spokes, about four times as large as what the network sees,
+ *  like a photo and the real model
+ */
+static void
+fine_detail (void)
+{
+  const gint               size   = 240;
+  GeglBuffer              *colors = gegl_buffer_new (GEGL_RECTANGLE (-20, 30,
+                                                                     size, size),
+                                                     babl_format ("R'G'B'A u8"));
+  guchar                  *pixels = g_new (guchar, size * size * 4);
+  gfloat                  *truth  = g_new (gfloat, size * size);
+  gfloat                  *found  = g_new (gfloat, size * size);
+  gchar                   *model;
+  gdouble                  wrong[2];
+
+  if (! gimp_subject_finder_is_supported ())
+    {
+      g_test_skip ("There is no ONNX Runtime");
+      g_object_unref (colors);
+      g_free (pixels);
+      g_free (truth);
+      g_free (found);
+      return;
+    }
+
+  for (gint y = 0; y < size; y++)
+    for (gint x = 0; x < size; x++)
+      {
+        const gdouble  r      = hypot (x - 120, y - 120);
+        gboolean       inside = (r > 92 && r < 104) || r < 6;
+        guchar        *p      = pixels + 4 * (y * size + x);
+
+        for (gint i = 0; i < 8; i++)
+          inside |= r < 96 && fabs ((x - 120) * sin (i * G_PI / 8) -
+                                     (y - 120) * cos (i * G_PI / 8)) < 1.5;
+
+        truth[y * size + x] = inside;
+
+        p[0] = inside ? 220 : 40;
+        p[1] = inside ? 40  : 160;
+        p[2] = 60;
+        p[3] = 255;
+      }
+
+  gegl_buffer_set (colors, NULL, 0, babl_format ("R'G'B'A u8"), pixels,
+                   GEGL_AUTO_ROWSTRIDE);
+
+  model = get_model ("subject-red-things.onnx");
+
+  for (gint fine = 0; fine < 2; fine++)
+    {
+      GimpAsync               *async;
+      const GimpSubjectResult *result;
+      gint                     percent = 0;
+
+      async = gimp_subject_finder_find_async (colors, NULL, model, fine,
+                                              &percent);
+      gimp_waitable_wait (GIMP_WAITABLE (async));
+      result = gimp_async_get_result (async);
+
+      g_assert_cmpint (result->status, ==, GIMP_SUBJECT_FOUND);
+      g_assert_true (gegl_rectangle_equal (gegl_buffer_get_extent (result->mask),
+                                           gegl_buffer_get_extent (colors)));
+
+      if (fine)
+        g_assert_cmpint (percent, >, 50);
+      else
+        g_assert_cmpint (percent, ==, 0);
+
+      gegl_buffer_get (result->mask, NULL, 1.0, babl_format ("Y float"),
+                       found, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      wrong[fine] = 0.0;
+      for (gint i = 0; i < size * size; i++)
+        wrong[fine] += fabs (found[i] - truth[i]);
+
+      /*  nothing is added far away  */
+      g_assert_cmpfloat (found[0], ==, 0.0f);
+
+      g_object_unref (async);
+    }
+
+  g_test_message ("%g pixels are wrong, %g with fine detail",
+                  wrong[0], wrong[1]);
+  g_assert_cmpfloat (wrong[1], <, wrong[0] * 0.85);
+
+  g_object_unref (colors);
+  g_free (model);
+  g_free (pixels);
+  g_free (truth);
+  g_free (found);
 }
 
 static void
@@ -302,7 +396,8 @@ no_model (void)
     }
 
   colors = new_discs (0, 0, 1);
-  async  = gimp_subject_finder_find_async (colors, NULL, "does-not-exist.onnx");
+  async  = gimp_subject_finder_find_async (colors, NULL, "does-not-exist.onnx",
+                                           FALSE, NULL);
   g_object_unref (colors);
 
   gimp_waitable_wait (GIMP_WAITABLE (async));
@@ -352,7 +447,7 @@ clean_colors (void)
                         cutout, NULL);
 
       if (matte)
-        gimp_matte_remember (selection);
+        gimp_matte_remember (selection, NULL, 0, 0);
 
       gimp_matte_clean_colors (selection, layer, 0, 0, cutout, 0, 0);
 
@@ -394,6 +489,7 @@ main (int    argc,
 
   g_test_add_func ("/gimp-subject-finder/whole-image",      whole_image);
   g_test_add_func ("/gimp-subject-finder/half-precision",   half_precision);
+  g_test_add_func ("/gimp-subject-finder/fine-detail",      fine_detail);
   g_test_add_func ("/gimp-subject-finder/guided",           guided);
   g_test_add_func ("/gimp-subject-finder/guided-elsewhere", guided_elsewhere);
   g_test_add_func ("/gimp-subject-finder/nothing",          nothing);

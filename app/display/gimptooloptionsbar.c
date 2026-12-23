@@ -32,6 +32,7 @@
 
 #include "display-types.h"
 
+#include "core/gimp.h"
 #include "core/gimpcontext.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
@@ -52,6 +53,7 @@ typedef enum
   ITEM_END,
   ITEM_SEPARATOR,
   ITEM_CHECK,          /*  boolean                                      */
+  ITEM_CHECK_CONFIG,   /*  boolean of the preferences, not of the tool  */
   ITEM_CHECK_INVERTED, /*  boolean, checked means FALSE                 */
   ITEM_ICONS,          /*  enum, "extra" is the icon prefix             */
   ITEM_ADD_SUBTRACT,   /*  enum, to add to or subtract from selection   */
@@ -237,6 +239,7 @@ static const OptionItem subject_items[] =
 {
   { ITEM_SEPARATOR },
   { ITEM_ACTION,    "select-subject",   N_("Select Subject") },
+  { ITEM_CHECK_CONFIG, "select-subject-fine", N_("Fine Detail (Slower)") },
   { ITEM_END }
 };
 
@@ -876,6 +879,9 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
   const gchar *text    = NULL;
   gboolean     labeled = FALSE;
 
+  if (item->type == ITEM_CHECK_CONFIG)
+    options = G_OBJECT (bar->context->gimp->config);
+
   if (item->type != ITEM_SEPARATOR && item->type != ITEM_ACTION)
     {
       pspec = g_object_class_find_property (G_OBJECT_GET_CLASS (options),
@@ -900,6 +906,7 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
       break;
 
     case ITEM_CHECK:
+    case ITEM_CHECK_CONFIG:
       widget = gimp_prop_check_button_new (options, item->property, text);
       break;
 

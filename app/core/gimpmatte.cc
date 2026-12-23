@@ -53,6 +53,7 @@ extern "C"
 
 
 #define MATTE_KEY      "gimpcraft-matte"
+#define CLEANED_KEY    "gimpcraft-matte-cleaned"
 #define WORKING_SIZE   1536    /* of the image which the averages come from */
 #define WIDE_RADIUS    90
 #define NARROW_RADIUS  6
@@ -61,6 +62,23 @@ extern "C"
 
 
 typedef std::vector<gfloat> FloatVector;
+
+/*  The colors of something see-through  */
+struct Plate
+{
+  GeglBuffer *buffer;
+  gint        x;        /*  where it is in the image  */
+  gint        y;
+};
+
+static void
+plate_free (gpointer data)
+{
+  Plate *plate = (Plate *) data;
+
+  g_object_unref (plate->buffer);
+  delete plate;
+}
 
 
 /*  Averages in a square, with zero outside of the plane: only quotients of two
@@ -155,19 +173,35 @@ unmix (gfloat color,
 /**
  * gimp_matte_remember:
  * @selection: the selection of an image
+ * @cleaned:   (nullable): the colors of the subject alone, where they are known
+ *             already and its alpha is not zero
+ * @cleaned_x: where @cleaned is in the image
+ * @cleaned_y: where @cleaned is in the image
  *
  * Tells that the selection, as it is now, is how much of each pixel belongs to
  * the subject, and not something the user made soft.
  **/
 void
-gimp_matte_remember (GimpChannel *selection)
+gimp_matte_remember (GimpChannel *selection,
+                     GeglBuffer  *cleaned,
+                     gint         cleaned_x,
+                     gint         cleaned_y)
 {
   g_return_if_fail (GIMP_IS_PICKABLE (selection));
+  g_return_if_fail (cleaned == NULL || GEGL_IS_BUFFER (cleaned));
 
   /*  copies of buffers share what is not changed  */
   g_object_set_data_full (G_OBJECT (selection), MATTE_KEY,
                           gegl_buffer_dup (gimp_pickable_get_buffer (GIMP_PICKABLE (selection))),
                           g_object_unref);
+
+  if (cleaned)
+    g_object_set_data_full (G_OBJECT (selection), CLEANED_KEY,
+                            new Plate { (GeglBuffer *) g_object_ref (cleaned),
+                                        cleaned_x, cleaned_y },
+                            plate_free);
+  else
+    g_object_set_data (G_OBJECT (selection), CLEANED_KEY, NULL);
 }
 
 /**
@@ -193,6 +227,7 @@ gimp_matte_clean_colors (GimpChannel *selection,
                          gint         cutout_y)
 {
   GeglBuffer    *matte;
+  Plate         *plate;
   GeglBuffer    *selected;
   GeglRectangle  area;
   GeglRectangle  reduced;
@@ -207,6 +242,8 @@ gimp_matte_clean_colors (GimpChannel *selection,
   g_return_if_fail (GEGL_IS_BUFFER (cutout));
 
   matte = (GeglBuffer *) g_object_get_data (G_OBJECT (selection), MATTE_KEY);
+
+  plate = (Plate *) g_object_get_data (G_OBJECT (selection), CLEANED_KEY);
 
   if (! matte ||
       babl_format_is_palette (gegl_buffer_get_format (cutout)) ||
@@ -297,6 +334,7 @@ gimp_matte_clean_colors (GimpChannel *selection,
       FloatVector   now (size);
       FloatVector   before (size);
       FloatVector   pixels;
+      FloatVector   cleaned;
       gboolean      soft = FALSE;
 
       gegl_buffer_get (selected, &on_image, 1.0, mask_format, now.data (),
@@ -314,6 +352,18 @@ gimp_matte_clean_colors (GimpChannel *selection,
       gegl_buffer_get (cutout, &strip, 1.0, color_format, pixels.data (),
                        GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
+      if (plate)
+        {
+          GeglRectangle on_plate = { on_image.x - plate->x,
+                                     on_image.y - plate->y,
+                                     strip.width, strip.height };
+
+          cleaned.resize (4 * size);
+
+          gegl_buffer_get (plate->buffer, &on_plate, 1.0, color_format,
+                           cleaned.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+        }
+
       for (gint y = 0; y < rows; y++)
         {
           const gdouble sy = CLAMP ((top + y + 0.5) * height / area.height - 0.5,
@@ -329,6 +379,16 @@ gimp_matte_clean_colors (GimpChannel *selection,
               if (now[i] <= 0.0f || now[i] >= 1.0f ||
                   fabsf (now[i] - before[i]) > TOLERANCE)
                 continue;
+
+              /*  the averages are for edges, and don't know what is behind a
+               *  whole piece of cloth
+               */
+              if (plate && cleaned[4 * i + 3] > 0.0f)
+                {
+                  for (gint c = 0; c < 3; c++)
+                    pixels[4 * i + c] = cleaned[4 * i + c];
+                  continue;
+                }
 
               const gdouble sx = CLAMP ((x + 0.5) * width / area.width - 0.5,
                                         0.0, width - 1.0);

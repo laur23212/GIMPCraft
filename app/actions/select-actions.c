@@ -65,6 +65,14 @@ static const GimpActionEntry select_actions[] =
     select_subject_cmd_callback,
     GIMP_HELP_SELECTION_SUBJECT },
 
+  { "select-subject-fine", NULL,
+    NC_("select-action", "Subject with Fine _Detail"), NULL, { NULL },
+    NC_("select-action", "Select the main subject, and look at large images a "
+        "second time, in parts, so that spokes, wires and other thin things "
+        "are selected as well. Takes a minute or two longer"),
+    select_subject_fine_cmd_callback,
+    GIMP_HELP_SELECTION_SUBJECT },
+
   { "select-cut-float", GIMP_ICON_LAYER_FLOATING_SELECTION,
     NC_("select-action", "Cu_t and Float"), NULL, { NULL },
     NC_("select-action", "Cut the selection directly into a floating selection"),
@@ -203,6 +211,7 @@ select_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("select-none",   image && sel);
   SET_SENSITIVE ("select-invert", image);
   SET_SENSITIVE ("select-subject", drawables != NULL);
+  SET_SENSITIVE ("select-subject-fine", drawables != NULL);
 
   SET_SENSITIVE ("select-cut-float",  g_list_length (drawables) == 1 && sel                 &&
                                       ! gimp_item_is_content_locked (drawables->data, NULL) &&

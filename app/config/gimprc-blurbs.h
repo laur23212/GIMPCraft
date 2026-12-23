@@ -700,6 +700,10 @@ _("Sets the default feather radius for the 'Feather Selection' dialog.")
 _("Sets the default 'Selected areas continue outside the image' setting " \
   "for the 'Feather Selection' dialog.")
 
+#define SELECT_SUBJECT_FINE_BLURB \
+_("Look at large images a second time, in parts, so that spokes, wires and " \
+  "other thin things are selected as well. Takes a minute or two longer.")
+
 #define SELECTION_REFINE_RADIUS_BLURB \
 _("Sets the default radius for the 'Refine Edge' dialog.")
 

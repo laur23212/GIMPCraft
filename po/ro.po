@@ -32420,3 +32420,50 @@ msgstr "Transformare strat de ajustare"
 
 msgid "An adjustment layer has no pixels. Paint on its mask instead."
 msgstr "Un strat de ajustare nu are pixeli. Pictați pe masca lui."
+
+#: app/config/gimprc-blurbs.h
+msgid "Look at large images a second time, in parts, so that spokes, wires and other thin things are selected as well. Takes a minute or two longer."
+msgstr "Analizează imaginile mari a doua oară, pe bucăți, ca să fie selectate și spițele, firele și alte lucruri subțiri. Durează cu un minut sau două mai mult."
+
+#: app/actions/select-actions.c
+msgctxt "select-action"
+msgid "Subject with Fine _Detail"
+msgstr "Subiect cu _detalii fine"
+
+#: app/actions/select-actions.c
+msgctxt "select-action"
+msgid "Select the main subject, and look at large images a second time, in parts, so that spokes, wires and other thin things are selected as well. Takes a minute or two longer"
+msgstr "Selectează subiectul principal și analizează imaginile mari a doua oară, pe bucăți, ca să fie selectate și spițele, firele și alte lucruri subțiri. Durează cu un minut sau două mai mult"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Fine Detail (Slower)"
+msgstr "Detalii fine (mai lent)"
+
+#: app/dialogs/select-subject.c
+#, c-format
+msgid "Looking at the fine details (%d%%)"
+msgstr "Se analizează detaliile fine (%d%%)"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Paint Over _See-Through Cloth"
+msgstr "Pictează peste pânza _transparentă"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Paint over a veil, lace or thin sleeve on the image, and a little beyond its edges. It becomes as see-through as it is. This needs a plain background. Hold Ctrl to erase."
+msgstr "Pictează pe imagine peste un voal, o dantelă sau o mânecă subțire și puțin peste marginile ei. Devine atât de transparentă cât este în realitate. E nevoie de un fundal simplu. Ține apăsat Ctrl ca să ștergi."
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "C_lear"
+msgstr "Ș_terge"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Forget everything that was painted"
+msgstr "Renunță la tot ce a fost pictat"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Brush size"
+msgstr "Mărimea pensulei"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "No background was found next to what you painted. Some of it has to be visible and not selected."
+msgstr "Nu s-a găsit fundal lângă ce ai pictat. O parte din el trebuie să fie vizibilă și neselectată."

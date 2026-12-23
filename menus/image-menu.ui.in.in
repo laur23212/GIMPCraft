@@ -535,6 +535,7 @@
       </section>
       <section>
         <item><attribute name="action">app.select-subject</attribute></item>
+        <item><attribute name="action">app.select-subject-fine</attribute></item>
         <item><attribute name="action">app.tools-by-color-select-short</attribute></item>
         <item><attribute name="action">app.tools-object-select</attribute></item>
         <item><attribute name="action">app.tools-foreground-select</attribute></item>

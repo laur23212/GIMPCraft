@@ -286,6 +286,7 @@ libappcore_sources = [
 libappcore_neural = static_library('appcore-neural',
   'gimpobjectfinder.cc',
   'gimponnx.cc',
+  'gimpsheer.cc',
   'gimpsubjectfinder.cc',
   include_directories: [ rootInclude, rootAppInclude, ],
   cpp_args: '-DG_LOG_DOMAIN="Gimp-Core"',

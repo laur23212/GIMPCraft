@@ -95,6 +95,16 @@ extern "C"
 #define DETAIL_EPSILON  1e-3f
 #define STRIP_HEIGHT    128
 
+/*  Fine detail: the network looks at overlapping parts of the image, each this
+ *  much larger than its input
+ */
+#define PART_SCALE      1.5
+#define PART_OVERLAP    0.2
+#define MAX_PARTS       9       /* larger parts if there would be more        */
+#define PART_MARGIN     0.03    /* what to look at around the subject         */
+#define PART_CELLS      192     /* the first result is reduced to this        */
+#define PART_REACH      3       /* cells in which details may be added        */
+
 /*  What the network needs at its default size, on the processor  */
 #define NEEDED_MEMORY   (G_GUINT64_CONSTANT (4) << 30)
 
@@ -108,6 +118,8 @@ struct Job
   GeglBuffer                       *colors = NULL;
   GeglBuffer                       *guide  = NULL;
   gchar                            *model  = NULL;
+  gboolean                          fine   = FALSE;
+  gint                             *percent = NULL;
   std::shared_ptr<Ort::RunOptions>  options;
 
   ~Job ()
@@ -273,6 +285,7 @@ read_colors (GeglBuffer          *colors,
 /*  Sets @roi to what is around the guide. Returns FALSE if it is empty.  */
 static gboolean
 get_guide_region (GeglBuffer    *guide,
+                  gdouble        margin_ratio,
                   GeglRectangle *roi,
                   gint          *object_size)
 {
@@ -302,7 +315,7 @@ get_guide_region (GeglBuffer    *guide,
     return FALSE;
 
   *object_size = MAX (x2 - x1, y2 - y1);
-  margin       = MAX (16, ROUND (*object_size * GUIDE_MARGIN));
+  margin       = MAX (16, ROUND (*object_size * margin_ratio));
 
   gegl_rectangle_intersect (roi, extent,
                             GEGL_RECTANGLE (x1 - margin, y1 - margin,
@@ -616,13 +629,15 @@ struct Network
 };
 
 /*  Gives the coverage in @roi, stretched to the square size of the network, and
- *  the colors that it saw. Empty if there is nothing.
+ *  the colors that it saw. Empty if there is nothing. A @part of something
+ *  which was found is taken as it is: it may be all or nothing of it.
  */
 static FloatVector
 run_network (Network             &network,
              const Job           &job,
              const GeglRectangle *roi,
-             FloatVector         *planes)
+             FloatVector         *planes,
+             gboolean             part = FALSE)
 {
   const gint  size = network.size;
   const gsize n    = (gsize) size * size;
@@ -690,6 +705,9 @@ run_network (Network             &network,
       area += alpha[i] > 0.5f;
     }
 
+  if (part)
+    return alpha;
+
   if (area < MAX (1.0, n * MIN_AREA))
     return FloatVector ();
 
@@ -719,6 +737,356 @@ new_result (GimpSubjectStatus  status,
   return result;
 }
 
+static void
+set_percent (const Job &job,
+             gint       percent)
+{
+  if (job.percent)
+    g_atomic_int_set (job.percent, percent);
+}
+
+
+/*  fine detail  */
+
+/*  The first result, reduced: what is surely outside, and surely inside  */
+struct Certain
+{
+  GeglRectangle roi;
+  gint          width;
+  gint          height;
+  FloatVector   near;      /*  0 where nothing of the subject is around  */
+  FloatVector   core;      /*  1 where nothing else is around            */
+
+  /*  smooth, as the cells are much larger than pixels  */
+  static gfloat
+  sample (const FloatVector &plane,
+          gint               width,
+          gint               height,
+          gdouble            x,
+          gdouble            y)
+  {
+    x = CLAMP (x, 0.0, width  - 1.0);
+    y = CLAMP (y, 0.0, height - 1.0);
+
+    const gint   x0 = x;
+    const gint   y0 = y;
+    const gint   x1 = MIN (x0 + 1, width  - 1);
+    const gint   y1 = MIN (y0 + 1, height - 1);
+    const gfloat fx = x - x0;
+    const gfloat fy = y - y0;
+
+    return ((1 - fy) * ((1 - fx) * plane[(gsize) y0 * width + x0] +
+                        fx       * plane[(gsize) y0 * width + x1]) +
+            fy       * ((1 - fx) * plane[(gsize) y1 * width + x0] +
+                        fx       * plane[(gsize) y1 * width + x1]));
+  }
+
+  /*  the lowest or highest value around each cell  */
+  static void
+  spread (FloatVector &plane,
+          gint         width,
+          gint         height,
+          gint         radius,
+          gboolean     highest)
+  {
+    for (gint pass = 0; pass < 2; pass++)
+      {
+        const FloatVector source = plane;
+
+        for (gint y = 0; y < height; y++)
+          for (gint x = 0; x < width; x++)
+            {
+              gfloat value = source[(gsize) y * width + x];
+
+              for (gint i = - radius; i <= radius; i++)
+                {
+                  const gint   sx = CLAMP (pass ? x : x + i, 0, width  - 1);
+                  const gint   sy = CLAMP (pass ? y + i : y, 0, height - 1);
+                  const gfloat v  = source[(gsize) sy * width + sx];
+
+                  value = highest ? MAX (value, v) : MIN (value, v);
+                }
+
+              plane[(gsize) y * width + x] = value;
+            }
+      }
+  }
+
+  Certain (GeglBuffer          *mask,
+           const GeglRectangle &region,
+           gdouble              cell) :
+    roi (region)
+  {
+    std::vector<gdouble> sum;
+    std::vector<guint>   count;
+    FloatVector          row (roi.width);
+
+    width  = MAX (1, (gint) ceil (roi.width  / cell));
+    height = MAX (1, (gint) ceil (roi.height / cell));
+
+    sum.resize   ((gsize) width * height);
+    count.resize ((gsize) width * height);
+
+    for (gint y = 0; y < roi.height; y++)
+      {
+        const gsize line = (gsize) MIN ((gint) ((gint64) y * height / roi.height),
+                                        height - 1) * width;
+
+        gegl_buffer_get (mask, GEGL_RECTANGLE (roi.x, roi.y + y, roi.width, 1),
+                         1.0, babl_format ("Y float"), row.data (),
+                         GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+        for (gint x = 0; x < roi.width; x++)
+          {
+            const gsize i = line + (gint64) x * width / roi.width;
+
+            sum[i] += row[x];
+            count[i]++;
+          }
+      }
+
+    near.resize (sum.size ());
+    for (gsize i = 0; i < sum.size (); i++)
+      near[i] = count[i] ? sum[i] / count[i] : 0.0;
+
+    core = near;
+    spread (near, width, height, PART_REACH, TRUE);
+    spread (core, width, height, PART_REACH, FALSE);
+  }
+
+  gfloat
+  get_near (gint x,
+            gint y) const
+  {
+    return CLAMP (4.0f * sample (near, width, height,
+                                 (x - roi.x + 0.5) * width  / roi.width  - 0.5,
+                                 (y - roi.y + 0.5) * height / roi.height - 0.5),
+                  0.0f, 1.0f);
+  }
+
+  gfloat
+  get_core (gint x,
+            gint y) const
+  {
+    return CLAMP (4.0f * sample (core, width, height,
+                                 (x - roi.x + 0.5) * width  / roi.width  - 0.5,
+                                 (y - roi.y + 0.5) * height / roi.height - 0.5) -
+                  3.0f, 0.0f, 1.0f);
+  }
+};
+
+/*  Where parts of @size start which cover @length pixels from @start on, in an
+ *  image which goes from @min to @max
+ */
+static std::vector<gint>
+split (gint start,
+       gint length,
+       gint size,
+       gint min,
+       gint max)
+{
+  std::vector<gint> result;
+
+  if (length <= size)
+    {
+      result.push_back (CLAMP (start + length / 2 - size / 2,
+                               min, MAX (min, max - size)));
+    }
+  else
+    {
+      const gdouble step = size * (1.0 - PART_OVERLAP);
+      const gint    n    = ceil ((length - size) / step) + 1;
+
+      for (gint i = 0; i < n; i++)
+        result.push_back (start + (gint64) i * (length - size) / (n - 1));
+    }
+
+  return result;
+}
+
+/*  Is there something in @part which is neither inside nor outside?  */
+static gboolean
+has_edges (GeglBuffer          *mask,
+           const GeglRectangle *part)
+{
+  FloatVector row (part->width);
+  gsize       soft = 0;
+
+  for (gint y = 0; y < part->height; y++)
+    {
+      gegl_buffer_get (mask,
+                       GEGL_RECTANGLE (part->x, part->y + y, part->width, 1),
+                       1.0, babl_format ("Y float"), row.data (),
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (gfloat value : row)
+        soft += value > 0.05f && value < 0.95f;
+    }
+
+  return soft > MIN_AREA * part->width * part->height;
+}
+
+/*  How much a part counts: less near its sides, so that no seams are seen  */
+static inline gfloat
+get_part_weight (gint position,
+                 gint size)
+{
+  return MIN (1.0, MIN (position + 1, size - position) / (size * PART_OVERLAP));
+}
+
+/*  Looks at the edges of what is in @mask again, in parts which the network sees
+ *  almost at full size. A part alone does not show what the subject is, so only
+ *  what is close to the edges in @mask changes.
+ *
+ *  Returns FALSE if it was canceled.
+ */
+static gboolean
+add_fine_detail (GimpAsync  *async,
+                 const Job  &job,
+                 Network    &network,
+                 GeglBuffer *mask)
+{
+  const Babl                 *format = babl_format ("Y float");
+  const GeglRectangle         extent = *gegl_buffer_get_extent (mask);
+  std::vector<GeglRectangle>  parts;
+  GeglRectangle               roi;
+  gint                        object_size;
+  gint                        size   = ROUND (network.size * PART_SCALE);
+
+  if (! get_guide_region (mask, PART_MARGIN, &roi, &object_size) ||
+      MAX (roi.width, roi.height) <= network.size)
+    return TRUE;
+
+  while (TRUE)
+    {
+      const gint width  = MIN (size, extent.width);
+      const gint height = MIN (size, extent.height);
+
+      parts.clear ();
+
+      for (gint y : split (roi.y, roi.height, height,
+                           extent.y, extent.y + extent.height))
+        for (gint x : split (roi.x, roi.width, width,
+                             extent.x, extent.x + extent.width))
+          {
+            GeglRectangle part = { x, y, width, height };
+
+            if (has_edges (mask, &part))
+              parts.push_back (part);
+          }
+
+      if (parts.size () <= MAX_PARTS)
+        break;
+
+      size = ceil (size * 1.1);
+    }
+
+  const Certain  certain (mask, roi, MAX (1.0, (gdouble) size / PART_CELLS));
+  GeglBuffer    *sum    = gegl_buffer_new (&extent, format);
+  GeglBuffer    *weight = gegl_buffer_new (&extent, format);
+
+  try
+    {
+      for (gsize i = 0; i < parts.size (); i++)
+        {
+          const GeglRectangle &part = parts[i];
+          FloatVector          planes[3];
+          FloatVector          alpha;
+          GeglBuffer          *detail;
+          FloatVector          row[3];
+
+          set_percent (job, 100 * (i + 1) / (parts.size () + 1));
+
+          if (gimp_async_is_canceled (async))
+            break;
+
+          alpha  = run_network (network, job, &part, planes, TRUE);
+          detail = render_mask (job.colors, &part, planes, alpha, network.size);
+
+          for (FloatVector &r : row)
+            r.resize (part.width);
+
+          for (gint y = 0; y < part.height; y++)
+            {
+              const GeglRectangle line = { part.x, part.y + y, part.width, 1 };
+              const gfloat        wy   = get_part_weight (y, part.height);
+
+              gegl_buffer_get (detail, &line, 1.0, format, row[0].data (),
+                               GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+              gegl_buffer_get (sum, &line, 1.0, format, row[1].data (),
+                               GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+              gegl_buffer_get (weight, &line, 1.0, format, row[2].data (),
+                               GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+              for (gint x = 0; x < part.width; x++)
+                {
+                  const gfloat w = wy * get_part_weight (x, part.width);
+
+                  row[1][x] += w * row[0][x];
+                  row[2][x] += w;
+                }
+
+              gegl_buffer_set (sum, &line, 0, format, row[1].data (),
+                               GEGL_AUTO_ROWSTRIDE);
+              gegl_buffer_set (weight, &line, 0, format, row[2].data (),
+                               GEGL_AUTO_ROWSTRIDE);
+            }
+
+          g_object_unref (detail);
+        }
+    }
+  catch (...)
+    {
+      g_object_unref (sum);
+      g_object_unref (weight);
+      throw;
+    }
+
+  if (! gimp_async_is_canceled (async))
+    {
+      FloatVector row[3];
+
+      for (FloatVector &r : row)
+        r.resize (roi.width);
+
+      for (gint y = roi.y; y < roi.y + roi.height; y++)
+        {
+          const GeglRectangle line = { roi.x, y, roi.width, 1 };
+
+          gegl_buffer_get (mask, &line, 1.0, format, row[0].data (),
+                           GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+          gegl_buffer_get (sum, &line, 1.0, format, row[1].data (),
+                           GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+          gegl_buffer_get (weight, &line, 1.0, format, row[2].data (),
+                           GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+          for (gint x = 0; x < roi.width; x++)
+            {
+              const gfloat w = row[2][x];
+
+              /*  no part was here  */
+              if (w <= 0.0f)
+                continue;
+
+              const gfloat trust = MIN (1.0f, 2.0f * w);
+              const gfloat value = (trust * row[1][x] / w +
+                                    (1.0f - trust) * row[0][x]);
+
+              row[0][x] = MAX (value * certain.get_near (roi.x + x, y),
+                               certain.get_core (roi.x + x, y));
+            }
+
+          gegl_buffer_set (mask, &line, 0, format, row[0].data (),
+                           GEGL_AUTO_ROWSTRIDE);
+        }
+    }
+
+  g_object_unref (sum);
+  g_object_unref (weight);
+
+  return ! gimp_async_is_canceled (async);
+}
+
 static GimpSubjectResult *
 find (GimpAsync *async,
       const Job &job)
@@ -731,7 +1099,7 @@ find (GimpAsync *async,
   GeglBuffer          *mask;
 
   if (gegl_rectangle_is_empty (&extent) ||
-      (job.guide && ! get_guide_region (job.guide, &roi, &object_size)))
+      (job.guide && ! get_guide_region (job.guide, GUIDE_MARGIN, &roi, &object_size)))
     return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
 
   Network network (job.model);
@@ -753,7 +1121,7 @@ find (GimpAsync *async,
    */
   if (! job.guide                                             &&
       MAX (extent.width, extent.height) > network.size        &&
-      get_guide_region (mask, &roi, &object_size)             &&
+      get_guide_region (mask, GUIDE_MARGIN, &roi, &object_size) &&
       (gdouble) roi.width * roi.height <
       ZOOM_AREA * extent.width * extent.height)
     {
@@ -776,6 +1144,27 @@ find (GimpAsync *async,
         {
           g_object_unref (mask);
           throw;
+        }
+    }
+
+  if (job.fine)
+    {
+      gboolean done;
+
+      try
+        {
+          done = add_fine_detail (async, job, network, mask);
+        }
+      catch (...)
+        {
+          g_object_unref (mask);
+          throw;
+        }
+
+      if (! done)
+        {
+          g_object_unref (mask);
+          return NULL;
         }
     }
 
@@ -862,6 +1251,11 @@ gimp_subject_finder_is_supported (void)
  * @guide:  (nullable): a rough mask of the object to find, with the extent of
  *          @colors. %NULL finds the main subject of the image
  * @model:  the file name of the model
+ * @fine:   whether to look at the edges once more in parts, for thin things in
+ *          large images. Takes several times as long
+ * @percent: (nullable): how much is done, or 0 as long as this isn't known. Read
+ *          it with g_atomic_int_get(). It must stay valid until the #GimpAsync
+ *          has stopped
  *
  * Only call this if gimp_subject_finder_is_supported().
  *
@@ -871,7 +1265,9 @@ gimp_subject_finder_is_supported (void)
 GimpAsync *
 gimp_subject_finder_find_async (GeglBuffer  *colors,
                                 GeglBuffer  *guide,
-                                const gchar *model)
+                                const gchar *model,
+                                gboolean     fine,
+                                gint        *percent)
 {
   g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
   g_return_val_if_fail (guide == NULL || GEGL_IS_BUFFER (guide), NULL);
@@ -886,6 +1282,8 @@ gimp_subject_finder_find_async (GeglBuffer  *colors,
   job->colors  = gegl_buffer_dup (colors);
   job->guide   = guide ? gegl_buffer_dup (guide) : NULL;
   job->model   = g_strdup (model);
+  job->fine    = fine;
+  job->percent = percent;
   job->options = std::make_shared<Ort::RunOptions> ();
 
   async = gimp_parallel_run_async_independent_full (

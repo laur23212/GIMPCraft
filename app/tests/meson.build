@@ -43,6 +43,7 @@ app_tests = [
   'replace-color',
   'retouch',
   'select-preview',
+  'sheer',
   'subject-finder',
 #'session-2-8-compatibility-multi-window',
 #'session-2-8-compatibility-single-window',
