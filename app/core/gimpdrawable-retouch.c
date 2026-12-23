@@ -365,6 +365,61 @@ gimp_drawable_inpaint (GimpDrawable        *drawable,
 }
 
 /**
+ * gimp_drawable_paint_over:
+ * @drawable:  the drawable to change
+ * @pixels:    what to put over it, in drawable coordinates
+ * @undo_desc: description of the undo step
+ *
+ * The selection does not matter.
+ *
+ * Returns: %TRUE if the drawable was changed.
+ */
+gboolean
+gimp_drawable_paint_over (GimpDrawable *drawable,
+                          GeglBuffer   *pixels,
+                          const gchar  *undo_desc)
+{
+  GeglRectangle  rect;
+  gfloat        *colors;
+  gfloat        *opacity;
+  gsize          n, i;
+
+  g_return_val_if_fail (GIMP_IS_DRAWABLE (drawable), FALSE);
+  g_return_val_if_fail (GEGL_IS_BUFFER (pixels), FALSE);
+
+  rect = *gegl_buffer_get_extent (pixels);
+  clip_to_drawable (drawable, &rect);
+
+  if (gegl_rectangle_is_empty (&rect))
+    return FALSE;
+
+  n       = (gsize) rect.width * rect.height;
+  colors  = g_new (gfloat, n * 4);
+  opacity = g_new (gfloat, n);
+
+  gegl_buffer_get (pixels, &rect, 1.0, babl_format ("R'G'B'A float"), colors,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (i = 0; i < n; i++)
+    {
+      opacity[i]        = colors[4 * i + 3];
+      colors[4 * i + 3] = 1.0f;
+    }
+
+  /*  the same colors in the space of the drawable  */
+  babl_process (babl_fish (babl_format ("R'G'B'A float"),
+                           get_blend_format (drawable)), colors, colors, n);
+
+  push_pixels_undo (drawable, &rect, undo_desc);
+  write_pixels (drawable, &rect, colors, opacity);
+
+  g_free (opacity);
+  g_free (colors);
+
+  return TRUE;
+}
+
+/**
  * gimp_drawable_patch:
  * @drawable:       the drawable to change
  * @offset_x:       how far the selection was dragged

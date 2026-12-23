@@ -153,6 +153,13 @@ static const GimpActionEntry edit_actions[] =
     edit_named_paste_cmd_callback,
     GIMP_HELP_BUFFER_PASTE },
 
+  { "edit-remove-object", "gimp-tool-heal",
+    NC_("edit-action", "_Remove from Photo"), NULL, { "<shift>Delete", NULL },
+    NC_("edit-action", "Remove the selected person or thing, and fill the "
+                       "place with what could be behind it"),
+    edit_remove_object_cmd_callback,
+    GIMP_HELP_EDIT_REMOVE_OBJECT },
+
   { "edit-clear", GIMP_ICON_EDIT_CLEAR,
     NC_("edit-action", "Cl_ear"), NULL, { "Delete", "BackSpace", NULL },
     NC_("edit-action", "Clear the selected pixels"),
@@ -395,6 +402,7 @@ edit_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("edit-named-copy-visible", drawables);
   /*             "edit-named-paste" is always active */
 
+  SET_SENSITIVE ("edit-remove-object",      image && has_selection);
   SET_SENSITIVE ("edit-clear",              all_writable && have_no_groups);
   SET_SENSITIVE ("edit-fill-fg",            all_writable && have_no_groups);
   SET_SENSITIVE ("edit-fill-bg",            all_writable && have_no_groups);

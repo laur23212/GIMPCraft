@@ -257,6 +257,7 @@ app/dialogs/refine-edge-dialog.c
 app/dialogs/resize-dialog.c
 app/dialogs/resolution-calibrate-dialog.c
 app/dialogs/scale-dialog.c
+app/dialogs/remove-object.c
 app/dialogs/select-subject.c
 app/dialogs/stroke-dialog.c
 app/dialogs/template-options-dialog.c

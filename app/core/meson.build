@@ -288,6 +288,7 @@ libappcore_sources = [
 libappcore_neural = static_library('appcore-neural',
   'gimpobjectfinder.cc',
   'gimponnx.cc',
+  'gimpphotofiller.cc',
   'gimpsheer.cc',
   'gimpturn.c',
   'gimpsubjectfinder.cc',

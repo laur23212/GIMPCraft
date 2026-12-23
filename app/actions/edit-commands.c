@@ -61,6 +61,8 @@
 #include "display/gimpdisplayshell.h"
 #include "display/gimpdisplayshell-transform.h"
 
+#include "dialogs/remove-object.h"
+
 #include "tools/gimptools-utils.h"
 #include "tools/tool_manager.h"
 
@@ -562,6 +564,17 @@ edit_named_paste_cmd_callback (GimpAction *action,
                                              gimp_dialog_factory_get_singleton (),
                                              gimp_widget_get_monitor (widget),
                                              "gimp-buffer-list|gimp-buffer-grid");
+}
+
+void
+edit_remove_object_cmd_callback (GimpAction *action,
+                                 GVariant   *value,
+                                 gpointer    data)
+{
+  GimpDisplay *display;
+  return_if_no_display (display, data);
+
+  remove_object_start (display);
 }
 
 void

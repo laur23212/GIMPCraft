@@ -42,6 +42,7 @@ app_tests = [
   'layout-transition',
   'mask-edges',
   'object-finder',
+  'photo-filler',
   'photo-jobs',
   'replace-color',
   'retouch',

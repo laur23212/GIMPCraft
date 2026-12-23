@@ -62,6 +62,10 @@ gboolean     gimp_drawable_erase_similar      (GimpDrawable        *drawable,
                                                gboolean             sample_merged,
                                                const gchar         *undo_desc);
 
+gboolean     gimp_drawable_paint_over          (GimpDrawable        *drawable,
+                                               GeglBuffer          *pixels,
+                                               const gchar         *undo_desc);
+
 void         gimp_image_mark_history_source   (GimpImage           *image);
 gboolean     gimp_image_has_history_source    (GimpImage           *image);
 GeglBuffer * gimp_drawable_get_history_state  (GimpDrawable        *drawable,
