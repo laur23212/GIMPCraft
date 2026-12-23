@@ -24,19 +24,31 @@
  *          app/core/gimponnx.cc — loads ONNX Runtime
  * rules:   names of inputs and outputs are set by tools/export-object-model.py
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | object-selection | created
- * message: the encoder takes a second or two, but only once per image. The
- *          decoder takes less than 0.1 s, for each selection
+ *          claude-opus-5-6 | anthropic | 2026-12-23 | smarter-selection | SAM 2.1,
+ *          a second look from close by, blocks of bad photos are smoothed
+ * message: the encoder takes two seconds or so, once per image and once more for
+ *          the look from close by. The decoder takes less than 0.1 s, but is
+ *          asked several times
  */
 
-/*  The network is MobileSAM:
+/*  The network is SAM 2.1, in its small size:
  *
- *    C. Zhang et al., "Faster Segment Anything: Towards Lightweight SAM for
- *    Mobile Applications", 2023.
+ *    N. Ravi et al., "SAM 2: Segment Anything in Images and Videos", 2024.
  *
  *  Colors alone do not tell that a face, a white shirt and a dark suit are one
  *  object, or that a dark suit in front of dark furniture is not. The network
  *  does, but its masks are only 256 pixels wide. So it says what the object
  *  is, and gimp_segmentation_snap_to_edges() says where exactly it ends.
+ *
+ *  Three things make it reliable for small details and for bad photos:
+ *
+ *  - It looks twice. What is small in the image is found roughly at first, and
+ *    then once more in the part of the image around it, enlarged.
+ *  - The squares of pixelated and of strongly compressed photos are edges to
+ *    the network, so they are smoothed away before. See find_grid().
+ *  - For one click it has three answers, such as sleeve, jacket and man, and it
+ *    is bad at telling which one is best. A real object is found again when the
+ *    network is given the rectangle around it. See rate_answer().
  */
 
 #include "config.h"
@@ -63,25 +75,57 @@
 #include "gimpsegmentation.h"
 
 
+#define GRID_WINDOW 1024  /* the part of the image which is searched    */
+#define GRID_MAX    40    /* the largest squares                        */
+
+#define GRID_KEY    "gimp-object-finder-grid"
+
+
+static gfloat * read_area (GeglBuffer          *colors,
+                           const GeglRectangle *area,
+                           gdouble              grid,
+                           GeglRectangle       *roi);
+
+
 #ifdef HAVE_ONNXRUNTIME
 
 #define INPUT_SIZE  GIMP_OBJECT_FINDER_SIZE
-#define MASK_SIZE   256   /* and gives masks of this size              */
-#define N_MASKS     4     /* the first one is for unambiguous prompts  */
+#define MASK_SIZE   256   /* and gives masks of this size               */
+#define MASK_PIXELS (MASK_SIZE * MASK_SIZE)
+#define N_MASKS     3
 #define MAX_POINTS  8
-#define SPACING     64    /* closer points are taken for tiny details  */
-#define MIN_SCORE   0.75f /* how sure the network has to be about a part */
-#define SCORE_RANGE 0.07f /* compared to what it is most sure about    */
+#define SPACING     64    /* closer points are taken for tiny details   */
+#define MIN_SCORE   0.3f  /* how sure the network has to be about a part */
+#define SCORE_RANGE 0.07f /* compared to what it is most sure about     */
+
+#define ZOOM_MARGIN 2.0   /* the second look, compared to the object    */
+#define ZOOM_MIN    96.0  /* in pixels of the image                     */
+#define ZOOM_AREA   0.6   /* larger parts of the image are not worth it */
+
+typedef std::vector<gfloat> FloatVector;
+
+/*  a part of the image, scaled to the input of the network  */
+struct View
+{
+  GeglRectangle area;
+  gdouble       scale_x;   /* from pixels of the image to its input */
+  gdouble       scale_y;
+  FloatVector   pixels;
+};
+
+/*  what the network has seen in a view  */
+struct Embedding
+{
+  gchar       *digest = NULL;
+  FloatVector  levels[3];
+};
 
 enum
 {
-  LABEL_NOTHING      = -1,
-  LABEL_OBJECT       = 1,
-  LABEL_TOP_LEFT     = 2,
-  LABEL_BOTTOM_RIGHT = 3
+  LOOK_WHOLE,
+  LOOK_CLOSE,
+  N_LOOKS
 };
-
-typedef std::vector<gfloat> FloatVector;
 
 struct Network
 {
@@ -89,19 +133,23 @@ struct Network
   Ort::Session encoder { nullptr };
   Ort::Session decoder { nullptr };
 
-  gchar       *digest = NULL;  /* of the image which embedding belongs to */
-  FloatVector  embedding;
+  Embedding    looks[N_LOOKS];
 };
 
-/*  the image, scaled to fit the input of the network  */
-struct Input
+struct Answer
 {
-  gint        width;
-  gint        height;
-  gint        mask_width;   /* the part of the masks which has the image */
-  gint        mask_height;
-  gdouble     scale;
-  FloatVector pixels;
+  FloatVector masks;            /* positive values are in the object */
+  gfloat      scores[N_MASKS];
+
+  const gfloat * mask (gint m) const { return &masks[(gsize) m * MASK_PIXELS]; }
+};
+
+/*  the input of the decoder, in its coordinates  */
+struct Prompt
+{
+  FloatVector       points;
+  FloatVector       bounds;     /* x1, y1, x2, y2, or empty */
+  std::vector<gint> seeds;      /* pixels of the mask which the user pointed at */
 };
 
 
@@ -111,7 +159,7 @@ load_model (Ort::Env    &env,
 {
   Ort::SessionOptions  options;
   gchar               *path  = g_build_filename (gimp_data_directory (),
-                                                 "models", name, NULL);
+                                                 "models", name, nullptr);
   gchar               *data  = NULL;
   gsize                size  = 0;
   GError              *error = NULL;
@@ -175,49 +223,41 @@ get_network (void)
   return network;
 }
 
-/*  @reduced is what gimp_object_finder_reduce() returns  */
+/*  Scales the pixels of @roi, which show @area, to the input of the network  */
 static void
-read_input (GeglBuffer *reduced,
-            Input      &input)
+fill_view (const gfloat        *source,
+           const GeglRectangle *roi,
+           const GeglRectangle *area,
+           View                &view)
 {
   static const gfloat mean[3]      = { 123.675f, 116.28f, 103.53f };
   static const gfloat deviation[3] = { 58.395f, 57.12f, 57.375f };
 
-  const GeglRectangle roi = *gegl_buffer_get_extent (reduced);
+  view.area    = *area;
+  view.scale_x = (gdouble) INPUT_SIZE / area->width;
+  view.scale_y = (gdouble) INPUT_SIZE / area->height;
 
-  input.scale  = (gdouble) INPUT_SIZE / MAX (roi.width, roi.height);
-  input.width  = CLAMP (ROUND (roi.width  * input.scale), 1, INPUT_SIZE);
-  input.height = CLAMP (ROUND (roi.height * input.scale), 1, INPUT_SIZE);
+  view.pixels.resize ((gsize) 3 * INPUT_SIZE * INPUT_SIZE);
 
-  input.mask_width  = (input.width  * MASK_SIZE + INPUT_SIZE - 1) / INPUT_SIZE;
-  input.mask_height = (input.height * MASK_SIZE + INPUT_SIZE - 1) / INPUT_SIZE;
-
-  FloatVector source ((gsize) roi.width * roi.height * 4);
-
-  gegl_buffer_get (reduced, &roi, 1.0,
-                   babl_format_with_space ("R'G'B'A float", babl_space ("sRGB")),
-                   source.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-
-  input.pixels.assign ((gsize) 3 * INPUT_SIZE * INPUT_SIZE, 0.0f);
-
-  for (gint y = 0; y < input.height; y++)
-    for (gint x = 0; x < input.width; x++)
+  /*  the network was trained with images which are stretched to a square  */
+  for (gint y = 0; y < INPUT_SIZE; y++)
+    for (gint x = 0; x < INPUT_SIZE; x++)
       {
-        gdouble sx = CLAMP ((x + 0.5) * roi.width  / input.width  - 0.5,
-                            0.0, roi.width  - 1.0);
-        gdouble sy = CLAMP ((y + 0.5) * roi.height / input.height - 0.5,
-                            0.0, roi.height - 1.0);
+        gdouble sx = CLAMP ((x + 0.5) * roi->width  / INPUT_SIZE - 0.5,
+                            0.0, roi->width  - 1.0);
+        gdouble sy = CLAMP ((y + 0.5) * roi->height / INPUT_SIZE - 0.5,
+                            0.0, roi->height - 1.0);
         gint    x0 = sx;
         gint    y0 = sy;
-        gint    x1 = MIN (x0 + 1, roi.width  - 1);
-        gint    y1 = MIN (y0 + 1, roi.height - 1);
+        gint    x1 = MIN (x0 + 1, roi->width  - 1);
+        gint    y1 = MIN (y0 + 1, roi->height - 1);
         gfloat  fx = sx - x0;
         gfloat  fy = sy - y0;
 
-        const gfloat *p[4] = { &source[4 * ((gsize) y0 * roi.width + x0)],
-                               &source[4 * ((gsize) y0 * roi.width + x1)],
-                               &source[4 * ((gsize) y1 * roi.width + x0)],
-                               &source[4 * ((gsize) y1 * roi.width + x1)] };
+        const gfloat *p[4] = { &source[4 * ((gsize) y0 * roi->width + x0)],
+                               &source[4 * ((gsize) y0 * roi->width + x1)],
+                               &source[4 * ((gsize) y1 * roi->width + x0)],
+                               &source[4 * ((gsize) y1 * roi->width + x1)] };
         const gfloat  w[4] = { (1 - fx) * (1 - fy), fx * (1 - fy),
                                (1 - fx) * fy,       fx * fy };
 
@@ -230,7 +270,7 @@ read_input (GeglBuffer *reduced,
               value += w[i] * (0.5f + (CLAMP (p[i][c], 0.0f, 1.0f) - 0.5f) *
                                       CLAMP (p[i][3], 0.0f, 1.0f));
 
-            input.pixels[((gsize) c * INPUT_SIZE + y) * INPUT_SIZE + x] =
+            view.pixels[((gsize) c * INPUT_SIZE + y) * INPUT_SIZE + x] =
               (255.0f * value - mean[c]) / deviation[c];
           }
       }
@@ -250,45 +290,203 @@ wrap (FloatVector                 &values,
 
 static void
 encode (Network &network,
-        Input   &input)
+        View    &view,
+        gint     look)
 {
-  static const char *input_names[]  = { "image" };
-  static const char *output_names[] = { "embedding" };
+  static const char *input_names[]  = { "pixel_values" };
+  static const char *output_names[] = { "image_embeddings.0",
+                                        "image_embeddings.1",
+                                        "image_embeddings.2" };
 
-  gchar *digest;
+  Embedding &embedding = network.looks[look];
+  gchar     *digest;
 
   /*  The buffer is the same one after the image was changed, so compare what
    *  is in it.
    */
   digest = g_compute_checksum_for_data (G_CHECKSUM_SHA1,
-                                        (const guchar *) input.pixels.data (),
-                                        input.pixels.size () * sizeof (gfloat));
+                                        (const guchar *) view.pixels.data (),
+                                        view.pixels.size () * sizeof (gfloat));
 
-  if (! g_strcmp0 (digest, network.digest))
+  if (! g_strcmp0 (digest, embedding.digest))
     {
       g_free (digest);
       return;
     }
 
-  g_clear_pointer (&network.digest, g_free);
+  g_clear_pointer (&embedding.digest, g_free);
 
   try
     {
-      Ort::Value image  = wrap (input.pixels, { 1, 3, INPUT_SIZE, INPUT_SIZE });
+      Ort::Value image  = wrap (view.pixels, { 1, 3, INPUT_SIZE, INPUT_SIZE });
       auto       output = network.encoder.Run (Ort::RunOptions { nullptr },
                                                input_names, &image, 1,
-                                               output_names, 1);
+                                               output_names, 3);
 
-      const gfloat *data = output[0].GetTensorData<float> ();
+      for (gint i = 0; i < 3; i++)
+        {
+          const gfloat *data = output[i].GetTensorData<float> ();
 
-      network.embedding.assign (data, data + 256 * 64 * 64);
-      network.digest = digest;
+          embedding.levels[i].assign (data, data +
+                                      output[i].GetTensorTypeAndShapeInfo ().GetElementCount ());
+        }
+
+      embedding.digest = digest;
     }
   catch (...)
     {
       g_free (digest);
       throw;
     }
+}
+
+/*  Asks the network what is at @prompt, in what it has seen with encode()  */
+static void
+decode (Network      &network,
+        gint          look,
+        const Prompt &prompt,
+        Answer       &answer)
+{
+  static const char *input_names[]  = { "input_points", "input_labels",
+                                        "input_boxes",
+                                        "image_embeddings.0",
+                                        "image_embeddings.1",
+                                        "image_embeddings.2" };
+  static const char *output_names[] = { "iou_scores", "pred_masks" };
+
+  Embedding               &embedding = network.looks[look];
+  const int64_t            n         = prompt.points.size () / 2;
+  const int64_t            n_bounds  = prompt.bounds.size () / 4;
+  FloatVector              points    = prompt.points;
+  FloatVector              bounds    = prompt.bounds;
+  std::vector<int64_t>     labels (n, 1);
+  const int64_t            labels_shape[] = { 1, 1, n };
+  std::vector<Ort::Value>  inputs;
+
+  /*  there must be an address, even of nothing  */
+  points.reserve (1);
+  bounds.reserve (1);
+  labels.reserve (1);
+
+  inputs.push_back (wrap (points, { 1, 1, n, 2 }));
+  inputs.push_back (Ort::Value::CreateTensor<int64_t> (
+                      Ort::MemoryInfo::CreateCpu (OrtArenaAllocator,
+                                                  OrtMemTypeDefault),
+                      labels.data (), labels.size (), labels_shape, 3));
+  inputs.push_back (wrap (bounds, { 1, n_bounds, 4 }));
+  inputs.push_back (wrap (embedding.levels[0], { 1, 32, 256, 256 }));
+  inputs.push_back (wrap (embedding.levels[1], { 1, 64, 128, 128 }));
+  inputs.push_back (wrap (embedding.levels[2], { 1, 256, 64, 64 }));
+
+  auto output = network.decoder.Run (Ort::RunOptions { nullptr },
+                                     input_names, inputs.data (), inputs.size (),
+                                     output_names, 2);
+
+  const gfloat *scores = output[0].GetTensorData<float> ();
+  const gfloat *masks  = output[1].GetTensorData<float> ();
+
+  if (output[1].GetTensorTypeAndShapeInfo ().GetElementCount () !=
+      (gsize) N_MASKS * MASK_PIXELS)
+    throw Ort::Exception ("Unexpected masks", ORT_FAIL);
+
+  std::copy (scores, scores + N_MASKS, answer.scores);
+  answer.masks.assign (masks, masks + (gsize) N_MASKS * MASK_PIXELS);
+}
+
+static gint
+most_certain (const Answer &answer)
+{
+  return (std::max_element (answer.scores, answer.scores + N_MASKS) -
+          answer.scores);
+}
+
+/*  the area which two masks have in common, compared to the area of both  */
+static gfloat
+similarity (const gfloat *a,
+            const gfloat *b)
+{
+  gsize both = 0;
+  gsize any  = 0;
+
+  for (gint i = 0; i < MASK_PIXELS; i++)
+    {
+      both += (a[i] > 0.0f && b[i] > 0.0f);
+      any  += (a[i] > 0.0f || b[i] > 0.0f);
+    }
+
+  return any ? (gfloat) both / any : 0.0f;
+}
+
+/*  the pixels x1, y1 to x2, y2 of a mask, or FALSE if there is nothing  */
+static gboolean
+mask_bounds (const gfloat *mask,
+             gint          bounds[4])
+{
+  bounds[0] = bounds[1] = MASK_SIZE;
+  bounds[2] = bounds[3] = 0;
+
+  for (gint y = 0; y < MASK_SIZE; y++)
+    for (gint x = 0; x < MASK_SIZE; x++)
+      if (mask[y * MASK_SIZE + x] > 0.0f)
+        {
+          bounds[0] = MIN (bounds[0], x);
+          bounds[1] = MIN (bounds[1], y);
+          bounds[2] = MAX (bounds[2], x + 1);
+          bounds[3] = MAX (bounds[3], y + 1);
+        }
+
+  return bounds[2] > 0;
+}
+
+/*  Returns how much answer @m looks like a whole object, higher is better. The
+ *  weights were fitted to outlines drawn by people, in good and in bad copies
+ *  of photos. @mask becomes the answer, made better by the second opinion.
+ */
+static gfloat
+rate_answer (Network      &network,
+             gint          look,
+             const Prompt &prompt,
+             const Answer &answer,
+             gint          m,
+             FloatVector  &mask)
+{
+  static const gfloat size_bias[N_MASKS] = { -1.9f, 0.3f, 1.6f };
+
+  const gfloat *first  = answer.mask (m);
+  Prompt        again  = prompt;
+  Answer        second;
+  gint          bounds[4];
+  gsize         area   = 0;
+  gsize         inner  = 0;
+  gsize         outer  = 0;
+  gint          best;
+
+  if (! mask_bounds (first, bounds))
+    return - G_MAXFLOAT;
+
+  again.bounds.clear ();
+  for (gint i = 0; i < 4; i++)
+    again.bounds.push_back (bounds[i] * (gfloat) INPUT_SIZE / MASK_SIZE);
+
+  decode (network, look, again, second);
+  best = most_certain (second);
+
+  mask.resize (MASK_PIXELS);
+
+  for (gint i = 0; i < MASK_PIXELS; i++)
+    {
+      area  += first[i] >  0.0f;
+      inner += first[i] >  1.0f;
+      outer += first[i] > -1.0f;
+
+      mask[i] = (first[i] + second.mask (best)[i]) / 2.0f;
+    }
+
+  return (1.9f  * answer.scores[m]                          +
+          4.4f  * inner / MAX (outer, 1)                    +
+          4.8f  * similarity (first, second.mask (best))    +
+          0.22f * logf ((gfloat) area / MASK_PIXELS + 1e-4f) +
+          size_bias[m]);
 }
 
 /*  Removes islands without any of the points, and fills pinholes  */
@@ -356,54 +554,44 @@ clean_mask (std::vector<guint8>     &inside,
     }
 }
 
-/*  Returns which pixels are in the object, positive ones are, for the part of
- *  the low resolution mask that has the image. Empty if there is no object.
+/*  Returns which pixels of @view are in the object, positive ones are. Empty if
+ *  there is no object. @expected is what was found before, or empty.
  */
 static FloatVector
 predict_mask (Network             &network,
-              const Input         &input,
-              const GeglRectangle *extent,
+              gint                 look,
+              const View          &view,
               const GeglRectangle *bounds,
               const gdouble       *points,
               gint                 n_points,
-              gboolean             whole_object)
+              gboolean             whole_object,
+              const FloatVector   &expected)
 {
-  static const char *input_names[]  = { "embedding", "points", "labels" };
-  static const char *output_names[] = { "masks", "scores" };
-
-  const gdouble     scale  = input.scale * MASK_SIZE / INPUT_SIZE;
-  const gint        width  = input.mask_width;
-  const gint        height = input.mask_height;
-  FloatVector       coords;
-  FloatVector       labels;
-  std::vector<gint> seeds;
-
-  auto add = [&] (gdouble x, gdouble y, gint label)
-    {
-      coords.push_back ((x - extent->x) * input.scale);
-      coords.push_back ((y - extent->y) * input.scale);
-      labels.push_back (label);
-    };
+  const gdouble  to_mask = (gdouble) MASK_SIZE / INPUT_SIZE;
+  Prompt         prompt;
+  Answer         answer;
+  FloatVector    found;
 
   if (bounds)
     {
-      add (bounds->x, bounds->y, LABEL_TOP_LEFT);
-      add (bounds->x + bounds->width, bounds->y + bounds->height,
-           LABEL_BOTTOM_RIGHT);
+      prompt.bounds.push_back ((bounds->x - view.area.x) * view.scale_x);
+      prompt.bounds.push_back ((bounds->y - view.area.y) * view.scale_y);
+      prompt.bounds.push_back ((bounds->x + bounds->width  - view.area.x) *
+                               view.scale_x);
+      prompt.bounds.push_back ((bounds->y + bounds->height - view.area.y) *
+                               view.scale_y);
     }
 
   for (gint i = 0; i < n_points; i++)
     {
-      gdouble x  = points[2 * i];
-      gdouble y  = points[2 * i + 1];
-      gint    mx = floor ((x - extent->x) * scale);
-      gint    my = floor ((y - extent->y) * scale);
+      gint mx = floor ((points[2 * i]     - view.area.x) * view.scale_x * to_mask);
+      gint my = floor ((points[2 * i + 1] - view.area.y) * view.scale_y * to_mask);
 
-      if (mx >= 0 && mx < width && my >= 0 && my < height)
-        seeds.push_back (my * width + mx);
+      if (mx >= 0 && mx < MASK_SIZE && my >= 0 && my < MASK_SIZE)
+        prompt.seeds.push_back (my * MASK_SIZE + mx);
     }
 
-  if (! bounds && seeds.empty ())
+  if (! bounds && prompt.seeds.empty ())
     return FloatVector ();
 
   /*  a few points along the stroke say more than all of them  */
@@ -416,14 +604,14 @@ predict_mask (Network             &network,
 
       auto step = [&] (gint i)
         {
-          return hypot (points[2 * i + 2] - points[2 * i],
-                        points[2 * i + 3] - points[2 * i + 1]);
+          return hypot ((points[2 * i + 2] - points[2 * i])     * view.scale_x,
+                        (points[2 * i + 3] - points[2 * i + 1]) * view.scale_y);
         };
 
       for (gint i = 0; i < n_points - 1; i++)
         length += step (i);
 
-      n_used = CLAMP ((gint) (length * input.scale / SPACING), 1, MAX_POINTS);
+      n_used = CLAMP ((gint) (length / SPACING), 1, MAX_POINTS);
 
       /*  in the middle of parts of the same length  */
       for (gint i = 0; i < n_used; i++)
@@ -433,40 +621,24 @@ predict_mask (Network             &network,
           while (p < n_points - 1 && at + step (p) / 2.0 < goal)
             at += step (p++);
 
-          add (points[2 * p], points[2 * p + 1], LABEL_OBJECT);
+          prompt.points.push_back ((points[2 * p]     - view.area.x) * view.scale_x);
+          prompt.points.push_back ((points[2 * p + 1] - view.area.y) * view.scale_y);
         }
     }
 
-  /*  the network was trained to get this when there is no rectangle  */
-  if (! bounds)
-    {
-      coords.insert (coords.end (), 2, 0.0f);
-      labels.push_back (LABEL_NOTHING);
-    }
-
-  std::vector<Ort::Value> inputs;
-  const int64_t           n = labels.size ();
-
-  inputs.push_back (wrap (network.embedding, { 1, 256, 64, 64 }));
-  inputs.push_back (wrap (coords, { 1, n, 2 }));
-  inputs.push_back (wrap (labels, { 1, n }));
-
-  auto output = network.decoder.Run (Ort::RunOptions { nullptr },
-                                     input_names, inputs.data (), 3,
-                                     output_names, 2);
-
-  const gfloat *masks  = output[0].GetTensorData<float> ();
-  const gfloat *scores = output[1].GetTensorData<float> ();
-  gint          best   = -1;
+  decode (network, look, prompt, answer);
 
   if (bounds)
     {
-      best = 0;
+      const gfloat *mask = answer.mask (most_certain (answer));
+
+      found.assign (mask, mask + MASK_PIXELS);
     }
   else
     {
-      gsize  best_area = G_MAXSIZE;
-      gfloat min_score = *std::max_element (scores, scores + N_MASKS);
+      const gint n_seeds   = prompt.seeds.size ();
+      gfloat     best      = - G_MAXFLOAT;
+      gfloat     min_score = answer.scores[most_certain (answer)];
 
       min_score = MAX (MIN_SCORE, min_score - SCORE_RANGE);
 
@@ -476,45 +648,57 @@ predict_mask (Network             &network,
        */
       for (gint m = 0; m < N_MASKS; m++)
         {
-          const gfloat *mask = masks + (gsize) m * MASK_SIZE * MASK_SIZE;
-          gsize         hits = 0;
-          gsize         area = 0;
+          const gfloat *mask = answer.mask (m);
+          FloatVector   better;
+          gint          hits = 0;
+          gfloat        rating;
 
-          for (gint seed : seeds)
-            if (mask[(seed / width) * MASK_SIZE + seed % width] > 0.0f)
-              hits++;
+          for (gint seed : prompt.seeds)
+            hits += (mask[seed] > 0.0f);
 
-          if (hits * 10 < seeds.size () * 9)
+          if (hits * 10 < n_seeds * 9)
             continue;
-
-          for (gint y = 0; y < height; y++)
-            for (gint x = 0; x < width; x++)
-              area += (mask[y * MASK_SIZE + x] > 0.0f);
 
           if (whole_object)
             {
-              if (m > 0 && (best < 0 || scores[m] > scores[best]))
-                best = m;
+              rating = rate_answer (network, look, prompt, answer, m, better);
+
+              if (! expected.empty ())
+                rating += 3.0f * similarity (mask, expected.data ());
             }
-          else if (scores[m] >= min_score && area < best_area)
+          else
             {
-              best      = m;
-              best_area = area;
+              better.assign (mask, mask + MASK_PIXELS);
+
+              if (! expected.empty ())
+                rating = similarity (mask, expected.data ());
+              else if (answer.scores[m] >= min_score)
+                rating = - (gfloat) std::count_if (mask, mask + MASK_PIXELS,
+                                                   [] (gfloat value)
+                                                   {
+                                                     return value > 0.0f;
+                                                   });
+              else
+                continue;
+            }
+
+          if (rating > best)
+            {
+              best = rating;
+              found.swap (better);
             }
         }
-    }
 
-  if (best < 0)
-    {
       /*  The stroke goes over several objects: take all of them  */
-      if (n_points > 1)
+      if (found.empty () && n_points > 1)
         {
           const gint  half   = n_points / 2;
-          FloatVector first  = predict_mask (network, input, extent, NULL,
-                                             points, half, whole_object);
-          FloatVector second = predict_mask (network, input, extent, NULL,
+          FloatVector first  = predict_mask (network, look, view, NULL,
+                                             points, half,
+                                             whole_object, expected);
+          FloatVector second = predict_mask (network, look, view, NULL,
                                              points + 2 * half, n_points - half,
-                                             whole_object);
+                                             whole_object, expected);
 
           if (first.empty ())
             return second;
@@ -524,92 +708,468 @@ predict_mask (Network             &network,
 
           return first;
         }
-
-      return FloatVector ();
     }
 
-  const gfloat        *mask = masks + (gsize) best * MASK_SIZE * MASK_SIZE;
-  std::vector<guint8>  inside ((gsize) width * height);
-  FloatVector          logits (inside.size ());
+  if (found.empty ())
+    return found;
 
-  for (gint y = 0; y < height; y++)
-    for (gint x = 0; x < width; x++)
-      {
-        logits[y * width + x] = mask[y * MASK_SIZE + x];
-        inside[y * width + x] = mask[y * MASK_SIZE + x] > 0.0f;
-      }
+  std::vector<guint8> inside (MASK_PIXELS);
 
-  clean_mask (inside, width, height, seeds);
+  for (gint i = 0; i < MASK_PIXELS; i++)
+    inside[i] = found[i] > 0.0f;
+
+  clean_mask (inside, MASK_SIZE, MASK_SIZE, prompt.seeds);
 
   if (std::count (inside.begin (), inside.end (), 1) == 0)
     return FloatVector ();
 
-  for (gsize i = 0; i < logits.size (); i++)
-    if (inside[i] != (logits[i] > 0.0f))
-      logits[i] = inside[i] ? 1.0f : -1.0f;
+  for (gint i = 0; i < MASK_PIXELS; i++)
+    if (inside[i] != (found[i] > 0.0f))
+      found[i] = inside[i] ? 1.0f : -1.0f;
 
-  return logits;
+  return found;
+}
+
+/*  Interpolates the mask of @view at a pixel of the image  */
+static inline gfloat
+sample_mask (const View        &view,
+             const FloatVector &mask,
+             gdouble            x,
+             gdouble            y)
+{
+  gdouble mx = (x - view.area.x) * MASK_SIZE / view.area.width  - 0.5;
+  gdouble my = (y - view.area.y) * MASK_SIZE / view.area.height - 0.5;
+  gint    x0, y0, x1, y1;
+  gfloat  fx, fy;
+
+  mx = CLAMP (mx, 0.0, MASK_SIZE - 1.0);
+  my = CLAMP (my, 0.0, MASK_SIZE - 1.0);
+  x0 = mx;
+  y0 = my;
+  x1 = MIN (x0 + 1, MASK_SIZE - 1);
+  y1 = MIN (y0 + 1, MASK_SIZE - 1);
+  fx = mx - x0;
+  fy = my - y0;
+
+  return ((1 - fy) * ((1 - fx) * mask[y0 * MASK_SIZE + x0] +
+                      fx       * mask[y0 * MASK_SIZE + x1]) +
+          fy       * ((1 - fx) * mask[y1 * MASK_SIZE + x0] +
+                      fx       * mask[y1 * MASK_SIZE + x1]));
+}
+
+/*  Looks again at the part of the image around what was found, if that is only
+ *  a small one. Replaces @view and @mask.
+ */
+static void
+look_closer (Network             &network,
+             GeglBuffer          *colors,
+             gdouble              grid,
+             const GeglRectangle *bounds,
+             const gdouble       *points,
+             gint                 n_points,
+             gboolean             whole_object,
+             View                &view,
+             FloatVector         &mask)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
+  GeglRectangle        area;
+  GeglRectangle        roi;
+  View                 close;
+  FloatVector          expected (MASK_PIXELS);
+  FloatVector          found;
+  gfloat              *pixels;
+  gint                 b[4];
+  gdouble              x1, y1, x2, y2;
+  gdouble              size;
+
+  if (! mask_bounds (mask.data (), b))
+    return;
+
+  /*  the first look has seen all there is  */
+  if (MAX (extent->width, extent->height) <= 1.1 * INPUT_SIZE * MAX (grid, 1.0))
+    return;
+
+  x1 = view.area.x + (gdouble) b[0] * view.area.width  / MASK_SIZE;
+  y1 = view.area.y + (gdouble) b[1] * view.area.height / MASK_SIZE;
+  x2 = view.area.x + (gdouble) b[2] * view.area.width  / MASK_SIZE;
+  y2 = view.area.y + (gdouble) b[3] * view.area.height / MASK_SIZE;
+
+  if (bounds)
+    {
+      x1 = MIN (x1, bounds->x);
+      y1 = MIN (y1, bounds->y);
+      x2 = MAX (x2, bounds->x + bounds->width);
+      y2 = MAX (y2, bounds->y + bounds->height);
+    }
+
+  size = MAX (ZOOM_MARGIN * MAX (x2 - x1, y2 - y1), ZOOM_MIN);
+
+  area.width  = MIN (ceil (size), extent->width);
+  area.height = MIN (ceil (size), extent->height);
+  area.x      = CLAMP (floor ((x1 + x2 - area.width) / 2.0), extent->x,
+                       extent->x + extent->width - area.width);
+  area.y      = CLAMP (floor ((y1 + y2 - area.height) / 2.0), extent->y,
+                       extent->y + extent->height - area.height);
+
+  if ((gdouble) area.width * area.height >
+      ZOOM_AREA * extent->width * extent->height)
+    return;
+
+  pixels = read_area (colors, &area, grid, &roi);
+  fill_view (pixels, &roi, &area, close);
+  g_free (pixels);
+
+  encode (network, close, LOOK_CLOSE);
+
+  for (gint y = 0; y < MASK_SIZE; y++)
+    for (gint x = 0; x < MASK_SIZE; x++)
+      expected[y * MASK_SIZE + x] =
+        sample_mask (view, mask,
+                     area.x + (x + 0.5) * area.width  / MASK_SIZE,
+                     area.y + (y + 0.5) * area.height / MASK_SIZE);
+
+  found = predict_mask (network, LOOK_CLOSE, close, bounds, points, n_points,
+                        whole_object, expected);
+
+  /*  Something else is not what the user was shown while pointing at it  */
+  if (found.empty () || similarity (found.data (), expected.data ()) < 0.3f)
+    return;
+
+  view.area = close.area;
+  mask.swap (found);
 }
 
 /*  Brings the mask to the size of the image, and its outline to the edges  */
 static GeglBuffer *
 render_mask (GeglBuffer        *colors,
-             const Input       &input,
-             const FloatVector &logits,
+             const View        &view,
+             const FloatVector &mask,
              gboolean           smooth_edges)
 {
   const GeglRectangle *extent = gegl_buffer_get_extent (colors);
-  const gdouble        scale  = input.scale * MASK_SIZE / INPUT_SIZE;
-  const gint           width  = input.mask_width;
-  const gint           height = input.mask_height;
+  const gdouble        size   = MAX (view.area.width, view.area.height);
 
   GeglBuffer  *rough = gegl_buffer_new (extent, babl_format ("Y float"));
   GeglBuffer  *result;
-  FloatVector  row (extent->width);
+  FloatVector  row (view.area.width);
 
-  for (gint y = 0; y < extent->height; y++)
+  /*  new buffers are empty  */
+  for (gint y = 0; y < view.area.height; y++)
     {
-      gdouble sy = CLAMP ((y + 0.5) * scale - 0.5, 0.0, height - 1.0);
-      gint    y0 = sy;
-      gint    y1 = MIN (y0 + 1, height - 1);
-      gfloat  fy = sy - y0;
-
-      for (gint x = 0; x < extent->width; x++)
-        {
-          gdouble sx = CLAMP ((x + 0.5) * scale - 0.5, 0.0, width - 1.0);
-          gint    x0 = sx;
-          gint    x1 = MIN (x0 + 1, width - 1);
-          gfloat  fx = sx - x0;
-          gfloat  value;
-
-          value = ((1 - fy) * ((1 - fx) * logits[y0 * width + x0] +
-                               fx       * logits[y0 * width + x1]) +
-                   fy       * ((1 - fx) * logits[y1 * width + x0] +
-                               fx       * logits[y1 * width + x1]));
-
-          row[x] = value > 0.0f ? 1.0f : 0.0f;
-        }
+      for (gint x = 0; x < view.area.width; x++)
+        row[x] = sample_mask (view, mask,
+                              view.area.x + x + 0.5,
+                              view.area.y + y + 0.5) > 0.0f ? 1.0f : 0.0f;
 
       gegl_buffer_set (rough,
-                       GEGL_RECTANGLE (extent->x, extent->y + y,
-                                       extent->width, 1),
+                       GEGL_RECTANGLE (view.area.x, view.area.y + y,
+                                       view.area.width, 1),
                        0, babl_format ("Y float"), row.data (),
                        GEGL_AUTO_ROWSTRIDE);
     }
 
   /*  half a pixel of the mask is how wrong its outline usually is  */
   result = gimp_segmentation_snap_to_edges (colors, rough,
-                                            CLAMP (ROUND (0.5 / scale), 2, 16),
+                                            CLAMP (ROUND (0.5 * size / MASK_SIZE),
+                                                   2, 16),
                                             smooth_edges);
   g_object_unref (rough);
 
   return result;
 }
 
+/*  @reduced is what gimp_object_finder_reduce() returns  */
+static void
+whole_view (GeglBuffer *reduced,
+            View       &view)
+{
+  const GeglRectangle roi = *gegl_buffer_get_extent (reduced);
+  FloatVector         source ((gsize) roi.width * roi.height * 4);
+
+  gegl_buffer_get (reduced, &roi, 1.0,
+                   babl_format_with_space ("R'G'B'A float", babl_space ("sRGB")),
+                   source.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  fill_view (source.data (), &roi, &roi, view);
+}
+
 /*  Only one thread at a time may use the network and its embedding  */
 G_LOCK_DEFINE_STATIC (network);
 
 #endif /* HAVE_ONNXRUNTIME */
+
+
+/*  Blurs with a box of any width, there and back in both directions  */
+static void
+smooth (gfloat  *pixels,
+        gint     width,
+        gint     height,
+        gdouble  size)
+{
+  std::vector<gfloat> line (4 * (gsize) MAX (width, height));
+  gint        reach;
+  gfloat      edge;
+  gfloat      norm;
+
+  if (size <= 1.0)
+    return;
+
+  reach = (gint) ceil ((size - 1.0) / 2.0);
+  edge  = (size - 1.0) / 2.0 - (reach - 1);
+  norm  = 1.0 / size;
+
+  for (gint pass = 0; pass < 2; pass++)
+    {
+      const gint  n      = pass ? height : width;
+      const gint  lines  = pass ? width  : height;
+      const gsize step   = 4 * (gsize) (pass ? width : 1);
+      const gsize stride = 4 * (gsize) (pass ? 1 : width);
+
+      for (gint l = 0; l < lines; l++)
+        {
+          gfloat *start = pixels + l * stride;
+
+          for (gint i = 0; i < n; i++)
+            for (gint c = 0; c < 4; c++)
+              {
+                gfloat sum = 0.0f;
+
+                for (gint k = -reach; k <= reach; k++)
+                  sum += start[CLAMP (i + k, 0, n - 1) * step + c] *
+                         (ABS (k) == reach ? edge : 1.0f);
+
+                line[4 * i + c] = sum * norm;
+              }
+
+          for (gint i = 0; i < n; i++)
+            memcpy (start + i * step, &line[4 * i], 4 * sizeof (gfloat));
+        }
+    }
+}
+
+/*  Reads @area with at most GIMP_OBJECT_FINDER_SIZE pixels in each direction. @grid is what
+ *  find_grid() returned.
+ */
+static gfloat *
+read_area (GeglBuffer          *colors,
+           const GeglRectangle *area,
+           gdouble              grid,
+           GeglRectangle       *roi)
+{
+  const Babl *format = babl_format_with_space ("R'G'B'A float",
+                                               babl_space ("sRGB"));
+  gdouble     scale;
+  gfloat     *pixels;
+
+  scale = MIN (1.0, (gdouble) GIMP_OBJECT_FINDER_SIZE / MAX (1, MAX (area->width,
+                                                        area->height)));
+
+  roi->x      = floor (area->x * scale);
+  roi->y      = floor (area->y * scale);
+  roi->width  = MAX (1, ROUND (area->width  * scale));
+  roi->height = MAX (1, ROUND (area->height * scale));
+
+  pixels = g_new (gfloat, (gsize) roi->width * roi->height * 4);
+
+  gegl_buffer_get (colors, roi, scale, format,
+                   pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+
+  smooth (pixels, roi->width, roi->height, grid * scale);
+
+  return pixels;
+}
+
+/*  Returns the size of the squares if there are columns (or rows) where nothing
+ *  changes, at regular distances, or 0.0. @steps is how much each column differs
+ *  from the next one.
+ */
+static gdouble
+find_squares (const std::vector<gfloat> &steps)
+{
+  const gint n       = steps.size ();
+  gint       last    = -1;
+  gint       first   = -1;
+  gint       n_gaps  = 0;
+  gint       regular = 0;
+  gdouble    size;
+
+  auto is_step = [&] (gint i)
+    {
+      gfloat around = 0.0f;
+      gint   from   = MAX (0, i - 8);
+      gint   to     = MIN (n - 1, i + 8);
+
+      for (gint k = from; k <= to; k++)
+        around = MAX (around, steps[k]);
+
+      return steps[i] > 0.25f * around;
+    };
+
+  for (gint i = 0; i < n; i++)
+    if (is_step (i))
+      {
+        if (first < 0)
+          first = i;
+        else
+          n_gaps++;
+
+        last = i;
+      }
+
+  if (n_gaps < 8)
+    return 0.0;
+
+  size = (gdouble) (last - first) / n_gaps;
+
+  if (size < 1.4)
+    return 0.0;
+
+  /*  Lines of a drawing are not at the same distances. The size does not need
+   *  to be a whole number: 2.5 gives distances of 2 and 3.
+   */
+  last = first;
+  for (gint i = first + 1; i < n; i++)
+    if (is_step (i))
+      {
+        regular += fabs (i - last - size) <= 1.0;
+        last     = i;
+      }
+
+  return regular >= 0.9 * n_gaps ? size : 0.0;
+}
+
+/*  Pixelated photos have squares of one color, and strongly compressed ones have
+ *  steps between squares of 8 pixels, or of a multiple of it after they were
+ *  enlarged. Both have more steps in every n-th column and row than between them.
+ *
+ *  Returns the size of the box to smooth with so that they are gone, in pixels of
+ *  the image, or 0.0 if the photo has none.
+ */
+static gdouble
+find_grid (GeglBuffer *colors)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
+  GeglRectangle        roi;
+  std::vector<gfloat>  pixels;
+  std::vector<gfloat>  steps[2];
+  gfloat               strength[GRID_MAX + 1] = { 0.0f, };
+  gfloat               inside[GRID_MAX + 1]   = { 0.0f, };
+  gdouble              squares[2];
+  gfloat               most   = 0.0f;
+  gint                 period = 0;
+
+  roi.width  = MIN (extent->width,  GRID_WINDOW);
+  roi.height = MIN (extent->height, GRID_WINDOW);
+  roi.x      = extent->x + (extent->width  - roi.width)  / 2;
+  roi.y      = extent->y + (extent->height - roi.height) / 2;
+
+  if (roi.width < 32 || roi.height < 32)
+    return 0.0;
+
+  pixels.resize ((gsize) roi.width * roi.height);
+  gegl_buffer_get (colors, &roi, 1.0, babl_format ("Y' float"),
+                   pixels.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  steps[0].assign (roi.width  - 1, 0.0f);
+  steps[1].assign (roi.height - 1, 0.0f);
+
+  for (gint y = 0; y < roi.height; y++)
+    for (gint x = 0; x < roi.width; x++)
+      {
+        const gfloat *p = &pixels[(gsize) y * roi.width + x];
+
+        if (x < roi.width - 1)
+          steps[0][x] += fabsf (p[1] - p[0]) * 255.0f / roi.height;
+        if (y < roi.height - 1)
+          steps[1][y] += fabsf (p[roi.width] - p[0]) * 255.0f / roi.width;
+      }
+
+  squares[0] = find_squares (steps[0]);
+  squares[1] = find_squares (steps[1]);
+
+  if (MIN (squares[0], squares[1]) > 0.0 &&
+      MAX (squares[0], squares[1]) < 1.3 * MIN (squares[0], squares[1]))
+    return (squares[0] + squares[1]) / 2.0;
+
+  for (gint p = 2; p <= GRID_MAX; p++)
+    {
+      gfloat weakest = G_MAXFLOAT;
+
+      for (gint direction = 0; direction < 2; direction++)
+        {
+          const std::vector<gfloat> &s = steps[direction];
+          const gint                 n = s.size ();
+          std::vector<gfloat>        phase (p, 0.0f);
+          gfloat                     highest = 0.0f;
+          gfloat                     total   = 0.0f;
+          gfloat                     others;
+
+          if (n < 12 * p)
+            {
+              weakest = 0.0f;
+              break;
+            }
+
+          /*  compared to what is around, or some busy corner decides  */
+          for (gint i = 0; i < n; i++)
+            {
+              gfloat around = 0.0f;
+              gint   from   = MAX (0, i - p);
+              gint   to     = MIN (n - 1, i + p);
+
+              for (gint k = from; k <= to; k++)
+                around += s[k];
+
+              around = around / (to - from + 1);
+
+              phase[i % p] += (s[i] + 0.02f) / (around + 0.02f) /
+                              ((n - 1 - i % p) / p + 1);
+            }
+
+          for (gfloat value : phase)
+            {
+              highest  = MAX (highest, value);
+              total   += value;
+            }
+
+          others = (total - highest) / (p - 1);
+
+          if (highest / MAX (others, 0.01f) < weakest)
+            {
+              weakest   = highest / MAX (others, 0.01f);
+              inside[p] = others / highest;
+            }
+        }
+
+      strength[p] = weakest;
+
+      if (weakest > most)
+        {
+          most   = weakest;
+          period = p;
+        }
+    }
+
+  if (most < 1.2f)
+    return 0.0;
+
+  /*  its multiples look like a grid as well  */
+  for (gint p = 2; p < period; p++)
+    if (period % p == 0 &&
+        strength[p] - 1.0f >= (period % 8 ? 0.35f : 0.7f) * (most - 1.0f))
+      period = p;
+
+  /*  Squares which were compressed afterwards. A box of their size makes the
+   *  same of them as enlarging the small photo smoothly.
+   */
+  if (inside[period] < (period % 8 ? 0.6f : 0.2f))
+    return period;
+
+  if (period % 8 == 0)
+    return 1.0 + 0.3 * period * MIN (1.0, (most - 1.0) / 0.8) / 2.0;
+
+  return 0.0;
+}
 
 
 /*  public functions  */
@@ -638,43 +1198,38 @@ gimp_object_finder_is_available (void)
  * @colors: the image
  *
  * Copies @colors to at most %GIMP_OBJECT_FINDER_SIZE pixels in each direction.
- * That is all that the network looks at. Nothing changes the copy later, so
- * other threads can use it.
+ * That is what the network looks at first. The squares of pixelated and strongly
+ * compressed photos are smoothed. Nothing changes the copy later, so other
+ * threads can use it.
  *
  * Returns: (transfer full): the copy, which starts at 0, 0.
  **/
 GeglBuffer *
 gimp_object_finder_reduce (GeglBuffer *colors)
 {
-  const Babl          *format;
-  const GeglRectangle *extent;
-  GeglRectangle        roi;
-  gdouble              scale;
-  gfloat              *pixels;
+  GeglBuffer    *reduced;
+  GeglRectangle  roi;
+  gdouble       *grid;
+  gfloat        *pixels;
 
   g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
 
-  format = babl_format_with_space ("R'G'B'A float", babl_space ("sRGB"));
-  extent = gegl_buffer_get_extent (colors);
-  scale  = MIN (1.0, (gdouble) GIMP_OBJECT_FINDER_SIZE /
-                     MAX (1, MAX (extent->width, extent->height)));
+  grid   = g_new (gdouble, 1);
+  *grid  = find_grid (colors);
+  pixels = read_area (colors, gegl_buffer_get_extent (colors), *grid, &roi);
 
-  roi.x      = floor (extent->x * scale);
-  roi.y      = floor (extent->y * scale);
-  roi.width  = MAX (1, ROUND (extent->width  * scale));
-  roi.height = MAX (1, ROUND (extent->height * scale));
+  reduced =
+    gegl_buffer_linear_new_from_data (pixels,
+                                      babl_format_with_space ("R'G'B'A float",
+                                                              babl_space ("sRGB")),
+                                      GEGL_RECTANGLE (0, 0,
+                                                      roi.width, roi.height),
+                                      GEGL_AUTO_ROWSTRIDE,
+                                      g_free, pixels);
 
-  pixels = g_new (gfloat, (gsize) roi.width * roi.height * 4);
+  g_object_set_data_full (G_OBJECT (reduced), GRID_KEY, grid, g_free);
 
-  gegl_buffer_get (colors, &roi, scale, format,
-                   pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
-
-  return gegl_buffer_linear_new_from_data (pixels, format,
-                                           GEGL_RECTANGLE (0, 0,
-                                                           roi.width,
-                                                           roi.height),
-                                           GEGL_AUTO_ROWSTRIDE,
-                                           g_free, pixels);
+  return reduced;
 }
 
 /**
@@ -702,10 +1257,10 @@ gimp_object_finder_prepare (GeglBuffer *reduced)
     {
       try
         {
-          Input input;
+          View view;
 
-          read_input (reduced, input);
-          encode (*network, input);
+          whole_view (reduced, view);
+          encode (*network, view, LOOK_WHOLE);
 
           success = TRUE;
         }
@@ -733,7 +1288,8 @@ gimp_object_finder_prepare (GeglBuffer *reduced)
  *                the points
  * @smooth_edges: whether to compute the coverage of the pixels on the outline
  *
- * Finds the object that the user points at. All coordinates are the ones of
+ * Finds the object that the user points at. If it is small, the network looks a
+ * second time from close by, but not if @colors is @reduced. All coordinates are the ones of
  * @colors. Can be called from any thread, with a buffer that no other one
  * writes to.
  *
@@ -756,7 +1312,7 @@ gimp_object_finder_find (GeglBuffer          *colors,
 
 #ifdef HAVE_ONNXRUNTIME
   const GeglRectangle *extent = gegl_buffer_get_extent (colors);
-  Input                input;
+  View                 view;
   FloatVector          mask;
 
   if (gegl_rectangle_is_empty (extent))
@@ -775,15 +1331,25 @@ gimp_object_finder_find (GeglBuffer          *colors,
     {
       try
         {
-          read_input (reduced, input);
-          encode (*network, input);
+          const gdouble *grid = (const gdouble *)
+                                g_object_get_data (G_OBJECT (reduced), GRID_KEY);
+
+          whole_view (reduced, view);
+          encode (*network, view, LOOK_WHOLE);
 
           /*  the coordinates are not the ones of the copy  */
-          input.scale = (gdouble) INPUT_SIZE / MAX (extent->width,
-                                                    extent->height);
+          view.area    = *extent;
+          view.scale_x = (gdouble) INPUT_SIZE / extent->width;
+          view.scale_y = (gdouble) INPUT_SIZE / extent->height;
 
-          mask = predict_mask (*network, input, extent,
-                               bounds, points, n_points, whole_object);
+          mask = predict_mask (*network, LOOK_WHOLE, view,
+                               bounds, points, n_points, whole_object,
+                               FloatVector ());
+
+          /*  not while the user only points at things, that must be quick  */
+          if (! mask.empty () && colors != reduced)
+            look_closer (*network, colors, grid ? *grid : 0.0,
+                         bounds, points, n_points, whole_object, view, mask);
         }
       catch (const std::exception &e)
         {
@@ -797,7 +1363,7 @@ gimp_object_finder_find (GeglBuffer          *colors,
   g_object_unref (reduced);
 
   if (! mask.empty ())
-    return render_mask (colors, input, mask, smooth_edges);
+    return render_mask (colors, view, mask, smooth_edges);
 #endif
 
   return NULL;

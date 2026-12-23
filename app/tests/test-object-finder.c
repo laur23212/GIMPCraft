@@ -142,6 +142,123 @@ outside (void)
   g_object_unref (colors);
 }
 
+/*  Selects what is at x, y as Object Selection does with a click. Returns how much
+ *  the mask is like a disc there, or -1.0 if there is no neural network.
+ */
+static gdouble
+click_on_disc (GeglBuffer *colors,
+               gint        x,
+               gint        y,
+               gint        radius)
+{
+  const GeglRectangle *extent  = gegl_buffer_get_extent (colors);
+  const gdouble        point[] = { x, y };
+  GeglBuffer          *reduced;
+  GeglBuffer          *mask;
+  gfloat              *pixels;
+  gdouble              both    = 0.0;
+  gdouble              any     = 0.0;
+
+  if (! gimp_object_finder_is_available ())
+    return -1.0;
+
+  reduced = gimp_object_finder_reduce (colors);
+  mask    = gimp_object_finder_find (colors, reduced, NULL, point, 1,
+                                     TRUE, FALSE);
+  g_object_unref (reduced);
+
+  g_assert_nonnull (mask);
+
+  pixels = g_new (gfloat, (gsize) extent->width * extent->height);
+  gegl_buffer_get (mask, extent, 1.0, babl_format ("Y float"), pixels,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (gint row = 0; row < extent->height; row++)
+    for (gint col = 0; col < extent->width; col++)
+      {
+        gdouble expected = hypot (col - x, row - y) < radius;
+        gfloat  found    = pixels[(gsize) row * extent->width + col];
+
+        both += MIN (expected, found);
+        any  += MAX (expected, found);
+      }
+
+  g_free (pixels);
+  g_object_unref (mask);
+
+  return both / any;
+}
+
+/*  Squares of one color are not the objects of a photo  */
+static void
+pixelated (void)
+{
+  const gint  size   = 8;
+  GeglBuffer *colors = new_disc (0, 0);
+  guchar     *pixels = g_new (guchar, WIDTH * HEIGHT * 4);
+  gdouble     result;
+
+  gegl_buffer_get (colors, NULL, 1.0, babl_format ("R'G'B'A u8"), pixels,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (gint y = 0; y < HEIGHT; y++)
+    for (gint x = 0; x < WIDTH; x++)
+      memcpy (pixels + 4 * (y * WIDTH + x),
+              pixels + 4 * (y / size * size * WIDTH + x / size * size), 4);
+
+  gegl_buffer_set (colors, NULL, 0, babl_format ("R'G'B'A u8"), pixels,
+                   GEGL_AUTO_ROWSTRIDE);
+  g_free (pixels);
+
+  result = click_on_disc (colors, X, Y, RADIUS);
+  g_object_unref (colors);
+
+  if (result < 0.0)
+    g_test_skip ("There is no neural network");
+  else
+    g_assert_cmpfloat (result, >, 0.85);
+}
+
+/*  A thing of 40 pixels in a photo of 12 megapixels has 10 of them when the
+ *  whole photo is shrunk for the network.
+ */
+static void
+small_detail (void)
+{
+  const gint  width  = 4000;
+  const gint  height = 3000;
+  const gint  radius = 20;
+  GeglBuffer *colors = gegl_buffer_new (GEGL_RECTANGLE (0, 0, width, height),
+                                        babl_format ("R'G'B'A u8"));
+  guchar     *pixels = g_new (guchar, (gsize) width * height * 4);
+  gdouble     result;
+
+  for (gint y = 0; y < height; y++)
+    for (gint x = 0; x < width; x++)
+      {
+        guchar   *p      = pixels + 4 * ((gsize) y * width + x);
+        gboolean  inside = hypot (x - 2900, y - 1100) < radius;
+
+        /*  soft waves, so that there is something else to see  */
+        p[0] = inside ? 200 : 110 + 25 * sin (x / 210.0);
+        p[1] = inside ? 60  : 130 + 25 * sin (y / 170.0);
+        p[2] = inside ? 50  : 100;
+        p[3] = 255;
+      }
+
+  gegl_buffer_set (colors, NULL, 0, babl_format ("R'G'B'A u8"), pixels,
+                   GEGL_AUTO_ROWSTRIDE);
+  g_free (pixels);
+
+  result = click_on_disc (colors, 2900, 1100, radius);
+  g_object_unref (colors);
+
+  if (result < 0.0)
+    g_test_skip ("There is no neural network");
+  else
+    g_assert_cmpfloat (result, >, 0.9);
+}
+
 int
 main (int    argc,
       char **argv)
@@ -158,6 +275,8 @@ main (int    argc,
 
   g_test_add_func ("/gimp-object-finder/rectangle", rectangle);
   g_test_add_func ("/gimp-object-finder/outside",   outside);
+  g_test_add_func ("/gimp-object-finder/pixelated", pixelated);
+  g_test_add_func ("/gimp-object-finder/small-detail", small_detail);
 
   result = g_test_run ();
 

@@ -4,14 +4,18 @@
 Selection and Quick Selection tools (`app/core/gimpobjectfinder.cc`). Everything
 runs on the computer of the user, no image is sent anywhere.
 
-They are [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), revision
-`f706ad9c4eb7f219c00d9050e46328518ffb65d2`, under the Apache License 2.0 (see
-`LICENSE.MobileSAM`). Only the format was changed. To make them again:
+They are [SAM 2.1](https://github.com/facebookresearch/sam2) by Meta, in its
+small size, under the Apache License 2.0 (see `LICENSE.SAM2`). They come from the
+ONNX files of
+[onnx-community/sam2.1-hiera-small-ONNX](https://huggingface.co/onnx-community/sam2.1-hiera-small-ONNX),
+revision `e0218acf80c8609ba2c7e53ef9666927653193fa`. Only the format was changed:
+the weights are still stored in 16 bits, but calculated with in 32 bits, which is
+much faster on processors. To make them again, get `vision_encoder_fp16.onnx`,
+`prompt_encoder_mask_decoder_fp16.onnx` and their `.onnx_data` files, and then:
 
-    git clone https://github.com/ChaoningZhang/MobileSAM && cd MobileSAM
-    pip install torch torchvision timm onnx onnxscript
-    PYTHONPATH=. python <gimpcraft>/tools/export-object-model.py \
-      weights/mobile_sam.pt <gimpcraft>/data/models
+    pip install onnx numpy
+    python <gimpcraft>/tools/export-object-model.py \
+      <folder with the files> <gimpcraft>/data/models
 
 The model of Select Subject is not here, because of its size. `app/dialogs/select-subject.c`
 downloads it on first use: [BEN2 Base](https://github.com/PramaLLC/BEN2) by Prama LLC,

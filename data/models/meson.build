@@ -4,7 +4,7 @@ if onnxruntime.found()
   install_data(
     'object-decoder.onnx',
     'object-encoder.onnx',
-    'LICENSE.MobileSAM',
+    'LICENSE.SAM2',
     install_dir: gimpdatadir / 'models',
   )
 endif
