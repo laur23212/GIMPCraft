@@ -95,7 +95,9 @@
 #include "gimpdisplayshell-tool-events.h"
 #include "gimpdisplayshell-title.h"
 #include "gimpdisplayshell-transform.h"
+#include "gimpeasypanel.h"
 #include "gimpimagewindow.h"
+#include "gimplayouttransition.h"
 #include "gimpstatusbar.h"
 #include "gimptooloptionsbar.h"
 
@@ -142,6 +144,10 @@ struct _GimpImageWindowPrivate
 
   GtkWidget         *main_vbox;
   GtkWidget         *menubar;
+  GtkWidget         *top_stack;        /*  the menubar, or the easy one  */
+  GtkWidget         *easy_file_bar;
+  GtkWidget         *easy_panel;
+  GtkWidget         *transition;
   GtkWidget         *tool_options_bar;
   GtkWidget         *hbox;
   GtkWidget         *left_hpane;
@@ -152,6 +158,12 @@ struct _GimpImageWindowPrivate
 
   gint               left_docks_width;
   gint               right_docks_width;
+
+  gboolean           show_menubar;
+  gboolean           easy;             /*  what is shown at the moment   */
+  gint               hidden_docks_width;
+  gboolean           all_visible;      /*  of the image, before that */
+  gboolean           was_fit;
 
   GHashTable        *pad_controllers;
 
@@ -260,6 +272,16 @@ static void      gimp_image_window_session_update      (GimpImageWindow     *win
                                                         GdkMonitor          *monitor);
 static const gchar *
                  gimp_image_window_config_to_entry_id  (GimpGuiConfig       *config);
+static gboolean  gimp_image_window_is_easy     (GimpImageWindow *window);
+static void      gimp_image_window_measure_layout
+                                               (GimpLayoutPlaces *places,
+                                                gpointer          data);
+static void      gimp_image_window_apply_layout
+                                               (gpointer         data);
+static void      gimp_image_window_settle_layout
+                                               (gpointer         data);
+static void      gimp_image_window_easy_layout_notify
+                                               (GimpImageWindow *window);
 static void      gimp_image_window_update_tool_options_bar
                                                        (GimpImageWindow     *window);
 static void      gimp_image_window_show_tooltip        (GimpUIManager       *manager,
@@ -541,8 +563,24 @@ gimp_image_window_constructed (GObject *object)
 
   /* Create the window toplevel container */
   private->main_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_container_add (GTK_CONTAINER (window), private->main_vbox);
+  private->transition = gimp_layout_transition_new (private->main_vbox);
+  gtk_container_add (GTK_CONTAINER (window), private->transition);
+  gtk_widget_set_visible (private->transition, TRUE);
   gtk_widget_set_visible (private->main_vbox, TRUE);
+
+  /* The menubar and what replaces it in Easy Mode share one place */
+  private->top_stack = gtk_stack_new ();
+  gtk_stack_set_hhomogeneous (GTK_STACK (private->top_stack), FALSE);
+  gtk_stack_set_vhomogeneous (GTK_STACK (private->top_stack), FALSE);
+  gtk_stack_set_transition_type (GTK_STACK (private->top_stack),
+                                 GTK_STACK_TRANSITION_TYPE_CROSSFADE);
+  gtk_stack_set_transition_duration (GTK_STACK (private->top_stack), 340);
+
+  private->easy_file_bar =
+    gimp_easy_file_bar_new (gimp_get_user_context (private->gimp));
+  gtk_container_add (GTK_CONTAINER (private->top_stack),
+                     private->easy_file_bar);
+  private->show_menubar = TRUE;
 
   /* Create the menubar */
   private->menubar_model = gimp_ui_manager_get_model (menubar_manager,
@@ -567,6 +605,7 @@ gimp_image_window_constructed (GObject *object)
   else
     {
       private->menubar = gimp_menu_bar_new (private->menubar_model, menubar_manager);
+      gtk_container_add (GTK_CONTAINER (private->top_stack), private->menubar);
 
       /*  make sure we can activate accels even if the menubar is invisible
        *  (see https://bugzilla.gnome.org/show_bug.cgi?id=137151)
@@ -605,7 +644,7 @@ gimp_image_window_constructed (GObject *object)
           gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), icon);
           gtk_widget_set_visible (icon, TRUE);
 
-          gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), private->menubar);
+          gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), private->top_stack);
           gtk_widget_set_visible (headerbar, TRUE);
 
           /* The image tabs already show the title, so leave the space
@@ -638,9 +677,13 @@ gimp_image_window_constructed (GObject *object)
       else
         {
           gtk_box_pack_start (GTK_BOX (private->main_vbox),
-                              private->menubar, FALSE, FALSE, 0);
+                              private->top_stack, FALSE, FALSE, 0);
         }
     }
+
+  if (! gtk_widget_get_parent (private->top_stack))
+    gtk_box_pack_start (GTK_BOX (private->main_vbox),
+                        private->top_stack, FALSE, FALSE, 0);
 
 #ifdef GDK_WINDOWING_QUARTZ
   menus_quartz_app_menu (private->gimp);
@@ -666,13 +709,18 @@ gimp_image_window_constructed (GObject *object)
                                menubar_manager);
   gtk_box_pack_start (GTK_BOX (private->main_vbox), private->tool_options_bar,
                       FALSE, FALSE, 0);
-  gimp_image_window_update_tool_options_bar (window);
 
   /* Create the hbox that contains docks and images */
   private->hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_box_pack_start (GTK_BOX (private->main_vbox), private->hbox,
                       TRUE, TRUE, 0);
   gtk_widget_set_visible (private->hbox, TRUE);
+
+  /* Create the panel of Easy Mode, the docks are hidden then */
+  private->easy_panel =
+    gimp_easy_panel_new (gimp_get_user_context (private->gimp));
+  gtk_box_pack_start (GTK_BOX (private->hbox), private->easy_panel,
+                      FALSE, FALSE, 0);
 
   /* Create the left pane */
   private->left_hpane = gtk_paned_new (GTK_ORIENTATION_HORIZONTAL);
@@ -688,7 +736,6 @@ gimp_image_window_constructed (GObject *object)
                            menubar_manager);
   gtk_paned_pack1 (GTK_PANED (private->left_hpane), private->left_docks,
                    FALSE, FALSE);
-  gtk_widget_set_visible (private->left_docks, config->single_window_mode);
 
   /* Create the right pane */
   private->right_hpane = gtk_paned_new (GTK_ORIENTATION_HORIZONTAL);
@@ -728,8 +775,12 @@ gimp_image_window_constructed (GObject *object)
                            menubar_manager);
   gtk_paned_pack2 (GTK_PANED (private->right_hpane), private->right_docks,
                    FALSE, FALSE);
-  gtk_widget_set_visible (private->right_docks, config->single_window_mode);
 
+  gimp_image_window_apply_layout (window);
+
+  g_signal_connect_object (config, "notify::easy-layout",
+                           G_CALLBACK (gimp_image_window_easy_layout_notify),
+                           window, G_CONNECT_SWAPPED);
   g_signal_connect_object (config, "notify::single-window-mode",
                            G_CALLBACK (gimp_image_window_config_notify),
                            window, G_CONNECT_SWAPPED);
@@ -952,24 +1003,24 @@ gimp_image_window_update_csd_on_fullscreen (GtkWidget *child,
        * Note that here we only move the menubar from one parent to another.
        * This is not where we handle whether we make it visible or not.
        */
-      if (private->menubar)
+      if (private->top_stack)
         {
-          GtkWidget *parent = gtk_widget_get_parent (private->menubar);
+          GtkWidget *parent = gtk_widget_get_parent (private->top_stack);
 
-          g_object_ref (private->menubar);
-          gtk_container_remove (GTK_CONTAINER (parent), private->menubar);
+          g_object_ref (private->top_stack);
+          gtk_container_remove (GTK_CONTAINER (parent), private->top_stack);
           if (fullscreen)
             {
               gtk_box_pack_start (GTK_BOX (private->main_vbox),
-                                  private->menubar, FALSE, FALSE, 0);
+                                  private->top_stack, FALSE, FALSE, 0);
               gtk_box_reorder_child (GTK_BOX (private->main_vbox),
-                                     private->menubar, 0);
+                                     private->top_stack, 0);
             }
           else
             {
-              gtk_header_bar_pack_start (GTK_HEADER_BAR (child), private->menubar);
+              gtk_header_bar_pack_start (GTK_HEADER_BAR (child), private->top_stack);
             }
-          g_object_unref (private->menubar);
+          g_object_unref (private->top_stack);
         }
     }
 }
@@ -1372,6 +1423,8 @@ gimp_image_window_get_aux_info (GimpSessionManaged *session_managed)
       gtk_widget_get_allocation (private->right_hpane, &allocation);
 
       g_snprintf (widthbuf, sizeof (widthbuf), "%d",
+                  private->hidden_docks_width > 0 ?
+                  private->hidden_docks_width :
                   allocation.width -
                   gtk_paned_get_position (GTK_PANED (private->right_hpane)));
       aux = gimp_session_info_aux_new (GIMP_IMAGE_WINDOW_RIGHT_DOCKS_WIDTH,
@@ -1456,6 +1509,10 @@ gimp_image_window_set_aux_info (GimpSessionManaged *session_managed,
             }
         }
     }
+
+  /*  for when Easy Mode is left  */
+  if (private->easy && right_docks_width > 0)
+    private->hidden_docks_width = right_docks_width;
 
   if (left_docks_width != G_MININT &&
       gtk_paned_get_position (GTK_PANED (private->left_hpane)) !=
@@ -1818,8 +1875,14 @@ gimp_image_window_set_show_menubar (GimpImageWindow *window,
 
   private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
 
+  private->show_menubar = show;
+
   if (private->menubar)
     gtk_widget_set_visible (private->menubar, show);
+
+  /*  what replaces it in Easy Mode is always needed  */
+  gtk_widget_set_visible (private->top_stack,
+                          private->easy || (private->menubar && show));
 }
 
 gboolean
@@ -1832,7 +1895,7 @@ gimp_image_window_get_show_menubar (GimpImageWindow *window)
   private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
 
   if (private->menubar)
-    return gtk_widget_get_visible (private->menubar);
+    return private->show_menubar;
 
   return FALSE;
 }
@@ -2218,7 +2281,7 @@ gimp_image_window_update_tabs (GimpImageWindow *window)
   gtk_notebook_set_show_tabs (GTK_NOTEBOOK (private->notebook),
                               config->single_window_mode &&
                               config->show_tabs          &&
-                              ! config->hide_docks       &&
+                              (! config->hide_docks || private->easy) &&
                               ((private->active_shell          &&
                                 private->active_shell->display &&
                                 gimp_display_get_image (private->active_shell->display)) ||
@@ -2258,9 +2321,188 @@ gimp_image_window_update_tool_options_bar (GimpImageWindow *window)
   GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
 
   gtk_widget_set_visible (private->tool_options_bar,
-                          config->single_window_mode &&
-                          config->tool_options_bar   &&
-                          ! config->hide_docks);
+                          gimp_image_window_is_easy (window) ||
+                          (config->single_window_mode &&
+                           config->tool_options_bar   &&
+                           ! config->hide_docks));
+}
+
+static gboolean
+gimp_image_window_is_easy (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
+
+  return config->easy_layout && config->single_window_mode;
+}
+
+/*  Where the picture is, for the animation  */
+static void
+gimp_image_window_measure_layout (GimpLayoutPlaces *places,
+                                  gpointer          data)
+{
+  GimpImageWindow        *window  = data;
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpDisplayShell       *shell   = gimp_image_window_get_active_shell (window);
+  gint                    x       = 0;
+  gint                    y       = 0;
+
+  gtk_widget_translate_coordinates (private->notebook, private->main_vbox,
+                                    0, 0, &x, &y);
+
+  places->left  = x;
+  places->top   = y;
+  places->right = (gtk_widget_get_allocated_width (private->main_vbox) - x -
+                   gtk_widget_get_allocated_width (private->notebook));
+  places->scale = 0.0;
+
+  if (shell && shell->display && gimp_display_get_image (shell->display))
+    {
+      gdouble image_x, image_y;
+
+      gtk_widget_translate_coordinates (shell->canvas, private->main_vbox,
+                                        0, 0,
+                                        &places->canvas.x, &places->canvas.y);
+      places->canvas.width  = gtk_widget_get_allocated_width (shell->canvas);
+      places->canvas.height = gtk_widget_get_allocated_height (shell->canvas);
+
+      gimp_display_shell_transform_xy_f (shell, 0.0, 0.0, &image_x, &image_y);
+
+      places->x     = places->canvas.x + image_x;
+      places->y     = places->canvas.y + image_y;
+      places->scale = shell->scale_x;
+    }
+}
+
+/*  Whether the whole image can be seen, and how large it is on the screen  */
+static gboolean
+gimp_image_window_image_is_visible (GimpDisplayShell *shell,
+                                    gdouble          *width,
+                                    gdouble          *height)
+{
+  GimpImage *image = shell->display ? gimp_display_get_image (shell->display) : NULL;
+  gdouble    x1, y1, x2, y2;
+
+  if (! image)
+    return FALSE;
+
+  gimp_display_shell_transform_bounds (shell,
+                                       0.0, 0.0,
+                                       gimp_image_get_width (image),
+                                       gimp_image_get_height (image),
+                                       &x1, &y1, &x2, &y2);
+  *width  = x2 - x1;
+  *height = y2 - y1;
+
+  return (x1 >= -1.0 && x2 <= shell->disp_width  + 1.0 &&
+          y1 >= -1.0 && y2 <= shell->disp_height + 1.0);
+}
+
+/*  An image which could be seen before must not end up behind a panel  */
+static void
+gimp_image_window_settle_layout (gpointer data)
+{
+  GimpImageWindow        *window  = data;
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpDisplayShell       *shell   = gimp_image_window_get_active_shell (window);
+  gdouble                 width, height;
+
+  if (! shell || ! private->all_visible)
+    return;
+
+  gimp_image_window_image_is_visible (shell, &width, &height);
+
+  if (private->was_fit ||
+      width > shell->disp_width || height > shell->disp_height)
+    gimp_display_shell_scale_fit_in (shell);
+  else
+    gimp_display_shell_scroll_center_content (shell, TRUE, TRUE);
+}
+
+/*  Shows either the docks or Easy Mode. The picture, its view, the tool and the
+ *  undo history are not touched, so the work can go on in both.
+ */
+static void
+gimp_image_window_apply_layout (gpointer data)
+{
+  GimpImageWindow        *window  = data;
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
+  gboolean                easy    = gimp_image_window_is_easy (window);
+  gboolean                show_docks;
+
+  show_docks = (config->single_window_mode && ! config->hide_docks && ! easy);
+
+  /*  The space for the docks on the right is what the picture leaves, so it
+   *  changes with the window while they are hidden. Remember it.
+   */
+  if (easy != private->easy && gtk_widget_get_mapped (private->right_hpane))
+    {
+      if (easy)
+        {
+          private->hidden_docks_width =
+            gtk_widget_get_allocated_width (private->right_hpane) -
+            gtk_paned_get_position (GTK_PANED (private->right_hpane));
+        }
+      else if (private->hidden_docks_width > 0)
+        {
+          g_signal_connect_data (private->right_hpane, "size-allocate",
+                                 G_CALLBACK (gimp_image_window_set_right_docks_width),
+                                 GINT_TO_POINTER (private->hidden_docks_width),
+                                 NULL, G_CONNECT_AFTER);
+          private->hidden_docks_width = 0;
+        }
+    }
+
+  private->easy = easy;
+
+  gtk_widget_set_visible (private->easy_panel, easy);
+  gtk_widget_set_visible (private->left_docks, show_docks);
+  gtk_widget_set_visible (private->right_docks, show_docks);
+
+  gimp_tool_options_bar_set_easy (GIMP_TOOL_OPTIONS_BAR (private->tool_options_bar),
+                                  easy);
+  gimp_image_window_update_tool_options_bar (window);
+
+  gimp_image_window_set_show_menubar (window, private->show_menubar);
+
+  if (easy)
+    gtk_stack_set_visible_child (GTK_STACK (private->top_stack),
+                                 private->easy_file_bar);
+  else if (private->menubar && private->show_menubar)
+    gtk_stack_set_visible_child (GTK_STACK (private->top_stack),
+                                 private->menubar);
+
+  gimp_image_window_update_tabs (window);
+}
+
+static void
+gimp_image_window_easy_layout_notify (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpDisplayShell       *shell;
+  gdouble                 width, height;
+
+  if (gimp_image_window_is_easy (window) == private->easy)
+    return;
+
+  shell = gimp_image_window_get_active_shell (window);
+  private->all_visible =
+    shell && gimp_image_window_image_is_visible (shell, &width, &height);
+
+  private->was_fit = (private->all_visible &&
+                      (width  > 0.97 * shell->disp_width ||
+                       height > 0.97 * shell->disp_height));
+
+  /*  someone who works on a detail keeps it where it is  */
+  if (shell && ! private->all_visible)
+    gimp_image_window_keep_canvas_pos (window);
+
+  gimp_layout_transition_run (private->transition,
+                              gimp_image_window_measure_layout,
+                              gimp_image_window_apply_layout,
+                              gimp_image_window_settle_layout,
+                              window);
 }
 
 static void
@@ -2296,13 +2538,8 @@ gimp_image_window_config_notify (GimpImageWindow *window,
       if (strcmp (pspec->name, "single-window-mode") == 0 ||
           strcmp (pspec->name, "hide-docks")         == 0)
         {
-          gboolean show_docks = (config->single_window_mode &&
-                                 ! config->hide_docks);
-
           gimp_image_window_keep_canvas_pos (window);
-          gtk_widget_set_visible (private->left_docks, show_docks);
-          gtk_widget_set_visible (private->right_docks, show_docks);
-          gimp_image_window_update_tool_options_bar (window);
+          gimp_image_window_apply_layout (window);
 
           /* If docks are being shown, and we are in multi-window-mode,
            * and this is the window of the active display, try to set

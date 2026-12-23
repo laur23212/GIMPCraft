@@ -152,6 +152,170 @@ GimpToolOptionsBar checkbutton:checked label {
   font-weight: normal;
 }
 
+GimpToolOptionsBar .tool-name {
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+GimpToolOptionsBar button.easy-mode {
+  min-height:       22px;
+  padding:          0px 10px;
+  border:           1px solid @accent-color;
+  border-radius:    13px;
+  background-image: none;
+  background-color: alpha(@accent-color, 0.22);
+}
+
+GimpToolOptionsBar button.easy-mode:hover {
+  background-color: @accent-color;
+}
+
+GimpToolOptionsBar button.easy-mode:hover * {
+  color: white;
+}
+
+/********* Easy Mode *********/
+
+#gimp-easy-panel {
+  background-color: @bg-color;
+  border-right:     1px solid @strong-border-color;
+}
+
+#gimp-easy-panel label,
+#gimp-easy-panel image,
+#gimp-easy-panel button box,
+#gimp-easy-file-bar label,
+#gimp-easy-file-bar image,
+#gimp-easy-file-bar box {
+  background-color: transparent;
+  background-image: none;
+}
+
+#gimp-easy-panel .rail {
+  background-color: @panel-tabs-color;
+  padding:          4px;
+}
+
+#gimp-easy-panel .rail button {
+  min-width:        64px;
+  padding:          7px 2px;
+  margin:           1px 0px;
+  border:           0px solid transparent;
+  border-radius:    8px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel .rail button label {
+  font-size: 90%;
+}
+
+#gimp-easy-panel .rail button:hover {
+  background-color: @hover-color;
+}
+
+#gimp-easy-panel .rail button:checked {
+  background-color: @accent-color;
+}
+
+#gimp-easy-panel .rail button:checked * {
+  color: white;
+}
+
+#gimp-easy-panel .rail button:disabled {
+  opacity: 0.4;
+}
+
+#gimp-easy-panel scrolledwindow,
+#gimp-easy-panel viewport {
+  border-width:     0px;
+  background-color: transparent;
+}
+
+#gimp-easy-panel .page {
+  padding: 10px 10px 16px 10px;
+}
+
+#gimp-easy-panel .page-title {
+  font-size:   135%;
+  font-weight: bold;
+  margin:      0px 6px;
+}
+
+#gimp-easy-panel .page-text {
+  color:  @dimmed-fg-color;
+  margin: 0px 6px 8px 6px;
+}
+
+#gimp-easy-panel .heading {
+  font-weight: bold;
+  margin:      12px 6px 3px 6px;
+}
+
+#gimp-easy-panel button.card {
+  padding:          8px 10px;
+  margin:           1px 0px;
+  border:           1px solid transparent;
+  border-radius:    8px;
+  background-image: none;
+  background-color: @widget-bg-color;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.card:hover {
+  background-color: @selected-color;
+}
+
+#gimp-easy-panel button.card .text {
+  font-size: 90%;
+  color:     @dimmed-fg-color;
+}
+
+#gimp-easy-panel button.card.active {
+  border-color:     @accent-color;
+  background-color: alpha(@accent-color, 0.25);
+}
+
+#gimp-easy-panel button.card.active .text {
+  color: @fg-color;
+}
+
+#gimp-easy-panel button.card:disabled {
+  opacity:          0.45;
+}
+
+#gimp-easy-panel .colors {
+  padding: 2px 6px 8px 6px;
+}
+
+#gimp-easy-panel .colors button {
+  padding:    2px;
+  min-width:  26px;
+  min-height: 26px;
+  border:     0px solid transparent;
+  background-color: transparent;
+}
+
+#gimp-easy-file-bar button {
+  min-height:       22px;
+  margin:           0px;
+  padding:          0px 9px;
+  border:           0px solid transparent;
+  border-radius:    4px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-easy-file-bar button:hover {
+  background-color: @hover-color;
+}
+
+#gimp-easy-file-bar button:disabled {
+  opacity: 0.4;
+}
+
 /********* Toolbox *********/
 
 /* One column of icon buttons, the active tool is a light button. */

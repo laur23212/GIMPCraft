@@ -85,6 +85,9 @@ static void  windows_actions_recent_add                (GimpContainer     *conta
 static void  windows_actions_recent_remove             (GimpContainer     *container,
                                                         GimpSessionInfo   *info,
                                                         GimpActionGroup   *group);
+static void  windows_actions_easy_layout_notify        (GimpDisplayConfig *config,
+                                                        GParamSpec        *pspec,
+                                                        GimpActionGroup   *group);
 static void  windows_actions_single_window_mode_notify (GimpDisplayConfig *config,
                                                         GParamSpec        *pspec,
                                                         GimpActionGroup   *group);
@@ -146,6 +149,13 @@ static const GimpToggleActionEntry windows_toggle_actions[] =
     windows_show_tool_options_bar_cmd_callback,
     TRUE,
     GIMP_HELP_WINDOWS_SHOW_TOOL_OPTIONS_BAR },
+
+  { "windows-easy-layout", NULL,
+    NC_("windows-action", "_Easy Mode"), NULL, { NULL },
+    NC_("windows-action", "A simple layout with the everyday jobs in plain words. Your picture stays open."),
+    windows_easy_layout_cmd_callback,
+    FALSE,
+    GIMP_HELP_WINDOWS_EASY_LAYOUT },
 
   { "windows-use-single-window-mode", NULL,
     NC_("windows-action", "Single-Window _Mode"), NULL, { NULL },
@@ -254,6 +264,9 @@ windows_actions_setup (GimpActionGroup *group)
   g_signal_connect_object (group->gimp->config, "notify::single-window-mode",
                            G_CALLBACK (windows_actions_single_window_mode_notify),
                            group, 0);
+  g_signal_connect_object (group->gimp->config, "notify::easy-layout",
+                           G_CALLBACK (windows_actions_easy_layout_notify),
+                           group, 0);
 }
 
 void
@@ -270,6 +283,7 @@ windows_actions_update (GimpActionGroup *group,
   SET_ACTIVE ("windows-hide-docks", config->hide_docks);
   SET_ACTIVE ("windows-show-tabs", config->show_tabs);
   SET_ACTIVE ("windows-show-tool-options-bar", config->tool_options_bar);
+  SET_ACTIVE ("windows-easy-layout", config->easy_layout);
 
   switch (config->tabs_position)
     {
@@ -293,6 +307,11 @@ windows_actions_update (GimpActionGroup *group,
   gimp_action_group_set_action_active (group, action, TRUE);
   gimp_action_group_set_action_sensitive (group, "windows-tab-position", config->single_window_mode,
                                           _("Single-window mode disabled"));
+  gimp_action_group_set_action_sensitive (group, "windows-easy-layout", config->single_window_mode,
+                                          _("Single-window mode disabled"));
+  gimp_action_group_set_action_sensitive (group, "windows-hide-docks",
+                                          ! (config->easy_layout && config->single_window_mode),
+                                          _("Easy Mode has no docks"));
   gimp_action_group_set_action_sensitive (group, "windows-show-tabs", config->single_window_mode,
                                           _("Single-window mode disabled"));
   gimp_action_group_set_action_sensitive (group, "windows-show-tool-options-bar", config->single_window_mode,
@@ -632,6 +651,14 @@ windows_actions_recent_remove (GimpContainer   *container,
 
   if (action)
     gimp_action_group_remove_action_and_accel (group, action);
+}
+
+static void
+windows_actions_easy_layout_notify (GimpDisplayConfig *config,
+                                    GParamSpec        *pspec,
+                                    GimpActionGroup   *group)
+{
+  windows_actions_update (group, NULL);
 }
 
 static void

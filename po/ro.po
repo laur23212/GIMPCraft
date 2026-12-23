@@ -32690,3 +32690,713 @@ msgstr "Deplasare margine (px)"
 #: app/dialogs/refine-edge-dialog.c
 msgid "Move the edge inwards or outwards. One pixel inwards often removes a rest of the old background."
 msgstr "Mută marginea spre interior sau spre exterior. Un pixel spre interior elimină adesea resturile vechiului fundal."
+
+#: app/actions/windows-actions.c
+msgctxt "windows-action"
+msgid "_Easy Mode"
+msgstr "_Modul Ușor"
+
+#: app/actions/windows-actions.c
+msgctxt "windows-action"
+msgid "A simple layout with the everyday jobs in plain words. Your picture stays open."
+msgstr "Un aspect simplu, cu operațiile de zi cu zi explicate pe înțelesul tuturor. Imaginea rămâne deschisă."
+
+#: app/actions/windows-actions.c
+msgid "Easy Mode has no docks"
+msgstr "Modul Ușor nu are panouri andocate"
+
+#: app/config/gimprc-blurbs.h
+msgid "Show a simple layout for beginners instead of the menus and panels."
+msgstr "Arată un aspect simplu pentru începători în locul meniurilor și panourilor."
+
+#: app/display/gimptooloptionsbar.c
+msgid "Classic Layout"
+msgstr "Aspect clasic"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Easy Mode"
+msgstr "Modul Ușor"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Back to all menus, tools and panels. Your picture stays as it is"
+msgstr "Înapoi la toate meniurile, instrumentele și panourile. Imaginea rămâne așa cum este"
+
+#: app/display/gimptooloptionsbar.c
+msgid "A simple layout with the everyday jobs in plain words. Your picture stays as it is, and you can come back at any time"
+msgstr "Un aspect simplu, cu operațiile de zi cu zi explicate pe înțelesul tuturor. Imaginea rămâne așa cum este și poți reveni oricând"
+
+#: app/widgets/gimpsearchpopup.c
+msgid "Open a picture first."
+msgstr "Deschide mai întâi o imagine."
+
+#: app/widgets/gimpsearchpopup.c
+msgid "It does not fit what is selected at the moment."
+msgstr "Nu se potrivește cu ce este selectat acum."
+
+#: app/display/gimpeasypanel.c
+msgid "Open a photo"
+msgstr "Deschide o fotografie"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose a picture from your computer"
+msgstr "Alege o imagine din calculator"
+
+#: app/display/gimpeasypanel.c
+msgid "Start with an empty page"
+msgstr "Începe cu o pagină goală"
+
+#: app/display/gimpeasypanel.c
+msgid "For a drawing, a card or a poster"
+msgstr "Pentru un desen, o felicitare sau un afiș"
+
+#: app/display/gimpeasypanel.c
+msgid "Use a copied picture"
+msgstr "Folosește o imagine copiată"
+
+#: app/display/gimpeasypanel.c
+msgid "Opens what you copied somewhere else"
+msgstr "Deschide ce ai copiat din altă parte"
+
+#: app/display/gimpeasypanel.c
+msgid "Add a second picture"
+msgstr "Adaugă o a doua imagine"
+
+#: app/display/gimpeasypanel.c
+msgid "Puts it on top of the one that is open"
+msgstr "O pune deasupra celei deschise"
+
+#: app/display/gimpeasypanel.c
+msgid "When you are done"
+msgstr "Când ai terminat"
+
+#: app/display/gimpeasypanel.c
+msgid "Save as a photo"
+msgstr "Salvează ca fotografie"
+
+#: app/display/gimpeasypanel.c
+msgid "JPG or PNG, to share, print or upload"
+msgstr "JPG sau PNG, pentru trimis, tipărit sau încărcat"
+
+#: app/display/gimpeasypanel.c
+msgid "Save to continue later"
+msgstr "Salvează ca să continui mai târziu"
+
+#: app/display/gimpeasypanel.c
+msgid "Keeps the layers and texts, so that you can change them again"
+msgstr "Păstrează straturile și textele, ca să le poți modifica din nou"
+
+#: app/display/gimpeasypanel.c
+msgid "Improve automatically"
+msgstr "Îmbunătățește automat"
+
+#: app/display/gimpeasypanel.c
+msgid "One click for better light and colors"
+msgstr "Un clic pentru lumină și culori mai bune"
+
+#: app/display/gimpeasypanel.c
+msgid "Brightness and contrast"
+msgstr "Luminozitate și contrast"
+
+#: app/display/gimpeasypanel.c
+msgid "Lighter, darker, softer or stronger"
+msgstr "Mai luminos, mai întunecat, mai blând sau mai puternic"
+
+#: app/display/gimpeasypanel.c
+msgid "Rescue dark or bright areas"
+msgstr "Salvează zonele prea întunecate sau luminoase"
+
+#: app/display/gimpeasypanel.c
+msgid "Shows what is hidden in shadows or in a bright sky"
+msgstr "Arată ce se ascunde în umbre sau într-un cer luminos"
+
+#: app/display/gimpeasypanel.c
+msgid "Stronger or softer colors"
+msgstr "Culori mai vii sau mai blânde"
+
+#: app/display/gimpeasypanel.c
+msgid "From gray to very colorful"
+msgstr "De la gri la foarte colorat"
+
+#: app/display/gimpeasypanel.c
+msgid "Warmer or cooler"
+msgstr "Mai cald sau mai rece"
+
+#: app/display/gimpeasypanel.c
+msgid "More golden, or more blue"
+msgstr "Mai auriu sau mai albastru"
+
+#: app/display/gimpeasypanel.c
+msgid "Black and white"
+msgstr "Alb-negru"
+
+#: app/display/gimpeasypanel.c
+msgid "Takes the colors away"
+msgstr "Elimină culorile"
+
+#: app/display/gimpeasypanel.c
+msgid "Make it sharper"
+msgstr "Fă-o mai clară"
+
+#: app/display/gimpeasypanel.c
+msgid "Clearer edges for a soft photo"
+msgstr "Margini mai clare pentru o fotografie neclară"
+
+#: app/display/gimpeasypanel.c
+msgid "Remove grain"
+msgstr "Elimină granulația"
+
+#: app/display/gimpeasypanel.c
+msgid "Smooths the dots of photos taken in the dark"
+msgstr "Netezește punctele din pozele făcute pe întuneric"
+
+#: app/display/gimpeasypanel.c
+msgid "Cut away the edges"
+msgstr "Taie marginile"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag the edges of the frame, then press Enter. Drag outside of the frame to straighten the picture."
+msgstr "Trage de marginile cadrului, apoi apasă Enter. Trage în afara cadrului ca să îndrepți imaginea."
+
+#: app/display/gimpeasypanel.c
+msgid "Turn left"
+msgstr "Rotește la stânga"
+
+#: app/display/gimpeasypanel.c
+msgid "The whole picture, by a quarter"
+msgstr "Toată imaginea, cu un sfert de tură"
+
+#: app/display/gimpeasypanel.c
+msgid "Turn right"
+msgstr "Rotește la dreapta"
+
+#: app/display/gimpeasypanel.c
+msgid "Swaps left and right"
+msgstr "Inversează stânga cu dreapta"
+
+#: app/display/gimpeasypanel.c
+msgid "Change the picture size"
+msgstr "Schimbă dimensiunea imaginii"
+
+#: app/display/gimpeasypanel.c
+msgid "Smaller for the web or for an e-mail"
+msgstr "Mai mică, pentru internet sau e-mail"
+
+#: app/display/gimpeasypanel.c
+msgid "Add space around it"
+msgstr "Adaugă spațiu în jur"
+
+#: app/display/gimpeasypanel.c
+msgid "A larger page, the picture stays as it is"
+msgstr "O pagină mai mare, imaginea rămâne la fel"
+
+#: app/display/gimpeasypanel.c
+msgid "Only one part of it"
+msgstr "Doar o parte din ea"
+
+#: app/display/gimpeasypanel.c
+msgid "A text or a picture on top of another"
+msgstr "Un text sau o imagine pusă peste alta"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag the thing you want to move."
+msgstr "Trage de ceea ce vrei să muți."
+
+#: app/display/gimpeasypanel.c
+msgid "Resize or turn"
+msgstr "Redimensionează sau rotește"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag a corner to resize, drag outside to turn. Enter finishes."
+msgstr "Trage de un colț ca să redimensionezi, trage în afară ca să rotești. Enter încheie."
+
+#: app/display/gimpeasypanel.c
+msgid "Remove the background"
+msgstr "Elimină fundalul"
+
+#: app/display/gimpeasypanel.c
+msgid "One click: finds the main subject and hides everything else"
+msgstr "Un clic: găsește subiectul principal și ascunde restul"
+
+#: app/display/gimpeasypanel.c
+msgid "Or first choose something"
+msgstr "Sau alege mai întâi ceva"
+
+#: app/display/gimpeasypanel.c
+msgid "Click on a thing"
+msgstr "Dă clic pe un obiect"
+
+#: app/display/gimpeasypanel.c
+msgid "A person, a car, a flower"
+msgstr "O persoană, o mașină, o floare"
+
+#: app/display/gimpeasypanel.c
+msgid "Point at something. When it turns blue, click. Hold Shift to add more, Ctrl to take something away."
+msgstr "Indică ceva. Când devine albastru, dă clic. Ține apăsat Shift ca să adaugi, Ctrl ca să scoți ceva."
+
+#: app/display/gimpeasypanel.c
+msgid "Paint over it"
+msgstr "Pictează peste el"
+
+#: app/display/gimpeasypanel.c
+msgid "The edges are found for you"
+msgstr "Marginile sunt găsite automat"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint roughly over what you want. Paint again to add more."
+msgstr "Pictează aproximativ peste ce vrei. Pictează din nou ca să adaugi."
+
+#: app/display/gimpeasypanel.c
+msgid "Draw a box"
+msgstr "Desenează un chenar"
+
+#: app/display/gimpeasypanel.c
+msgid "A simple rectangle"
+msgstr "Un dreptunghi simplu"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag from one corner to the other."
+msgstr "Trage dintr-un colț în celălalt."
+
+#: app/display/gimpeasypanel.c
+msgid "Then decide what happens to it"
+msgstr "Apoi hotărăște ce faci cu el"
+
+#: app/display/gimpeasypanel.c
+msgid "Keep only this"
+msgstr "Păstrează doar asta"
+
+#: app/display/gimpeasypanel.c
+msgid "Hides everything else"
+msgstr "Ascunde tot restul"
+
+#: app/display/gimpeasypanel.c
+msgid "Copy it"
+msgstr "Copiază-l"
+
+#: app/display/gimpeasypanel.c
+msgid "Puts a copy on top that you can move"
+msgstr "Pune deasupra o copie pe care o poți muta"
+
+#: app/display/gimpeasypanel.c
+msgid "Change its color"
+msgstr "Schimbă-i culoarea"
+
+#: app/display/gimpeasypanel.c
+msgid "The photo itself stays unchanged"
+msgstr "Fotografia în sine rămâne neschimbată"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose the rest instead"
+msgstr "Alege în schimb restul"
+
+#: app/display/gimpeasypanel.c
+msgid "Swaps inside and outside"
+msgstr "Inversează interiorul cu exteriorul"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose nothing"
+msgstr "Nu alege nimic"
+
+#: app/display/gimpeasypanel.c
+msgid "To work on the whole picture again"
+msgstr "Ca să lucrezi din nou pe toată imaginea"
+
+#: app/display/gimpeasypanel.c
+msgid "Remove something"
+msgstr "Elimină ceva"
+
+#: app/display/gimpeasypanel.c
+msgid "People, wires, litter"
+msgstr "Oameni, cabluri, gunoaie"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint over it completely, then let go."
+msgstr "Pictează complet peste el, apoi dă drumul."
+
+#: app/display/gimpeasypanel.c
+msgid "Fix small spots"
+msgstr "Repară petele mici"
+
+#: app/display/gimpeasypanel.c
+msgid "Pimples, dust and scratches"
+msgstr "Coșuri, praf și zgârieturi"
+
+#: app/display/gimpeasypanel.c
+msgid "Click on a spot. The circle should be a little larger than it."
+msgstr "Dă clic pe o pată. Cercul trebuie să fie puțin mai mare decât ea."
+
+#: app/display/gimpeasypanel.c
+msgid "Copy from another place"
+msgstr "Copiază din alt loc"
+
+#: app/display/gimpeasypanel.c
+msgid "Paints with a part of the picture"
+msgstr "Pictează cu o parte din imagine"
+
+#: app/display/gimpeasypanel.c
+msgid "Hold Ctrl and click on the good place, then paint over the bad one."
+msgstr "Ține apăsat Ctrl și dă clic pe locul bun, apoi pictează peste cel stricat."
+
+#: app/display/gimpeasypanel.c
+msgid "Remove red eyes"
+msgstr "Elimină ochii roșii"
+
+#: app/display/gimpeasypanel.c
+msgid "From photos with flash"
+msgstr "Din fotografiile cu bliț"
+
+#: app/display/gimpeasypanel.c
+msgid "Click on every red eye."
+msgstr "Dă clic pe fiecare ochi roșu."
+
+#: app/display/gimpeasypanel.c
+msgid "Make a place lighter"
+msgstr "Luminează o zonă"
+
+#: app/display/gimpeasypanel.c
+msgid "Faces in the shadow, teeth, eyes"
+msgstr "Fețe în umbră, dinți, ochi"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint over it. More often is lighter."
+msgstr "Pictează peste ea. Cu cât mai des, cu atât mai luminos."
+
+#: app/display/gimpeasypanel.c
+msgid "Make a place darker"
+msgstr "Întunecă o zonă"
+
+#: app/display/gimpeasypanel.c
+msgid "Bright skies and reflections"
+msgstr "Cer luminos și reflexii"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint over it. More often is darker."
+msgstr "Pictează peste ea. Cu cât mai des, cu atât mai întunecat."
+
+#: app/display/gimpeasypanel.c
+msgid "Blur a place"
+msgstr "Estompează o zonă"
+
+#: app/display/gimpeasypanel.c
+msgid "Hides details, or calms the background"
+msgstr "Ascunde detalii sau liniștește fundalul"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint over it. More often is stronger."
+msgstr "Pictează peste ea. Cu cât mai des, cu atât mai puternic."
+
+#: app/display/gimpeasypanel.c
+msgid "Erase"
+msgstr "Șterge"
+
+#: app/display/gimpeasypanel.c
+msgid "Rubs parts away"
+msgstr "Șterge porțiuni, ca o gumă"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint over what should go."
+msgstr "Pictează peste ce trebuie să dispară."
+
+#: app/display/gimpeasypanel.c
+msgid "Soft lines"
+msgstr "Linii moi"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag to paint. Hold Shift for a straight line."
+msgstr "Trage ca să pictezi. Ține apăsat Shift pentru o linie dreaptă."
+
+#: app/display/gimpeasypanel.c
+msgid "Hard lines"
+msgstr "Linii ferme"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag to draw. Hold Shift for a straight line."
+msgstr "Trage ca să desenezi. Ține apăsat Shift pentru o linie dreaptă."
+
+#: app/display/gimpeasypanel.c
+msgid "Fill an area"
+msgstr "Umple o zonă"
+
+#: app/display/gimpeasypanel.c
+msgid "With the chosen color"
+msgstr "Cu culoarea aleasă"
+
+#: app/display/gimpeasypanel.c
+msgid "Click into the area."
+msgstr "Dă clic în zonă."
+
+#: app/display/gimpeasypanel.c
+msgid "Blend of colors"
+msgstr "Trecere de culori"
+
+#: app/display/gimpeasypanel.c
+msgid "From one color to another"
+msgstr "De la o culoare la alta"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag in the direction of the blend, then press Enter."
+msgstr "Trage în direcția trecerii, apoi apasă Enter."
+
+#: app/display/gimpeasypanel.c
+msgid "Take a color from the picture"
+msgstr "Ia o culoare din imagine"
+
+#: app/display/gimpeasypanel.c
+msgid "To paint with the same one"
+msgstr "Ca să pictezi cu aceeași"
+
+#: app/display/gimpeasypanel.c
+msgid "Click on the color you like."
+msgstr "Dă clic pe culoarea care îți place."
+
+#: app/display/gimpeasypanel.c
+msgid "Add a title"
+msgstr "Adaugă un titlu"
+
+#: app/display/gimpeasypanel.c
+msgid "Large text"
+msgstr "Text mare"
+
+#: app/display/gimpeasypanel.c
+msgid "Click where it should start, and type."
+msgstr "Dă clic unde să înceapă și scrie."
+
+#: app/display/gimpeasypanel.c
+msgid "Add a subtitle"
+msgstr "Adaugă un subtitlu"
+
+#: app/display/gimpeasypanel.c
+msgid "Medium text"
+msgstr "Text mediu"
+
+#: app/display/gimpeasypanel.c
+msgid "Add small text"
+msgstr "Adaugă text mic"
+
+#: app/display/gimpeasypanel.c
+msgid "For a date, a name or a few lines"
+msgstr "Pentru o dată, un nume sau câteva rânduri"
+
+#: app/display/gimpeasypanel.c
+msgid "More"
+msgstr "Mai multe"
+
+#: app/display/gimpeasypanel.c
+msgid "Shapes"
+msgstr "Forme"
+
+#: app/display/gimpeasypanel.c
+msgid "Boxes, circles and lines"
+msgstr "Chenare, cercuri și linii"
+
+#: app/display/gimpeasypanel.c
+msgid "Drag to draw the shape."
+msgstr "Trage ca să desenezi forma."
+
+#: app/display/gimpeasypanel.c
+msgid "A text or a shape"
+msgstr "Un text sau o formă"
+
+#: app/display/gimpeasypanel.c
+msgid "Add a shadow"
+msgstr "Adaugă o umbră"
+
+#: app/display/gimpeasypanel.c
+msgid "Makes a text easier to read"
+msgstr "Face un text mai ușor de citit"
+
+#: app/display/gimpeasypanel.c
+msgid "Blur"
+msgstr "Estompare"
+
+#: app/display/gimpeasypanel.c
+msgid "Everything, or only what you have chosen"
+msgstr "Totul sau doar ce ai ales"
+
+#: app/display/gimpeasypanel.c
+msgid "Dark corners"
+msgstr "Colțuri întunecate"
+
+#: app/display/gimpeasypanel.c
+msgid "Leads the eye to the middle"
+msgstr "Atrage privirea spre mijloc"
+
+#: app/display/gimpeasypanel.c
+msgid "Old photo"
+msgstr "Fotografie veche"
+
+#: app/display/gimpeasypanel.c
+msgid "Brown, like a hundred years ago"
+msgstr "Maronie, ca acum o sută de ani"
+
+#: app/display/gimpeasypanel.c
+msgid "Soft glow"
+msgstr "Strălucire blândă"
+
+#: app/display/gimpeasypanel.c
+msgid "Dreamy light"
+msgstr "Lumină de vis"
+
+#: app/display/gimpeasypanel.c
+msgid "Cartoon"
+msgstr "Desen animat"
+
+#: app/display/gimpeasypanel.c
+msgid "Black outlines, like in a comic"
+msgstr "Contururi negre, ca în benzile desenate"
+
+#: app/display/gimpeasypanel.c
+msgid "Oil painting"
+msgstr "Pictură în ulei"
+
+#: app/display/gimpeasypanel.c
+msgid "As if it was painted"
+msgstr "Ca și cum ar fi pictată"
+
+#: app/display/gimpeasypanel.c
+msgid "Big pixels"
+msgstr "Pixeli mari"
+
+#: app/display/gimpeasypanel.c
+msgid "Also hides faces and number plates"
+msgstr "Ascunde și fețe sau numere de înmatriculare"
+
+#: app/display/gimpeasypanel.c
+msgid "Bring forward"
+msgstr "Adu mai în față"
+
+#: app/display/gimpeasypanel.c
+msgid "Covers more of the others"
+msgstr "Acoperă mai mult din celelalte"
+
+#: app/display/gimpeasypanel.c
+msgid "Send back"
+msgstr "Trimite mai în spate"
+
+#: app/display/gimpeasypanel.c
+msgid "Is covered by more of the others"
+msgstr "Este acoperit de mai multe dintre celelalte"
+
+#: app/display/gimpeasypanel.c
+msgid "Make a copy"
+msgstr "Fă o copie"
+
+#: app/display/gimpeasypanel.c
+msgid "To try something without risk"
+msgstr "Ca să încerci ceva fără risc"
+
+#: app/display/gimpeasypanel.c
+msgid "Delete"
+msgstr "Șterge"
+
+#: app/display/gimpeasypanel.c
+msgid "Removes the chosen layer"
+msgstr "Elimină stratul ales"
+
+#: app/display/gimpeasypanel.c
+msgid "Start"
+msgstr "Început"
+
+#: app/display/gimpeasypanel.c
+msgid "What do you want to work on?"
+msgstr "La ce vrei să lucrezi?"
+
+#: app/display/gimpeasypanel.c
+msgid "Adjust"
+msgstr "Ajustează"
+
+#: app/display/gimpeasypanel.c
+msgid "Better light and colors"
+msgstr "Lumină și culori mai bune"
+
+#: app/display/gimpeasypanel.c
+msgid "Crop & Size"
+msgstr "Dimensiune"
+
+#: app/display/gimpeasypanel.c
+msgid "Cut, turn and resize"
+msgstr "Taie, rotește și redimensionează"
+
+#: app/display/gimpeasypanel.c
+msgid "Cut Out"
+msgstr "Decupează"
+
+#: app/display/gimpeasypanel.c
+msgid "Separate something from the rest"
+msgstr "Separă ceva de rest"
+
+#: app/display/gimpeasypanel.c
+msgid "Retouch"
+msgstr "Retușează"
+
+#: app/display/gimpeasypanel.c
+msgid "Repair and clean up"
+msgstr "Repară și curăță"
+
+#: app/display/gimpeasypanel.c
+msgid "Draw"
+msgstr "Desenează"
+
+#: app/display/gimpeasypanel.c
+msgid "Paint with a color"
+msgstr "Pictează cu o culoare"
+
+#: app/display/gimpeasypanel.c
+msgid "Write on the picture"
+msgstr "Scrie pe imagine"
+
+#: app/display/gimpeasypanel.c
+msgid "Give it another look"
+msgstr "Dă-i alt aspect"
+
+#: app/display/gimpeasypanel.c
+msgid "Everything you add lies on its own sheet, on top of the others. Click on one to work on it, click on the eye to hide it."
+msgstr "Tot ce adaugi stă pe propria foaie, deasupra celorlalte. Dă clic pe una ca să lucrezi la ea, dă clic pe ochi ca să o ascunzi."
+
+#: app/display/gimpeasypanel.c
+msgid "Your color:"
+msgstr "Culoarea ta:"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose any color"
+msgstr "Alege orice culoare"
+
+#: app/display/gimpeasypanel.c
+msgid "Open"
+msgstr "Deschide"
+
+#: app/display/gimpeasypanel.c
+msgid "Take the last step back. You can go back many steps"
+msgstr "Anulează ultimul pas. Poți merge înapoi mulți pași"
+
+#: app/display/gimpeasypanel.c
+msgid "Redo"
+msgstr "Refă"
+
+#: app/display/gimpeasypanel.c
+msgid "Do again what you took back"
+msgstr "Refă ce ai anulat"
+
+#: app/display/gimpeasypanel.c
+msgid "Save"
+msgstr "Salvează"
+
+#: app/display/gimpeasypanel.c
+msgid "Save to continue later. Keeps the layers and texts"
+msgstr "Salvează ca să continui mai târziu. Păstrează straturile și textele"
+
+#: app/display/gimpeasypanel.c
+msgid "Save as Photo"
+msgstr "Salvează ca foto"
+
+#: app/display/gimpeasypanel.c
+msgid "Save as JPG or PNG, to share, print or upload"
+msgstr "Salvează ca JPG sau PNG, pentru trimis, tipărit sau încărcat"
+
+#: app/display/gimpeasypanel.c
+msgid "Find Anything"
+msgstr "Caută orice"
+
+#: app/display/gimpeasypanel.c
+msgid "Type what you want to do. All tools and effects can be found here"
+msgstr "Scrie ce vrei să faci. Aici găsești toate instrumentele și efectele"

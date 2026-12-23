@@ -1007,6 +1007,7 @@
         <attribute name="section-name" translatable="no">Docks</attribute>
       </section>
       <section>
+        <item><attribute name="action">app.windows-easy-layout</attribute></item>
         <item><attribute name="action">app.windows-hide-docks</attribute></item>
         <item><attribute name="action">app.windows-show-tool-options-bar</attribute></item>
         <item><attribute name="action">app.windows-show-tabs</attribute></item>

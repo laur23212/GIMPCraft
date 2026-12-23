@@ -94,6 +94,9 @@ _("Merge menu and title bar (client-side decoration)")
 #define TOOL_OPTIONS_BAR_BLURB \
 _("Show the most used options of the active tool in a bar below the menu.")
 
+#define EASY_LAYOUT_BLURB \
+_("Show a simple layout for beginners instead of the menus and panels.")
+
 #define DEFAULT_SHOW_ALL_BLURB \
 _("Show full image content by default.")
 

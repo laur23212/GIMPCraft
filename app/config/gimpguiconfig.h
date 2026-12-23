@@ -80,6 +80,7 @@ struct _GimpGuiConfig
   GimpHandedness       cursor_handedness;
   gboolean             custom_title_bar;
   gboolean             tool_options_bar;
+  gboolean             easy_layout;
   gboolean             show_welcome_dialog;
 
   /* experimental playground */

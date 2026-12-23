@@ -32,6 +32,8 @@
 
 #include "display-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpcontext.h"
 #include "core/gimptoolinfo.h"
@@ -92,6 +94,26 @@ struct _GimpToolOptionsBar
 
   GtkWidget     *icon;
   GtkWidget     *items;
+
+  /*  Easy Mode  */
+  GtkWidget     *toggle;
+  GtkWidget     *toggle_label;
+  GtkWidget     *tool_name;
+  GList         *expert_widgets;  /*  not shown then  */
+  gboolean       easy;
+};
+
+
+/*  All that is shown in Easy Mode  */
+static const gchar * const easy_properties[] =
+{
+  "brush-size", "stroke-width", "effect-size",
+  "opacity", "exposure", "effect-strength",
+  "font", "font-size", "justify", "foreground",
+  "enable-fill", "fill-foreground", "enable-stroke", "stroke-foreground",
+  "gradient", "gradient-type", "gradient-reverse",
+  "fixed-rule-active", "fixed-rule", "straighten", "flip-type",
+  "keep-original"
 };
 
 
@@ -662,6 +684,8 @@ static GtkWidget * gimp_tool_options_bar_add_button   (GimpToolOptionsBar *bar,
                                                        GtkPackType         pack_type);
 static void        gimp_tool_options_bar_activate     (GtkWidget          *button,
                                                        GimpToolOptionsBar *bar);
+static void        gimp_tool_options_bar_toggle_easy  (GtkWidget          *button,
+                                                       GimpToolOptionsBar *bar);
 static void        gimp_tool_options_bar_tool_changed (GimpContext        *context,
                                                        GimpToolInfo       *tool_info,
                                                        GimpToolOptionsBar *bar);
@@ -698,16 +722,20 @@ gimp_tool_options_bar_constructed (GObject *object)
   GimpToolOptionsBar *bar = GIMP_TOOL_OPTIONS_BAR (object);
   GtkWidget          *separator;
   GtkWidget          *scrolled;
+  GtkWidget          *button;
+  GtkWidget          *box;
 
   G_OBJECT_CLASS (parent_class)->constructed (object);
 
   gtk_box_set_spacing (GTK_BOX (bar), 6);
 
-  gimp_tool_options_bar_add_button (bar, "go-home",
-                                    _("Welcome screen"),
-                                    "dialogs-welcome", GTK_PACK_START);
+  button = gimp_tool_options_bar_add_button (bar, "go-home",
+                                             _("Welcome screen"),
+                                             "dialogs-welcome", GTK_PACK_START);
+  bar->expert_widgets = g_list_prepend (bar->expert_widgets, button);
 
   separator = gtk_separator_new (GTK_ORIENTATION_VERTICAL);
+  bar->expert_widgets = g_list_prepend (bar->expert_widgets, separator);
   gtk_box_pack_start (GTK_BOX (bar), separator, FALSE, FALSE, 0);
   gtk_widget_set_visible (separator, TRUE);
 
@@ -717,12 +745,43 @@ gimp_tool_options_bar_constructed (GObject *object)
   gtk_box_pack_start (GTK_BOX (bar), bar->icon, FALSE, FALSE, 4);
   gtk_widget_set_visible (bar->icon, TRUE);
 
-  gimp_tool_options_bar_add_button (bar, GIMP_ICON_EDIT_FIND,
-                                    _("Search all actions"),
-                                    "dialogs-action-search", GTK_PACK_END);
-  gimp_tool_options_bar_add_button (bar, GIMP_ICON_DIALOG_TOOL_OPTIONS,
-                                    _("Show all options of this tool"),
-                                    "dialogs-tool-options", GTK_PACK_END);
+  bar->tool_name = gtk_label_new (NULL);
+  gtk_style_context_add_class (gtk_widget_get_style_context (bar->tool_name),
+                               "tool-name");
+  gtk_box_pack_start (GTK_BOX (bar), bar->tool_name, FALSE, FALSE, 0);
+
+  button = gimp_tool_options_bar_add_button (bar, GIMP_ICON_EDIT_FIND,
+                                             _("Search all actions"),
+                                             "dialogs-action-search",
+                                             GTK_PACK_END);
+  bar->expert_widgets = g_list_prepend (bar->expert_widgets, button);
+
+  button = gimp_tool_options_bar_add_button (bar, GIMP_ICON_DIALOG_TOOL_OPTIONS,
+                                             _("Show all options of this tool"),
+                                             "dialogs-tool-options",
+                                             GTK_PACK_END);
+  bar->expert_widgets = g_list_prepend (bar->expert_widgets, button);
+
+  /*  Always at the same place, to go there and back  */
+  bar->toggle = gtk_button_new ();
+  gtk_widget_set_can_focus (bar->toggle, FALSE);
+  gtk_widget_set_valign (bar->toggle, GTK_ALIGN_CENTER);
+  gtk_style_context_add_class (gtk_widget_get_style_context (bar->toggle),
+                               "easy-mode");
+  g_signal_connect (bar->toggle, "clicked",
+                    G_CALLBACK (gimp_tool_options_bar_toggle_easy),
+                    bar);
+  gtk_box_pack_end (GTK_BOX (bar), bar->toggle, FALSE, FALSE, 6);
+
+  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_container_add (GTK_CONTAINER (bar->toggle), box);
+  gtk_box_pack_start (GTK_BOX (box),
+                      gtk_image_new_from_icon_name (GIMP_ICON_WILBER,
+                                                    GTK_ICON_SIZE_MENU),
+                      FALSE, FALSE, 0);
+  bar->toggle_label = gtk_label_new (NULL);
+  gtk_box_pack_start (GTK_BOX (box), bar->toggle_label, FALSE, FALSE, 0);
+  gtk_widget_show_all (bar->toggle);
 
   /*  Let the window shrink below the width of the options  */
   scrolled = gtk_scrolled_window_new (NULL, NULL);
@@ -745,6 +804,7 @@ gimp_tool_options_bar_dispose (GObject *object)
     g_signal_handlers_disconnect_by_data (bar->context, bar);
 
   g_clear_object (&bar->context);
+  g_clear_pointer (&bar->expert_widgets, g_list_free);
   g_clear_weak_pointer (&bar->ui_manager);
 
   G_OBJECT_CLASS (parent_class)->dispose (object);
@@ -774,10 +834,47 @@ gimp_tool_options_bar_new (GimpContext   *context,
                           G_CALLBACK (gimp_tool_options_bar_tool_changed),
                           bar);
 
-  gimp_tool_options_bar_tool_changed (context,
-                                      gimp_context_get_tool (context), bar);
+  gimp_tool_options_bar_set_easy (bar, FALSE);
 
   return GTK_WIDGET (bar);
+}
+
+/**
+ * gimp_tool_options_bar_set_easy:
+ * @bar:  the bar
+ * @easy: whether Easy Mode is on
+ *
+ * In Easy Mode, the name of the tool and its few most important options are
+ * shown, as sliders.
+ **/
+void
+gimp_tool_options_bar_set_easy (GimpToolOptionsBar *bar,
+                                gboolean            easy)
+{
+  GList *list;
+
+  g_return_if_fail (GIMP_IS_TOOL_OPTIONS_BAR (bar));
+
+  bar->easy = easy;
+
+  for (list = bar->expert_widgets; list; list = g_list_next (list))
+    gtk_widget_set_visible (list->data, ! easy);
+
+  gtk_widget_set_visible (bar->tool_name, easy);
+
+  gtk_label_set_text (GTK_LABEL (bar->toggle_label),
+                      easy ? _("Classic Layout") : _("Easy Mode"));
+  gtk_widget_set_tooltip_text (bar->toggle,
+                               easy ?
+                               _("Back to all menus, tools and panels. Your "
+                                 "picture stays as it is") :
+                               _("A simple layout with the everyday jobs in "
+                                 "plain words. Your picture stays as it is, "
+                                 "and you can come back at any time"));
+
+  gimp_tool_options_bar_tool_changed (bar->context,
+                                      gimp_context_get_tool (bar->context),
+                                      bar);
 }
 
 
@@ -827,6 +924,76 @@ gimp_tool_options_bar_activate (GtkWidget          *button,
 }
 
 static void
+gimp_tool_options_bar_toggle_easy (GtkWidget          *button,
+                                   GimpToolOptionsBar *bar)
+{
+  g_object_set (bar->context->gimp->config,
+                "easy-layout", ! bar->easy,
+                NULL);
+}
+
+static gboolean
+gimp_tool_options_bar_is_easy (const OptionItem *item)
+{
+  gint i;
+
+  /*  "Select Subject" and the like are easy  */
+  if (item->type == ITEM_ACTION || item->type == ITEM_SEPARATOR)
+    return TRUE;
+
+  for (i = 0; i < G_N_ELEMENTS (easy_properties); i++)
+    if (! strcmp (item->property, easy_properties[i]))
+      return TRUE;
+
+  return FALSE;
+}
+
+/*  A slider with its name inside, instead of a field for numbers  */
+static GtkWidget *
+gimp_tool_options_bar_slider (GObject          *options,
+                              const OptionItem *item,
+                              GParamSpec       *pspec,
+                              const gchar      *text)
+{
+  GtkWidget *scale;
+  gchar     *label;
+  gint       length;
+
+  if (item->type == ITEM_PERCENT)
+    {
+      scale = gimp_prop_spin_scale_new (options, item->property, 0.01, 0.1, 0);
+      gimp_prop_widget_set_factor (scale, 100.0, 1.0, 10.0, 0);
+    }
+  else
+    {
+      scale = gimp_prop_spin_scale_new (options, item->property, 1.0, 10.0, 0);
+
+      /*  the useful sizes, larger ones can still be typed  */
+      if ((G_IS_PARAM_SPEC_DOUBLE (pspec) &&
+           G_PARAM_SPEC_DOUBLE (pspec)->maximum > 1000.0) ||
+          (G_IS_PARAM_SPEC_INT (pspec) &&
+           G_PARAM_SPEC_INT (pspec)->maximum > 1000))
+        {
+          gimp_spin_scale_set_scale_limits (GIMP_SPIN_SCALE (scale),
+                                            1.0, 1000.0);
+          gimp_spin_scale_set_gamma (GIMP_SPIN_SCALE (scale), 1.7);
+        }
+    }
+
+  /*  the full layout shows this one without a name, next to its checkbox  */
+  label  = g_strdup (*text ? text : _("Line width"));
+  length = strlen (label);
+  if (length > 0 && label[length - 1] == ':')
+    label[length - 1] = '\0';
+
+  gimp_spin_scale_set_label (GIMP_SPIN_SCALE (scale), label);
+  gtk_widget_set_size_request (scale, 180, -1);
+  g_free (label);
+
+  return scale;
+}
+
+static void
 gimp_tool_options_bar_tool_changed (GimpContext        *context,
                                     GimpToolInfo       *tool_info,
                                     GimpToolOptionsBar *bar)
@@ -839,6 +1006,7 @@ gimp_tool_options_bar_tool_changed (GimpContext        *context,
   if (! tool_info || ! tool_info->tool_options)
     {
       gtk_image_clear (GTK_IMAGE (bar->icon));
+      gtk_label_set_text (GTK_LABEL (bar->tool_name), NULL);
       return;
     }
 
@@ -846,6 +1014,7 @@ gimp_tool_options_bar_tool_changed (GimpContext        *context,
                                 gimp_viewable_get_icon_name (GIMP_VIEWABLE (tool_info)),
                                 GTK_ICON_SIZE_LARGE_TOOLBAR);
   gimp_help_set_help_data (bar->icon, tool_info->tooltip, NULL);
+  gtk_label_set_text (GTK_LABEL (bar->tool_name), tool_info->label);
 
   name = gimp_object_get_name (tool_info);
 
@@ -859,9 +1028,10 @@ gimp_tool_options_bar_tool_changed (GimpContext        *context,
           const OptionItem *item = tool_items[i].groups[g];
 
           for (; item->type != ITEM_END; item++)
-            gimp_tool_options_bar_add_item (bar,
-                                            G_OBJECT (tool_info->tool_options),
-                                            item);
+            if (! bar->easy || gimp_tool_options_bar_is_easy (item))
+              gimp_tool_options_bar_add_item (bar,
+                                              G_OBJECT (tool_info->tool_options),
+                                              item);
         }
     }
 }
@@ -945,6 +1115,12 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
       break;
 
     case ITEM_SPIN:
+      if (bar->easy)
+        {
+          widget = gimp_tool_options_bar_slider (options, item, pspec, text);
+          break;
+        }
+
       widget  = gimp_prop_spin_button_new (options, item->property,
                                            1.0, 10.0,
                                            G_IS_PARAM_SPEC_INT (pspec) ? 0 : 1);
@@ -952,6 +1128,12 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
       break;
 
     case ITEM_PERCENT:
+      if (bar->easy)
+        {
+          widget = gimp_tool_options_bar_slider (options, item, pspec, text);
+          break;
+        }
+
       widget  = gimp_prop_spin_button_new (options, item->property,
                                            0.01, 0.1, 0);
       gimp_prop_widget_set_factor (widget, 100.0, 1.0, 10.0, 0);

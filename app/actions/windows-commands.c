@@ -117,6 +117,23 @@ windows_show_tool_options_bar_cmd_callback (GimpAction *action,
                   NULL);
 }
 
+void
+windows_easy_layout_cmd_callback (GimpAction *action,
+                                  GVariant   *value,
+                                  gpointer    data)
+{
+  Gimp     *gimp;
+  gboolean  active;
+  return_if_no_gimp (gimp, data);
+
+  active = g_variant_get_boolean (value);
+
+  if (active != GIMP_GUI_CONFIG (gimp->config)->easy_layout)
+    g_object_set (gimp->config,
+                  "easy-layout", active,
+                  NULL);
+}
+
 
 void
 windows_set_tabs_position_cmd_callback (GimpAction *action,

@@ -82,6 +82,7 @@ enum
   PROP_CURSOR_HANDEDNESS,
   PROP_CUSTOM_TITLE_BAR,
   PROP_TOOL_OPTIONS_BAR,
+  PROP_EASY_LAYOUT,
 
   PROP_PLAYGROUND_NPD_TOOL,
   PROP_PLAYGROUND_SEAMLESS_CLONE_TOOL,
@@ -426,6 +427,13 @@ gimp_gui_config_class_init (GimpGuiConfigClass *klass)
                             TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_EASY_LAYOUT,
+                            "easy-layout",
+                            "Easy Mode",
+                            EASY_LAYOUT_BLURB,
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_PLAYGROUND_NPD_TOOL,
                             "playground-npd-tool",
                             "Playground N-Point Deformation tool",
@@ -656,6 +664,9 @@ gimp_gui_config_set_property (GObject      *object,
     case PROP_TOOL_OPTIONS_BAR:
       gui_config->tool_options_bar = g_value_get_boolean (value);
       break;
+    case PROP_EASY_LAYOUT:
+      gui_config->easy_layout = g_value_get_boolean (value);
+      break;
 
     case PROP_PLAYGROUND_NPD_TOOL:
       gui_config->playground_npd_tool = g_value_get_boolean (value);
@@ -824,6 +835,9 @@ gimp_gui_config_get_property (GObject    *object,
       break;
     case PROP_TOOL_OPTIONS_BAR:
       g_value_set_boolean (value, gui_config->tool_options_bar);
+      break;
+    case PROP_EASY_LAYOUT:
+      g_value_set_boolean (value, gui_config->easy_layout);
       break;
 
     case PROP_PLAYGROUND_NPD_TOOL:

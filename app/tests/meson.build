@@ -39,6 +39,7 @@ app_tests = [
   'core',
   'gimpidtable',
   'layout',
+  'layout-transition',
   'mask-edges',
   'object-finder',
   'replace-color',

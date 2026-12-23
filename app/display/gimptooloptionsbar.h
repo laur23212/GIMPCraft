@@ -27,3 +27,6 @@ G_DECLARE_FINAL_TYPE (GimpToolOptionsBar, gimp_tool_options_bar,
 
 GtkWidget * gimp_tool_options_bar_new (GimpContext   *context,
                                        GimpUIManager *ui_manager);
+
+void        gimp_tool_options_bar_set_easy (GimpToolOptionsBar *bar,
+                                            gboolean            easy);

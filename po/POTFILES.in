@@ -286,6 +286,7 @@ app/display/gimpdisplayshell-selectionbar.c
 app/display/gimpdisplayshell-title.c
 app/display/gimpdisplayshell-tool-events.c
 app/display/gimpdisplayshell-utils.c
+app/display/gimpeasypanel.c
 app/display/gimpimagewindow.c
 app/display/gimpmodifiersmanager.c
 app/display/gimpnavigationeditor.c

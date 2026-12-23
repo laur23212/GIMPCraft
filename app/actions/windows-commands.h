@@ -31,6 +31,9 @@ void  windows_show_tabs_cmd_callback              (GimpAction *action,
 void  windows_show_tool_options_bar_cmd_callback  (GimpAction *action,
                                                    GVariant   *value,
                                                    gpointer    data);
+void  windows_easy_layout_cmd_callback            (GimpAction *action,
+                                                   GVariant   *value,
+                                                   gpointer    data);
 void  windows_set_tabs_position_cmd_callback      (GimpAction *action,
                                                    GVariant   *value,
                                                    gpointer    data);

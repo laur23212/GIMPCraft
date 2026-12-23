@@ -1803,3 +1803,21 @@ gimp_layer_tree_view_alpha_changed (GimpLayer         *layer,
                                           layers);
     }
 }
+
+/**
+ * gimp_layer_tree_view_set_simple:
+ * @view: a #GimpLayerTreeView
+ *
+ * Leaves only the layers, their eyes and the opacity, for Easy Mode.
+ **/
+void
+gimp_layer_tree_view_set_simple (GimpLayerTreeView *view)
+{
+  g_return_if_fail (GIMP_IS_LAYER_TREE_VIEW (view));
+
+  gtk_widget_set_visible (view->priv->layer_mode_box, FALSE);
+  gtk_widget_set_visible (GTK_WIDGET (gimp_editor_get_button_box (GIMP_EDITOR (view))),
+                          FALSE);
+  gtk_tree_view_set_headers_visible (GIMP_CONTAINER_TREE_VIEW (view)->view,
+                                     FALSE);
+}
