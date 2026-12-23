@@ -33,6 +33,7 @@
 #include "gegl/gimp-gegl-utils.h"
 
 #include "gimp.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpbuffer.h"
 #include "gimpchannel.h"
 #include "gimpcontext.h"
@@ -388,7 +389,8 @@ gimp_image_new_copy_drawables (GimpImage *image,
                                  gimp_item_get_visible (iter->data) : TRUE,
                                  FALSE);
           gimp_layer_set_mode (new_layer,
-                               n_drawables > 1 && GIMP_IS_LAYER (iter->data) ?
+                               (n_drawables > 1 && GIMP_IS_LAYER (iter->data)) ||
+                               GIMP_IS_ADJUSTMENT_LAYER (new_layer) ?
                                gimp_layer_get_mode (iter->data) :
                                gimp_image_get_default_new_layer_mode (new_image),
                                FALSE);

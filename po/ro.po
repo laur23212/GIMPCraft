@@ -32218,3 +32218,205 @@ msgstr "Culoarea _nouă:"
 
 msgid "Objects cannot be recognized on this computer, only colors were used. Reinstalling GIMPCraft may help."
 msgstr "Obiectele nu pot fi recunoscute pe acest calculator, au fost folosite doar culorile. Reinstalarea GIMPCraft poate ajuta."
+
+msgctxt "layers-action"
+msgid "New Brightness-Contrast Adjustment Layer..."
+msgstr "Strat nou de ajustare: luminozitate și contrast..."
+
+msgctxt "layers-action"
+msgid "B_rightness-Contrast..."
+msgstr "Luminozitate și cont_rast..."
+
+msgctxt "layers-action"
+msgid "Make what is below lighter or darker, and change its contrast"
+msgstr "Luminează sau întunecă ce este dedesubt și îi schimbă contrastul"
+
+msgctxt "layers-action"
+msgid "New Levels Adjustment Layer..."
+msgstr "Strat nou de ajustare: niveluri..."
+
+msgctxt "layers-action"
+msgid "_Levels..."
+msgstr "Nive_luri..."
+
+msgctxt "layers-action"
+msgid "Set the darkest, the middle and the lightest tones of what is below"
+msgstr "Stabilește tonurile cele mai închise, medii și cele mai deschise din ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Curves Adjustment Layer..."
+msgstr "Strat nou de ajustare: curbe..."
+
+msgctxt "layers-action"
+msgid "_Curves..."
+msgstr "_Curbe..."
+
+msgctxt "layers-action"
+msgid "Change the tones of what is below with a curve"
+msgstr "Schimbă cu o curbă tonurile din ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Exposure Adjustment Layer..."
+msgstr "Strat nou de ajustare: expunere..."
+
+msgctxt "layers-action"
+msgid "_Exposure..."
+msgstr "_Expunere..."
+
+msgctxt "layers-action"
+msgid "Change the exposure of what is below"
+msgstr "Schimbă expunerea pentru ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Hue-Saturation Adjustment Layer..."
+msgstr "Strat nou de ajustare: nuanță și saturație..."
+
+msgctxt "layers-action"
+msgid "_Hue-Saturation..."
+msgstr "_Nuanță și saturație..."
+
+msgctxt "layers-action"
+msgid "Change the colors of what is below, and how strong they are"
+msgstr "Schimbă culorile din ce este dedesubt și cât de puternice sunt"
+
+msgctxt "layers-action"
+msgid "New Color Balance Adjustment Layer..."
+msgstr "Strat nou de ajustare: balans de culoare..."
+
+msgctxt "layers-action"
+msgid "Color _Balance..."
+msgstr "_Balans de culoare..."
+
+msgctxt "layers-action"
+msgid "Shift the colors of what is below"
+msgstr "Deplasează culorile din ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Color Temperature Adjustment Layer..."
+msgstr "Strat nou de ajustare: temperatură de culoare..."
+
+msgctxt "layers-action"
+msgid "Color _Temperature..."
+msgstr "_Temperatură de culoare..."
+
+msgctxt "layers-action"
+msgid "Make what is below warmer or cooler"
+msgstr "Face mai cald sau mai rece ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Black & White Adjustment Layer..."
+msgstr "Strat nou de ajustare: alb-negru..."
+
+msgctxt "layers-action"
+msgid "Black & _White..."
+msgstr "_Alb-negru..."
+
+msgctxt "layers-action"
+msgid "Make what is below black and white, and choose how light each color gets"
+msgstr "Face alb-negru ce este dedesubt și alegeți cât de deschisă devine fiecare culoare"
+
+msgctxt "layers-action"
+msgid "New Colorize Adjustment Layer..."
+msgstr "Strat nou de ajustare: colorare..."
+
+msgctxt "layers-action"
+msgid "C_olorize..."
+msgstr "C_olorare..."
+
+msgctxt "layers-action"
+msgid "Give what is below a single color"
+msgstr "Dă o singură culoare la ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Invert Adjustment Layer"
+msgstr "Strat nou de ajustare: inversare"
+
+msgctxt "layers-action"
+msgid "_Invert"
+msgstr "_Inversare"
+
+msgctxt "layers-action"
+msgid "Turn the colors of what is below into their opposites"
+msgstr "Transformă în opusul lor culorile din ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Posterize Adjustment Layer..."
+msgstr "Strat nou de ajustare: posterizare..."
+
+msgctxt "layers-action"
+msgid "_Posterize..."
+msgstr "_Posterizare..."
+
+msgctxt "layers-action"
+msgid "Reduce what is below to a few colors"
+msgstr "Reduce la câteva culori ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Threshold Adjustment Layer..."
+msgstr "Strat nou de ajustare: prag..."
+
+msgctxt "layers-action"
+msgid "T_hreshold..."
+msgstr "P_rag..."
+
+msgctxt "layers-action"
+msgid "Reduce what is below to black and white without grays"
+msgstr "Reduce la alb și negru, fără griuri, ce este dedesubt"
+
+msgctxt "layers-action"
+msgid "New Adjustment Layer"
+msgstr "Strat nou de ajustare"
+
+msgctxt "layers-action"
+msgid "New Ad_justment Layer"
+msgstr "Strat nou de a_justare"
+
+msgid "Create a new adjustment layer, which changes the colors of the layers below"
+msgstr "Creează un strat nou de ajustare, care schimbă culorile straturilor de dedesubt"
+
+msgid "This does not work in an image with indexed colors."
+msgstr "Nu funcționează într-o imagine cu culori indexate."
+
+msgid "This does not work in a grayscale image."
+msgstr "Nu funcționează într-o imagine în tonuri de gri."
+
+msgid "Adjustment Layer"
+msgstr "Strat de ajustare"
+
+msgid "Cannot merge down to an adjustment layer. Select both layers to merge them with the one below."
+msgstr "Nu se poate contopi în jos cu un strat de ajustare. Selectați ambele straturi pentru a le contopi cu cel de dedesubt."
+
+msgctxt "undo-type"
+msgid "Add Adjustment Layer"
+msgstr "Adăugare strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Flip Adjustment Layer"
+msgstr "Răsturnare strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Move Adjustment Layer"
+msgstr "Mutare strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Rename Adjustment Layer"
+msgstr "Redenumire strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Resize Adjustment Layer"
+msgstr "Redimensionare strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Rotate Adjustment Layer"
+msgstr "Rotire strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Scale Adjustment Layer"
+msgstr "Scalare strat de ajustare"
+
+msgctxt "undo-type"
+msgid "Transform Adjustment Layer"
+msgstr "Transformare strat de ajustare"
+
+msgid "An adjustment layer has no pixels. Paint on its mask instead."
+msgstr "Un strat de ajustare nu are pixeli. Pictați pe masca lui."

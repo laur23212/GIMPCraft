@@ -35,6 +35,8 @@
 
 #include "core/gimp.h"
 #include "core/gimp-filter-history.h"
+#include "core/gimpdrawable.h"
+#include "core/gimpdrawablefilter.h"
 #include "core/gimpimage.h"
 #include "core/gimpitem.h"
 #include "core/gimpprogress.h"
@@ -324,4 +326,66 @@ filters_run_procedure (Gimp          *gimp,
 
       gimp_value_array_unref (args);
     }
+}
+
+/**
+ * filters_edit_filter:
+ * @gimp:    the #Gimp instance
+ * @display: the display to show the settings on
+ * @filter:  an effect which is on a layer, a channel or a mask
+ *
+ * Opens the settings of an effect which is there already, to change them.
+ *
+ * Returns: %FALSE when they can't be changed, the user was told why.
+ */
+gboolean
+filters_edit_filter (Gimp               *gimp,
+                     GimpDisplay        *display,
+                     GimpDrawableFilter *filter)
+{
+  GimpDrawable  *drawable;
+  GeglNode      *node;
+  GimpProcedure *procedure;
+  gchar         *operation = NULL;
+  gchar         *name      = NULL;
+
+  g_return_val_if_fail (GIMP_IS_GIMP (gimp), FALSE);
+  g_return_val_if_fail (GIMP_IS_DISPLAY (display), FALSE);
+  g_return_val_if_fail (GIMP_IS_DRAWABLE_FILTER (filter), FALSE);
+
+  drawable = gimp_drawable_filter_get_drawable (filter);
+  node     = gimp_drawable_filter_get_operation (filter);
+
+  if (! gimp_item_is_visible (GIMP_ITEM (drawable)) &&
+      ! GIMP_GUI_CONFIG (gimp->config)->edit_non_visible)
+    {
+      gimp_message_literal (gimp, G_OBJECT (display), GIMP_MESSAGE_ERROR,
+                            _("A selected layer is not visible."));
+      return FALSE;
+    }
+
+  if (gimp_item_is_content_locked (GIMP_ITEM (drawable), NULL))
+    {
+      gimp_message_literal (gimp, G_OBJECT (display), GIMP_MESSAGE_WARNING,
+                            _("A selected layer's pixels are locked."));
+      return FALSE;
+    }
+
+  gegl_node_get (node,   "operation", &operation, NULL);
+  g_object_get  (filter, "name",      &name,      NULL);
+
+  g_return_val_if_fail (operation != NULL, FALSE);
+
+  procedure = gimp_gegl_procedure_new (gimp, filter,
+                                       GIMP_RUN_INTERACTIVE, NULL,
+                                       operation, name, name,
+                                       NULL, NULL, NULL);
+
+  filters_run_procedure (gimp, display, procedure, GIMP_RUN_INTERACTIVE);
+
+  g_object_unref (procedure);
+  g_free (operation);
+  g_free (name);
+
+  return TRUE;
 }

@@ -43,6 +43,27 @@
         <item><attribute name="action">app.layers-color-tag-violet</attribute></item>
         <item><attribute name="action">app.layers-color-tag-gray</attribute></item>
       </submenu>
+      <submenu>
+        <attribute name="label" translatable="yes" context="layers-action">New Adjustment Layer</attribute>
+        <section>
+          <item><attribute name="action">app.layers-adjustment-brightness-contrast</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-levels</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-curves</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-exposure</attribute></item>
+        </section>
+        <section>
+          <item><attribute name="action">app.layers-adjustment-hue-saturation</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-color-balance</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-color-temperature</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-black-white</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-colorize</attribute></item>
+        </section>
+        <section>
+          <item><attribute name="action">app.layers-adjustment-invert</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-posterize</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-threshold</attribute></item>
+        </section>
+      </submenu>
       <section>
         <item><attribute name="action">app.layers-new</attribute></item>
         <item><attribute name="action">app.layers-new-from-visible</attribute></item>

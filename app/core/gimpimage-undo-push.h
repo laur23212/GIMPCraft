@@ -210,6 +210,14 @@ GimpUndo * gimp_image_undo_push_group_layer_convert (GimpImage      *image,
                                                      const gchar    *undo_desc,
                                                      GimpGroupLayer *group);
 
+/*  adjustment layer undos  */
+
+GimpUndo * gimp_image_undo_push_adjustment_layer_state
+                                                    (GimpImage           *image,
+                                                     const gchar         *undo_desc,
+                                                     GimpAdjustmentLayer *layer,
+                                                     gboolean             after);
+
 /*  rasterizable undos  */
 
 GimpUndo * gimp_image_undo_push_rasterizable        (GimpImage        *image,

@@ -34,6 +34,8 @@
 #include "gimpdrawableundo.h"
 #include "gimpfloatingselectionundo.h"
 #include "gimpgrid.h"
+#include "gimpadjustmentlayer.h"
+#include "gimpadjustmentlayerundo.h"
 #include "gimpgrouplayer.h"
 #include "gimpgrouplayerundo.h"
 #include "gimpguide.h"
@@ -873,6 +875,29 @@ gimp_image_undo_push_group_layer_convert (GimpImage      *image,
                                GIMP_UNDO_GROUP_LAYER_CONVERT, undo_desc,
                                GIMP_DIRTY_ITEM | GIMP_DIRTY_DRAWABLE,
                                "item", group,
+                               NULL);
+}
+
+
+/****************************/
+/*  Adjustment Layer Undos  */
+/****************************/
+
+GimpUndo *
+gimp_image_undo_push_adjustment_layer_state (GimpImage           *image,
+                                             const gchar         *undo_desc,
+                                             GimpAdjustmentLayer *layer,
+                                             gboolean             after)
+{
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+  g_return_val_if_fail (GIMP_IS_ADJUSTMENT_LAYER (layer), NULL);
+  g_return_val_if_fail (gimp_item_is_attached (GIMP_ITEM (layer)), NULL);
+
+  return gimp_image_undo_push (image, GIMP_TYPE_ADJUSTMENT_LAYER_UNDO,
+                               GIMP_UNDO_ADJUSTMENT_LAYER_STATE, undo_desc,
+                               GIMP_DIRTY_ITEM | GIMP_DIRTY_DRAWABLE,
+                               "item",  layer,
+                               "after", after,
                                NULL);
 }
 

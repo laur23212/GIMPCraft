@@ -34,11 +34,13 @@
 #include "operations/layer-modes/gimp-layer-modes.h"
 
 #include "core/gimp.h"
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpchannel.h"
 #include "core/gimpchannel-combine.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
 #include "core/gimpdrawable-fill.h"
+#include "core/gimpdrawablefilter.h"
 #include "core/gimpgrouplayer.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-merge.h"
@@ -80,6 +82,7 @@
 #include "display/gimpdisplayshell.h"
 #include "display/gimpimagewindow.h"
 
+#include "tools/gimpfiltertool.h"
 #include "tools/gimppathtool.h"
 #include "tools/gimptexttool.h"
 #include "tools/gimptools-utils.h"
@@ -92,6 +95,7 @@
 #include "dialogs/scale-dialog.h"
 
 #include "actions.h"
+#include "filters-commands.h"
 #include "items-commands.h"
 #include "layers-commands.h"
 
@@ -99,6 +103,9 @@
 
 
 /*  local function prototypes  */
+
+static gboolean
+              layers_adjustment_has_settings  (GimpAdjustmentLayer   *layer);
 
 static void   layers_new_callback             (GtkWidget             *dialog,
                                                GimpImage             *image,
@@ -215,6 +222,10 @@ layers_edit_cmd_callback (GimpAction *action,
     layers_edit_text_cmd_callback (action, value, data);
   else if (gimp_item_is_vector_layer (GIMP_ITEM (layers->data)))
     layers_edit_vector_cmd_callback (action, value, data);
+  else if (GIMP_IS_ADJUSTMENT_LAYER (layers->data) &&
+           layers_adjustment_has_settings (layers->data))
+    filters_edit_filter (image->gimp, action_data_get_display (data),
+                         gimp_adjustment_layer_get_filter (layers->data));
   else
     layers_edit_attributes_cmd_callback (action, value, data);
 }
@@ -512,7 +523,7 @@ layers_new_last_vals_cmd_callback (GimpAction *action,
       run_once = FALSE;
       if (iter)
         {
-          if (gimp_viewable_get_children (GIMP_VIEWABLE (iter->data)))
+          if (gimp_viewable_takes_children (GIMP_VIEWABLE (iter->data)))
             {
               parent   = iter->data;
               position = 0;
@@ -653,6 +664,54 @@ layers_new_group_cmd_callback (GimpAction *action,
                                gpointer    data)
 {
   layers_new_group (data, 2);
+}
+
+void
+layers_new_adjustment_cmd_callback (GimpAction *action,
+                                    GVariant   *value,
+                                    gpointer    data)
+{
+  GimpImage   *image;
+  GimpDisplay *display;
+  GimpLayer   *layer;
+  gchar       *name;
+  gsize        length;
+  return_if_no_image (image, data);
+  return_if_no_display (display, data);
+
+  /*  "_Levels..." makes a layer named "Levels"  */
+  name = gimp_strip_uline (gimp_action_get_short_label (action));
+
+  length = strlen (name);
+  while (length > 0 && name[length - 1] == '.')
+    name[--length] = '\0';
+
+  /*  settings which are still open get accepted, before there's more to undo */
+  tool_manager_control_active (image->gimp, GIMP_TOOL_ACTION_COMMIT, display);
+
+  layer = gimp_adjustment_layer_add_new (image, name,
+                                         g_variant_get_string (value, NULL),
+                                         gimp_action_get_icon_name (action));
+  gimp_image_flush (image);
+  g_free (name);
+
+  if (layers_adjustment_has_settings (GIMP_ADJUSTMENT_LAYER (layer)))
+    {
+      GimpDrawableFilter *filter;
+      GimpUndo           *undo;
+      GimpTool           *tool;
+
+      filter = gimp_adjustment_layer_get_filter (GIMP_ADJUSTMENT_LAYER (layer));
+      undo   = gimp_undo_stack_peek (gimp_image_get_undo_stack (image));
+
+      filters_edit_filter (image->gimp, display, filter);
+
+      tool = tool_manager_get_active (image->gimp);
+
+      if (GIMP_IS_FILTER_TOOL (tool) &&
+          GIMP_FILTER_TOOL (tool)->existing_filter == filter)
+        gimp_filter_tool_set_cancel_undo (GIMP_FILTER_TOOL (tool), undo);
+    }
 }
 
 void
@@ -1108,7 +1167,7 @@ layers_merge_group_cmd_callback (GimpAction *action,
 
   for (iter = layers; iter; iter = iter->next)
     {
-      if (gimp_viewable_get_children (GIMP_VIEWABLE (iter->data)))
+      if (gimp_viewable_takes_children (GIMP_VIEWABLE (iter->data)))
         {
           GList *iter2;
 
@@ -1130,7 +1189,7 @@ layers_merge_group_cmd_callback (GimpAction *action,
                * These will be rendered and merged through the
                * pass-through by definition.
                */
-              if (gimp_viewable_get_children (GIMP_VIEWABLE (iter2->data)) &&
+              if (gimp_viewable_takes_children (GIMP_VIEWABLE (iter2->data)) &&
                   gimp_layer_get_mode (iter2->data) == GIMP_LAYER_MODE_PASS_THROUGH)
                 {
                   GimpLayer *pass_through_parent = gimp_layer_get_parent (iter2->data);
@@ -2505,6 +2564,29 @@ layers_color_tag_cmd_callback (GimpAction *action,
 
 /*  private functions  */
 
+static gboolean
+layers_adjustment_has_settings (GimpAdjustmentLayer *layer)
+{
+  GimpDrawableFilter  *filter = gimp_adjustment_layer_get_filter (layer);
+  GParamSpec         **pspecs;
+  gchar               *operation;
+  guint                n_pspecs;
+
+  if (! filter)
+    return FALSE;
+
+  gegl_node_get (gimp_drawable_filter_get_operation (filter),
+                 "operation", &operation,
+                 NULL);
+
+  pspecs = gegl_operation_list_properties (operation, &n_pspecs);
+
+  g_free (pspecs);
+  g_free (operation);
+
+  return n_pspecs > 0;
+}
+
 static void
 layers_new_callback (GtkWidget              *dialog,
                      GimpImage              *image,
@@ -2565,7 +2647,7 @@ layers_new_callback (GtkWidget              *dialog,
       run_once = FALSE;
       if (iter)
         {
-          if (gimp_viewable_get_children (GIMP_VIEWABLE (iter->data)))
+          if (gimp_viewable_takes_children (GIMP_VIEWABLE (iter->data)))
             {
               parent   = iter->data;
               position = 0;

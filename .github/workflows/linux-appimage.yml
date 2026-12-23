@@ -145,7 +145,7 @@ jobs:
           xvfb-run -a dbus-run-session -- \
             meson test -C _build-x86_64 --no-rebuild --print-errorlogs --suite app
           # Skipped tests pass as well, these must have run.
-          for test in object-finder subject-finder replace-color select-preview; do
+          for test in adjustment-layer object-finder subject-finder replace-color select-preview; do
             grep -A60 "$test" _build-x86_64/meson-logs/testlog.txt | grep -q '^ok' || { echo "::error::$test did not run"; exit 1; }
             ! grep -q 'There is no ONNX Runtime\|There is no neural network' _build-x86_64/meson-logs/testlog.txt
           done

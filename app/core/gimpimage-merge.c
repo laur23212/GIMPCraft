@@ -35,6 +35,7 @@
 #include "path/gimppath.h"
 
 #include "gimp.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpcontext.h"
 #include "gimpdrawable-filters.h"
 #include "gimperror.h"
@@ -55,6 +56,8 @@
 #include "gimp-intl.h"
 
 
+static gboolean    gimp_image_merge_is_pass_through
+                                              (GimpLayer     *layer);
 static GSList    * gimp_image_trim_merge_list (GimpImage     *image,
                                                GSList        *merge_list);
 static GimpLayer * gimp_image_merge_layers    (GimpImage     *image,
@@ -190,11 +193,13 @@ gimp_image_merge_visible_layers (GimpImage     *image,
               g_slist_free (invisible_list);
             }
 
-          new_layers = g_list_prepend (new_layers, layer);
+          if (layer)
+            new_layers = g_list_prepend (new_layers, layer);
         }
     }
 
-  gimp_image_set_selected_layers (image, new_layers);
+  if (new_layers)
+    gimp_image_set_selected_layers (image, new_layers);
   gimp_image_undo_group_end (image);
   gimp_unset_busy (image->gimp);
 
@@ -306,7 +311,7 @@ gimp_image_merge_down (GimpImage      *image,
           g_list_free_full (merge_lists, (GDestroyNotify) g_slist_free);
           return NULL;
         }
-      if (gimp_layer_get_mode (list->data) == GIMP_LAYER_MODE_PASS_THROUGH)
+      if (gimp_image_merge_is_pass_through (list->data))
         {
           g_set_error_literal (error, GIMP_ERROR, GIMP_FAILED,
                                _("Cannot merge down a pass through layer group."));
@@ -345,7 +350,26 @@ gimp_image_merge_down (GimpImage      *image,
 
           if (gimp_item_get_visible (GIMP_ITEM (layer)))
             {
-              if (gimp_viewable_get_children (GIMP_VIEWABLE (layer)))
+              if (GIMP_IS_ADJUSTMENT_LAYER (layer))
+                {
+                  /*  there are no pixels in it to merge something into, it
+                   *  has to be merged down as well
+                   */
+                  if (! g_list_find (layers, layer))
+                    {
+                      g_set_error_literal (error, GIMP_ERROR, GIMP_FAILED,
+                                           _("Cannot merge down to an "
+                                             "adjustment layer. Select both "
+                                             "layers to merge them with the "
+                                             "one below."));
+                      if (blink_item)
+                        *blink_item = GIMP_ITEM (layer);
+                      g_list_free (layers);
+                      g_list_free_full (merge_lists, (GDestroyNotify) g_slist_free);
+                      return NULL;
+                    }
+                }
+              else if (gimp_viewable_get_children (GIMP_VIEWABLE (layer)))
                 {
                   g_set_error_literal (error, GIMP_ERROR, GIMP_FAILED,
                                        _("Cannot merge down to a layer group."));
@@ -629,6 +653,16 @@ gimp_image_merge_visible_paths (GimpImage  *image,
 
 /*  private functions  */
 
+/* Whether the layer shows the layers below it even when it is rendered alone.
+ * An adjustment layer only has to be merged with what it is meant to change.
+ */
+static gboolean
+gimp_image_merge_is_pass_through (GimpLayer *layer)
+{
+  return (gimp_layer_get_mode (layer) == GIMP_LAYER_MODE_PASS_THROUGH &&
+          ! GIMP_IS_ADJUSTMENT_LAYER (layer));
+}
+
 static GSList *
 gimp_image_trim_merge_list (GimpImage *image,
                             GSList    *merge_list)
@@ -674,8 +708,7 @@ gimp_image_trim_merge_list (GimpImage *image,
         {
           trimmed_list = g_slist_append (trimmed_list, layer);
 
-          if (gimp_viewable_get_children (GIMP_VIEWABLE (layer)) &&
-              gimp_layer_get_mode (layer) == GIMP_LAYER_MODE_PASS_THROUGH)
+          if (gimp_image_merge_is_pass_through (layer))
             pass_through = g_slist_append (pass_through, layer);
         }
     }
@@ -712,6 +745,7 @@ gimp_image_merge_layers (GimpImage     *image,
   GeglNode         *last_node_source = NULL;
   GimpParasiteList *parasites;
   GSList           *trimmed_list;
+  gboolean          first = TRUE;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
@@ -751,11 +785,23 @@ gimp_image_merge_layers (GimpImage     *image,
 
       layer = layers->data;
 
-      /* Merge down filter effects so they can be restored on undo */
-      gimp_drawable_merge_filters (GIMP_DRAWABLE (layer));
-      gimp_drawable_clear_filters (GIMP_DRAWABLE (layer));
+      if (GIMP_IS_ADJUSTMENT_LAYER (layer))
+        {
+          /* It only changes the pixels of the others, the merged layer is as
+           * large as it would be without it.
+           */
+          if (merge_type == GIMP_EXPAND_AS_NECESSARY ||
+              merge_type == GIMP_CLIP_TO_IMAGE)
+            continue;
+        }
+      else
+        {
+          /* Merge down filter effects so they can be restored on undo */
+          gimp_drawable_merge_filters (GIMP_DRAWABLE (layer));
+          gimp_drawable_clear_filters (GIMP_DRAWABLE (layer));
+        }
 
-      if (gimp_layer_get_mode (layer) == GIMP_LAYER_MODE_PASS_THROUGH)
+      if (gimp_image_merge_is_pass_through (layer))
         {
           GeglNode      *mode_node = gimp_drawable_get_mode_node (GIMP_DRAWABLE (layer));
           GeglRectangle  rect;
@@ -777,8 +823,10 @@ gimp_image_merge_layers (GimpImage     *image,
         {
         case GIMP_EXPAND_AS_NECESSARY:
         case GIMP_CLIP_TO_IMAGE:
-          if (layers == trimmed_list)
+          if (first)
             {
+              first = FALSE;
+
               x1 = off_x;
               y1 = off_y;
               x2 = off_x + width;
@@ -920,7 +968,7 @@ gimp_image_merge_layers (GimpImage     *image,
   /*  Disconnect the bottom-layer node's input, unless it's a
    *  pass-through group.
    */
-  if (gimp_layer_get_mode (bottom_layer) != GIMP_LAYER_MODE_PASS_THROUGH)
+  if (! gimp_image_merge_is_pass_through (bottom_layer))
     {
       last_node        = gimp_filter_get_node (GIMP_FILTER (bottom_layer));
       last_node_source = gegl_node_get_producer (last_node, "input", NULL);
@@ -956,8 +1004,7 @@ gimp_image_merge_layers (GimpImage     *image,
   for (layers = trimmed_list; layers; layers = g_slist_next (layers))
     {
       /* Remove the sisters below merged pass-through group layers. */
-      if (gimp_viewable_get_children (GIMP_VIEWABLE (layers->data)) &&
-          gimp_layer_get_mode (layers->data) == GIMP_LAYER_MODE_PASS_THROUGH)
+      if (gimp_image_merge_is_pass_through (layers->data))
         {
           GimpLayer     *parent;
           GimpContainer *stack;

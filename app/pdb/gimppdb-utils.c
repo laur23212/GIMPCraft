@@ -545,7 +545,7 @@ gimp_pdb_item_is_group (GimpItem  *item,
   g_return_val_if_fail (GIMP_IS_ITEM (item), FALSE);
   g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-  if (! gimp_viewable_get_children (GIMP_VIEWABLE (item)))
+  if (! gimp_viewable_takes_children (GIMP_VIEWABLE (item)))
     {
       g_set_error (error, GIMP_PDB_ERROR, GIMP_PDB_ERROR_INVALID_ARGUMENT,
                    _("Item '%s' (%d) cannot be used because it is "

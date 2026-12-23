@@ -28,12 +28,14 @@
 #include "gegl/gimp-gegl-nodes.h"
 #include "gegl/gimptilehandlervalidate.h"
 
+#include "gimpadjustmentlayer.h"
 #include "gimpasync.h"
 #include "gimpchannel.h"
 #include "gimpdrawable-filters.h"
 #include "gimpdrawable-histogram.h"
 #include "gimphistogram.h"
 #include "gimpimage.h"
+#include "gimplayermask.h"
 #include "gimpprojectable.h"
 
 
@@ -121,8 +123,41 @@ gimp_drawable_calculate_histogram_internal (GimpDrawable  *drawable,
     {
       GeglBuffer      *buffer      = gimp_drawable_get_buffer (drawable);
       GimpProjectable *projectable = NULL;
+      GeglBuffer      *mask_buffer = NULL;
+      GeglRectangle    rect        = { x, y, width, height };
+      GeglRectangle    mask_rect   = { x, y, width, height };
 
-      if (with_filters && gimp_drawable_has_visible_filters (drawable))
+      if (! gimp_channel_is_empty (mask))
+        {
+          gint off_x, off_y;
+
+          gimp_item_get_offset (GIMP_ITEM (drawable), &off_x, &off_y);
+
+          mask_buffer  = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+          mask_rect.x += off_x;
+          mask_rect.y += off_y;
+        }
+
+      if (GIMP_IS_ADJUSTMENT_LAYER (drawable))
+        {
+          GimpLayerMask *layer_mask = gimp_layer_get_mask (GIMP_LAYER (drawable));
+          gint           off_x, off_y;
+
+          /*  there is nothing in the layer, what counts is what it changes  */
+          gimp_item_get_offset (GIMP_ITEM (drawable), &off_x, &off_y);
+
+          rect.x += off_x;
+          rect.y += off_y;
+
+          buffer =
+            gimp_adjustment_layer_render_backdrop (GIMP_ADJUSTMENT_LAYER (drawable),
+                                                   &rect);
+
+          /*  the mask is as large as the layer  */
+          if (! mask_buffer && layer_mask)
+            mask_buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (layer_mask));
+        }
+      else if (with_filters && gimp_drawable_has_visible_filters (drawable))
         {
           GimpTileHandlerValidate *validate;
           GeglNode                *node;
@@ -163,47 +198,19 @@ gimp_drawable_calculate_histogram_internal (GimpDrawable  *drawable,
       if (projectable)
         gimp_projectable_begin_render (projectable);
 
-      if (! gimp_channel_is_empty (mask))
+      if (run_async)
         {
-          gint off_x, off_y;
-
-          gimp_item_get_offset (GIMP_ITEM (drawable), &off_x, &off_y);
-
-          if (run_async)
-            {
-              async = gimp_histogram_calculate_async (
-                histogram, buffer,
-                GEGL_RECTANGLE (x, y, width, height),
-                gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
-                GEGL_RECTANGLE (x + off_x, y + off_y,
-                                width, height));
-            }
-          else
-            {
-              gimp_histogram_calculate (
-                histogram, buffer,
-                GEGL_RECTANGLE (x, y, width, height),
-                gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
-                GEGL_RECTANGLE (x + off_x, y + off_y,
-                                width, height));
-            }
+          async = gimp_histogram_calculate_async (histogram,
+                                                  buffer, &rect,
+                                                  mask_buffer,
+                                                  mask_buffer ? &mask_rect : NULL);
         }
       else
         {
-          if (run_async)
-            {
-              async = gimp_histogram_calculate_async (
-                histogram, buffer,
-                GEGL_RECTANGLE (x, y, width, height),
-                NULL, NULL);
-            }
-          else
-            {
-              gimp_histogram_calculate (
-                histogram, buffer,
-                GEGL_RECTANGLE (x, y, width, height),
-                NULL, NULL);
-            }
+          gimp_histogram_calculate (histogram,
+                                    buffer, &rect,
+                                    mask_buffer,
+                                    mask_buffer ? &mask_rect : NULL);
         }
 
       if (projectable)

@@ -37,6 +37,7 @@
 #endif
 
 #include "core/gimp.h"
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpchannel.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
@@ -169,6 +170,8 @@ static void       gimp_layer_tree_view_update_borders             (GimpLayerTree
                                                                    GtkTreeIter                *iter);
 static void       gimp_layer_tree_view_mask_callback              (GimpLayer                  *mask,
                                                                    GimpLayerTreeView          *view);
+static void       gimp_layer_tree_view_adjustment_clicked      (GtkWidget                  *button,
+                                                               GimpLayerTreeView          *view);
 static void       gimp_layer_tree_view_layer_clicked              (GimpCellRendererViewable   *cell,
                                                                    const gchar                *path,
                                                                    GdkModifierType             state,
@@ -371,7 +374,7 @@ gimp_layer_tree_view_constructed (GObject *object)
                                NULL, tree_view);
 
   /*  The buttons end up in the order raise, lower, duplicate, anchor,
-   *  merge, mask, group, new, delete.
+   *  merge, mask, group, adjustment, new, delete.
    */
   gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
                          gimp_item_tree_view_get_new_button (GIMP_ITEM_TREE_VIEW (layer_view)),
@@ -381,6 +384,17 @@ gimp_layer_tree_view_constructed (GObject *object)
                                           "layers-new-group", NULL);
   gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
                          button, 3);
+
+  button = gimp_editor_add_button (GIMP_EDITOR (layer_view),
+                                   GIMP_ICON_TOOL_BRIGHTNESS_CONTRAST,
+                                   _("Create a new adjustment layer, which "
+                                     "changes the colors of the layers below"),
+                                   GIMP_HELP_LAYER_NEW_ADJUSTMENT,
+                                   G_CALLBACK (gimp_layer_tree_view_adjustment_clicked),
+                                   NULL,
+                                   G_OBJECT (layer_view));
+  gtk_box_reorder_child (gimp_editor_get_button_box (GIMP_EDITOR (layer_view)),
+                         button, 4);
 
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
                                           "layers-anchor", NULL);
@@ -1522,6 +1536,24 @@ gimp_layer_tree_view_mask_callback (GimpLayer         *layer,
 }
 
 static void
+gimp_layer_tree_view_adjustment_clicked (GtkWidget         *button,
+                                         GimpLayerTreeView *view)
+{
+  GimpEditor    *editor  = GIMP_EDITOR (view);
+  GimpUIManager *manager = gimp_editor_get_ui_manager (editor);
+
+  gimp_ui_manager_update (manager, gimp_editor_get_popup_data (editor));
+
+  gimp_ui_manager_ui_popup_at_widget (manager,
+                                      "/layers-popup/Layers Menu/New Adjustment Layer",
+                                      NULL, NULL,
+                                      button,
+                                      GDK_GRAVITY_NORTH_WEST,
+                                      GDK_GRAVITY_SOUTH_WEST,
+                                      NULL, NULL, NULL);
+}
+
+static void
 gimp_layer_tree_view_layer_clicked (GimpCellRendererViewable *cell,
                                     const gchar              *path_str,
                                     GdkModifierType           state,
@@ -1638,7 +1670,16 @@ gimp_layer_tree_view_layer_clicked (GimpCellRendererViewable *cell,
           if (! modifiers)
             {
               /* Simple clicks (without modifiers) activate the layer */
-              if (mask && gimp_layer_get_edit_mask (layer))
+              if (GIMP_IS_ADJUSTMENT_LAYER (layer) && mask)
+                {
+                  /*  there's nothing to paint on but its mask  */
+                  if (! gimp_layer_get_edit_mask (layer))
+                    gimp_action_group_set_action_active (group,
+                                                         "layers-mask-edit", TRUE);
+                  else
+                    gimp_layer_tree_view_update_borders (layer_view, &iter);
+                }
+              else if (mask && gimp_layer_get_edit_mask (layer))
                 gimp_action_group_set_action_active (group,
                                                      "layers-mask-edit", FALSE);
               else

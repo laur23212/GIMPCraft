@@ -36,3 +36,7 @@ void    filters_run_procedure                 (Gimp          *gimp,
                                                GimpDisplay   *display,
                                                GimpProcedure *procedure,
                                                GimpRunMode    run_mode);
+
+gboolean filters_edit_filter                  (Gimp               *gimp,
+                                               GimpDisplay        *display,
+                                               GimpDrawableFilter *filter);

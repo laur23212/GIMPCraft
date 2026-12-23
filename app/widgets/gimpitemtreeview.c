@@ -1086,9 +1086,7 @@ gimp_item_tree_view_get_drop_index (GimpItemTreeView         *view,
 
       if (drop_pos == GTK_TREE_VIEW_DROP_INTO_OR_AFTER)
         {
-          GimpContainer *children = gimp_viewable_get_children (dest_viewable);
-
-          if (children)
+          if (gimp_viewable_takes_children (dest_viewable))
             {
               *parent = dest_viewable;
               index   = 0;
@@ -1596,7 +1594,7 @@ gimp_item_tree_view_drop_viewables (GimpContainerTreeView   *tree_view,
   if (drop_pos == GTK_TREE_VIEW_DROP_AFTER ||
       (drop_pos == GTK_TREE_VIEW_DROP_INTO_OR_AFTER &&
        dest_viewable                                &&
-       gimp_viewable_get_children (dest_viewable)))
+       gimp_viewable_takes_children (dest_viewable)))
     {
       dropped_viewables = g_list_reverse (dropped_viewables);
     }

@@ -572,7 +572,8 @@ gimp_menu_model_get_submodel (GimpMenuModel *model,
           subsubmodel = g_menu_model_get_item_link (G_MENU_MODEL (submodel), i, G_MENU_LINK_SUBMENU);
           g_menu_model_get_item_attribute (G_MENU_MODEL (submodel), i, G_MENU_ATTRIBUTE_LABEL, "s", &label);
 
-          if (label)
+          /*  the other items have a label as well, that of their action  */
+          if (label && subsubmodel)
             {
               en_label = g_object_get_data (G_OBJECT (subsubmodel),
                                             "gimp-menu-model-en-label");

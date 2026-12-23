@@ -66,6 +66,11 @@ struct _GimpFilterTool
   /* widget */
   GimpToolWidget     *widget;
   GimpToolWidget     *grab_widget;
+
+  /*  an adjustment layer whose mask is selected again when we're done  */
+  GimpLayer          *mask_layer;
+  /*  the undo step to undo on cancel, only used to compare it  */
+  gpointer            cancel_undo;
 };
 
 struct _GimpFilterToolClass
@@ -111,6 +116,11 @@ void        gimp_filter_tool_set_config            (GimpFilterTool     *filter_t
 void        gimp_filter_tool_edit_as               (GimpFilterTool     *filter_tool,
                                                     const gchar        *new_tool_id,
                                                     GimpConfig         *config);
+
+void        gimp_filter_tool_set_existing_filter   (GimpFilterTool     *filter_tool,
+                                                    GimpDrawableFilter *filter);
+void        gimp_filter_tool_set_cancel_undo       (GimpFilterTool     *filter_tool,
+                                                    GimpUndo           *undo);
 
 gboolean    gimp_filter_tool_on_guide              (GimpFilterTool     *filter_tool,
                                                     const GimpCoords   *coords,

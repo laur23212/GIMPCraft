@@ -44,6 +44,7 @@
 #include "gegl/gimp-gegl-utils.h"
 
 #include "core/gimp.h"
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpchannel.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpdrawable-filters.h"
@@ -54,6 +55,7 @@
 #include "core/gimpimage.h"
 #include "core/gimpimage-guides.h"
 #include "core/gimpimage-pick-color.h"
+#include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
 #include "core/gimplayer.h"
 #include "core/gimplist.h"
@@ -62,6 +64,7 @@
 #include "core/gimpprojection.h"
 #include "core/gimpsettings.h"
 #include "core/gimptoolinfo.h"
+#include "core/gimpundostack.h"
 
 #include "widgets/gimplayermodebox.h"
 #include "widgets/gimppropwidgets.h"
@@ -1002,7 +1005,39 @@ gimp_filter_tool_pick_color (GimpColorTool     *color_tool,
   g_return_val_if_fail (color != NULL && GEGL_IS_COLOR (*color), FALSE);
   g_return_val_if_fail (sample_format != NULL, FALSE);
 
-  if (filter_tool->active_picker &&
+  if (filter_tool->existing_filter &&
+      GIMP_IS_ADJUSTMENT_LAYER (gimp_drawable_filter_get_drawable (filter_tool->existing_filter)))
+    {
+      /*  An adjustment layer has no colors, what counts are those which it
+       *  gets from the layers below.
+       */
+      GimpColorOptions *options = GIMP_COLOR_TOOL_GET_OPTIONS (color_tool);
+      GimpDrawable     *layer;
+      GeglBuffer       *backdrop;
+      gint              x       = floor (coords->x);
+      gint              y       = floor (coords->y);
+      gint              radius  = 0;
+
+      layer = gimp_drawable_filter_get_drawable (filter_tool->existing_filter);
+
+      if (options->sample_average)
+        radius = floor (options->average_radius);
+
+      backdrop =
+        gimp_adjustment_layer_render_backdrop (GIMP_ADJUSTMENT_LAYER (layer),
+                                               GEGL_RECTANGLE (x - radius,
+                                                               y - radius,
+                                                               2 * radius + 1,
+                                                               2 * radius + 1));
+
+      picked = gimp_gegl_buffer_pick_color (backdrop, x, y,
+                                            options->sample_average,
+                                            options->average_radius,
+                                            sample_format, pixel, color);
+
+      g_object_unref (backdrop);
+    }
+  else if (filter_tool->active_picker &&
       g_object_get_data (G_OBJECT (filter_tool->active_picker),
                          "picker-original"))
     {
@@ -1160,7 +1195,8 @@ gimp_filter_tool_real_config_notify (GimpFilterTool   *filter_tool,
 static void
 gimp_filter_tool_halt (GimpFilterTool *filter_tool)
 {
-  GimpTool *tool = GIMP_TOOL (filter_tool);
+  GimpTool  *tool = GIMP_TOOL (filter_tool);
+  GimpLayer *mask_layer;
 
   gimp_filter_tool_disable_color_picking (filter_tool);
 
@@ -1253,6 +1289,14 @@ gimp_filter_tool_halt (GimpFilterTool *filter_tool)
     }
 
   filter_tool->existing_filter = NULL;
+  filter_tool->cancel_undo     = NULL;
+
+  /*  the next thing to do with an adjustment layer is to paint on its mask  */
+  mask_layer = filter_tool->mask_layer;
+  g_clear_weak_pointer (&filter_tool->mask_layer);
+
+  if (mask_layer && gimp_layer_get_mask (mask_layer))
+    gimp_layer_set_edit_mask (mask_layer, TRUE);
 
   if (tool_manager_get_active (tool->tool_info->gimp) == tool)
     tool_manager_swap_tools (tool->tool_info->gimp, TRUE);
@@ -1941,7 +1985,23 @@ gimp_filter_tool_response (GimpToolGui    *gui,
       break;
 
     default:
-      gimp_tool_control (tool, GIMP_TOOL_ACTION_HALT, tool->display);
+      {
+        gpointer   undo  = filter_tool->cancel_undo;
+        GimpImage *image = NULL;
+
+        if (undo && tool->display)
+          image = gimp_display_get_image (tool->display);
+
+        gimp_tool_control (tool, GIMP_TOOL_ACTION_HALT, tool->display);
+
+        /*  Cancel means that nothing should have happened  */
+        if (image &&
+            undo == gimp_undo_stack_peek (gimp_image_get_undo_stack (image)))
+          {
+            gimp_image_undo (image);
+            gimp_image_flush (image);
+          }
+      }
       break;
     }
 }
@@ -2340,6 +2400,57 @@ gimp_filter_tool_edit_as (GimpFilterTool *filter_tool,
                                     index);
         }
     }
+}
+
+/**
+ * gimp_filter_tool_set_existing_filter:
+ * @filter_tool: a #GimpFilterTool
+ * @filter:      an effect which is on a layer, a channel or a mask
+ *
+ * Makes the tool change an effect which is there already. Call it before the
+ * tool is initialized.
+ *
+ * An adjustment layer usually has its mask selected. The settings are not for
+ * the mask, so the layer itself gets selected until the tool is done.
+ */
+void
+gimp_filter_tool_set_existing_filter (GimpFilterTool     *filter_tool,
+                                      GimpDrawableFilter *filter)
+{
+  GimpDrawable *drawable;
+
+  g_return_if_fail (GIMP_IS_FILTER_TOOL (filter_tool));
+  g_return_if_fail (GIMP_IS_DRAWABLE_FILTER (filter));
+
+  drawable = gimp_drawable_filter_get_drawable (filter);
+
+  filter_tool->existing_filter = filter;
+
+  if (GIMP_IS_ADJUSTMENT_LAYER (drawable) &&
+      gimp_layer_get_mask (GIMP_LAYER (drawable)))
+    {
+      g_set_weak_pointer (&filter_tool->mask_layer, GIMP_LAYER (drawable));
+
+      gimp_layer_set_edit_mask (GIMP_LAYER (drawable), FALSE);
+    }
+}
+
+/**
+ * gimp_filter_tool_set_cancel_undo:
+ * @filter_tool: a #GimpFilterTool
+ * @undo:        (nullable): the last undo step of the image
+ *
+ * When the settings were opened for something which was just added, then
+ * canceling them should take that away again. It only happens when @undo is
+ * still the last step.
+ */
+void
+gimp_filter_tool_set_cancel_undo (GimpFilterTool *filter_tool,
+                                  GimpUndo       *undo)
+{
+  g_return_if_fail (GIMP_IS_FILTER_TOOL (filter_tool));
+
+  filter_tool->cancel_undo = undo;
 }
 
 gboolean

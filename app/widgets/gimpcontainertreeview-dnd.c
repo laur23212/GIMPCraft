@@ -269,7 +269,7 @@ gimp_container_tree_view_drop_status (GimpContainerTreeView    *tree_view,
 
       gtk_tree_view_get_cell_area (tree_view->view, drop_path, NULL, &cell_area);
 
-      if (gimp_viewable_get_children (dest_viewable))
+      if (gimp_viewable_takes_children (dest_viewable))
         {
           if (gtk_tree_view_row_expanded (tree_view->view, drop_path))
             {
@@ -726,7 +726,7 @@ gimp_container_tree_view_real_drop_possible (GimpContainerTreeView   *tree_view,
 
       /*  dropping on the lower third of a group item drops into that group  */
       if (drop_pos == GTK_TREE_VIEW_DROP_INTO_OR_AFTER &&
-          gimp_viewable_get_children (dest_viewable))
+          gimp_viewable_takes_children (dest_viewable))
         {
           parent = dest_viewable;
         }
@@ -845,7 +845,7 @@ gimp_container_tree_view_real_drop_viewables (GimpContainerTreeView   *tree_view
 
       if ((drop_pos == GTK_TREE_VIEW_DROP_INTO_OR_AFTER   ||
            drop_pos == GTK_TREE_VIEW_DROP_INTO_OR_BEFORE) &&
-          gimp_viewable_get_children (dest_viewable))
+          gimp_viewable_takes_children (dest_viewable))
         {
           dest_container = gimp_viewable_get_children (dest_viewable);
           dest_viewable  = NULL;

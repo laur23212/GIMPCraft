@@ -49,6 +49,8 @@ libappcore_sources = [
   'gimp-user-install.c',
   'gimp-utils.c',
   'gimp.c',
+  'gimpadjustmentlayer.c',
+  'gimpadjustmentlayerundo.c',
   'gimpasync.c',
   'gimpasyncset.c',
   'gimpauxitem.c',

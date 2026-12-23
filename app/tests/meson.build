@@ -35,6 +35,7 @@ apptests_links += libapptestutils
 # the real GIMP and simulating pointer clicks or keyboard inputs the
 # proper way.
 app_tests = [
+  'adjustment-layer',
   'core',
   'gimpidtable',
   'layout',

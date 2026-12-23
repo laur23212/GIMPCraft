@@ -40,6 +40,7 @@
 #include "gegl/gimp-gegl-utils.h"
 
 #include "gimp-utils.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpboundary.h"
 #include "gimpchannel-select.h"
 #include "gimpcontext.h"
@@ -2377,7 +2378,7 @@ gimp_layer_create_mask (GimpLayer       *layer,
 
   /* Since empty pass through layer groups are larger than their item
    * width/height, we'll get those from the bounding box instead */
-  if (GIMP_IS_GROUP_LAYER (layer))
+  if (GIMP_IS_GROUP_LAYER (layer) && ! GIMP_IS_ADJUSTMENT_LAYER (layer))
     {
       GeglRectangle rect = gimp_layer_get_bounding_box (drawable);
 

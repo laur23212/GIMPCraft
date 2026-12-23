@@ -428,7 +428,7 @@ gimp_item_tree_get_insert_pos (GimpItemTree  *tree,
                         gimp_item_get_tree (*parent) == tree, FALSE);
   g_return_val_if_fail (*parent == NULL ||
                         *parent == GIMP_IMAGE_ACTIVE_PARENT ||
-                        gimp_viewable_get_children (GIMP_VIEWABLE (*parent)),
+                        gimp_viewable_takes_children (GIMP_VIEWABLE (*parent)),
                         FALSE);
   g_return_val_if_fail (position != NULL, FALSE);
 
@@ -445,7 +445,7 @@ gimp_item_tree_get_insert_pos (GimpItemTree  *tree,
            *  branch; add to the selected item's parent container
            *  otherwise
            */
-          if (gimp_viewable_get_children (GIMP_VIEWABLE (iter->data)))
+          if (gimp_viewable_takes_children (GIMP_VIEWABLE (iter->data)))
             {
               selected_parent = iter->data;
               *position       = 0;
@@ -531,7 +531,7 @@ gimp_item_tree_add_item (GimpItemTree *tree,
                     G_TYPE_CHECK_INSTANCE_TYPE (parent, private->item_type));
   g_return_if_fail (parent == NULL || gimp_item_get_tree (parent) == tree);
   g_return_if_fail (parent == NULL ||
-                    gimp_viewable_get_children (GIMP_VIEWABLE (parent)));
+                    gimp_viewable_takes_children (GIMP_VIEWABLE (parent)));
 
   gimp_item_tree_uniquefy_name (tree, item, NULL);
 
@@ -672,7 +672,7 @@ gimp_item_tree_reorder_item (GimpItemTree *tree,
   g_return_val_if_fail (new_parent == NULL ||
                         gimp_item_get_tree (new_parent) == tree, FALSE);
   g_return_val_if_fail (new_parent == NULL ||
-                        gimp_viewable_get_children (GIMP_VIEWABLE (new_parent)),
+                        gimp_viewable_takes_children (GIMP_VIEWABLE (new_parent)),
                         FALSE);
   g_return_val_if_fail (item != new_parent, FALSE);
   g_return_val_if_fail (new_parent == NULL ||

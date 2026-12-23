@@ -1493,6 +1493,20 @@ gimp_viewable_get_children (GimpViewable *viewable)
   return GIMP_VIEWABLE_GET_CLASS (viewable)->get_children (viewable);
 }
 
+/*  Whether something can be put into it. There are viewables with children,
+ *  as for gimp_viewable_get_children(), which never get any.
+ */
+gboolean
+gimp_viewable_takes_children (GimpViewable *viewable)
+{
+  g_return_val_if_fail (GIMP_IS_VIEWABLE (viewable), FALSE);
+
+  if (GIMP_VIEWABLE_GET_CLASS (viewable)->takes_children)
+    return GIMP_VIEWABLE_GET_CLASS (viewable)->takes_children (viewable);
+
+  return gimp_viewable_get_children (viewable) != NULL;
+}
+
 gboolean
 gimp_viewable_get_expanded (GimpViewable *viewable)
 {

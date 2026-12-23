@@ -30,6 +30,7 @@
 #include "config/gimpcoreconfig.h"
 
 #include "core/gimp.h"
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpimage.h"
 #include "core/gimplinklayer.h"
@@ -73,7 +74,8 @@ gimp_view_renderer_layer_render (GimpViewRenderer *renderer,
     {
       icon_name = GIMP_ICON_LAYER_FLOATING_SELECTION;
     }
-  else if (gimp_item_is_text_layer (GIMP_ITEM (renderer->viewable)) ||
+  else if (GIMP_IS_ADJUSTMENT_LAYER (renderer->viewable) ||
+           gimp_item_is_text_layer (GIMP_ITEM (renderer->viewable)) ||
            (GIMP_IS_LINK_LAYER (renderer->viewable) &&
             gimp_link_layer_is_monitored (GIMP_LINK_LAYER (renderer->viewable))))
     {

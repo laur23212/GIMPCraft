@@ -38,6 +38,7 @@
 #include "gegl/gimp-gegl-utils.h"
 
 #include "core/gimp.h"
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpdashpattern.h"
 #include "core/gimpdatafactory.h"
@@ -2237,6 +2238,59 @@ xcf_load_image_props (XcfInfo   *info,
   return FALSE;
 }
 
+/*  The group layer which was loaded so far is an adjustment layer  */
+static void
+xcf_load_adjustment_layer (XcfInfo            *info,
+                           GimpLayer         **layer,
+                           const GimpParasite *parasite)
+{
+  GimpLayer     *new_layer;
+  GeglRectangle  bounds;
+  const gchar   *data;
+  gchar         *text;
+  guint32        size;
+  gint           n_values;
+  GList         *link;
+
+  if (! GIMP_IS_GROUP_LAYER (*layer) || GIMP_IS_ADJUSTMENT_LAYER (*layer))
+    return;
+
+  data     = gimp_parasite_get_data (parasite, &size);
+  text     = g_strndup (data, size);
+  n_values = sscanf (text, "%d %d %d %d",
+                     &bounds.x, &bounds.y, &bounds.width, &bounds.height);
+  g_free (text);
+
+  if (n_values != 4                                                 ||
+      bounds.x < -GIMP_MAX_IMAGE_SIZE || bounds.x > GIMP_MAX_IMAGE_SIZE ||
+      bounds.y < -GIMP_MAX_IMAGE_SIZE || bounds.y > GIMP_MAX_IMAGE_SIZE ||
+      bounds.width  < 1 || bounds.width  > GIMP_MAX_IMAGE_SIZE      ||
+      bounds.height < 1 || bounds.height > GIMP_MAX_IMAGE_SIZE)
+    {
+      gimp_message_literal (info->gimp, G_OBJECT (info->progress),
+                            GIMP_MESSAGE_WARNING,
+                            "Error while loading an adjustment layer");
+      return;
+    }
+
+  new_layer = gimp_adjustment_layer_new_from_group (*layer, &bounds);
+
+  /*  Don't leave pointers to the old layer in @info  */
+  if ((link = g_list_find (info->selected_layers, *layer)))
+    link->data = new_layer;
+
+  if ((link = g_list_find (info->linked_layers, *layer)))
+    link->data = new_layer;
+
+  if (*layer == info->floating_sel)
+    info->floating_sel = NULL;
+
+  g_object_ref_sink (*layer);
+  g_object_unref (*layer);
+
+  *layer = new_layer;
+}
+
 static gboolean
 xcf_load_layer_props (XcfInfo    *info,
                       GimpImage  *image,
@@ -2532,7 +2586,12 @@ xcf_load_layer_props (XcfInfo    *info,
                 if (! p)
                   return FALSE;
 
-                if (! gimp_item_parasite_validate (GIMP_ITEM (*layer), p, &error))
+                if (! strcmp (gimp_parasite_get_name (p),
+                             GIMP_ADJUSTMENT_LAYER_PARASITE))
+                  {
+                    xcf_load_adjustment_layer (info, layer, p);
+                  }
+                else if (! gimp_item_parasite_validate (GIMP_ITEM (*layer), p, &error))
                   {
                     gimp_message (info->gimp, G_OBJECT (info->progress),
                                   GIMP_MESSAGE_WARNING,

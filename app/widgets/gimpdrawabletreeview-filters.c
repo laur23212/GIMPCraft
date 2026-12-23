@@ -28,7 +28,6 @@
 #include "widgets-types.h"
 #include "tools/tools-types.h" /* FIXME */
 
-#include "actions/gimpgeglprocedure.h"
 #include "actions/filters-commands.h"
 
 #include "config/gimpguiconfig.h"
@@ -835,14 +834,8 @@ gimp_drawable_filters_editor_edit_clicked (GtkWidget            *widget,
   op = gimp_drawable_filter_get_operation (editor->filter);
   if (op)
     {
-      GimpProcedure *procedure;
-      GVariant      *variant;
-      gchar         *operation;
-      gchar         *name;
+      gchar *operation;
 
-      g_object_get (editor->filter,
-                    "name", &name,
-                    NULL);
       g_object_get (op,
                     "operation", &operation,
                     NULL);
@@ -888,26 +881,12 @@ gimp_drawable_filters_editor_edit_clicked (GtkWidget            *widget,
             }
           else
             {
-              procedure = gimp_gegl_procedure_new (image->gimp,
-                                                   editor->filter,
-                                                   GIMP_RUN_INTERACTIVE, NULL,
-                                                   operation,
-                                                   name,
-                                                   name,
-                                                   NULL, NULL, NULL);
-
-              variant = g_variant_new_uint64 (GPOINTER_TO_SIZE (procedure));
-              g_variant_take_ref (variant);
-              filters_run_procedure (image->gimp,
-                                     gimp_context_get_display (gimp_get_user_context (image->gimp)),
-                                     procedure, GIMP_RUN_INTERACTIVE);
-
-              g_variant_unref (variant);
-              g_object_unref (procedure);
+              filters_edit_filter (image->gimp,
+                                   gimp_context_get_display (gimp_get_user_context (image->gimp)),
+                                   editor->filter);
             }
         }
 
-      g_free (name);
       g_free (operation);
     }
 }

@@ -169,6 +169,7 @@ typedef struct _GimpLayerMask                   GimpLayerMask;
 typedef struct _GimpSelection                   GimpSelection;
 typedef struct _GimpLayer                       GimpLayer;
 typedef struct _GimpGroupLayer                  GimpGroupLayer;
+typedef struct _GimpAdjustmentLayer             GimpAdjustmentLayer;
 typedef struct _GimpLinkLayer                   GimpLinkLayer;
 
 

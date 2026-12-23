@@ -38,6 +38,7 @@
 
 #include "text/gimptextlayer.h"
 
+#include "gimpadjustmentlayer.h"
 #include "gimpdrawable-filters.h"
 #include "gimpgrouplayer.h"
 #include "gimpgrouplayerundo.h"
@@ -242,6 +243,10 @@ static void
                                                       GimpGroupLayer  *group);
 static void gimp_group_layer_child_filters_changed   (GimpLayer       *child,
                                                       GimpGroupLayer  *group);
+
+static void  gimp_group_layer_push_adjustment_layers (GimpGroupLayer  *group,
+                                                      gboolean         push_undo,
+                                                      gboolean         after);
 
 static void            gimp_group_layer_flush        (GimpGroupLayer  *group);
 static void            gimp_group_layer_update       (GimpGroupLayer  *group);
@@ -741,6 +746,10 @@ static void
 gimp_group_layer_start_transform (GimpItem *item,
                              gboolean  push_undo)
 {
+  if (GET_PRIVATE (item)->transforming == 0)
+    gimp_group_layer_push_adjustment_layers (GIMP_GROUP_LAYER (item),
+                                             push_undo, FALSE);
+
   _gimp_group_layer_start_transform (GIMP_GROUP_LAYER (item), push_undo);
 
   if (GIMP_ITEM_CLASS (parent_class)->start_transform)
@@ -755,6 +764,10 @@ gimp_group_layer_end_transform (GimpItem *item,
     GIMP_ITEM_CLASS (parent_class)->end_transform (item, push_undo);
 
   _gimp_group_layer_end_transform (GIMP_GROUP_LAYER (item), push_undo);
+
+  if (GET_PRIVATE (item)->transforming == 0)
+    gimp_group_layer_push_adjustment_layers (GIMP_GROUP_LAYER (item),
+                                             push_undo, TRUE);
 }
 
 static void
@@ -1271,7 +1284,10 @@ gimp_group_layer_effective_mode_changed (GimpLayer *layer)
 
   gimp_layer_get_effective_mode (layer, &mode, NULL, NULL, NULL);
 
-  pass_through = (mode == GIMP_LAYER_MODE_PASS_THROUGH);
+  if (GIMP_GROUP_LAYER_GET_CLASS (group)->get_see_through)
+    pass_through = GIMP_GROUP_LAYER_GET_CLASS (group)->get_see_through (group);
+  else
+    pass_through = (mode == GIMP_LAYER_MODE_PASS_THROUGH);
 
   if (pass_through != private->pass_through)
     {
@@ -1949,6 +1965,21 @@ gimp_group_layer_resume_mask (GimpGroupLayer *group,
 /*  protected functions  */
 
 void
+_gimp_group_layer_update_size (GimpGroupLayer *group)
+{
+  g_return_if_fail (GIMP_IS_GROUP_LAYER (group));
+
+  if (GET_PRIVATE (group)->suspend_resize == 0)
+    {
+      gimp_group_layer_update_size (group);
+
+      /*  also when only the mask doesn't fit, as after loading it  */
+      if (GET_PRIVATE (group)->transforming == 0)
+        gimp_group_layer_update_mask_size (group);
+    }
+}
+
+void
 _gimp_group_layer_set_suspended_mask (GimpGroupLayer      *group,
                                       GeglBuffer          *buffer,
                                       const GeglRectangle *bounds)
@@ -2134,6 +2165,34 @@ gimp_group_layer_child_excludes_backdrop_changed (GimpLayer      *child,
     gimp_layer_update_excludes_backdrop (GIMP_LAYER (group));
 }
 
+/* Moving a group is undone by moving it back, which brings the adjustment
+ * layers in it to the right place, but not to the size they had.
+ */
+static void
+gimp_group_layer_push_adjustment_layers (GimpGroupLayer *group,
+                                         gboolean        push_undo,
+                                         gboolean        after)
+{
+  GimpItem *item = GIMP_ITEM (group);
+  GList    *children;
+  GList    *list;
+
+  if (! push_undo || ! gimp_item_is_attached (item))
+    return;
+
+  children =
+    gimp_item_stack_get_item_list (GIMP_ITEM_STACK (GET_PRIVATE (group)->children));
+
+  for (list = children; list; list = g_list_next (list))
+    {
+      if (GIMP_IS_ADJUSTMENT_LAYER (list->data))
+        gimp_image_undo_push_adjustment_layer_state (gimp_item_get_image (item),
+                                                     NULL, list->data, after);
+    }
+
+  g_list_free (children);
+}
+
 static void
 gimp_group_layer_flush (GimpGroupLayer *group)
 {
@@ -2201,6 +2260,9 @@ gimp_group_layer_update_size (GimpGroupLayer *group)
   bounds.y          = 0;
   bounds.width      = 1;
   bounds.height     = 1;
+
+  if (GIMP_GROUP_LAYER_GET_CLASS (group)->get_own_bounds)
+    GIMP_GROUP_LAYER_GET_CLASS (group)->get_own_bounds (group, &bounds);
 
   old_bounding_box  = private->bounding_box;
   bounding_box      = bounds;
@@ -2381,6 +2443,31 @@ gimp_group_layer_update_mask_size (GimpGroupLayer *group)
     {
       /* copy the old mask into the new mask */
       mask_buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+    }
+
+  if (GIMP_GROUP_LAYER_GET_CLASS (group)->get_own_bounds)
+    {
+      /* there are no children outside of which the mask would be meaningless,
+       * extend it to where it wasn't before
+       */
+      gimp_gegl_buffer_copy (mask_buffer,
+                             GEGL_RECTANGLE (bounds.x - mask_bounds.x,
+                                             bounds.y - mask_bounds.y,
+                                             bounds.width,
+                                             bounds.height),
+                             GEGL_ABYSS_CLAMP,
+                             buffer,
+                             GEGL_RECTANGLE (0, 0,
+                                             bounds.width, bounds.height));
+
+      gimp_drawable_set_buffer_full (GIMP_DRAWABLE (mask),
+                                     FALSE, NULL,
+                                     buffer, &bounds,
+                                     TRUE);
+
+      g_object_unref (buffer);
+
+      return;
     }
 
   intersect = gimp_rectangle_intersect (bounds.x,
@@ -2565,6 +2652,7 @@ gimp_group_layer_enter_layers (GimpLoadState  *state,
 
   gimp_savable_load (GIMP_TYPE_LAYER, state);
   gimp_savable_load (GIMP_TYPE_GROUP_LAYER, state);
+  gimp_savable_load (GIMP_TYPE_ADJUSTMENT_LAYER, state);
   gimp_savable_load (GIMP_TYPE_VECTOR_LAYER, state);
   gimp_savable_load (GIMP_TYPE_LINK_LAYER, state);
   gimp_savable_load (GIMP_TYPE_TEXT_LAYER, state);

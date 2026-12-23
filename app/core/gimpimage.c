@@ -47,6 +47,7 @@
 #include "gimp-memsize.h"
 #include "gimp-parasites.h"
 #include "gimp-utils.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpcontext.h"
 #include "gimpdrawable-filters.h"
 #include "gimpdrawable-floating-selection.h"
@@ -1430,6 +1431,13 @@ gimp_image_size_changed (GimpViewable *viewable)
     GIMP_VIEWABLE_CLASS (parent_class)->size_changed (viewable);
 
   all_items = gimp_image_get_layer_list (image);
+
+  for (list = all_items; list; list = g_list_next (list))
+    {
+      if (GIMP_IS_ADJUSTMENT_LAYER (list->data))
+        gimp_adjustment_layer_cover_canvas (list->data);
+    }
+
   for (list = all_items; list; list = g_list_next (list))
     {
       GimpLayerMask *mask = gimp_layer_get_mask (GIMP_LAYER (list->data));
@@ -5731,6 +5739,28 @@ gimp_image_add_layer (GimpImage *image,
 
   gimp_item_tree_add_item (private->layers, GIMP_ITEM (layer),
                            GIMP_ITEM (parent), position);
+
+  /*  an adjustment layer from another image doesn't have the right size  */
+  if (GIMP_IS_ADJUSTMENT_LAYER (layer))
+    {
+      gimp_adjustment_layer_cover_canvas (GIMP_ADJUSTMENT_LAYER (layer));
+    }
+  else if (gimp_viewable_get_children (GIMP_VIEWABLE (layer)))
+    {
+      GimpContainer *stack = gimp_viewable_get_children (GIMP_VIEWABLE (layer));
+      GList         *children;
+      GList         *list;
+
+      children = gimp_item_stack_get_item_list (GIMP_ITEM_STACK (stack));
+
+      for (list = children; list; list = g_list_next (list))
+        {
+          if (GIMP_IS_ADJUSTMENT_LAYER (list->data))
+            gimp_adjustment_layer_cover_canvas (list->data);
+        }
+
+      g_list_free (children);
+    }
 
   selected_layers = g_list_prepend (NULL, layer);
   gimp_image_set_selected_layers (image, selected_layers);

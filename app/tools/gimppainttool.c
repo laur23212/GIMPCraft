@@ -28,6 +28,7 @@
 #include "config/gimpdisplayconfig.h"
 #include "config/gimpguiconfig.h"
 
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimp.h"
 #include "core/gimp-utils.h"
 #include "core/gimpdrawable.h"
@@ -320,6 +321,9 @@ gimp_paint_tool_button_press (GimpTool            *tool,
       if (gimp_viewable_get_children (GIMP_VIEWABLE (drawable)))
         {
           gimp_tool_message_literal (tool, display,
+                                     GIMP_IS_ADJUSTMENT_LAYER (drawable) ?
+                                     _("An adjustment layer has no pixels. "
+                                       "Paint on its mask instead.") :
                                      _("Cannot paint on layer groups."));
           g_list_free (drawables);
 

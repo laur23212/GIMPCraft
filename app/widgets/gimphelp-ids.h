@@ -191,6 +191,7 @@
 
 #define GIMP_HELP_LAYER_NEW                       "gimp-layer-new"
 #define GIMP_HELP_LAYER_NEW_FROM_VISIBLE          "gimp-layer-new-from-visible"
+#define GIMP_HELP_LAYER_NEW_ADJUSTMENT            "gimp-layer-new-adjustment"
 #define GIMP_HELP_LAYER_DUPLICATE                 "gimp-layer-duplicate"
 #define GIMP_HELP_LAYER_ANCHOR                    "gimp-layer-anchor"
 #define GIMP_HELP_LAYER_MERGE_DOWN                "gimp-layer-merge-down"

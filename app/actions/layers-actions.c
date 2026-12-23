@@ -292,6 +292,96 @@ static const GimpActionEntry layers_actions[] =
     GIMP_HELP_LAYER_ALPHA_REMOVE }
 };
 
+/*  The value is the GEGL operation which changes the colors. The short label
+ *  without its dots is also the name of the new layer.
+ */
+static const GimpStringActionEntry layers_adjustment_actions[] =
+{
+  { "layers-adjustment-brightness-contrast", GIMP_ICON_TOOL_BRIGHTNESS_CONTRAST,
+    NC_("layers-action", "New Brightness-Contrast Adjustment Layer..."),
+    NC_("layers-action", "B_rightness-Contrast..."), { NULL },
+    NC_("layers-action", "Make what is below lighter or darker, and change its contrast"),
+    "gimp:brightness-contrast",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-levels", GIMP_ICON_TOOL_LEVELS,
+    NC_("layers-action", "New Levels Adjustment Layer..."),
+    NC_("layers-action", "_Levels..."), { NULL },
+    NC_("layers-action", "Set the darkest, the middle and the lightest tones of what is below"),
+    "gimp:levels",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-curves", GIMP_ICON_TOOL_CURVES,
+    NC_("layers-action", "New Curves Adjustment Layer..."),
+    NC_("layers-action", "_Curves..."), { NULL },
+    NC_("layers-action", "Change the tones of what is below with a curve"),
+    "gimp:curves",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-exposure", GIMP_ICON_TOOL_EXPOSURE,
+    NC_("layers-action", "New Exposure Adjustment Layer..."),
+    NC_("layers-action", "_Exposure..."), { NULL },
+    NC_("layers-action", "Change the exposure of what is below"),
+    "gegl:exposure",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-hue-saturation", GIMP_ICON_TOOL_HUE_SATURATION,
+    NC_("layers-action", "New Hue-Saturation Adjustment Layer..."),
+    NC_("layers-action", "_Hue-Saturation..."), { NULL },
+    NC_("layers-action", "Change the colors of what is below, and how strong they are"),
+    "gimp:hue-saturation",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-color-balance", GIMP_ICON_TOOL_COLOR_BALANCE,
+    NC_("layers-action", "New Color Balance Adjustment Layer..."),
+    NC_("layers-action", "Color _Balance..."), { NULL },
+    NC_("layers-action", "Shift the colors of what is below"),
+    "gimp:color-balance",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-color-temperature", GIMP_ICON_TOOL_COLOR_TEMPERATURE,
+    NC_("layers-action", "New Color Temperature Adjustment Layer..."),
+    NC_("layers-action", "Color _Temperature..."), { NULL },
+    NC_("layers-action", "Make what is below warmer or cooler"),
+    "gegl:color-temperature",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-black-white", GIMP_ICON_TOOL_DESATURATE,
+    NC_("layers-action", "New Black & White Adjustment Layer..."),
+    NC_("layers-action", "Black & _White..."), { NULL },
+    NC_("layers-action", "Make what is below black and white, and choose how light each color gets"),
+    "gegl:mono-mixer",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-colorize", GIMP_ICON_TOOL_COLORIZE,
+    NC_("layers-action", "New Colorize Adjustment Layer..."),
+    NC_("layers-action", "C_olorize..."), { NULL },
+    NC_("layers-action", "Give what is below a single color"),
+    "gimp:colorize",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-invert", GIMP_ICON_INVERT,
+    NC_("layers-action", "New Invert Adjustment Layer"),
+    NC_("layers-action", "_Invert"), { NULL },
+    NC_("layers-action", "Turn the colors of what is below into their opposites"),
+    "gegl:invert-gamma",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-posterize", GIMP_ICON_TOOL_POSTERIZE,
+    NC_("layers-action", "New Posterize Adjustment Layer..."),
+    NC_("layers-action", "_Posterize..."), { NULL },
+    NC_("layers-action", "Reduce what is below to a few colors"),
+    "gimp:posterize",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-threshold", GIMP_ICON_TOOL_THRESHOLD,
+    NC_("layers-action", "New Threshold Adjustment Layer..."),
+    NC_("layers-action", "T_hreshold..."), { NULL },
+    NC_("layers-action", "Reduce what is below to black and white without grays"),
+    "gimp:threshold",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT }
+};
+
 static const GimpToggleActionEntry layers_toggle_actions[] =
 {
   { "layers-mask-edit", GIMP_ICON_EDIT,
@@ -707,6 +797,11 @@ layers_actions_setup (GimpActionGroup *group)
                                  layers_actions,
                                  G_N_ELEMENTS (layers_actions));
 
+  gimp_action_group_add_string_actions (group, "layers-action",
+                                        layers_adjustment_actions,
+                                        G_N_ELEMENTS (layers_adjustment_actions),
+                                        layers_new_adjustment_cmd_callback);
+
   gimp_action_group_add_toggle_actions (group, "layers-action",
                                         layers_toggle_actions,
                                         G_N_ELEMENTS (layers_toggle_actions));
@@ -808,8 +903,8 @@ layers_actions_update (GimpActionGroup *group,
 
   gboolean       have_masks         = FALSE; /* At least 1 selected layer has a mask.             */
   gboolean       have_no_masks      = FALSE; /* At least 1 selected layer has no mask.            */
-  gboolean       have_groups        = FALSE; /* At least 1 selected layer is a group.             */
   gboolean       have_no_groups     = FALSE; /* At least 1 selected layer is not a group.         */
+  gboolean       can_merge_group    = FALSE; /* At least 1 selected layer can have layers in it.  */
   gboolean       have_writable      = FALSE; /* At least 1 selected layer has no contents lock.   */
   gboolean       have_prev          = FALSE; /* At least 1 selected layer has a previous sibling. */
   gboolean       have_next          = FALSE; /* At least 1 selected layer has a next sibling.     */
@@ -866,10 +961,12 @@ layers_actions_update (GimpActionGroup *group,
               have_no_masks = TRUE;
             }
 
-          if (gimp_viewable_get_children (GIMP_VIEWABLE (iter->data)))
-            have_groups = TRUE;
-          else
+          if (! gimp_viewable_get_children (GIMP_VIEWABLE (iter->data)))
             have_no_groups = TRUE;
+
+          /*  an adjustment layer looks like a group from the inside only  */
+          if (gimp_viewable_takes_children (GIMP_VIEWABLE (iter->data)))
+            can_merge_group = TRUE;
 
           if (! gimp_item_is_content_locked (GIMP_ITEM (iter->data), NULL))
             have_writable = TRUE;
@@ -1082,8 +1179,8 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-merge-down",        n_selected_layers > 0 && !fs && !ac && all_visible && all_next_visible);
   SET_VISIBLE   ("layers-merge-down-button", !fs);
   SET_SENSITIVE ("layers-merge-down-button", n_selected_layers > 0 && !fs && !ac);
-  SET_VISIBLE   ("layers-merge-group",       have_groups);
-  SET_SENSITIVE ("layers-merge-group",       n_selected_layers && !fs && !ac && have_groups);
+  SET_VISIBLE   ("layers-merge-group",       can_merge_group);
+  SET_SENSITIVE ("layers-merge-group",       n_selected_layers && !fs && !ac && can_merge_group);
   SET_SENSITIVE ("layers-merge-layers",      n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-flatten-image",     !fs && !ac);
 
@@ -1146,6 +1243,28 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-alpha-selection-add",       n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-alpha-selection-subtract",  n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-alpha-selection-intersect", n_selected_layers > 0 && !fs && !ac);
+
+  for (gint i = 0; i < G_N_ELEMENTS (layers_adjustment_actions); i++)
+    {
+      const gchar *operation = layers_adjustment_actions[i].value;
+      const gchar *reason    = NULL;
+
+      if (indexed)
+        reason = _("This does not work in an image with indexed colors.");
+      else if (image                                         &&
+               gimp_image_get_base_type (image) == GIMP_GRAY &&
+               (! strcmp (operation, "gimp:hue-saturation")    ||
+                ! strcmp (operation, "gimp:color-balance")     ||
+                ! strcmp (operation, "gegl:color-temperature") ||
+                ! strcmp (operation, "gegl:mono-mixer")        ||
+                ! strcmp (operation, "gimp:colorize")))
+        reason = _("This does not work in a grayscale image.");
+
+      gimp_action_group_set_action_sensitive (group,
+                                              layers_adjustment_actions[i].name,
+                                              image && ! fs && ! reason,
+                                              reason);
+    }
 
 #undef SET_VISIBLE
 #undef SET_SENSITIVE

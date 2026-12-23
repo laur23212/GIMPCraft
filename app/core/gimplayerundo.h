@@ -38,6 +38,7 @@ struct _GimpLayerUndo
   GimpLayer    *prev_parent;
   gint          prev_position;   /*  former position in list  */
   GList        *prev_layers;     /*  previous selected layers */
+  GList        *filters;         /*  the effects of a layer which isn't there */
 };
 
 struct _GimpLayerUndoClass

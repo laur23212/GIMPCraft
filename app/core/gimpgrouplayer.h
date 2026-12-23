@@ -33,6 +33,15 @@ G_DECLARE_DERIVABLE_TYPE (GimpGroupLayer,
 struct _GimpGroupLayerClass
 {
   GimpLayerClass  parent_class;
+
+  /*  virtual functions, for groups which never have children  */
+
+  /*  the rectangle of the group, instead of the one of its children  */
+  gboolean (* get_own_bounds)  (GimpGroupLayer *group,
+                                GeglRectangle  *bounds);
+
+  /*  whether the group works on what is below it, whatever its mode is  */
+  gboolean (* get_see_through) (GimpGroupLayer *group);
 };
 
 
@@ -50,6 +59,8 @@ void             gimp_group_layer_suspend_mask        (GimpGroupLayer      *grou
 void             gimp_group_layer_resume_mask         (GimpGroupLayer      *group,
                                                        gboolean             push_undo);
 
+
+void             _gimp_group_layer_update_size        (GimpGroupLayer      *group);
 
 void             _gimp_group_layer_set_suspended_mask (GimpGroupLayer      *group,
                                                        GeglBuffer          *buffer,

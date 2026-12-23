@@ -36,6 +36,7 @@
 #include "gegl/gimp-gegl-tile-compat.h"
 
 #include "core/gimp.h"
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpchannel.h"
 #include "core/gimpdashpattern.h"
@@ -658,6 +659,35 @@ xcf_save_layer_props (XcfInfo    *info,
 
   if (gimp_viewable_get_children (GIMP_VIEWABLE (layer)))
     xcf_check_error (xcf_save_prop (info, image, PROP_GROUP_ITEM, error), ;);
+
+  if (GIMP_IS_ADJUSTMENT_LAYER (layer))
+    {
+      GimpParasite *parasite;
+      gchar        *bounds;
+      gboolean      success;
+
+      /*  Programs which don't know adjustment layers see an empty group  */
+      gimp_item_get_offset (GIMP_ITEM (layer), &offset_x, &offset_y);
+
+      bounds = g_strdup_printf ("%d %d %d %d",
+                                offset_x, offset_y,
+                                gimp_item_get_width  (GIMP_ITEM (layer)),
+                                gimp_item_get_height (GIMP_ITEM (layer)));
+
+      parasite  = gimp_parasite_new (GIMP_ADJUSTMENT_LAYER_PARASITE,
+                                     GIMP_PARASITE_PERSISTENT,
+                                     strlen (bounds) + 1, bounds);
+      parasites = gimp_parasite_list_new ();
+      gimp_parasite_list_add (parasites, parasite);
+
+      success = xcf_save_prop (info, image, PROP_PARASITES, error, parasites);
+
+      g_object_unref (parasites);
+      gimp_parasite_free (parasite);
+      g_free (bounds);
+
+      xcf_check_error (success, ;);
+    }
 
   if (gimp_viewable_get_parent (GIMP_VIEWABLE (layer)))
     {

@@ -42,6 +42,7 @@
 #include "text/gimptextlayer.h"
 
 #include "gimp.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpchannel.h"
 #include "gimpgrid.h"
 #include "gimpgrouplayer.h"
@@ -783,6 +784,7 @@ gimp_image_enter_layers (GimpLoadState  *state,
 
   gimp_savable_load (GIMP_TYPE_LAYER, state);
   gimp_savable_load (GIMP_TYPE_GROUP_LAYER, state);
+  gimp_savable_load (GIMP_TYPE_ADJUSTMENT_LAYER, state);
   gimp_savable_load (GIMP_TYPE_VECTOR_LAYER, state);
   gimp_savable_load (GIMP_TYPE_LINK_LAYER, state);
   gimp_savable_load (GIMP_TYPE_TEXT_LAYER, state);

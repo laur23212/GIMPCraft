@@ -47,6 +47,7 @@
 
 #include "gimp.h"
 #include "gimp-utils.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpchannel.h"
 #include "gimpcontext.h"
 #include "gimpdrawable-filters.h"
@@ -2148,6 +2149,21 @@ gimp_drawable_filter_sync_mask (GimpDrawableFilter *filter)
 {
   GimpImage   *image = gimp_item_get_image (GIMP_ITEM (filter->drawable));
   GimpChannel *mask  = NULL;
+
+  if (GIMP_IS_ADJUSTMENT_LAYER (filter->drawable))
+    {
+      /*  the mask of the layer says where its filter works  */
+      gimp_applicator_set_mask_buffer (filter->applicator, NULL);
+
+      filter->filter_area.x      = 0;
+      filter->filter_area.y      = 0;
+      filter->filter_area.width  = gimp_item_get_width  (GIMP_ITEM (filter->drawable));
+      filter->filter_area.height = gimp_item_get_height (GIMP_ITEM (filter->drawable));
+
+      gimp_drawable_filter_sync_region (filter);
+
+      return;
+    }
 
   if (! filter->mask)
     mask = gimp_image_get_mask (image);

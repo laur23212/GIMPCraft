@@ -376,6 +376,13 @@ gimp_gegl_procedure_execute_async (GimpProcedure  *procedure,
       tool_name = "gimp-operation-tool";
     }
 
+  /*  The input devices are set up when a window gets the focus for the
+   *  first time, which chooses their last tool. Without a splash screen
+   *  that could come after this, and close the dialog right away.
+   */
+  if (! gimp_has_focused_once (gimp))
+    gimp_set_focused_once (gimp);
+
   active_tool = tool_manager_get_active (gimp);
 
   /*  do not use the passed context because we need to set the active
@@ -424,7 +431,8 @@ gimp_gegl_procedure_execute_async (GimpProcedure  *procedure,
       /* For custom GIMP operations, we need to set the existing filter to edit
        * before initializing so it doesn't create a separate filter. */
       if (gegl_procedure->filter)
-        GIMP_FILTER_TOOL (active_tool)->existing_filter = gegl_procedure->filter;
+        gimp_filter_tool_set_existing_filter (GIMP_FILTER_TOOL (active_tool),
+                                              gegl_procedure->filter);
 
       tool_manager_initialize_active (gimp, display);
 

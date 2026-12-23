@@ -100,6 +100,7 @@ struct _GimpViewableClass
   void            (* preview_thaw)       (GimpViewable  *viewable);
 
   GimpContainer * (* get_children)       (GimpViewable  *viewable);
+  gboolean        (* takes_children)     (GimpViewable  *viewable);
 
   void            (* set_expanded)       (GimpViewable  *viewable,
                                           gboolean       expand);
@@ -197,6 +198,7 @@ void            gimp_viewable_set_parent         (GimpViewable  *viewable,
 gint            gimp_viewable_get_depth          (GimpViewable  *viewable);
 
 GimpContainer * gimp_viewable_get_children       (GimpViewable  *viewable);
+gboolean        gimp_viewable_takes_children     (GimpViewable  *viewable);
 
 gboolean        gimp_viewable_get_expanded       (GimpViewable  *viewable);
 void            gimp_viewable_set_expanded       (GimpViewable  *viewable,
