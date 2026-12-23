@@ -16216,10 +16216,9 @@ msgstr "Editor de selecție"
 msgid "Symmetry Painting"
 msgstr "Pictură simetrică"
 
-# titlu pe bara istoricului operațiilor
-#: app/dialogs/dialogs.c:404
+#: app/display/gimpeasypanel.c
 msgid "Undo"
-msgstr "Istoric"
+msgstr "Anulează"
 
 # a nu se particulariza tipul de operațiuni, poate fi undo dar și redo
 #: app/dialogs/dialogs.c:404
