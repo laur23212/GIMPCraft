@@ -1244,9 +1244,9 @@ draw_part (cairo_t             *cr,
               y += face->points[mesh_cheeks[side][i]][1] / 4.0;
             }
 
-          /*  a little up and out, toward the ear  */
-          x += 0.08 * ((side ? 1 : -1) * frame->right[0] - frame->down[0]);
-          y += 0.08 * ((side ? 1 : -1) * frame->right[1] - frame->down[1]);
+          /*  a little toward the ear  */
+          x += 0.04 * (side ? 1 : -1) * frame->right[0];
+          y += 0.04 * (side ? 1 : -1) * frame->right[1];
 
           cairo_save (cr);
           cairo_translate (cr, x, y);
@@ -1290,6 +1290,47 @@ soften (gfloat  *pixels,
 
   g_free (tmp);
   g_free (result);
+}
+
+/*  Nothing next to the face gets a color, when it looks to the side  */
+static void
+keep_in_face (gfloat              *pixels,
+              const GimpFace      *face,
+              const GimpFaceFrame *frame,
+              const GeglRectangle *area)
+{
+  cairo_surface_t *surface;
+  cairo_t         *cr;
+  const guchar    *drawn;
+  gfloat          *oval;
+  gint             stride;
+  gint             x, y;
+
+  surface = cairo_image_surface_create (CAIRO_FORMAT_A8,
+                                        area->width, area->height);
+  cr = cairo_create (surface);
+  cairo_translate (cr, - area->x, - area->y);
+  add_ring (cr, face, mesh_oval, G_N_ELEMENTS (mesh_oval), 0.93);
+  cairo_fill (cr);
+  cairo_destroy (cr);
+  cairo_surface_flush (surface);
+
+  drawn  = cairo_image_surface_get_data (surface);
+  stride = cairo_image_surface_get_stride (surface);
+  oval   = g_new0 (gfloat, (gsize) area->width * area->height);
+
+  for (y = 0; y < area->height && drawn; y++)
+    for (x = 0; x < area->width; x++)
+      oval[(gsize) y * area->width + x] = drawn[y * stride + x] / 255.0f;
+
+  soften (oval, area->width, area->height, 0.05 * frame->size);
+
+  for (y = 0; y < area->height; y++)
+    for (x = 0; x < area->width; x++)
+      pixels[(gsize) y * area->width + x] *= oval[(gsize) y * area->width + x];
+
+  g_free (oval);
+  cairo_surface_destroy (surface);
 }
 
 gboolean
@@ -1364,6 +1405,9 @@ gimp_image_paint_face_mask (GimpImage *image,
                 drawn[y * cairo_image_surface_get_stride (surface) + x] / 255.0f;
 
           soften (pixels, area.width, area.height, softness * frame.size);
+          if (portrait_job != GIMP_PORTRAIT_LIPS &&
+              portrait_job != GIMP_PORTRAIT_TEETH)
+            keep_in_face (pixels, face, &frame, &area);
 
           gegl_buffer_get (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
                            &place, 1.0, format, old,

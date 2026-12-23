@@ -30,6 +30,8 @@
 
 /*  How the layers of jobs are marked, saved in XCF files  */
 #define GIMP_PHOTO_JOB_PORTRAIT   "portrait"
+/*  a portrait layer with the job "hair", for clothes  */
+#define GIMP_PHOTO_JOB_CLOTHES    "clothes"
 #define GIMP_PHOTO_JOB_FACES      "faces"
 #define GIMP_PHOTO_JOB_LOOK       "look"
 #define GIMP_PHOTO_JOB_BACKGROUND "background"
@@ -45,6 +47,8 @@ GimpLayer * gimp_image_find_photo_job      (GimpImage     *image,
                                             const gchar   *job);
 gint        gimp_image_get_portrait_index  (GimpImage     *image);
 void        gimp_image_make_rgb            (GimpImage     *image);
+/*  without the look, the portrait layers and the texts  */
+GeglBuffer * gimp_image_render_photo       (GimpImage     *image);
 
 GimpLayer * gimp_image_find_portrait_layer (GimpImage     *image,
                                             gint           job);

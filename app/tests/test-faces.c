@@ -479,7 +479,7 @@ masks (void)
               gdouble forehead = get_mask (layer, 210, 140);
               gdouble eye      = get_mask (layer, 172, 185);
               gdouble below    = get_mask (layer, 172, 205);
-              gdouble cheek    = get_mask (layer, 148, 238);
+              gdouble cheek    = get_mask (layer, 158, 226);
               gdouble lip      = get_mask (layer, 210, 273);
               gdouble hair     = get_mask (layer, 210, 60);
 

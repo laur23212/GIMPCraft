@@ -20,6 +20,8 @@
  * exports: gimp_easy_panel_new(), gimp_easy_file_bar_new()
  * used_by: app/display/gimpimagewindow.c
  * related: app/display/gimptooloptionsbar.c (shows fewer options in Easy Mode)
+ *          app/display/gimpeasyportrait.c, gimpeasyfaces.c, gimpeasylooks.c —
+ *          the pages which are more than cards
  * rules:   This is only another way to reach the same tools and actions, on the
  *          same image and with the same undo. Never keep a state of its own.
  *          Every text says what the user gets, in words that need no knowledge
@@ -39,13 +41,23 @@
 
 #include "display-types.h"
 
+#include "tools/tools-enums.h"
+
 #include "core/gimp.h"
+#include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-faces.h"
+#include "core/gimpimage-frames.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-undo.h"
+#include "core/gimplayer.h"
+#include "core/gimplayer-new.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
 #include "core/gimpundostack.h"
+
+#include "file/file-open.h"
 
 #include "menus/menus.h"
 
@@ -57,13 +69,20 @@
 #include "widgets/gimptooldemo.h"
 #include "widgets/gimpwidgets-utils.h"
 
+#include "gimpeasyfaces.h"
+#include "gimpeasylooks.h"
 #include "gimpeasypanel.h"
+#include "gimpeasyportrait.h"
+#include "gimpeasywidgets.h"
 
 #include "gimp-intl.h"
 
 
 #define PANEL_WIDTH  272
 #define LAYER_SIZE   48
+#define COLLAGE_SIZE 2400
+
+#define SHAPE(width,height) ((width) << 8 | (height))
 
 
 typedef enum
@@ -74,6 +93,15 @@ typedef enum
   JOB_TEXT,               /*  the text tool, "value" is 1/1000 of the height  */
   JOB_ACTION,             /*  "name" is an action                             */
   JOB_REMOVE_BACKGROUND,
+  JOB_REMOVE_PERSON,      /*  a tool, and a button for what it has selected   */
+  JOB_BLUR_BACKGROUND,
+  JOB_NEW_BACKGROUND,     /*  a picture from a file                           */
+  JOB_BACKGROUND_COLORS,  /*  a choice of colors                              */
+  JOB_FILL_PICTURE,       /*  a picture from a file, where the selection is   */
+  JOB_SHAPE,              /*  "value" is SHAPE (width, height)                */
+  JOB_BORDER,             /*  "value" is TRUE for an instant photo            */
+  JOB_COLLAGE,
+  JOB_WIDGET,             /*  "create" makes it                               */
   JOB_COLORS,             /*  a choice of colors                              */
   JOB_LAYERS              /*  the list of layers                              */
 } JobType;
@@ -88,6 +116,7 @@ typedef struct
   const gchar *how;     /*  what to do now, shown while a tool is used  */
   const gchar *option;
   gint         value;
+  GtkWidget * (* create) (GimpContext *context);
 } Job;
 
 typedef struct
@@ -112,7 +141,13 @@ typedef struct
   const Job   *current;       /*  the last one that was clicked  */
 
   GimpImage   *cut_out;       /*  waits for its subject          */
+  const Job   *cut_out_job;   /*  what happens then              */
+  GFile       *cut_out_file;
+  GeglColor   *cut_out_color;
   guint        cut_out_id;
+  const Job   *files_job;     /*  what the chosen file is for    */
+
+  GimpImage   *live;          /*  its face effects are kept right  */
 } EasyPanel;
 
 
@@ -120,6 +155,8 @@ static const Job start_jobs[] =
 {
   { JOB_ACTION, "file-open", GIMP_ICON_DOCUMENT_OPEN,
     N_("Open a photo"), N_("Choose a picture from your computer") },
+  { JOB_COLLAGE, NULL, "gimp-collage",
+    N_("Make a collage"), N_("Two to nine photos in one picture") },
   { JOB_ACTION, "image-new", GIMP_ICON_DOCUMENT_NEW,
     N_("Start with an empty page"), N_("For a drawing, a card or a poster") },
   { JOB_ACTION, "edit-paste-as-new-image", GIMP_ICON_EDIT_PASTE,
@@ -190,7 +227,13 @@ static const Job cut_out_jobs[] =
   { JOB_REMOVE_BACKGROUND, "select-subject", "gimp-tool-foreground-select",
     N_("Remove the background"),
     N_("One click: finds the main subject and hides everything else") },
-  { JOB_HEADING, NULL, NULL, N_("Or first choose something") },
+  { JOB_HEADING, NULL, NULL, N_("Change the background") },
+  { JOB_BLUR_BACKGROUND, NULL, "gimp-tool-blur",
+    N_("Blur the background"), N_("Like with an expensive camera") },
+  { JOB_NEW_BACKGROUND, NULL, GIMP_ICON_IMAGE,
+    N_("Another background"), N_("A picture from your computer") },
+  { JOB_BACKGROUND_COLORS },
+  { JOB_HEADING, NULL, NULL, N_("Or choose something yourself") },
   { JOB_TOOL, "gimp-object-select-tool", "gimp-tool-object-select",
     N_("Click on a thing"), N_("A person, a car, a flower"),
     N_("Point at something. When it turns blue, click. Hold Shift to add more, "
@@ -204,6 +247,8 @@ static const Job cut_out_jobs[] =
   { JOB_HEADING, NULL, NULL, N_("Then decide what happens to it") },
   { JOB_ACTION, "layers-mask-from-selection", "gimp-layer-mask",
     N_("Keep only this"), N_("Hides everything else") },
+  { JOB_FILL_PICTURE, NULL, GIMP_ICON_IMAGE,
+    N_("Put a picture in there"), N_("For a new sky, or a screen") },
   { JOB_ACTION, "layers-via-copy", "gimp-duplicate",
     N_("Copy it"), N_("Puts a copy on top that you can move") },
   { JOB_ACTION, "layers-adjustment-hue-saturation", "gimp-tool-hue-saturation",
@@ -215,10 +260,66 @@ static const Job cut_out_jobs[] =
   { JOB_END }
 };
 
+static const Job portrait_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_portrait_new },
+  { JOB_HEADING, NULL, NULL, N_("Small repairs") },
+  { JOB_TOOL, "gimp-spot-heal-tool", "gimp-tool-heal",
+    N_("Pimples and spots"), N_("One click for each"),
+    N_("Click on a spot. The circle should be a little larger than it.") },
+  { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
+    N_("Stray hairs, straps, tags"), N_("Whatever should not be there"),
+    N_("Paint over it completely, then let go.") },
+  { JOB_TOOL, "gimp-warp-tool", "gimp-tool-warp",
+    N_("Push into shape"), N_("How clothes fit, a lock of hair"),
+    N_("Push gently with a large circle, then press Enter."),
+    "behavior", GIMP_WARP_BEHAVIOR_MOVE },
+  { JOB_END }
+};
+
+static const Job face_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_faces_new },
+  { JOB_END }
+};
+
+static const Job share_jobs[] =
+{
+  { JOB_HEADING, NULL, NULL, N_("The right shape, nothing is cut off") },
+  { JOB_SHAPE, NULL, "gimp-tool-rect-select",
+    N_("Square"), N_("1:1, fits everywhere"), NULL, NULL, SHAPE (1, 1) },
+  { JOB_SHAPE, NULL, "gimp-portrait",
+    N_("Portrait post"), N_("4:5, the largest in a feed"), NULL, NULL,
+    SHAPE (4, 5) },
+  { JOB_SHAPE, NULL, "gimp-share",
+    N_("Story"), N_("9:16, fills the screen of a phone"), NULL, NULL,
+    SHAPE (9, 16) },
+  { JOB_SHAPE, NULL, "gimp-tool-frame",
+    N_("Wide"), N_("16:9, for videos and screens"), NULL, NULL, SHAPE (16, 9) },
+  { JOB_HEADING, NULL, NULL, N_("A border") },
+  { JOB_BORDER, NULL, "gimp-tool-frame",
+    N_("White border"), N_("Calm and tidy") },
+  { JOB_BORDER, NULL, "gimp-instant-photo",
+    N_("Instant photo"), N_("With space for a few words below"), NULL, NULL,
+    TRUE },
+  { JOB_HEADING, NULL, NULL, N_("Several photos") },
+  { JOB_COLLAGE, NULL, "gimp-collage",
+    N_("Make a collage"), N_("Two to nine photos in one picture") },
+  { JOB_HEADING, NULL, NULL, N_("When you are done") },
+  { JOB_ACTION, "file-export-as", GIMP_ICON_IMAGE,
+    N_("Save as a photo"),
+    N_("JPG or PNG, to share, print or upload") },
+  { JOB_END }
+};
+
 static const Job retouch_jobs[] =
 {
+  { JOB_REMOVE_PERSON, "gimp-object-select-tool", "gimp-tool-object-select",
+    N_("Remove a person"), N_("Also from group photos, and large things"),
+    N_("Point at the person and click. Hold Shift to add more, for example a "
+       "shadow. Then:"), NULL, 1 },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
-    N_("Remove something"), N_("People, wires, litter"),
+    N_("Remove something small"), N_("Wires, litter, what is left over"),
     N_("Paint over it completely, then let go.") },
   { JOB_TOOL, "gimp-spot-heal-tool", "gimp-tool-heal",
     N_("Fix small spots"), N_("Pimples, dust and scratches"),
@@ -298,6 +399,8 @@ static const Job text_jobs[] =
 
 static const Job effect_jobs[] =
 {
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_looks_new },
+  { JOB_HEADING, NULL, NULL, N_("More effects") },
   { JOB_ACTION, "filters-gaussian-blur", "gimp-tool-blur",
     N_("Blur"), N_("Everything, or only what you have chosen") },
   { JOB_ACTION, "filters-vignette", "gimp-shape-circle",
@@ -335,21 +438,34 @@ static const Page pages[] =
     N_("What do you want to work on?"), start_jobs },
   { "adjust",  "gimp-tool-brightness-contrast", N_("Adjust"),
     N_("Better light and colors"), adjust_jobs },
-  { "size",    "gimp-tool-crop",   N_("Crop & Size"),
-    N_("Cut, turn and resize"), size_jobs },
-  { "cut-out", "gimp-tool-object-select", N_("Cut Out"),
-    N_("Separate something from the rest"), cut_out_jobs },
+  { "portrait", "gimp-portrait",   N_("Portrait"),
+    N_("One click for each. Everything can be changed or taken away later."),
+    portrait_jobs },
+  { "faces",   "gimp-face-fun",    N_("Fun Faces"),
+    N_("Click on what you like. Several work together."), face_jobs },
+  { "effects", "gimp-effects",     N_("Looks"),
+    N_("Give it another look"), effect_jobs },
   { "retouch", "gimp-tool-heal",   N_("Retouch"),
     N_("Repair and clean up"), retouch_jobs },
-  { "draw",    "gimp-tool-paintbrush", N_("Draw"),
-    N_("Paint with a color"), draw_jobs },
+  { "cut-out", "gimp-tool-object-select", N_("Cut Out"),
+    N_("Separate something from the rest, or change what is behind it"), cut_out_jobs },
+  { "size",    "gimp-tool-crop",   N_("Crop & Size"),
+    N_("Cut, turn and resize"), size_jobs },
   { "text",    "gimp-tool-text",   N_("Text"),
     N_("Write on the picture"), text_jobs },
-  { "effects", "gimp-effects",     N_("Effects"),
-    N_("Give it another look"), effect_jobs },
+  { "draw",    "gimp-tool-paintbrush", N_("Draw"),
+    N_("Paint with a color"), draw_jobs },
+  { "share",   "gimp-share",       N_("Share"),
+    N_("Get it ready for others"), share_jobs },
   { "layers",  "gimp-layers",      N_("Layers"),
     N_("Everything you add lies on its own sheet, on top of the others. Click "
        "on one to work on it, click on the eye to hide it."), layer_jobs }
+};
+
+static const guint32 background_colors[] =
+{
+  0xffffff, 0xf3e9dc, 0xf7d6dc, 0xdcd2ee, 0xcfe3f2, 0xd5e8d4,
+  0x1c1c1e, 0x7d8590, 0xc25b6e, 0x5a4a8a, 0x2f5f8f, 0x4d7a5a
 };
 
 static const guint32 colors[] =
@@ -357,6 +473,12 @@ static const guint32 colors[] =
   0x000000, 0x5f6368, 0xffffff, 0xd93025, 0xf57c00, 0xfbc02d,
   0x2e7d32, 0x00acc1, 0x1a73e8, 0x5e35b1, 0xd81b60, 0x795548
 };
+
+
+/*  local function prototypes  */
+
+static void   easy_panel_cut_out_selected (GimpImage *image,
+                                           EasyPanel *panel);
 
 
 /*  private functions  */
@@ -387,16 +509,14 @@ easy_panel_update_cards (EasyPanel *panel)
       GtkWidget       *card   = list->data;
       const Job       *job    = g_object_get_data (G_OBJECT (card), "job");
       GtkWidget       *text   = g_object_get_data (G_OBJECT (card), "text");
+      GtkWidget       *extra  = g_object_get_data (G_OBJECT (card), "extra");
       GtkStyleContext *style  = gtk_widget_get_style_context (card);
       gboolean         active = ! g_strcmp0 (job->name, tool);
 
       /*  several jobs can use the same tool, with other settings  */
-      if (active && panel->current &&
-          (panel->current->value != job->value ||
-           g_strcmp0 (panel->current->option, job->option)))
-        active = FALSE;
-
-      if (active && ! panel->current && job->type == JOB_TEXT)
+      if (panel->current)
+        active = (job == panel->current);
+      else if (job->type == JOB_TEXT || job->type == JOB_REMOVE_PERSON)
         active = FALSE;
 
       if (active && ! panel->current && job->option)
@@ -414,6 +534,9 @@ easy_panel_update_cards (EasyPanel *panel)
 
       gtk_label_set_text (GTK_LABEL (text),
                           gettext (active ? job->how : job->text));
+
+      if (extra)
+        gtk_widget_set_visible (extra, active);
     }
 }
 
@@ -424,8 +547,127 @@ easy_panel_cut_out_stop (EasyPanel *panel)
 
   if (panel->cut_out)
     {
-      g_signal_handlers_disconnect_by_data (panel->cut_out, panel);
+      g_signal_handlers_disconnect_by_func (panel->cut_out,
+                                            easy_panel_cut_out_selected,
+                                            panel);
       g_clear_weak_pointer (&panel->cut_out);
+    }
+
+  g_clear_object (&panel->cut_out_file);
+  g_clear_object (&panel->cut_out_color);
+  panel->cut_out_job = NULL;
+}
+
+/*  Shows the whole picture after its size has changed  */
+static void
+easy_panel_show_all_of_it (EasyPanel *panel)
+{
+  GimpAction *action = easy_find_action (panel->gimp, "view-zoom-fit-in");
+
+  if (action)
+    gimp_action_activate (action);
+}
+
+/*  A picture as a layer for the image, which is not added yet  */
+static GimpLayer *
+easy_panel_load_layer (EasyPanel *panel,
+                       GimpImage *image,
+                       GFile     *file)
+{
+  GimpPDBStatusType  status;
+  GError            *error = NULL;
+  GimpLayer         *layer = NULL;
+  GList             *layers;
+
+  layers = file_open_layers (panel->gimp, panel->context, NULL,
+                             image, TRUE, FALSE,
+                             file, GIMP_RUN_NONINTERACTIVE, NULL,
+                             &status, &error);
+
+  if (layers)
+    layer = layers->data;
+  else if (error)
+    gimp_message (panel->gimp, G_OBJECT (panel->box), GIMP_MESSAGE_ERROR,
+                  _("This picture could not be opened: %s"), error->message);
+
+  g_clear_error (&error);
+  g_list_free (layers);
+
+  return layer;
+}
+
+/*  The subject is selected now, or it was cut out before  */
+static void
+easy_panel_cut_out_finish (EasyPanel *panel,
+                           GimpImage *image)
+{
+  GimpAction *action;
+  GimpLayer  *layer;
+
+  switch (panel->cut_out_job->type)
+    {
+    case JOB_REMOVE_BACKGROUND:
+      action = easy_find_action (panel->gimp, "layers-mask-from-selection");
+      if (action)
+        gimp_action_activate (action);
+      return;
+
+    case JOB_BLUR_BACKGROUND:
+      gimp_image_blur_background (image);
+      break;
+
+    case JOB_NEW_BACKGROUND:
+      layer = easy_panel_load_layer (panel, image, panel->cut_out_file);
+      if (layer)
+        gimp_image_replace_background (image, panel->context, layer);
+      break;
+
+    case JOB_BACKGROUND_COLORS:
+      gimp_image_color_background (image, panel->cut_out_color);
+      break;
+
+    default:
+      break;
+    }
+
+  gimp_image_flush (image);
+}
+
+/*  Finds the subject first, if nothing was chosen  */
+static void
+easy_panel_cut_out_start (EasyPanel *panel,
+                          const Job *job,
+                          GFile     *file,
+                          GeglColor *color)
+{
+  GimpImage  *image  = gimp_context_get_image (panel->context);
+  GimpAction *action = easy_find_action (panel->gimp, "select-subject");
+
+  easy_panel_cut_out_stop (panel);
+
+  if (! image)
+    return;
+
+  gimp_easy_select_photo (image);
+
+  panel->cut_out_job = job;
+  g_set_object (&panel->cut_out_file,  file);
+  g_set_object (&panel->cut_out_color, color);
+
+  if (job->type != JOB_REMOVE_BACKGROUND &&
+      (gimp_image_photo_is_cut_out (image) ||
+       ! gimp_channel_is_empty (gimp_image_get_mask (image))))
+    {
+      easy_panel_cut_out_finish (panel, image);
+      easy_panel_cut_out_stop (panel);
+    }
+  else if (action)
+    {
+      g_set_weak_pointer (&panel->cut_out, image);
+      g_signal_connect_after (image, "mask-changed",
+                              G_CALLBACK (easy_panel_cut_out_selected),
+                              panel);
+      gimp_action_activate (action);
     }
 }
 
@@ -451,13 +693,7 @@ easy_panel_cut_out_idle (gpointer data)
 
   if (undo && ! g_strcmp0 (gimp_object_get_name (undo),
                            C_("undo-type", "Select Subject")))
-    {
-      GimpAction *action;
-
-      action = easy_find_action (panel->gimp, "layers-mask-from-selection");
-      if (action)
-        gimp_action_activate (action);
-    }
+    easy_panel_cut_out_finish (panel, image);
 
   easy_panel_cut_out_stop (panel);
 
@@ -483,6 +719,8 @@ easy_panel_choose_tool (EasyPanel *panel,
   if (! tool_info)
     return;
 
+  gimp_easy_select_photo (image);
+
   panel->current = job;
 
   if (job->option)
@@ -501,33 +739,170 @@ easy_panel_choose_tool (EasyPanel *panel,
 }
 
 static void
+easy_panel_background_chosen (GSList   *files,
+                              gpointer  data)
+{
+  EasyPanel *panel = data;
+
+  easy_panel_cut_out_start (panel, panel->files_job, files->data, NULL);
+}
+
+static void
+easy_panel_background_color (GeglColor *color,
+                             gpointer   data)
+{
+  static const Job job = { JOB_BACKGROUND_COLORS };
+
+  easy_panel_cut_out_start (data, &job, NULL, color);
+}
+
+static void
+easy_panel_fill_chosen (GSList   *files,
+                        gpointer  data)
+{
+  EasyPanel *panel = data;
+  GimpImage *image = gimp_context_get_image (panel->context);
+  GimpLayer *layer;
+
+  if (! image || gimp_channel_is_empty (gimp_image_get_mask (image)))
+    return;
+
+  layer = easy_panel_load_layer (panel, image, files->data);
+
+  if (layer)
+    {
+      gimp_image_fill_with_picture (image, panel->context, layer);
+      gimp_image_flush (image);
+    }
+}
+
+static void
+easy_panel_collage_chosen (GSList   *files,
+                           gpointer  data)
+{
+  EasyPanel *panel  = data;
+  GimpImage *image;
+  GimpLayer *paper;
+  GeglColor *white;
+  GSList    *list;
+  gint       n      = MIN (g_slist_length (files), GIMP_COLLAGE_MAX_PHOTOS);
+  gint       n_done = 0;
+  gint       i      = 0;
+
+  gimp_set_busy (panel->gimp);
+
+  image = gimp_create_image (panel->gimp, COLLAGE_SIZE, COLLAGE_SIZE,
+                             GIMP_RGB, GIMP_PRECISION_U8_NON_LINEAR, FALSE);
+  gimp_image_undo_disable (image);
+
+  paper = gimp_layer_new (image, COLLAGE_SIZE, COLLAGE_SIZE,
+                          gimp_image_get_layer_format (image, TRUE),
+                          _("Paper"), GIMP_OPACITY_OPAQUE,
+                          gimp_image_get_default_new_layer_mode (image));
+  white = gegl_color_new ("white");
+  gegl_buffer_set_color (gimp_drawable_get_buffer (GIMP_DRAWABLE (paper)),
+                         NULL, white);
+  g_object_unref (white);
+  gimp_image_add_layer (image, paper, NULL, 0, FALSE);
+
+  for (list = files; list && i < n; list = g_slist_next (list), i++)
+    {
+      GimpLayer *layer = easy_panel_load_layer (panel, image, list->data);
+
+      if (layer)
+        {
+          GeglRectangle  rect;
+          GimpLayer     *frame;
+          GList         *layers = g_list_prepend (NULL, layer);
+
+          gimp_collage_get_rect (n, i, COLLAGE_SIZE, &rect);
+          frame = gimp_image_add_frame (image, &rect, FALSE, NULL);
+          gimp_frame_set_contents (frame, layers);
+          g_list_free (layers);
+          n_done++;
+        }
+    }
+
+  gimp_image_undo_enable (image);
+  gimp_unset_busy (panel->gimp);
+
+  if (n_done)
+    gimp_create_display (panel->gimp, image, gimp_unit_pixel (), 1.0,
+                         G_OBJECT (gimp_widget_get_monitor (panel->box)));
+
+  g_object_unref (image);
+}
+
+static void
 easy_panel_card_clicked (GtkWidget *card,
                          EasyPanel *panel)
 {
-  const Job  *job = g_object_get_data (G_OBJECT (card), "job");
+  const Job  *job   = g_object_get_data (G_OBJECT (card), "job");
+  GimpImage  *image = gimp_context_get_image (panel->context);
   GimpAction *action;
 
   easy_panel_cut_out_stop (panel);
 
-  if (job->type == JOB_TOOL || job->type == JOB_TEXT)
+  switch (job->type)
     {
+    case JOB_TOOL:
+    case JOB_TEXT:
+    case JOB_REMOVE_PERSON:
       easy_panel_choose_tool (panel, job);
       return;
+
+    case JOB_REMOVE_BACKGROUND:
+    case JOB_BLUR_BACKGROUND:
+      easy_panel_cut_out_start (panel, job, NULL, NULL);
+      return;
+
+    case JOB_NEW_BACKGROUND:
+      panel->files_job = job;
+      gimp_easy_choose_pictures (card, _("Choose the new background"), FALSE,
+                                 easy_panel_background_chosen, panel);
+      return;
+
+    case JOB_FILL_PICTURE:
+      gimp_easy_choose_pictures (card, _("Choose a picture to put in there"),
+                                 FALSE, easy_panel_fill_chosen, panel);
+      return;
+
+    case JOB_COLLAGE:
+      gimp_easy_choose_pictures (card, _("Choose two to nine photos"), TRUE,
+                                 easy_panel_collage_chosen, panel);
+      return;
+
+    case JOB_SHAPE:
+      if (image)
+        {
+          gimp_image_fit_shape (image, panel->context,
+                                job->value >> 8, job->value & 0xff);
+          gimp_image_flush (image);
+          easy_panel_show_all_of_it (panel);
+        }
+      return;
+
+    case JOB_BORDER:
+      if (image)
+        {
+          gimp_image_add_border (image, panel->context, job->value);
+          gimp_easy_select_photo (image);
+          gimp_image_flush (image);
+          easy_panel_show_all_of_it (panel);
+        }
+      return;
+
+    default:
+      break;
     }
 
   action = easy_find_action (panel->gimp, job->name);
   if (! action)
     return;
 
-  if (job->type == JOB_REMOVE_BACKGROUND)
-    {
-      g_set_weak_pointer (&panel->cut_out,
-                          gimp_context_get_image (panel->context));
-      if (panel->cut_out)
-        g_signal_connect_after (panel->cut_out, "mask-changed",
-                                G_CALLBACK (easy_panel_cut_out_selected),
-                                panel);
-    }
+  /*  the list of layers is where another one can be chosen  */
+  if (strncmp (job->name, "layers-", 7))
+    gimp_easy_select_photo (image);
 
   gimp_action_activate (action);
 }
@@ -573,44 +948,17 @@ easy_panel_add_card (EasyPanel *panel,
                      const Job *job)
 {
   GtkWidget *card;
-  GtkWidget *hbox;
-  GtkWidget *vbox;
-  GtkWidget *icon;
   GtkWidget *label;
-  gboolean   tool = (job->type == JOB_TOOL || job->type == JOB_TEXT);
+  gboolean   tool = (job->type == JOB_TOOL || job->type == JOB_TEXT ||
+                     job->type == JOB_REMOVE_PERSON);
 
-  if (tool ? ! gimp_get_tool_info (panel->gimp, job->name) :
-             ! easy_find_action (panel->gimp, job->name))
+  if (job->name &&
+      (tool ? ! gimp_get_tool_info (panel->gimp, job->name) :
+              ! easy_find_action (panel->gimp, job->name)))
     return NULL;
 
-  card = gtk_button_new ();
-  gtk_button_set_relief (GTK_BUTTON (card), GTK_RELIEF_NONE);
-  gtk_widget_set_focus_on_click (card, FALSE);
-  gtk_style_context_add_class (gtk_widget_get_style_context (card), "card");
-
-  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
-  gtk_container_add (GTK_CONTAINER (card), hbox);
-
-  icon = gtk_image_new_from_icon_name (job->icon, GTK_ICON_SIZE_LARGE_TOOLBAR);
-  gtk_widget_set_valign (icon, GTK_ALIGN_CENTER);
-  gtk_box_pack_start (GTK_BOX (hbox), icon, FALSE, FALSE, 0);
-
-  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 1);
-  gtk_widget_set_valign (vbox, GTK_ALIGN_CENTER);
-  gtk_box_pack_start (GTK_BOX (hbox), vbox, TRUE, TRUE, 0);
-
-  label = gtk_label_new (gettext (job->title));
-  gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-  gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
-  gtk_style_context_add_class (gtk_widget_get_style_context (label), "title");
-  gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
-
-  label = gtk_label_new (gettext (job->text));
-  gtk_label_set_xalign (GTK_LABEL (label), 0.0);
-  gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
-  gtk_label_set_max_width_chars (GTK_LABEL (label), 28);
-  gtk_style_context_add_class (gtk_widget_get_style_context (label), "text");
-  gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+  card = gimp_easy_card_new (job->icon, gettext (job->title),
+                             gettext (job->text), &label);
 
   g_object_set_data (G_OBJECT (card), "job",  (gpointer) job);
   g_object_set_data (G_OBJECT (card), "text", label);
@@ -627,7 +975,15 @@ easy_panel_add_card (EasyPanel *panel,
                         G_CALLBACK (easy_panel_card_tooltip),
                         (gpointer) job);
     }
-  else
+  else if (job->type == JOB_FILL_PICTURE)
+    {
+      /*  only with a selection  */
+      g_object_bind_property (easy_find_action (panel->gimp, "edit-remove-object"),
+                              "sensitive",
+                              card, "sensitive",
+                              G_BINDING_SYNC_CREATE);
+    }
+  else if (job->name)
     {
       g_object_bind_property (easy_find_action (panel->gimp, job->name),
                               "sensitive",
@@ -642,94 +998,38 @@ easy_panel_add_card (EasyPanel *panel,
 }
 
 static void
-easy_panel_color_clicked (GtkWidget *button,
-                          EasyPanel *panel)
+easy_panel_color_clicked (GeglColor *color,
+                          gpointer   data)
 {
-  GeglColor *color = g_object_get_data (G_OBJECT (button), "color");
+  EasyPanel *panel = data;
 
   gimp_context_set_foreground (panel->context, color);
 }
 
-static gboolean
-easy_panel_color_draw (GtkWidget *area,
-                       cairo_t   *cr,
-                       gpointer   data)
-{
-  guint32 rgb  = GPOINTER_TO_UINT (data);
-  gdouble w    = gtk_widget_get_allocated_width (area);
-  gdouble h    = gtk_widget_get_allocated_height (area);
-  gdouble size = MIN (w, h);
-
-  cairo_arc (cr, w / 2.0, h / 2.0, size / 2.0 - 1.0, 0.0, 2.0 * G_PI);
-  cairo_set_source_rgb (cr,
-                        ((rgb >> 16) & 0xff) / 255.0,
-                        ((rgb >>  8) & 0xff) / 255.0,
-                        (rgb         & 0xff) / 255.0);
-  cairo_fill_preserve (cr);
-  cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 0.35);
-  cairo_set_line_width (cr, 1.0);
-  cairo_stroke (cr);
-
-  return TRUE;
-}
-
+/*  Below the card, while the tool is used  */
 static GtkWidget *
-easy_panel_add_colors (EasyPanel *panel)
+easy_panel_add_remove_button (EasyPanel *panel,
+                              GtkWidget *card)
 {
-  GtkWidget *vbox;
-  GtkWidget *grid;
-  GtkWidget *hbox;
-  GtkWidget *label;
-  GtkWidget *button;
-  gint       i;
+  GimpAction *action = easy_find_action (panel->gimp, "edit-remove-object");
+  GtkWidget  *vbox   = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget  *button = gtk_button_new_with_label (_("Remove it"));
 
-  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
-  gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "colors");
+  gtk_widget_set_focus_on_click (button, FALSE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (button),
+                               "suggested-action");
+  gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "controls");
+  g_signal_connect_swapped (button, "clicked",
+                            G_CALLBACK (gimp_action_activate),
+                            action);
+  g_object_bind_property (action, "sensitive",
+                          button, "sensitive",
+                          G_BINDING_SYNC_CREATE);
+  g_object_set_data (G_OBJECT (card), "extra", button);
 
-  grid = gtk_grid_new ();
-  gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
-  gtk_box_pack_start (GTK_BOX (vbox), grid, FALSE, FALSE, 0);
-
-  for (i = 0; i < G_N_ELEMENTS (colors); i++)
-    {
-      GtkWidget *area  = gtk_drawing_area_new ();
-      GeglColor *color = gegl_color_new (NULL);
-      guchar     rgb[3];
-
-      rgb[0] = (colors[i] >> 16) & 0xff;
-      rgb[1] = (colors[i] >>  8) & 0xff;
-      rgb[2] = colors[i]         & 0xff;
-      gegl_color_set_pixel (color, babl_format ("R'G'B' u8"), rgb);
-
-      button = gtk_button_new ();
-      gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
-      gtk_widget_set_focus_on_click (button, FALSE);
-      gtk_widget_set_size_request (area, 26, 26);
-      gtk_container_add (GTK_CONTAINER (button), area);
-      gtk_widget_set_hexpand (button, TRUE);
-      gtk_grid_attach (GTK_GRID (grid), button, i % 6, i / 6, 1, 1);
-
-      g_object_set_data_full (G_OBJECT (button), "color",
-                              color, g_object_unref);
-      g_signal_connect (area, "draw",
-                        G_CALLBACK (easy_panel_color_draw),
-                        GUINT_TO_POINTER (colors[i]));
-      g_signal_connect (button, "clicked",
-                        G_CALLBACK (easy_panel_color_clicked),
-                        panel);
-    }
-
-  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-  gtk_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
-
-  label = gtk_label_new (_("Your color:"));
-  gtk_box_pack_start (GTK_BOX (hbox), label, FALSE, FALSE, 0);
-
-  button = gimp_prop_color_button_new (G_OBJECT (panel->context), "foreground",
-                                       _("Choose any color"), TRUE, 60, 22,
-                                       GIMP_COLOR_AREA_FLAT);
-  gtk_widget_set_tooltip_text (button, _("Choose any color"));
-  gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), card,   FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+  gtk_widget_set_no_show_all (button, TRUE);
 
   return vbox;
 }
@@ -793,14 +1093,33 @@ easy_panel_add_page (EasyPanel  *panel,
       switch (job->type)
         {
         case JOB_HEADING:
-          widget = gtk_label_new (gettext (job->title));
-          gtk_label_set_xalign (GTK_LABEL (widget), 0.0);
-          gtk_style_context_add_class (gtk_widget_get_style_context (widget),
-                                       "heading");
+          widget = gimp_easy_label_new (gettext (job->title), "heading");
           break;
 
         case JOB_COLORS:
-          widget = easy_panel_add_colors (panel);
+          widget = gimp_easy_colors_new (colors, G_N_ELEMENTS (colors),
+                                         gimp_prop_color_button_new (G_OBJECT (panel->context),
+                                                                     "foreground",
+                                                                     _("Choose any color"),
+                                                                     TRUE, 60, 22,
+                                                                     GIMP_COLOR_AREA_FLAT),
+                                         easy_panel_color_clicked, panel);
+          break;
+
+        case JOB_BACKGROUND_COLORS:
+          widget = gimp_easy_colors_new (background_colors,
+                                         G_N_ELEMENTS (background_colors), NULL,
+                                         easy_panel_background_color, panel);
+          break;
+
+        case JOB_WIDGET:
+          widget = job->create (panel->context);
+          break;
+
+        case JOB_REMOVE_PERSON:
+          widget = easy_panel_add_card (panel, job);
+          if (widget)
+            widget = easy_panel_add_remove_button (panel, widget);
           break;
 
         case JOB_LAYERS:
@@ -842,6 +1161,37 @@ easy_panel_show_page (EasyPanel   *panel,
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (list->data), TRUE);
 }
 
+/*  The effects of faces follow the photo below them, while Easy Mode is shown  */
+static void
+easy_panel_set_live (EasyPanel *panel,
+                     GimpImage *image)
+{
+  if (image == panel->live)
+    return;
+
+  if (panel->live)
+    gimp_image_set_faces_live (panel->live, FALSE);
+
+  g_set_weak_pointer (&panel->live, image);
+
+  if (image)
+    gimp_image_set_faces_live (image, TRUE);
+}
+
+static void
+easy_panel_map (GtkWidget *box,
+                EasyPanel *panel)
+{
+  easy_panel_set_live (panel, gimp_context_get_image (panel->context));
+}
+
+static void
+easy_panel_unmap (GtkWidget *box,
+                  EasyPanel *panel)
+{
+  easy_panel_set_live (panel, NULL);
+}
+
 /*  Without a picture there is only one thing to do  */
 static void
 easy_panel_image_changed (GimpContext *context,
@@ -852,6 +1202,9 @@ easy_panel_image_changed (GimpContext *context,
   GList       *list;
 
   page = gtk_stack_get_visible_child_name (GTK_STACK (panel->stack));
+
+  if (gtk_widget_get_mapped (panel->box))
+    easy_panel_set_live (panel, image);
 
   for (list = panel->tabs; list; list = g_list_next (list))
     {
@@ -884,6 +1237,7 @@ easy_panel_destroy (GtkWidget *box,
                     EasyPanel *panel)
 {
   easy_panel_cut_out_stop (panel);
+  easy_panel_set_live (panel, NULL);
   g_signal_handlers_disconnect_by_data (panel->context, panel);
 }
 
@@ -903,6 +1257,7 @@ GtkWidget *
 gimp_easy_panel_new (GimpContext *context)
 {
   EasyPanel *panel;
+  GtkWidget *scrolled;
   GtkWidget *rail;
   GtkWidget *first = NULL;
   gint       i;
@@ -920,8 +1275,15 @@ gimp_easy_panel_new (GimpContext *context)
 
   rail = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_style_context_add_class (gtk_widget_get_style_context (rail), "rail");
-  gtk_box_pack_start (GTK_BOX (panel->box), rail, FALSE, FALSE, 0);
   gtk_widget_show (rail);
+
+  /*  the screens of small laptops are too low for all of them  */
+  scrolled = gtk_scrolled_window_new (NULL, NULL);
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
+                                  GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_container_add (GTK_CONTAINER (scrolled), rail);
+  gtk_box_pack_start (GTK_BOX (panel->box), scrolled, FALSE, FALSE, 0);
+  gtk_widget_show_all (scrolled);
 
   panel->stack = gtk_stack_new ();
   gtk_stack_set_transition_type (GTK_STACK (panel->stack),
@@ -977,6 +1339,12 @@ gimp_easy_panel_new (GimpContext *context)
   g_signal_connect_after (context, "tool-changed",
                           G_CALLBACK (easy_panel_tool_changed),
                           panel);
+  g_signal_connect_after (panel->box, "map",
+                          G_CALLBACK (easy_panel_map),
+                          panel);
+  g_signal_connect (panel->box, "unmap",
+                    G_CALLBACK (easy_panel_unmap),
+                    panel);
   g_signal_connect (panel->box, "destroy",
                     G_CALLBACK (easy_panel_destroy),
                     panel);

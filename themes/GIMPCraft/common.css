@@ -285,6 +285,53 @@ GimpToolOptionsBar button.easy-mode:hover * {
   opacity:          0.45;
 }
 
+/*  this was done to the photo already  */
+#gimp-easy-panel button.card.used {
+  border-color: alpha(@accent-color, 0.6);
+}
+
+#gimp-easy-panel .controls {
+  padding: 4px 6px 10px 6px;
+}
+
+#gimp-easy-panel .controls button,
+#gimp-easy-panel .page stackswitcher button {
+  min-height: 22px;
+}
+
+#gimp-easy-panel .slider {
+  padding: 2px 4px;
+}
+
+#gimp-easy-panel button.thumb,
+#gimp-easy-panel .faces button {
+  padding:          3px;
+  border:           2px solid transparent;
+  border-radius:    8px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.thumb label {
+  font-size: 88%;
+}
+
+#gimp-easy-panel button.thumb:hover,
+#gimp-easy-panel .faces button:hover {
+  background-color: @selected-color;
+}
+
+#gimp-easy-panel button.thumb:checked,
+#gimp-easy-panel .faces button:checked {
+  border-color:     @accent-color;
+  background-color: alpha(@accent-color, 0.25);
+}
+
+#gimp-easy-panel .faces flowboxchild {
+  padding: 0px;
+}
+
 #gimp-easy-panel .colors {
   padding: 2px 6px 8px 6px;
 }

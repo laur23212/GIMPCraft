@@ -223,9 +223,9 @@ settings_changed (GimpLayer *layer)
                               NULL);
 }
 
-/*  How it looks, with or without what is above the photo and its background  */
-static GeglBuffer *
-render_photo (GimpImage *image)
+/*  How it looks, without what is above the photo and its background  */
+GeglBuffer *
+gimp_image_render_photo (GimpImage *image)
 {
   GimpImage  *copy = gimp_image_duplicate (image);
   GeglBuffer *buffer;
@@ -239,6 +239,7 @@ render_photo (GimpImage *image)
   for (list = layers; list; list = g_list_next (list))
     if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LOOK)     ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_CLOTHES)  ||
         gimp_item_is_text_layer (list->data))
       gimp_image_remove_layer (copy, list->data, FALSE, NULL);
 
@@ -825,7 +826,7 @@ gimp_image_fit_shape (GimpImage   *image,
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_IMAGE_RESIZE,
                                C_("undo-type", "Fit Shape"));
 
-  photo = render_photo (image);
+  photo = gimp_image_render_photo (image);
 
   if (old_edge)
     gimp_image_remove_layer (image, old_edge, TRUE, NULL);
