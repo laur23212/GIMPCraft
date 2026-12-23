@@ -32204,8 +32204,39 @@ msgstr "Culoarea nouă"
 msgid "The new color"
 msgstr "Culoarea nouă"
 
-msgid "Click the color to replace in the image, then choose the new one."
-msgstr "Faceți clic în imagine pe culoarea de înlocuit, apoi alegeți culoarea nouă."
+#, c-format
+msgid "Click the color to replace in the image, then choose the new one. %s-click replaces one more color, %s-click leaves a color as it is."
+msgstr "Faceți clic în imagine pe culoarea de înlocuit, apoi alegeți culoarea nouă. %s+clic înlocuiește încă o culoare, %s+clic lasă o culoare așa cum este."
+
+msgid "Pick one more color to replace"
+msgstr "Alegeți încă o culoare de înlocuit"
+
+msgid "Pick a color which stays as it is"
+msgstr "Alegeți o culoare care rămâne așa cum este"
+
+msgid "Click to remove this color"
+msgstr "Faceți clic pentru a elimina această culoare"
+
+msgid "Also replace:"
+msgstr "Înlocuiește și:"
+
+msgid "Leave as it is:"
+msgstr "Lasă așa cum este:"
+
+msgid "_Show what will change"
+msgstr "Arată _ce se va schimba"
+
+msgid "Show what will change"
+msgstr "Arată ce se va schimba"
+
+msgid "Turn everything gray which stays as it is"
+msgstr "Afișează în gri tot ce rămâne neschimbat"
+
+msgid "More samples"
+msgstr "Mai multe mostre"
+
+msgid "More colors to replace, and colors which stay as they are"
+msgstr "Alte culori de înlocuit și culori care rămân așa cum sunt"
 
 msgid "Color to _replace:"
 msgstr "Culoarea de în_locuit:"

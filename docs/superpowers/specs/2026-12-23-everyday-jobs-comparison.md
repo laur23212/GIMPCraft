@@ -60,7 +60,8 @@ library from the AppImage on Ubuntu. Everything below is for both systems.
    (done on this branch, see `2026-12-23-selection-bar-design.md`).
 5. **Color Replacement brush:** say that black, white and gray have no hue, and
    offer to choose a color. The gray patch is correct but nobody expects it.
-6. **Replace Color:** add and remove samples, and show what is matched.
+6. **Replace Color:** add and remove samples, and show what is matched (done on
+   this branch, see `2026-12-23-replace-color-samples-design.md`).
 7. **Refine Edge:** smooth, feather, contrast and a brush.
 8. **Free Transform and Crop** (done on this branch, see
    `2026-12-23-crop-transform-design.md`). The same line along the same horizon

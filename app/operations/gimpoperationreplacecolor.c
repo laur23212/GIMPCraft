@@ -25,6 +25,7 @@
 
 #include "config.h"
 
+#include <math.h>
 #include <string.h>
 
 #include <cairo.h>
@@ -34,6 +35,7 @@
 
 #include "libgimpcolor/gimpcolor.h"
 #include "libgimpconfig/gimpconfig.h"
+#include "libgimpmath/gimpmath.h"
 
 #include "operations-types.h"
 
@@ -45,13 +47,18 @@
 
 #define CHUNK_SIZE 256
 
+/*  colors which are as near as this are the same, in CIE Lab  */
+#define SAME_COLOR 5.0
+
 
 enum
 {
   PROP_0,
   PROP_FROM_COLOR,
   PROP_FUZZINESS,
-  PROP_TO_COLOR
+  PROP_TO_COLOR,
+  PROP_SAMPLES,
+  PROP_SHOW_MATCH
 };
 
 
@@ -137,6 +144,25 @@ gimp_operation_replace_color_class_init (GimpOperationReplaceColorClass *klass)
 
   g_object_class_install_property (object_class, PROP_TO_COLOR, to_color);
 
+  GIMP_CONFIG_PROP_STRING (object_class, PROP_SAMPLES,
+                           "samples",
+                           _("More samples"),
+                           _("More colors to replace, and colors which stay as "
+                             "they are"),
+                           "",
+                           GIMP_PARAM_STATIC_STRINGS);
+
+  /*  only a help while choosing, so this is never saved  */
+  g_object_class_install_property (object_class, PROP_SHOW_MATCH,
+                                   g_param_spec_boolean ("show-match",
+                                                         _("Show what will change"),
+                                                         _("Turn everything gray "
+                                                           "which stays as it is"),
+                                                         FALSE,
+                                                         G_PARAM_READWRITE |
+                                                         G_PARAM_CONSTRUCT |
+                                                         GIMP_PARAM_STATIC_STRINGS));
+
   g_object_unref (none);
   g_object_unref (blue);
 }
@@ -153,6 +179,7 @@ gimp_operation_replace_color_finalize (GObject *object)
 
   g_clear_object (&self->from_color);
   g_clear_object (&self->to_color);
+  g_clear_pointer (&self->samples, g_free);
 
   G_OBJECT_CLASS (parent_class)->finalize (object);
 }
@@ -177,6 +204,14 @@ gimp_operation_replace_color_get_property (GObject    *object,
 
     case PROP_TO_COLOR:
       g_value_set_object (value, self->to_color);
+      break;
+
+    case PROP_SAMPLES:
+      g_value_set_string (value, self->samples);
+      break;
+
+    case PROP_SHOW_MATCH:
+      g_value_set_boolean (value, self->show_match);
       break;
 
     default:
@@ -207,6 +242,17 @@ gimp_operation_replace_color_set_property (GObject      *object,
     case PROP_TO_COLOR:
       g_clear_object (&self->to_color);
       self->to_color = gegl_color_duplicate (g_value_get_object (value));
+      break;
+
+    case PROP_SAMPLES:
+      g_free (self->samples);
+      self->samples  = g_value_dup_string (value);
+      self->n_parsed = gimp_replace_color_samples_parse (self->samples,
+                                                         self->parsed);
+      break;
+
+    case PROP_SHOW_MATCH:
+      self->show_match = g_value_get_boolean (value);
       break;
 
     default:
@@ -240,9 +286,10 @@ gimp_operation_replace_color_process (GeglOperation       *operation,
   const Babl                *from_lab;
   const gfloat              *src    = in_buf;
   gfloat                    *dest   = out_buf;
-  GimpReplaceColor           rc;
+  GimpReplaceColors          rcs;
   gfloat                     from[4];
   gfloat                     to[4];
+  gint                       s;
 
   if (dest != src)
     memcpy (dest, src, samples * 4 * sizeof (gfloat));
@@ -257,7 +304,10 @@ gimp_operation_replace_color_process (GeglOperation       *operation,
   if (from[3] <= 0.0f)
     return TRUE;
 
-  gimp_replace_color_init (&rc, from, to, self->fuzziness);
+  gimp_replace_colors_init (&rcs, from, to, self->fuzziness);
+
+  for (s = 0; s < self->n_parsed; s++)
+    gimp_replace_colors_add (&rcs, &self->parsed[s], to, self->fuzziness);
 
   to_lab   = babl_fish (format, lab);
   from_lab = babl_fish (lab, format);
@@ -275,16 +325,29 @@ gimp_operation_replace_color_process (GeglOperation       *operation,
 
       for (i = 0; i < n; i++)
         {
-          match[i] = gimp_replace_color_match (&rc, colors + 4 * i);
+          gfloat old[2];
+
+          match[i] = gimp_replace_colors_match (&rcs, colors + 4 * i, old);
 
           if (match[i] > 0.0f)
             {
-              gimp_replace_color_apply (&rc, colors + 4 * i);
+              gimp_replace_colors_apply (&rcs, old, colors + 4 * i);
               any = 1.0f;
             }
         }
 
-      if (any > 0.0f)
+      if (self->show_match)
+        {
+          for (i = 0; i < n; i++)
+            {
+              gfloat *p    = dest + 4 * i;
+              gfloat  gray = 0.2f * (0.21f * p[0] + 0.72f * p[1] + 0.07f * p[2]);
+
+              for (c = 0; c < 3; c++)
+                p[c] = gray + match[i] * (p[c] - gray);
+            }
+        }
+      else if (any > 0.0f)
         {
           babl_process (from_lab, colors, pixels, n);
 
@@ -300,4 +363,107 @@ gimp_operation_replace_color_process (GeglOperation       *operation,
     }
 
   return TRUE;
+}
+
+
+/*  public functions  */
+
+gint
+gimp_replace_color_samples_parse (const gchar            *text,
+                                  GimpReplaceColorSample *samples)
+{
+  gint n = 0;
+
+  while (text && n < GIMP_REPLACE_COLOR_MAX_SAMPLES &&
+         (*text == '+' || *text == '-'))
+    {
+      gint i;
+
+      samples[n].leave = (*text++ == '-');
+
+      for (i = 0; i < 3; i++)
+        {
+          gchar   *end;
+          gdouble  value = g_ascii_strtod (text, &end);
+
+          /*  it can come from a file, so don't trust it  */
+          if (end == text || ! isfinite (value) || fabs (value) > 1000.0)
+            return n;
+
+          samples[n].lab[i] = value;
+          text = end;
+        }
+
+      n++;
+
+      if (*text != ';')
+        break;
+
+      text++;
+    }
+
+  return n;
+}
+
+gchar *
+gimp_replace_color_samples_format (const GimpReplaceColorSample *samples,
+                                   gint                          n_samples)
+{
+  GString *text = g_string_new (NULL);
+  gint     i, j;
+
+  for (i = 0; i < n_samples; i++)
+    {
+      if (i > 0)
+        g_string_append_c (text, ';');
+
+      g_string_append_c (text, samples[i].leave ? '-' : '+');
+
+      for (j = 0; j < 3; j++)
+        {
+          gchar number[G_ASCII_DTOSTR_BUF_SIZE];
+
+          /*  the same text in every language  */
+          g_ascii_formatd (number, sizeof (number), "%.2f", samples[i].lab[j]);
+
+          if (j > 0)
+            g_string_append_c (text, ' ');
+
+          g_string_append (text, number);
+        }
+    }
+
+  return g_string_free (text, FALSE);
+}
+
+gchar *
+gimp_replace_color_samples_pick (const gchar  *text,
+                                 const gfloat *lab,
+                                 gboolean      leave)
+{
+  GimpReplaceColorSample samples[GIMP_REPLACE_COLOR_MAX_SAMPLES + 1];
+  gint                   n = gimp_replace_color_samples_parse (text, samples);
+  gint                   n_kept = 0;
+  gint                   i;
+
+  /*  the newest click counts  */
+  for (i = 0; i < n; i++)
+    {
+      const gfloat *old = samples[i].lab;
+
+      if (sqrt (SQR (old[0] - lab[0]) +
+                SQR (old[1] - lab[1]) +
+                SQR (old[2] - lab[2])) > SAME_COLOR)
+        samples[n_kept++] = samples[i];
+    }
+
+  for (i = 0; i < 3; i++)
+    samples[n_kept].lab[i] = lab[i];
+  samples[n_kept].leave = leave;
+  n_kept++;
+
+  /*  no room is left, forget the oldest  */
+  i = MAX (0, n_kept - GIMP_REPLACE_COLOR_MAX_SAMPLES);
+
+  return gimp_replace_color_samples_format (samples + i, n_kept - i);
 }

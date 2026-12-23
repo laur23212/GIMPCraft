@@ -34,6 +34,7 @@
 #include "core/gimp.h"
 
 #include "operations/gimp-operation-config.h"
+#include "operations/gimpoperationreplacecolor.h"
 #include "operations/gimpoperationsettings.h"
 
 #include "tests.h"
@@ -75,10 +76,12 @@ new_ball (void)
 }
 
 static gfloat *
-replace (const gfloat *pixels,
-         const gchar  *from,
-         const gchar  *to,
-         gdouble       fuzziness)
+replace_samples (const gfloat *pixels,
+                 const gchar  *from,
+                 const gchar  *to,
+                 gdouble       fuzziness,
+                 const gchar  *samples,
+                 gboolean      show_match)
 {
   const Babl    *format = babl_format ("R'G'B'A float");
   GeglRectangle  rect   = { 0, 0, SIZE, SIZE };
@@ -101,6 +104,8 @@ replace (const gfloat *pixels,
                                 "operation", "gimp:replace-color",
                                 "to-color",  color,
                                 "fuzziness", fuzziness,
+                                "samples",    samples,
+                                "show-match", show_match,
                                 NULL);
   sink   = gegl_node_new_child (graph,
                                 "operation", "gegl:write-buffer",
@@ -126,6 +131,15 @@ replace (const gfloat *pixels,
   g_object_unref (output);
 
   return result;
+}
+
+static gfloat *
+replace (const gfloat *pixels,
+         const gchar  *from,
+         const gchar  *to,
+         gdouble       fuzziness)
+{
+  return replace_samples (pixels, from, to, fuzziness, "", FALSE);
 }
 
 static gfloat
@@ -212,6 +226,130 @@ shades (void)
   g_free (result);
 }
 
+/*  Adds a click to the samples, the newest click counts  */
+static gchar *
+pick (gchar       *samples,
+      const gchar *name,
+      gboolean     leave)
+{
+  GeglColor *color = gegl_color_new (name);
+  gfloat     lab[3];
+  gchar     *result;
+
+  gegl_color_get_pixel (color, babl_format ("CIE Lab float"), lab);
+  result = gimp_replace_color_samples_pick (samples, lab, leave);
+
+  g_object_unref (color);
+  g_free (samples);
+
+  return result;
+}
+
+/*  "#a01b15" is in the ball, "#739966" is the wall  */
+#define BALL 4 * (SIZE / 2 * SIZE + SIZE / 2)
+#define WALL 0
+
+static void
+one_more_color (void)
+{
+  gfloat *pixels  = new_ball ();
+  gchar  *samples = pick (NULL, "#739966", FALSE);
+  gfloat *one     = replace (pixels, "#a01b15", "#1040e0", 40.0);
+  gfloat *two     = replace_samples (pixels, "#a01b15", "#1040e0", 40.0,
+                                     samples, FALSE);
+
+  /*  both are blue, and the ball is as before  */
+  g_assert_cmpfloat (two[WALL + 2], >, two[WALL + 0] + 0.2);
+  g_assert_cmpfloat (two[WALL + 2], >, two[WALL + 1] + 0.2);
+  g_assert_cmpfloat (get_change (two + BALL, one + BALL), <=, 0.01);
+
+  g_free (samples);
+  g_free (pixels);
+  g_free (one);
+  g_free (two);
+}
+
+/*  Even with the largest fuzziness, which matches everything  */
+static void
+leave_color (void)
+{
+  gfloat *pixels  = new_ball ();
+  gfloat *all     = replace (pixels, "#a01b15", "#1040e0", 200.0);
+  gchar  *samples = pick (NULL, "#739966", TRUE);
+  gfloat *result  = replace_samples (pixels, "#a01b15", "#1040e0", 200.0,
+                                     samples, FALSE);
+
+  g_assert_cmpfloat (get_change (all + WALL, pixels + WALL), >, 0.05);
+  g_assert_cmpfloat (get_change (result + WALL, pixels + WALL), <=, 1e-4);
+  g_assert_cmpfloat (get_change (result + BALL, all + BALL), <=, 0.01);
+
+  g_free (samples);
+  g_free (pixels);
+  g_free (all);
+  g_free (result);
+}
+
+static void
+show_match (void)
+{
+  gfloat *pixels = new_ball ();
+  gfloat *result = replace_samples (pixels, "#a01b15", "#1040e0", 40.0,
+                                    "", TRUE);
+
+  /*  the ball keeps its old color, the wall is dark and gray  */
+  g_assert_cmpfloat (get_change (result + BALL, pixels + BALL), <=, 0.01);
+  g_assert_cmpfloat (fabsf (result[WALL + 0] - result[WALL + 1]), <=, 0.01);
+  g_assert_cmpfloat (fabsf (result[WALL + 2] - result[WALL + 1]), <=, 0.01);
+  g_assert_cmpfloat (result[WALL + 1], <, 0.6 * pixels[WALL + 1]);
+
+  g_free (pixels);
+  g_free (result);
+}
+
+static void
+samples (void)
+{
+  GimpReplaceColorSample  parsed[GIMP_REPLACE_COLOR_MAX_SAMPLES];
+  gchar                  *text = NULL;
+  gint                    i;
+
+  text = pick (text, "#ff0000", FALSE);
+  text = pick (text, "#00ff00", FALSE);
+  text = pick (text, "#0000ff", TRUE);
+  g_assert_cmpint (gimp_replace_color_samples_parse (text, parsed), ==, 3);
+  g_assert_false (parsed[1].leave);
+  g_assert_true (parsed[2].leave);
+
+  /*  a click on nearly the same color changes what happens with it  */
+  text = pick (text, "#fe0101", TRUE);
+  g_assert_cmpint (gimp_replace_color_samples_parse (text, parsed), ==, 3);
+  g_assert_false (parsed[0].leave);
+  g_assert_true (parsed[1].leave);
+  g_assert_true (parsed[2].leave);
+  g_assert_cmpfloat (parsed[2].lab[1], >, 50.0);
+
+  /*  the oldest one makes room  */
+  for (i = 0; i < 40; i++)
+    {
+      gchar *name = g_strdup_printf ("#%02x%02x40", (i % 7) * 42, (i / 7) * 42);
+
+      text = pick (text, name, i % 2);
+      g_free (name);
+    }
+  g_assert_cmpint (gimp_replace_color_samples_parse (text, parsed), ==,
+                   GIMP_REPLACE_COLOR_MAX_SAMPLES);
+  g_free (text);
+
+  /*  from a broken file  */
+  g_assert_cmpint (gimp_replace_color_samples_parse (NULL, parsed), ==, 0);
+  g_assert_cmpint (gimp_replace_color_samples_parse ("", parsed), ==, 0);
+  g_assert_cmpint (gimp_replace_color_samples_parse ("hello", parsed), ==, 0);
+  g_assert_cmpint (gimp_replace_color_samples_parse ("+1 2", parsed), ==, 0);
+  g_assert_cmpint (gimp_replace_color_samples_parse ("+nan 2 3", parsed), ==, 0);
+  g_assert_cmpint (gimp_replace_color_samples_parse ("+1 2 3;-4 5", parsed), ==, 1);
+  g_assert_cmpint (gimp_replace_color_samples_parse ("+1 2 3;-4 5 6;", parsed), ==, 2);
+}
+
 /*  gimp_prop_gui_new() finds the options by this name  */
 static void
 options (void)
@@ -238,6 +376,10 @@ main (int    argc,
   g_test_add_func ("/gimp-replace-color/nothing-picked", nothing_picked);
   g_test_add_func ("/gimp-replace-color/same-color",     same_color);
   g_test_add_func ("/gimp-replace-color/shades",         shades);
+  g_test_add_func ("/gimp-replace-color/one-more-color", one_more_color);
+  g_test_add_func ("/gimp-replace-color/leave-color",    leave_color);
+  g_test_add_func ("/gimp-replace-color/show-match",     show_match);
+  g_test_add_func ("/gimp-replace-color/samples",        samples);
   g_test_add_func ("/gimp-replace-color/options",        options);
 
   result = g_test_run ();

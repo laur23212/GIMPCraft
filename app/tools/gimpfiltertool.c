@@ -1088,6 +1088,10 @@ gimp_filter_tool_color_picked (GimpColorTool      *color_tool,
       GimpPickerCallback callback;
       gpointer           callback_data;
 
+      /*  for those who don't want one more color for each step of a drag  */
+      g_object_set_data (filter_tool->config, "gimp-pick-state",
+                         GINT_TO_POINTER (pick_state));
+
       callback      = g_object_get_data (G_OBJECT (filter_tool->active_picker),
                                          "picker-callback");
       callback_data = g_object_get_data (G_OBJECT (filter_tool->active_picker),
@@ -1310,6 +1314,14 @@ gimp_filter_tool_commit (GimpFilterTool *filter_tool,
 
   if (filter_tool->gui)
     gimp_tool_gui_hide (filter_tool->gui);
+
+  /*  This only helps to choose the settings of Replace Color, it must not
+   *  become part of the picture
+   */
+  if (filter_tool->config &&
+      g_object_class_find_property (G_OBJECT_GET_CLASS (filter_tool->config),
+                                    "show-match"))
+    g_object_set (filter_tool->config, "show-match", FALSE, NULL);
 
   /* Copy over filter info back to existing filter */
   if (filter_tool->existing_filter)

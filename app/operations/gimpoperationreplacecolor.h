@@ -17,14 +17,17 @@
 
 /* gimpoperationreplacecolor.h — Replaces a color, and keeps light and shadow.
  *
- * exports: GimpOperationReplaceColor, "gimp:replace-color"
- * used_by: app/operations/gimp-operations.c, app/actions/filters-actions.c
+ * exports: GimpOperationReplaceColor, "gimp:replace-color",
+ *          gimp_replace_color_samples_parse, …_format, …_pick
+ * used_by: app/operations/gimp-operations.c, app/actions/filters-actions.c,
+ *          app/propgui/gimppropgui-replace-color.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | live-selections | created
  */
 
 #pragma once
 
 #include "gimpoperationpointfilter.h"
+#include "gimpreplacecolor.h"
 
 
 #define GIMP_TYPE_OPERATION_REPLACE_COLOR            (gimp_operation_replace_color_get_type ())
@@ -45,6 +48,11 @@ struct _GimpOperationReplaceColor
   GeglColor                *from_color;
   GeglColor                *to_color;
   gdouble                   fuzziness;
+  gchar                    *samples;
+  gboolean                  show_match;
+
+  GimpReplaceColorSample    parsed[GIMP_REPLACE_COLOR_MAX_SAMPLES];
+  gint                      n_parsed;
 };
 
 struct _GimpOperationReplaceColorClass
@@ -54,3 +62,17 @@ struct _GimpOperationReplaceColorClass
 
 
 GType   gimp_operation_replace_color_get_type (void) G_GNUC_CONST;
+
+
+/*  The property "samples" is a text such as "+53.2 80.1 67.2;-60 5 7", in CIE
+ *  Lab: + is also replaced, - stays as it is.
+ */
+gint    gimp_replace_color_samples_parse  (const gchar                  *text,
+                                           GimpReplaceColorSample       *samples);
+gchar * gimp_replace_color_samples_format (const GimpReplaceColorSample *samples,
+                                           gint                          n_samples);
+
+/*  Returns the list with one more color, and without those which it contradicts */
+gchar * gimp_replace_color_samples_pick   (const gchar                  *text,
+                                           const gfloat                 *lab,
+                                           gboolean                      leave);
