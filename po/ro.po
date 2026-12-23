@@ -32658,3 +32658,35 @@ msgstr "Afișează lângă selecție o bară cu pașii următori"
 #: app/config/gimpdisplayconfig.c
 msgid "When enabled, a bar with the most used next steps is shown next to the selection."
 msgstr "Dacă este activată, lângă selecție apare o bară cu cei mai folosiți pași următori."
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Smooth (px)"
+msgstr "Netezire (px)"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Round bumps and jagged edges. High values remove fine hair as well."
+msgstr "Rotunjește denivelările și marginile zimțate. Valorile mari elimină și firele fine de păr."
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Feather (px)"
+msgstr "Estompare (px)"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Make the edge soft"
+msgstr "Face marginea moale"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Contrast (%)"
+msgstr "Contrast (%)"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Make soft edges harder"
+msgstr "Face marginile moi mai ferme"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Shift edge (px)"
+msgstr "Deplasare margine (px)"
+
+#: app/dialogs/refine-edge-dialog.c
+msgid "Move the edge inwards or outwards. One pixel inwards often removes a rest of the old background."
+msgstr "Mută marginea spre interior sau spre exterior. Un pixel spre interior elimină adesea resturile vechiului fundal."

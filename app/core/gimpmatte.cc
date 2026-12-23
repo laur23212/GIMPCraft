@@ -54,6 +54,7 @@ extern "C"
 
 #define MATTE_KEY      "gimpcraft-matte"
 #define CLEANED_KEY    "gimpcraft-matte-cleaned"
+#define EDGES_KEY      "gimpcraft-matte-edges"
 #define WORKING_SIZE   1536    /* of the image which the averages come from */
 #define WIDE_RADIUS    90
 #define NARROW_RADIUS  6
@@ -173,16 +174,19 @@ unmix (gfloat color,
 /**
  * gimp_matte_remember:
  * @selection: the selection of an image
+ * @edges:     %FALSE if the user made the edges soft or moved them. Only what is
+ *             in @cleaned changes its colors then
  * @cleaned:   (nullable): the colors of the subject alone, where they are known
  *             already and its alpha is not zero
  * @cleaned_x: where @cleaned is in the image
  * @cleaned_y: where @cleaned is in the image
  *
  * Tells that the selection, as it is now, is how much of each pixel belongs to
- * the subject, and not something the user made soft.
+ * the subject.
  **/
 void
 gimp_matte_remember (GimpChannel *selection,
+                     gboolean     edges,
                      GeglBuffer  *cleaned,
                      gint         cleaned_x,
                      gint         cleaned_y)
@@ -194,6 +198,7 @@ gimp_matte_remember (GimpChannel *selection,
   g_object_set_data_full (G_OBJECT (selection), MATTE_KEY,
                           gegl_buffer_dup (gimp_pickable_get_buffer (GIMP_PICKABLE (selection))),
                           g_object_unref);
+  g_object_set_data (G_OBJECT (selection), EDGES_KEY, GINT_TO_POINTER (edges));
 
   if (cleaned)
     g_object_set_data_full (G_OBJECT (selection), CLEANED_KEY,
@@ -228,6 +233,7 @@ gimp_matte_clean_colors (GimpChannel *selection,
 {
   GeglBuffer    *matte;
   Plate         *plate;
+  gboolean       edges;
   GeglBuffer    *selected;
   GeglRectangle  area;
   GeglRectangle  reduced;
@@ -244,6 +250,7 @@ gimp_matte_clean_colors (GimpChannel *selection,
   matte = (GeglBuffer *) g_object_get_data (G_OBJECT (selection), MATTE_KEY);
 
   plate = (Plate *) g_object_get_data (G_OBJECT (selection), CLEANED_KEY);
+  edges = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (selection), EDGES_KEY));
 
   if (! matte ||
       babl_format_is_palette (gegl_buffer_get_format (cutout)) ||
@@ -389,6 +396,9 @@ gimp_matte_clean_colors (GimpChannel *selection,
                     pixels[4 * i + c] = cleaned[4 * i + c];
                   continue;
                 }
+
+              if (! edges)
+                continue;
 
               const gdouble sx = CLAMP ((x + 0.5) * width / area.width - 0.5,
                                         0.0, width - 1.0);

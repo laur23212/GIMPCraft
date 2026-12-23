@@ -124,7 +124,7 @@ see_through (void)
 
   make_picture (&colors, &mask, &painted);
 
-  result = gimp_sheer_refine_mask (colors, mask, painted, 4, &cleaned);
+  result = gimp_sheer_refine_mask (colors, mask, NULL, painted, 4, &cleaned);
   g_assert_nonnull (result);
   g_assert_nonnull (cleaned);
 
@@ -167,7 +167,7 @@ only_painted (void)
   make_picture (&colors, &mask, &painted);
 
   gegl_buffer_clear (painted, GEGL_RECTANGLE (0, 0, 150, SIZE));
-  result = gimp_sheer_refine_mask (colors, mask, painted, 4, NULL);
+  result = gimp_sheer_refine_mask (colors, mask, NULL, painted, 4, NULL);
   g_assert_nonnull (result);
 
   for (gint x = 80; x < 150; x++)
@@ -184,13 +184,13 @@ only_painted (void)
 
   gegl_buffer_clear (painted, NULL);
   cleaned = colors;
-  g_assert_null (gimp_sheer_refine_mask (colors, mask, painted, 4, &cleaned));
+  g_assert_null (gimp_sheer_refine_mask (colors, mask, NULL, painted, 4, &cleaned));
   g_assert_null (cleaned);
 
   /*  everything is selected: what is behind can't be known  */
   gegl_buffer_set_color (painted, GEGL_RECTANGLE (100, 100, 50, 50), white);
   gegl_buffer_set_color (mask, NULL, white);
-  g_assert_null (gimp_sheer_refine_mask (colors, mask, painted, 4, &cleaned));
+  g_assert_null (gimp_sheer_refine_mask (colors, mask, NULL, painted, 4, &cleaned));
   g_assert_null (cleaned);
 
   g_object_unref (white);
@@ -214,7 +214,7 @@ new_background (void)
   gdouble      wrong[2]  = { 0.0, 0.0 };
 
   make_picture (&colors, &mask, &painted);
-  result = gimp_sheer_refine_mask (colors, mask, painted, 4, &cleaned);
+  result = gimp_sheer_refine_mask (colors, mask, NULL, painted, 4, &cleaned);
 
   gimp_channel_select_buffer (selection, "test", result, 0, 0,
                               GIMP_CHANNEL_OP_REPLACE, FALSE, 0.0, 0.0);
@@ -225,7 +225,7 @@ new_background (void)
                                             babl_format ("R'G'B'A u8"));
 
       gegl_buffer_copy (colors, NULL, GEGL_ABYSS_NONE, cutout, NULL);
-      gimp_matte_remember (selection, known ? cleaned : NULL, 0, 0);
+      gimp_matte_remember (selection, TRUE, known ? cleaned : NULL, 0, 0);
       gimp_matte_clean_colors (selection, colors, 0, 0, cutout, 0, 0);
 
       for (gint y = 80; y < 220; y += 3)

@@ -20,6 +20,7 @@
  * exports: refine_edge_dialog_new()
  * used_by: app/actions/select-commands.c → select_refine_edge_cmd_callback
  * related: app/core/gimpsegmentation.cc → gimp_segmentation_refine_edges
+ *          app/core/gimpmaskedges.c → gimp_mask_edges_adjust
  *          app/core/gimpsheer.cc → gimp_sheer_refine_mask
  * rules:   nothing changes before OK: not the selection, not the preferences
  *          the preview runs on the main thread, as it needs GEGL operations. It
@@ -53,6 +54,7 @@
 #include "core/gimpchannel-select.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpimage.h"
+#include "core/gimpmaskedges.h"
 #include "core/gimpmatte.h"
 #include "core/gimppickable.h"
 #include "core/gimpsegmentation.h"
@@ -75,7 +77,7 @@
 
 #define PREVIEW_SIZE  800  /* pixels, takes less than half a second  */
 #define PREVIEW_DELAY 150  /* ms                                     */
-#define PAINT_DELAY   40   /* ms, only the painted part is new then  */
+#define PAINT_DELAY   40   /* ms, for all but the search for hair    */
 #define FEATHER       0.15 /* of the size of the brush               */
 
 
@@ -85,6 +87,10 @@ typedef struct
   GimpDisplay   *display;    /*  weak  */
 
   GtkAdjustment *radius;
+  GtkAdjustment *smooth;
+  GtkAdjustment *feather;
+  GtkAdjustment *contrast;   /*  percent  */
+  GtkAdjustment *shift;
   GtkWidget     *toggle;
   guint          preview_id;
 
@@ -96,7 +102,8 @@ typedef struct
   gint           width;      /*  of the original  */
   gint           height;
 
-  GeglBuffer    *refined;    /*  the small result, before see-through  */
+  GeglBuffer    *refined;    /*  the small result of the search for hair    */
+  GeglBuffer    *adjusted;   /*  the same, with smooth, feather and so on   */
   GeglBuffer    *shown;
 
   /*  the brush for see-through cloth  */
@@ -161,15 +168,17 @@ refine_edge_get_painted (GeglBuffer *painted,
 }
 
 static void
-refine_edge_apply (GimpImage  *image,
-                   gint        radius,
-                   GeglBuffer *painted,
-                   gint        feather)
+refine_edge_apply (GimpImage           *image,
+                   gint                 radius,
+                   const GimpMaskEdges *edges,
+                   GeglBuffer          *painted,
+                   gint                 feather)
 {
   GimpChannel *selection = gimp_image_get_mask (image);
   GeglBuffer  *selected  = gimp_drawable_get_buffer (GIMP_DRAWABLE (selection));
   GeglBuffer  *colors;
   GeglBuffer  *mask;
+  GeglBuffer  *refined;
   GeglBuffer  *result;
   GeglBuffer  *cleaned    = NULL;
   gint         x;
@@ -188,13 +197,14 @@ refine_edge_apply (GimpImage  *image,
 
   gimp_set_busy (image->gimp);
 
-  result = gimp_segmentation_refine_edges (colors, mask, radius);
+  refined = gimp_segmentation_refine_edges (colors, mask, radius);
+  result  = gimp_mask_edges_adjust (refined, edges, 1.0);
 
   if (painted)
     {
       GeglBuffer *zone  = refine_edge_get_painted (painted, colors, x, y);
-      GeglBuffer *sheer = gimp_sheer_refine_mask (colors, result, zone,
-                                                  feather, &cleaned);
+      GeglBuffer *sheer = gimp_sheer_refine_mask (colors, refined, result,
+                                                  zone, feather, &cleaned);
 
       if (sheer)
         {
@@ -210,12 +220,14 @@ refine_edge_apply (GimpImage  *image,
                               GIMP_CHANNEL_OP_REPLACE,
                               FALSE, 0.0, 0.0);
 
-  gimp_matte_remember (selection, cleaned, x, y);
+  gimp_matte_remember (selection, gimp_mask_edges_keep_place (edges),
+                       cleaned, x, y);
 
   gimp_unset_busy (image->gimp);
 
   g_clear_object (&cleaned);
   g_object_unref (result);
+  g_object_unref (refined);
   g_object_unref (mask);
   g_object_unref (colors);
 
@@ -275,10 +287,27 @@ refine_edge_get_feather (RefineEdge *refine,
 }
 
 static void
+refine_edge_get_edges (RefineEdge    *refine,
+                       GimpMaskEdges *edges)
+{
+  edges->smooth   = gtk_adjustment_get_value (refine->smooth);
+  edges->feather  = gtk_adjustment_get_value (refine->feather);
+  edges->contrast = gtk_adjustment_get_value (refine->contrast) / 100.0;
+  edges->shift    = gtk_adjustment_get_value (refine->shift);
+}
+
+static void
+refine_edge_forget_refined (RefineEdge *refine)
+{
+  g_clear_object (&refine->refined);
+  g_clear_object (&refine->adjusted);
+}
+
+static void
 refine_edge_forget_colors (RefineEdge *refine)
 {
   g_clear_object (&refine->colors);
-  g_clear_object (&refine->refined);
+  refine_edge_forget_refined (refine);
 }
 
 static gboolean
@@ -338,7 +367,16 @@ refine_edge_preview (gpointer data)
                                                         MAX (radius, 1));
     }
 
-  result = g_object_ref (refine->refined);
+  if (! refine->adjusted)
+    {
+      GimpMaskEdges edges;
+
+      refine_edge_get_edges (refine, &edges);
+      refine->adjusted = gimp_mask_edges_adjust (refine->refined, &edges,
+                                                 refine->scale);
+    }
+
+  result = g_object_ref (refine->adjusted);
 
   if (refine->painted)
     {
@@ -347,7 +385,8 @@ refine_edge_preview (gpointer data)
 
       zone  = refine_edge_reduce (refine, refine->painted,
                                   refine->x, refine->y, babl_format ("Y u8"));
-      sheer = gimp_sheer_refine_mask (refine->colors, result, zone,
+      sheer = gimp_sheer_refine_mask (refine->colors, refine->refined, result,
+                                      zone,
                                       refine_edge_get_feather (refine,
                                                                refine->scale),
                                       NULL);
@@ -396,8 +435,18 @@ refine_edge_queue_preview (RefineEdge *refine)
 static void
 refine_edge_radius_changed (RefineEdge *refine)
 {
-  g_clear_object (&refine->refined);
+  refine_edge_forget_refined (refine);
   refine_edge_queue_preview (refine);
+}
+
+/*  Is quick, so that the image follows while the slider moves  */
+static void
+refine_edge_edges_changed (RefineEdge *refine)
+{
+  g_clear_object (&refine->adjusted);
+
+  if (! refine->preview_id)
+    refine->preview_id = g_timeout_add (PAINT_DELAY, refine_edge_preview, refine);
 }
 
 static void
@@ -425,7 +474,7 @@ refine_edge_selection_changed (GimpImage  *image,
                                RefineEdge *refine)
 {
   g_clear_object (&refine->selected);
-  g_clear_object (&refine->refined);
+  refine_edge_forget_refined (refine);
   refine_edge_queue_preview (refine);
 }
 
@@ -692,7 +741,7 @@ refine_edge_destroy (GtkWidget  *dialog,
   g_clear_weak_pointer (&refine->display);
   g_clear_object (&refine->colors);
   g_clear_object (&refine->selected);
-  g_clear_object (&refine->refined);
+  refine_edge_forget_refined (refine);
   g_clear_object (&refine->painted);
 
   g_free (refine);
@@ -705,7 +754,10 @@ refine_edge_response (GtkWidget  *dialog,
 {
   if (response_id == GTK_RESPONSE_OK)
     {
-      gdouble radius = ROUND (gtk_adjustment_get_value (refine->radius));
+      gdouble       radius = ROUND (gtk_adjustment_get_value (refine->radius));
+      GimpMaskEdges edges;
+
+      refine_edge_get_edges (refine, &edges);
 
       gtk_widget_set_visible (dialog, FALSE);
       refine_edge_stop (refine);
@@ -715,11 +767,40 @@ refine_edge_response (GtkWidget  *dialog,
                     NULL);
 
       if (! gimp_channel_is_empty (gimp_image_get_mask (refine->image)))
-        refine_edge_apply (refine->image, radius, refine->painted,
+        refine_edge_apply (refine->image, radius, &edges, refine->painted,
                            refine_edge_get_feather (refine, 1.0));
     }
 
   gtk_widget_destroy (dialog);
+}
+
+/*  They start at zero, which changes nothing  */
+static GtkAdjustment *
+refine_edge_add_slider (RefineEdge  *refine,
+                        GtkWidget   *box,
+                        const gchar *label,
+                        const gchar *help,
+                        gdouble      lower,
+                        gdouble      upper,
+                        gint         digits,
+                        gdouble      gamma)
+{
+  GtkAdjustment *adjustment;
+  GtkWidget     *scale;
+
+  adjustment = gtk_adjustment_new (0.0, lower, upper,
+                                   digits ? 0.5 : 1.0, 5.0, 0.0);
+
+  scale = gimp_spin_scale_new (adjustment, label, digits);
+  gimp_spin_scale_set_gamma (GIMP_SPIN_SCALE (scale), gamma);
+  gimp_help_set_help_data (scale, help, NULL);
+  gtk_box_pack_start (GTK_BOX (box), scale, FALSE, FALSE, 0);
+  gtk_widget_set_visible (scale, TRUE);
+
+  g_signal_connect_swapped (adjustment, "value-changed",
+                            G_CALLBACK (refine_edge_edges_changed), refine);
+
+  return adjustment;
 }
 
 /**
@@ -783,6 +864,31 @@ refine_edge_dialog_new (GimpDisplay *display)
   gtk_widget_set_size_request (scale, 340, -1);
   gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
   gtk_widget_set_visible (scale, TRUE);
+
+  /*  the outline  */
+  box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  gtk_box_pack_start (GTK_BOX (vbox), box, FALSE, FALSE, 0);
+  gtk_widget_set_visible (box, TRUE);
+
+  refine->smooth =
+    refine_edge_add_slider (refine, box, _("Smooth (px)"),
+                            _("Round bumps and jagged edges. High values "
+                              "remove fine hair as well."),
+                            0.0, 100.0, 1, 2.0);
+  refine->feather =
+    refine_edge_add_slider (refine, box, _("Feather (px)"),
+                            _("Make the edge soft"),
+                            0.0, 250.0, 1, 2.0);
+  refine->contrast =
+    refine_edge_add_slider (refine, box, _("Contrast (%)"),
+                            _("Make soft edges harder"),
+                            0.0, 100.0, 0, 1.0);
+  refine->shift =
+    refine_edge_add_slider (refine, box, _("Shift edge (px)"),
+                            _("Move the edge inwards or outwards. One pixel "
+                              "inwards often removes a rest of the old "
+                              "background."),
+                            -50.0, 50.0, 1, 1.0);
 
   /*  see-through cloth  */
   box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);

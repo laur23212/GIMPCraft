@@ -39,6 +39,7 @@ app_tests = [
   'core',
   'gimpidtable',
   'layout',
+  'mask-edges',
   'object-finder',
   'replace-color',
   'retouch',

@@ -374,6 +374,8 @@ struct Background
  * gimp_sheer_refine_mask:
  * @colors:     the image
  * @mask:       what is selected, with the extent of @colors
+ * @outside:    (nullable): what is selected where nothing is painted, if that is
+ *              not the same as @mask
  * @painted:    not zero where the cloth is, with the extent of @colors
  * @feather:    how many pixels the painted area takes to have its full effect,
  *              so that its border is not seen where it is on the cloth
@@ -389,12 +391,14 @@ struct Background
 GeglBuffer *
 gimp_sheer_refine_mask (GeglBuffer  *colors,
                         GeglBuffer  *mask,
+                        GeglBuffer  *outside,
                         GeglBuffer  *painted,
                         gint         feather,
                         GeglBuffer **cleaned)
 {
   g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
   g_return_val_if_fail (GEGL_IS_BUFFER (mask), NULL);
+  g_return_val_if_fail (outside == NULL || GEGL_IS_BUFFER (outside), NULL);
   g_return_val_if_fail (GEGL_IS_BUFFER (painted), NULL);
 
   const GeglRectangle  extent       = *gegl_buffer_get_extent (colors);
@@ -517,7 +521,8 @@ gimp_sheer_refine_mask (GeglBuffer  *colors,
     }
 
   result = gegl_buffer_new (&extent, mask_format);
-  gegl_buffer_copy (mask, &extent, GEGL_ABYSS_NONE, result, &extent);
+  gegl_buffer_copy (outside ? outside : mask, &extent, GEGL_ABYSS_NONE,
+                    result, &extent);
 
   if (cleaned)
     *cleaned = gegl_buffer_new (&extent, babl_format ("RGBA half"));

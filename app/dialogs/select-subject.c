@@ -355,7 +355,7 @@ select_subject_apply (Job        *job,
                               FALSE, 0.0, 0.0);
   g_object_unref (result);
 
-  gimp_matte_remember (selection, NULL, 0, 0);
+  gimp_matte_remember (selection, TRUE, NULL, 0, 0);
 
   gimp_image_flush (job->image);
 }

@@ -447,7 +447,7 @@ clean_colors (void)
                         cutout, NULL);
 
       if (matte)
-        gimp_matte_remember (selection, NULL, 0, 0);
+        gimp_matte_remember (selection, TRUE, NULL, 0, 0);
 
       gimp_matte_clean_colors (selection, layer, 0, 0, cutout, 0, 0);
 

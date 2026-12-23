@@ -30,6 +30,7 @@ G_BEGIN_DECLS
 
 GeglBuffer * gimp_sheer_refine_mask (GeglBuffer  *colors,
                                      GeglBuffer  *mask,
+                                     GeglBuffer  *outside,
                                      GeglBuffer  *painted,
                                      gint         feather,
                                      GeglBuffer **cleaned);

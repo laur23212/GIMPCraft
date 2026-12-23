@@ -205,6 +205,7 @@ libappcore_sources = [
   'gimplinklayer.c',
   'gimplinklayerundo.c',
   'gimplist.c',
+  'gimpmaskedges.c',
   'gimpmaskundo.c',
   'gimpmybrush-load.c',
   'gimpmybrush.c',

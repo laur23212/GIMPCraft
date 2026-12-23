@@ -29,6 +29,7 @@ G_BEGIN_DECLS
 
 
 void   gimp_matte_remember     (GimpChannel *selection,
+                                gboolean     edges,
                                 GeglBuffer  *cleaned,
                                 gint         cleaned_x,
                                 gint         cleaned_y);
