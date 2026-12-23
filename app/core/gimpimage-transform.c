@@ -53,6 +53,7 @@
 #include "gimplayermask.h"
 #include "gimprasterizable.h"
 #include "gimpsamplepoint.h"
+#include "gimpturn.h"
 
 #include "path/gimpvectorlayer.h"
 
@@ -350,6 +351,118 @@ gimp_image_transform (GimpImage              *image,
                                         old_bounds.width,
                                         old_bounds.height);
     }
+
+  g_object_thaw_notify (G_OBJECT (image));
+
+  gimp_unset_busy (image->gimp);
+}
+
+/**
+ * gimp_image_crop_turned:
+ * @angle:         how far to turn the image around its center, in degrees
+ * @x:             the left edge of what to keep, in the turned image
+ * @y:             the top edge of what to keep, in the turned image
+ * @width:         the width of the result
+ * @height:        the height of the result
+ * @delete_pixels: whether to forget what is outside of the result
+ *
+ * Turns the image and crops it, in one undo step.
+ **/
+void
+gimp_image_crop_turned (GimpImage             *image,
+                        GimpContext           *context,
+                        gdouble                angle,
+                        gint                   x,
+                        gint                   y,
+                        gint                   width,
+                        gint                   height,
+                        GimpInterpolationType  interpolation_type,
+                        gboolean               delete_pixels,
+                        GimpProgress          *progress)
+{
+  GimpMatrix3    matrix;
+  GimpTurnFrame  frame = { x, y, x + width, y + height };
+  GeglRectangle  old_bounds;
+  GList         *layers;
+  GList         *opaque = NULL;
+  GList         *list;
+  gint           x1, y1, x2, y2;
+
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+  g_return_if_fail (GIMP_IS_CONTEXT (context));
+  g_return_if_fail (width > 0 && height > 0);
+  g_return_if_fail (progress == NULL || GIMP_IS_PROGRESS (progress));
+
+  old_bounds.x      = 0;
+  old_bounds.y      = 0;
+  old_bounds.width  = gimp_image_get_width  (image);
+  old_bounds.height = gimp_image_get_height (image);
+
+  gimp_turn_get_matrix (old_bounds.width, old_bounds.height, angle, &matrix);
+
+  gimp_set_busy (image->gimp);
+
+  g_object_freeze_notify (G_OBJECT (image));
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_IMAGE_CROP,
+                               C_("undo-type", "Straighten and Crop"));
+
+  /*  The corners of a turned layer are empty, so it needs an alpha channel.
+   *  A layer that fills the result does not need it any longer afterwards.
+   */
+  layers = gimp_image_get_layer_list (image);
+
+  for (list = layers; list; list = g_list_next (list))
+    {
+      GimpItem      *item = list->data;
+      GeglRectangle  rect;
+
+      if (GIMP_IS_GROUP_LAYER (item)                ||
+          (GIMP_IS_RASTERIZABLE (item) &&
+           ! gimp_rasterizable_is_rasterized (GIMP_RASTERIZABLE (item))) ||
+          gimp_drawable_has_alpha (GIMP_DRAWABLE (item)))
+        continue;
+
+      gimp_item_get_offset (item, &rect.x, &rect.y);
+      rect.width  = gimp_item_get_width  (item);
+      rect.height = gimp_item_get_height (item);
+
+      if (delete_pixels                              &&
+          ! gimp_item_is_content_locked (item, NULL) &&
+          gegl_rectangle_contains (&rect, &old_bounds))
+        opaque = g_list_prepend (opaque, item);
+
+      gimp_layer_add_alpha (GIMP_LAYER (item));
+    }
+
+  g_list_free (layers);
+
+  /*  The image grows, so that nothing gets lost before the crop. The same
+   *  function tells where the old corner is then.
+   */
+  gimp_transform_resize_boundary (&matrix, GIMP_TRANSFORM_RESIZE_ADJUST,
+                                  0, 0, old_bounds.width, old_bounds.height,
+                                  &x1, &y1, &x2, &y2);
+
+  gimp_image_transform (image, context, &matrix, GIMP_TRANSFORM_FORWARD,
+                        interpolation_type, GIMP_TRANSFORM_RESIZE_ADJUST,
+                        progress);
+
+  gimp_image_crop (image, context, GIMP_FILL_TRANSPARENT,
+                   x - x1, y - y1, width, height, delete_pixels);
+
+  /*  The frame may use up the safety margin, it has been rounded  */
+  if (gimp_turn_frame_fits (old_bounds.width, old_bounds.height,
+                            angle, frame, 0.0))
+    {
+      for (list = opaque; list; list = g_list_next (list))
+        if (gimp_item_is_attached (list->data))
+          gimp_layer_remove_alpha (list->data, context);
+    }
+
+  g_list_free (opaque);
+
+  gimp_image_undo_group_end (image);
 
   g_object_thaw_notify (G_OBJECT (image));
 

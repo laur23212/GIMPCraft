@@ -45,6 +45,7 @@ app_tests = [
   'select-preview',
   'sheer',
   'subject-finder',
+  'turn',
 #'session-2-8-compatibility-multi-window',
 #'session-2-8-compatibility-single-window',
 #'single-window-mode',

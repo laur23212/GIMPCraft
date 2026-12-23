@@ -52,6 +52,7 @@ struct _GimpTransformGridOptions
   gboolean              frompivot_perspective;
   gboolean              cornersnap;
   gboolean              fixedpivot;
+  gboolean              all_handles;
 
   /*  options gui  */
   GtkWidget            *direction_chain_button;

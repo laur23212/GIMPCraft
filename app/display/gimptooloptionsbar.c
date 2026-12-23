@@ -176,6 +176,12 @@ static const OptionItem transform_items[] =
   { ITEM_END }
 };
 
+static const OptionItem free_transform_items[] =
+{
+  { ITEM_CHECK,     "all-handles",      NULL },
+  { ITEM_END }
+};
+
 static const OptionItem outline_items[] =
 {
   { ITEM_CHECK,     "enable-fill",       N_("Fill:") },
@@ -629,7 +635,7 @@ static const ToolItems tool_items[] =
   { "gimp-path-tool",              { path_items, outline_items } },
   { "gimp-shape-tool",             { outline_items } },
   { "gimp-text-tool",              { text_items } },
-  { "gimp-unified-transform-tool", { transform_items } },
+  { "gimp-unified-transform-tool", { transform_items, free_transform_items } },
   { "gimp-scale-tool",             { transform_items } },
   { "gimp-rotate-tool",            { transform_items } },
   { "gimp-shear-tool",             { transform_items } },

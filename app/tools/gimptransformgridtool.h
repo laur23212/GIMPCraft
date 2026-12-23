@@ -99,6 +99,9 @@ struct _GimpTransformGridToolClass
                                        gint                   *new_offset_y);
 
   const gchar *ok_button_label;
+
+  /*  has few handles and numbers, unless the options ask for all of them  */
+  gboolean     has_simple_mode;
 };
 
 
@@ -108,6 +111,8 @@ gboolean   gimp_transform_grid_tool_info_to_matrix     (GimpTransformGridTool *t
                                                         GimpMatrix3           *transform);
 void       gimp_transform_grid_tool_matrix_to_info     (GimpTransformGridTool *tg_tool,
                                                         const GimpMatrix3     *transform);
+
+gboolean   gimp_transform_grid_tool_is_simple          (GimpTransformGridTool *tg_tool);
 
 void       gimp_transform_grid_tool_push_internal_undo (GimpTransformGridTool *tg_tool,
                                                         gboolean               compress);

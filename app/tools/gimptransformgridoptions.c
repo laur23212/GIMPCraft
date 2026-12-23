@@ -64,6 +64,7 @@ enum
   PROP_FROMPIVOT_PERSPECTIVE,
   PROP_CORNERSNAP,
   PROP_FIXEDPIVOT,
+  PROP_ALL_HANDLES,
 };
 
 
@@ -209,6 +210,14 @@ gimp_transform_grid_options_class_init (GimpTransformGridOptionsClass *klass)
                             NULL, NULL,
                             FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_ALL_HANDLES,
+                            "all-handles",
+                            _("All handles"),
+                            _("Show separate handles for perspective, "
+                              "shearing and the pivot point"),
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
 }
 
 static void
@@ -289,6 +298,9 @@ gimp_transform_grid_options_set_property (GObject      *object,
     case PROP_FIXEDPIVOT:
       options->fixedpivot = g_value_get_boolean (value);
       break;
+    case PROP_ALL_HANDLES:
+      options->all_handles = g_value_get_boolean (value);
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -359,6 +371,9 @@ gimp_transform_grid_options_get_property (GObject    *object,
       break;
     case PROP_FIXEDPIVOT:
       g_value_set_boolean (value, options->fixedpivot);
+      break;
+    case PROP_ALL_HANDLES:
+      g_value_set_boolean (value, options->all_handles);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
@@ -597,8 +612,16 @@ gimp_transform_grid_options_gui (GimpToolOptions *tool_options)
           N_("Lock pivot position to canvas") },
       };
 
-      gchar *label;
-      gint   i;
+      GtkWidget *all_box;
+      gchar     *label;
+      gint       i;
+
+      /*  the simple handles don't look at any of these  */
+      all_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
+      frame   = gimp_prop_expanding_frame_new (config, "all-handles", NULL,
+                                               all_box, NULL);
+      gtk_box_pack_start (GTK_BOX (vbox), frame, FALSE, FALSE, 0);
+      gtk_widget_set_visible (frame, TRUE);
 
       frame = NULL;
 
@@ -617,7 +640,7 @@ gimp_transform_grid_options_gui (GimpToolOptions *tool_options)
             {
               button = gimp_prop_check_button_new (config, opt_list[i].name,
                                                    label);
-              gtk_box_pack_start (GTK_BOX (frame ? grid_box : vbox),
+              gtk_box_pack_start (GTK_BOX (frame ? grid_box : all_box),
                                   button, FALSE, FALSE, 0);
 
               g_free (label);
@@ -629,7 +652,7 @@ gimp_transform_grid_options_gui (GimpToolOptions *tool_options)
           else
             {
               frame = gimp_frame_new (label);
-              gtk_box_pack_start (GTK_BOX (vbox), frame, FALSE, FALSE, 0);
+              gtk_box_pack_start (GTK_BOX (all_box), frame, FALSE, FALSE, 0);
               gtk_widget_set_visible (frame, TRUE);
 
               grid_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);

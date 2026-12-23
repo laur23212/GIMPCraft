@@ -75,6 +75,7 @@
 
 #define RESPONSE_RESET     1
 #define RESPONSE_READJUST  2
+#define RESPONSE_DISCARD   3
 
 #define UNDO_COMPRESS_TIME (0.5 * G_TIME_SPAN_SECOND)
 
@@ -718,6 +719,33 @@ gimp_transform_grid_tool_options_notify (GimpTool         *tool,
           gimp_transform_grid_tool_update_preview (tg_tool);
         }
     }
+  else if (! strcmp (pspec->name, "all-handles"))
+    {
+      /*  the dialog has other buttons then  */
+      if (GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->has_simple_mode &&
+          tg_tool->gui)
+        {
+          GList *objects;
+
+          gimp_tool_gui_hide (tg_tool->gui);
+          g_clear_object (&tg_tool->gui);
+
+          gimp_transform_grid_tool_dialog (tg_tool);
+
+          objects = gimp_transform_tool_get_selected_objects (tr_tool,
+                                                              tool->display);
+          gimp_tool_gui_set_shell (tg_tool->gui,
+                                   gimp_display_get_shell (tool->display));
+          gimp_tool_gui_set_viewables (tg_tool->gui, objects);
+          g_list_free (objects);
+
+          gimp_transform_grid_tool_dialog_update (tg_tool);
+          gimp_transform_grid_tool_update_sensitivity (tg_tool);
+          gimp_transform_grid_tool_update_widget (tg_tool);
+
+          gimp_tool_gui_show (tg_tool->gui);
+        }
+    }
   else if (! strcmp (pspec->name, "interpolation") ||
            ! strcmp (pspec->name, "clip")          ||
            ! strcmp (pspec->name, "preview-opacity"))
@@ -1250,7 +1278,10 @@ gimp_transform_grid_tool_dialog (GimpTransformGridTool *tg_tool)
 
   shell = gimp_display_get_shell (tool->display);
 
-  ok_button_label = GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->ok_button_label;
+  if (gimp_transform_grid_tool_is_simple (tg_tool))
+    ok_button_label = _("_Done");
+  else
+    ok_button_label = GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->ok_button_label;
 
   tg_tool->gui = gimp_tool_gui_new (tool_info,
                                     NULL, NULL, NULL, NULL,
@@ -1259,9 +1290,21 @@ gimp_transform_grid_tool_dialog (GimpTransformGridTool *tg_tool)
                                     NULL);
 
   gimp_tool_gui_add_button   (tg_tool->gui, _("_Reset"),     RESPONSE_RESET);
-  if (GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->readjust)
-    gimp_tool_gui_add_button (tg_tool->gui, _("Re_adjust"),  RESPONSE_READJUST);
-  gimp_tool_gui_add_button   (tg_tool->gui, _("_Cancel"),    GTK_RESPONSE_CANCEL);
+
+  if (gimp_transform_grid_tool_is_simple (tg_tool))
+    {
+      /*  a dialog on the canvas has no button for GTK_RESPONSE_CANCEL, only
+       *  a small cross in the corner
+       */
+      gimp_tool_gui_add_button (tg_tool->gui, _("_Cancel"), RESPONSE_DISCARD);
+    }
+  else
+    {
+      if (GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->readjust)
+        gimp_tool_gui_add_button (tg_tool->gui, _("Re_adjust"), RESPONSE_READJUST);
+      gimp_tool_gui_add_button (tg_tool->gui, _("_Cancel"), GTK_RESPONSE_CANCEL);
+    }
+
   gimp_tool_gui_add_button   (tg_tool->gui, ok_button_label, GTK_RESPONSE_OK);
 
   gimp_tool_gui_set_auto_overlay (tg_tool->gui, TRUE);
@@ -2152,6 +2195,16 @@ gimp_transform_grid_tool_matrix_to_info (GimpTransformGridTool *tg_tool,
       return GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->matrix_to_info (
         tg_tool, transform);
     }
+}
+
+/*  If the tool shows only a few handles, and numbers instead of a matrix  */
+gboolean
+gimp_transform_grid_tool_is_simple (GimpTransformGridTool *tg_tool)
+{
+  g_return_val_if_fail (GIMP_IS_TRANSFORM_GRID_TOOL (tg_tool), FALSE);
+
+  return GIMP_TRANSFORM_GRID_TOOL_GET_CLASS (tg_tool)->has_simple_mode &&
+         ! GIMP_TRANSFORM_GRID_TOOL_GET_OPTIONS (tg_tool)->all_handles;
 }
 
 void

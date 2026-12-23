@@ -46,6 +46,11 @@
 
 #define MIN_HANDLE_SIZE 6
 
+/*  Of the simple handles, on the screen  */
+#define SIMPLE_HANDLE_SIZE   9
+#define SIMPLE_HANDLE_REACH 11
+#define SIMPLE_MIN_SIDE     36
+
 
 enum
 {
@@ -79,7 +84,8 @@ enum
   PROP_FROMPIVOT_SHEAR,
   PROP_FROMPIVOT_PERSPECTIVE,
   PROP_CORNERSNAP,
-  PROP_FIXEDPIVOT
+  PROP_FIXEDPIVOT,
+  PROP_SIMPLE_HANDLES
 };
 
 
@@ -113,6 +119,7 @@ struct _GimpToolTransformGridPrivate
   gboolean               frompivot_perspective;
   gboolean               cornersnap;
   gboolean               fixedpivot;
+  gboolean               simple_handles;
 
   gdouble                curx;         /*  current x coord                    */
   gdouble                cury;         /*  current y coord                    */
@@ -454,6 +461,17 @@ gimp_tool_transform_grid_class_init (GimpToolTransformGridClass *klass)
                                                          FALSE,
                                                          GIMP_PARAM_READWRITE |
                                                          G_PARAM_CONSTRUCT));
+
+  /*  Only eight small handles, whatever the "use-*-handles" properties say.
+   *  The modifier keys decide what they do, instead of the "constrain-*" and
+   *  "frompivot-*" properties.
+   */
+  g_object_class_install_property (object_class, PROP_SIMPLE_HANDLES,
+                                   g_param_spec_boolean ("simple-handles",
+                                                         NULL, NULL,
+                                                         FALSE,
+                                                         GIMP_PARAM_READWRITE |
+                                                         G_PARAM_CONSTRUCT));
 }
 
 static void
@@ -681,6 +699,9 @@ gimp_tool_transform_grid_set_property (GObject      *object,
     case PROP_FIXEDPIVOT:
       private->fixedpivot = g_value_get_boolean (value);
       break;
+    case PROP_SIMPLE_HANDLES:
+      private->simple_handles = g_value_get_boolean (value);
+      break;
 
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
@@ -803,6 +824,9 @@ gimp_tool_transform_grid_get_property (GObject    *object,
       break;
     case PROP_FIXEDPIVOT:
       g_value_set_boolean (value, private->fixedpivot);
+      break;
+    case PROP_SIMPLE_HANDLES:
+      g_value_set_boolean (value, private->simple_handles);
       break;
 
     default:
@@ -1064,6 +1088,110 @@ get_handle_geometry (GimpToolTransformGrid *grid,
   angle[8] = (angle[0] + angle[1] + angle[2] + angle[3]) / 4.0;
 }
 
+/*  Where the simple handles are: the corners NW, NE, SW and SE, then the
+ *  middles of the sides N, S, E and W.
+ */
+static void
+get_simple_handles (GimpToolTransformGrid *grid,
+                    GimpVector2           *position)
+{
+  gdouble angle[9];
+
+  get_handle_geometry (grid, position, angle);
+
+  position[4] = scalemult (vectoradd (position[0], position[1]), 0.5);
+  position[5] = scalemult (vectoradd (position[2], position[3]), 0.5);
+  position[6] = scalemult (vectoradd (position[1], position[3]), 0.5);
+  position[7] = scalemult (vectoradd (position[2], position[0]), 0.5);
+}
+
+/*  How wide and how high the box is on the screen  */
+static void
+get_screen_size (GimpToolTransformGrid *grid,
+                 gdouble               *width,
+                 gdouble               *height)
+{
+  GimpCanvasItem *item = grid->private->guides;
+  GimpVector2     pos[8];
+
+  get_simple_handles (grid, pos);
+
+  *width  = sqrt (gimp_canvas_item_transform_distance_square (item,
+                                                              pos[6].x, pos[6].y,
+                                                              pos[7].x, pos[7].y));
+  *height = sqrt (gimp_canvas_item_transform_distance_square (item,
+                                                              pos[4].x, pos[4].y,
+                                                              pos[5].x, pos[5].y));
+}
+
+/*  With Ctrl, the same handles distort or slant  */
+static GimpTransformHandle
+get_simple_function (GimpTransformHandle handle,
+                     GdkModifierType     state)
+{
+  gboolean special = (state & gimp_get_constrain_behavior_mask ()) != 0;
+
+  if (handle >= GIMP_TRANSFORM_HANDLE_NW_P && handle <= GIMP_TRANSFORM_HANDLE_SE_P)
+    handle += GIMP_TRANSFORM_HANDLE_NW - GIMP_TRANSFORM_HANDLE_NW_P;
+  else if (handle >= GIMP_TRANSFORM_HANDLE_N_S && handle <= GIMP_TRANSFORM_HANDLE_W_S)
+    handle -= GIMP_TRANSFORM_HANDLE_N_S - GIMP_TRANSFORM_HANDLE_N;
+
+  if (! special)
+    return handle;
+
+  if (handle >= GIMP_TRANSFORM_HANDLE_NW && handle <= GIMP_TRANSFORM_HANDLE_SE)
+    handle -= GIMP_TRANSFORM_HANDLE_NW - GIMP_TRANSFORM_HANDLE_NW_P;
+  else if (handle >= GIMP_TRANSFORM_HANDLE_N && handle <= GIMP_TRANSFORM_HANDLE_W)
+    handle += GIMP_TRANSFORM_HANDLE_N_S - GIMP_TRANSFORM_HANDLE_N;
+
+  return handle;
+}
+
+static void
+gimp_tool_transform_grid_changed_simple (GimpToolTransformGrid *grid)
+{
+  GimpToolTransformGridPrivate *private = grid->private;
+  GimpVector2                   pos[8];
+  gdouble                       angle[9];
+  gdouble                       width, height;
+  gint                          i;
+
+  get_handle_geometry (grid, NULL, angle);
+  get_simple_handles (grid, pos);
+  get_screen_size (grid, &width, &height);
+
+  for (i = GIMP_TRANSFORM_HANDLE_NONE; i < GIMP_N_TRANSFORM_HANDLES; i++)
+    if (private->handles[i])
+      gimp_canvas_item_set_visible (private->handles[i], FALSE);
+
+  for (i = 0; i < 8; i++)
+    {
+      GimpCanvasItem *h       = private->handles[GIMP_TRANSFORM_HANDLE_NW + i];
+      gboolean        visible = TRUE;
+
+      /*  no room for the handles in the middle of a short side  */
+      if (i == 4 || i == 5)
+        visible = width >= SIMPLE_MIN_SIDE;
+      else if (i == 6 || i == 7)
+        visible = height >= SIMPLE_MIN_SIDE;
+
+      g_object_set (h, "type", GIMP_HANDLE_FILLED_SQUARE, NULL);
+      gimp_canvas_handle_set_position (h, pos[i].x, pos[i].y);
+      gimp_canvas_handle_set_size (h, SIMPLE_HANDLE_SIZE, SIMPLE_HANDLE_SIZE);
+      gimp_canvas_handle_set_angles (h, angle[i < 4 ? i + 4 : i - 4], 0.0);
+      gimp_canvas_item_set_visible (h, visible);
+
+      /*  the hidden one for Ctrl, snapping looks at its position  */
+      h = private->handles[i < 4 ?
+                           GIMP_TRANSFORM_HANDLE_NW_P + i :
+                           GIMP_TRANSFORM_HANDLE_N_S  + i - 4];
+      gimp_canvas_handle_set_position (h, pos[i].x, pos[i].y);
+    }
+
+  gimp_canvas_handle_set_position (private->center_items[0],
+                                   private->tcx, private->tcy);
+}
+
 static void
 gimp_tool_transform_grid_changed (GimpToolWidget *widget)
 {
@@ -1088,8 +1216,19 @@ gimp_tool_transform_grid_changed (GimpToolWidget *widget)
                                     private->clip_guides);
   gimp_canvas_item_set_visible (private->guides, private->show_guides);
 
+  if (private->simple_handles)
+    {
+      gimp_tool_transform_grid_changed_simple (grid);
+      gimp_tool_transform_grid_update_hilight (grid);
+      return;
+    }
+
   get_handle_geometry (grid, o, angle);
   gimp_tool_transform_grid_calc_handles (grid, &handle_w, &handle_h);
+
+  /*  in case they have been simple before  */
+  for (i = GIMP_TRANSFORM_HANDLE_NW; i <= GIMP_TRANSFORM_HANDLE_W; i++)
+    g_object_set (private->handles[i], "type", GIMP_HANDLE_SQUARE, NULL);
 
   for (i = 0; i < 4; i++)
     {
@@ -1315,7 +1454,38 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
 
   gboolean                     fixedpivot = private->fixedpivot;
   GimpTransformHandle          handle     = private->handle;
+  gboolean                     constrain_move          = private->constrain_move;
+  gboolean                     constrain_scale         = private->constrain_scale;
+  gboolean                     constrain_rotate        = private->constrain_rotate;
+  gboolean                     constrain_shear         = private->constrain_shear;
+  gboolean                     constrain_perspective   = private->constrain_perspective;
+  gboolean                     frompivot_scale         = private->frompivot_scale;
+  gboolean                     frompivot_shear         = private->frompivot_shear;
+  gboolean                     frompivot_perspective   = private->frompivot_perspective;
+  gboolean                     use_pivot_handle        = private->use_pivot_handle;
   gint                         i;
+
+  if (private->simple_handles)
+    {
+      gboolean extend = (state & gimp_get_extend_selection_mask ()) != 0;
+      gboolean center = (state & GDK_MOD1_MASK) != 0;
+
+      handle = private->handle = get_simple_function (handle, state);
+
+      constrain_move        = extend;
+      constrain_rotate      = extend;
+      constrain_perspective = extend;
+      constrain_shear       = TRUE;
+      frompivot_scale       = center;
+      frompivot_shear       = center;
+      frompivot_perspective = center;
+      use_pivot_handle      = FALSE;
+
+      /*  a corner keeps the proportions, a side can't  */
+      constrain_scale       = (! extend                              &&
+                               handle >= GIMP_TRANSFORM_HANDLE_NW &&
+                               handle <= GIMP_TRANSFORM_HANDLE_SE);
+    }
 
   private->curx = coords->x;
   private->cury = coords->y;
@@ -1347,7 +1517,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
   newpivot_x = &private->tpx;
   newpivot_y = &private->tpy;
 
-  if (private->use_pivot_handle)
+  if (use_pivot_handle)
     {
       pivot.x = private->prev_tpx;
       pivot.y = private->prev_tpy;
@@ -1366,7 +1536,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
   /* move */
   if (handle == GIMP_TRANSFORM_HANDLE_CENTER)
     {
-      if (private->constrain_move)
+      if (constrain_move)
         {
           /* snap to 45 degree vectors from starting point */
           gdouble angle = 16.0 * calcangle ((GimpVector2) { 1.0, 0.0 },
@@ -1401,7 +1571,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
       gdouble angle = calcangle (vectorsubtract (cur, pivot),
                                  vectorsubtract (mouse, pivot));
 
-      if (private->constrain_rotate)
+      if (constrain_rotate)
         {
           /* round to 15 degree multiple */
           angle /= 2 * G_PI / 24.0;
@@ -1484,7 +1654,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
        * the translation shall only be along the diagonal that runs
        * through this corner point.
        */
-      if (private->constrain_scale)
+      if (constrain_scale)
         {
           /* restrict to movement along the diagonal */
           GimpVector2 diag = vectorsubtract (oldpos[this], oldpos[opposite]);
@@ -1539,7 +1709,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
        *
        */
 
-      if (private->frompivot_scale &&
+      if (frompivot_scale &&
           transform_is_convex (newpos) &&
           transform_is_convex (oldpos))
         {
@@ -1593,12 +1763,12 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
       /* restrict to movement along the midline */
       d = vectorproject (d, midline);
 
-      if (private->constrain_scale)
+      if (constrain_scale)
         {
           GimpVector2 before, after, effective_pivot = pivot;
           gdouble     distance;
 
-          if (! private->frompivot_scale)
+          if (! frompivot_scale)
             {
               /* center of the opposite side is pivot */
               effective_pivot = scalemult (vectoradd (oldpos[opp_l],
@@ -1629,8 +1799,8 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
           newpos[this_r] = vectoradd (oldpos[this_r], d);
         }
 
-      if (! private->constrain_scale   &&
-          private->frompivot_scale     &&
+      if (! constrain_scale   &&
+          frompivot_scale     &&
           transform_is_convex (newpos) &&
           transform_is_convex (oldpos))
         {
@@ -1670,7 +1840,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
       else
         gimp_assert_not_reached ();
 
-      if (private->constrain_shear)
+      if (constrain_shear)
         {
           /* restrict to movement along the side */
           GimpVector2 side = vectorsubtract (oldpos[this_r], oldpos[this_l]);
@@ -1681,7 +1851,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
       newpos[this_l] = vectoradd (oldpos[this_l], d);
       newpos[this_r] = vectoradd (oldpos[this_r], d);
 
-      if (private->frompivot_shear     &&
+      if (frompivot_shear     &&
           transform_is_convex (newpos) &&
           transform_is_convex (oldpos))
         {
@@ -1721,7 +1891,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
       else
         gimp_assert_not_reached ();
 
-      if (private->constrain_perspective)
+      if (constrain_perspective)
         {
           /* when the constrain transformation constraint is enabled,
            * the translation shall only be either along the side
@@ -1756,7 +1926,7 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
 
       newpos[this] = vectoradd (oldpos[this], d);
 
-      if (private->frompivot_perspective &&
+      if (frompivot_perspective &&
           transform_is_convex (newpos)   &&
           transform_is_convex (oldpos))
         {
@@ -1795,6 +1965,13 @@ gimp_tool_transform_grid_motion (GimpToolWidget   *widget,
     {
       *x[i] = newpos[i].x;
       *y[i] = newpos[i].y;
+    }
+
+  if (private->simple_handles)
+    {
+      /* there is no pivot handle, it stays in the center */
+      pivot = scalemult (vectoradd (vectoradd (newpos[0], newpos[1]),
+                                    vectoradd (newpos[2], newpos[3])), 0.25);
     }
 
   /* set unconditionally: if options get toggled during operation, we
@@ -1841,6 +2018,49 @@ get_friendly_operation_name (GimpTransformHandle handle)
       return _("Click-Drag to rotate");
     default:
       gimp_assert_not_reached ();
+    }
+}
+
+/*  The simple handles are few, so tell what else they can do  */
+static gchar *
+get_simple_operation_name (GimpTransformHandle handle)
+{
+  const gchar *extend  = gimp_get_mod_string (gimp_get_extend_selection_mask ());
+  const gchar *special = gimp_get_mod_string (gimp_get_constrain_behavior_mask ());
+  const gchar *center  = gimp_get_mod_string (GDK_MOD1_MASK);
+
+  switch (handle)
+    {
+    case GIMP_TRANSFORM_HANDLE_NW:
+    case GIMP_TRANSFORM_HANDLE_NE:
+    case GIMP_TRANSFORM_HANDLE_SW:
+    case GIMP_TRANSFORM_HANDLE_SE:
+      /*  TRANSLATORS: the %s are keys, like "Shift", "Alt" and "Ctrl"  */
+      return g_strdup_printf (_("Drag to resize (%s: any proportions, "
+                                "%s: around the center, %s: distort)"),
+                              extend, center, special);
+
+    case GIMP_TRANSFORM_HANDLE_N:
+    case GIMP_TRANSFORM_HANDLE_S:
+    case GIMP_TRANSFORM_HANDLE_E:
+    case GIMP_TRANSFORM_HANDLE_W:
+      /*  TRANSLATORS: the %s are keys, like "Alt" and "Ctrl"  */
+      return g_strdup_printf (_("Drag to stretch (%s: around the center, "
+                                "%s: slant)"),
+                              center, special);
+
+    case GIMP_TRANSFORM_HANDLE_CENTER:
+      /*  TRANSLATORS: the %s is a key, like "Shift"  */
+      return g_strdup_printf (_("Drag to move (%s: in a straight line)"),
+                              extend);
+
+    case GIMP_TRANSFORM_HANDLE_ROTATION:
+      /*  TRANSLATORS: the %s is a key, like "Shift"  */
+      return g_strdup_printf (_("Drag to turn (%s: by steps of 15 degrees)"),
+                              extend);
+
+    default:
+      return g_strdup (get_friendly_operation_name (handle));
     }
 }
 
@@ -2025,10 +2245,26 @@ gimp_tool_transform_grid_hover (GimpToolWidget   *widget,
         }
     }
 
+  private->curx = coords->x;
+  private->cury = coords->y;
+
+  if (private->simple_handles)
+    handle = get_simple_function (handle, state);
+
   if (handle != GIMP_TRANSFORM_HANDLE_NONE && proximity)
     {
-      gimp_tool_widget_set_status (widget,
-                                   get_friendly_operation_name (handle));
+      if (private->simple_handles)
+        {
+          gchar *status = get_simple_operation_name (handle);
+
+          gimp_tool_widget_set_status (widget, status);
+          g_free (status);
+        }
+      else
+        {
+          gimp_tool_widget_set_status (widget,
+                                       get_friendly_operation_name (handle));
+        }
     }
   else
     {
@@ -2091,14 +2327,22 @@ gimp_tool_transform_grid_hover_modifier (GimpToolWidget  *widget,
   GimpToolTransformGridPrivate *private = grid->private;
   GimpCoords                    coords  = { 0.0, };
 
-  gimp_tool_transform_grid_modifier (widget, key);
+  /*  the simple handles look at the state, there is nothing to remember  */
+  if (! private->simple_handles)
+    gimp_tool_transform_grid_modifier (widget, key);
+
+  coords.x = private->curx;
+  coords.y = private->cury;
 
   if (private->button_down)
     {
       /*  send a non-motion to update the grid with the new constraints  */
-      coords.x = private->curx;
-      coords.y = private->cury;
       gimp_tool_transform_grid_motion (widget, &coords, 0, state);
+    }
+  else if (private->simple_handles &&
+           private->handle != GIMP_TRANSFORM_HANDLE_NONE)
+    {
+      gimp_tool_transform_grid_hover (widget, &coords, state, TRUE);
     }
 }
 
@@ -2311,6 +2555,45 @@ gimp_tool_transform_grid_get_handle_for_coords (GimpToolTransformGrid *grid,
   GimpToolTransformGridPrivate *private = grid->private;
   GimpTransformHandle           i;
 
+  if (private->simple_handles)
+    {
+      GimpTransformHandle closest = GIMP_TRANSFORM_HANDLE_NONE;
+      GimpVector2         pos[8];
+      gdouble             reach   = SIMPLE_HANDLE_REACH;
+      gdouble             width, height;
+      gint                h;
+
+      get_simple_handles (grid, pos);
+      get_screen_size (grid, &width, &height);
+
+      /*  leave room to move small things, like a line of text  */
+      if (point_is_inside_polygon_pos (pos, (GimpVector2) { coords->x,
+                                                            coords->y }))
+        reach = CLAMP (MIN (width, height) / 4.0, 3.0, reach);
+
+      reach *= reach;
+
+      for (h = 0; h < 8; h++)
+        {
+          gdouble dist;
+
+          if (! gimp_canvas_item_get_visible (private->handles[GIMP_TRANSFORM_HANDLE_NW + h]))
+            continue;
+
+          dist = gimp_canvas_item_transform_distance_square (private->guides,
+                                                             coords->x, coords->y,
+                                                             pos[h].x, pos[h].y);
+
+          if (dist < reach)
+            {
+              reach   = dist;
+              closest = GIMP_TRANSFORM_HANDLE_NW + h;
+            }
+        }
+
+      return closest;
+    }
+
   for (i = GIMP_TRANSFORM_HANDLE_NONE + 1; i < GIMP_N_TRANSFORM_HANDLES; i++)
     {
       if (private->handles[i] &&
@@ -2327,7 +2610,12 @@ static void
 gimp_tool_transform_grid_update_hilight (GimpToolTransformGrid *grid)
 {
   GimpToolTransformGridPrivate *private = grid->private;
+  GimpTransformHandle           current = private->handle;
   GimpTransformHandle           handle;
+
+  /*  the handle is the same, whatever it does  */
+  if (private->simple_handles)
+    current = get_simple_function (current, 0);
 
   for (handle = GIMP_TRANSFORM_HANDLE_NONE;
        handle < GIMP_N_TRANSFORM_HANDLES;
@@ -2336,7 +2624,7 @@ gimp_tool_transform_grid_update_hilight (GimpToolTransformGrid *grid)
       if (private->handles[handle])
         {
           gimp_canvas_item_set_highlight (private->handles[handle],
-                                          handle == private->handle);
+                                          handle == current);
         }
     }
 }

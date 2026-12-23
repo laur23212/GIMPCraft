@@ -33,6 +33,17 @@ void   gimp_image_transform (GimpImage              *image,
  *  crops the image to it. The points are the top left, top right, bottom right
  *  and bottom left corner of the result.
  */
+void     gimp_image_crop_turned      (GimpImage             *image,
+                                      GimpContext           *context,
+                                      gdouble                angle,
+                                      gint                   x,
+                                      gint                   y,
+                                      gint                   width,
+                                      gint                   height,
+                                      GimpInterpolationType  interpolation_type,
+                                      gboolean               delete_pixels,
+                                      GimpProgress          *progress);
+
 gboolean gimp_image_perspective_crop (GimpImage             *image,
                                       GimpContext           *context,
                                       const GimpVector2      quad[4],
