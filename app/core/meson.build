@@ -163,6 +163,7 @@ libappcore_sources = [
   'gimpimage-merge.c',
   'gimpimage-metadata.c',
   'gimpimage-new.c',
+  'gimpimage-photo-jobs.c',
   'gimpimage-pick-color.c',
   'gimpimage-pick-item.c',
   'gimpimage-preview.c',

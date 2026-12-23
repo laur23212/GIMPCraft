@@ -44,6 +44,8 @@
 #include "gimpoperationmaskcomponents.h"
 #include "gimpoperationoffset.h"
 #include "gimpoperationprofiletransform.h"
+#include "gimpoperationphotolook.h"
+#include "gimpoperationportrait.h"
 #include "gimpoperationreplacecolor.h"
 #include "gimpoperationscalarmultiply.h"
 #include "gimpoperationsemiflatten.h"
@@ -151,6 +153,8 @@ gimp_operations_init (Gimp *gimp)
   g_type_class_ref (GIMP_TYPE_OPERATION_COLOR_BALANCE);
   g_type_class_ref (GIMP_TYPE_OPERATION_COLORIZE);
   g_type_class_ref (GIMP_TYPE_OPERATION_REPLACE_COLOR);
+  g_type_class_ref (GIMP_TYPE_OPERATION_PORTRAIT);
+  g_type_class_ref (GIMP_TYPE_OPERATION_PHOTO_LOOK);
   g_type_class_ref (GIMP_TYPE_OPERATION_CURVES);
   g_type_class_ref (GIMP_TYPE_OPERATION_DESATURATE);
   g_type_class_ref (GIMP_TYPE_OPERATION_HUE_SATURATION);

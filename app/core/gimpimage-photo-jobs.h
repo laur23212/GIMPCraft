@@ -1,0 +1,83 @@
+/* GIMP - The GNU Image Manipulation Program
+ * Copyright (C) 1995 Spencer Kimball and Peter Mattis
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* gimpimage-photo-jobs.h — What Easy Mode does to photos, as layers.
+ *
+ * exports: see below
+ * used_by: app/display/gimpeasypanel.c, app/tests/test-photo-jobs.c
+ * rules:   Every job is one step to undo. The photo itself is never changed:
+ *          each job is a layer of its own, which has a mark that says what it
+ *          is, so that the next click changes it instead of adding another one.
+ * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | portrait jobs | created
+ */
+
+#pragma once
+
+
+GimpLayer * gimp_image_find_portrait_layer (GimpImage     *image,
+                                            gint           job);
+GimpLayer * gimp_image_add_portrait_layer  (GimpImage     *image,
+                                            const gchar   *name,
+                                            const gchar   *icon_name,
+                                            gint           job,
+                                            gint           radius,
+                                            GeglColor     *color,
+                                            gdouble        opacity);
+void        gimp_portrait_layer_set_color  (GimpLayer     *layer,
+                                            GeglColor     *color);
+/*  what is selected, or everything  */
+void        gimp_portrait_layer_set_area   (GimpLayer     *layer,
+                                            gboolean       everywhere);
+
+/*  @look is a GimpPhotoLook, or -1 for none  */
+gint        gimp_image_get_photo_look      (GimpImage     *image,
+                                            GimpLayer    **layer);
+GimpLayer * gimp_image_set_photo_look      (GimpImage     *image,
+                                            gint           look,
+                                            const gchar   *name);
+
+GimpLayer * gimp_image_get_photo           (GimpImage     *image);
+gboolean    gimp_image_photo_is_cut_out    (GimpImage     *image);
+
+/*  These need a selection, or a photo that is already cut out  */
+GimpLayer * gimp_image_blur_background     (GimpImage     *image);
+GimpLayer * gimp_image_color_background    (GimpImage     *image,
+                                            GeglColor     *color);
+GimpLayer * gimp_image_replace_background  (GimpImage     *image,
+                                            GimpContext   *context,
+                                            GimpLayer     *picture);
+
+/*  Puts the picture where the selection is  */
+GimpLayer * gimp_image_fill_with_picture   (GimpImage     *image,
+                                            GimpContext   *context,
+                                            GimpLayer     *picture);
+
+gboolean    gimp_image_fit_shape           (GimpImage     *image,
+                                            GimpContext   *context,
+                                            gint           ratio_width,
+                                            gint           ratio_height);
+void        gimp_image_add_border          (GimpImage     *image,
+                                            GimpContext   *context,
+                                            gboolean       instant_photo);
+
+/*  The place of photo @index of @n_photos, in a square of @size pixels  */
+#define GIMP_COLLAGE_MAX_PHOTOS 9
+
+void        gimp_collage_get_rect          (gint           n_photos,
+                                            gint           index,
+                                            gint           size,
+                                            GeglRectangle *rect);

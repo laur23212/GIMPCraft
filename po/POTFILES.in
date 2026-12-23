@@ -162,6 +162,7 @@ app/core/gimpgradient-save.c
 app/core/gimpgrid.c
 app/core/gimpgrouplayer.c
 app/core/gimpimage-frames.c
+app/core/gimpimage-photo-jobs.c
 app/core/gimpimage-marks.c
 app/core/gimpimage.c
 app/core/gimpimage-arrange.c
@@ -333,6 +334,8 @@ app/operations/gimpoperationhuesaturation.c
 app/operations/gimpoperationlevels.c
 app/operations/gimpoperationoffset.c
 app/operations/gimpoperationposterize.c
+app/operations/gimpoperationphotolook.c
+app/operations/gimpoperationportrait.c
 app/operations/gimpoperationreplacecolor.c
 app/operations/gimpoperationsemiflatten.c
 app/operations/gimpoperationsettings.c

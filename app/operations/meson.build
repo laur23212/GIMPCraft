@@ -49,6 +49,8 @@ libappoperations_sources = [
   'gimpoperationpointfilter.c',
   'gimpoperationposterize.c',
   'gimpoperationprofiletransform.c',
+  'gimpoperationphotolook.c',
+  'gimpoperationportrait.c',
   'gimpoperationreplacecolor.c',
   'gimpoperationscalarmultiply.c',
   'gimpoperationsemiflatten.c',
