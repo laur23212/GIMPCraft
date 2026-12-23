@@ -29,6 +29,7 @@
 #include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-grab.h"
+#include "gimpdisplayshell-selectionbar.h"
 
 
 #if 0
@@ -106,6 +107,9 @@ gimp_display_shell_pointer_grab (GimpDisplayShell *shell,
       shell->grab_pointer        = device;
       shell->grab_pointer_source = source_device;
 
+      /*  it hides, to not be in the way  */
+      gimp_display_shell_selection_bar_update (shell);
+
       return TRUE;
     }
 
@@ -128,4 +132,6 @@ gimp_display_shell_pointer_ungrab (GimpDisplayShell *shell,
   shell->grab_seat           = NULL;
   shell->grab_pointer        = NULL;
   shell->grab_pointer_source = NULL;
+
+  gimp_display_shell_selection_bar_update (shell);
 }

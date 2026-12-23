@@ -272,6 +272,14 @@ static const GimpActionEntry layers_actions[] =
     layers_mask_add_cmd_callback,
     GIMP_HELP_LAYER_MASK_ADD },
 
+  { "layers-mask-from-selection", GIMP_ICON_LAYER_MASK,
+    NC_("layers-action", "Mask from _Selection"), NULL, { NULL },
+    NC_("layers-action",
+        "Hide everything of the selected layers that is not selected. Nothing "
+        "is erased, painting on the mask brings it back"),
+    layers_mask_from_selection_cmd_callback,
+    GIMP_HELP_LAYER_MASK_ADD },
+
   { "layers-mask-add-last-values", GIMP_ICON_LAYER_MASK,
     NC_("layers-action", "Add La_yer Masks with Last Values"), NULL, { NULL },
     NC_("layers-action",
@@ -1221,6 +1229,7 @@ layers_actions_update (GimpActionGroup *group,
 
   SET_SENSITIVE ("layers-mask-add",             n_selected_layers > 0 && !fs && !ac && have_no_masks);
   SET_SENSITIVE ("layers-mask-add-button",      n_selected_layers > 0 && !fs && !ac);
+  SET_SENSITIVE ("layers-mask-from-selection",  n_selected_layers > 0 && !fs && !ac && have_no_masks && sel);
   SET_SENSITIVE ("layers-mask-add-last-values", n_selected_layers > 0 && !fs && !ac && have_no_masks);
 
   SET_SENSITIVE ("layers-mask-apply",  have_writable && !fs && !ac && have_masks && have_no_groups && has_raster);

@@ -66,6 +66,7 @@
 #include "gimpdisplayshell-scale.h"
 #include "gimpdisplayshell-scroll.h"
 #include "gimpdisplayshell-selection.h"
+#include "gimpdisplayshell-selectionbar.h"
 #include "gimpdisplayshell-title.h"
 #include "gimpimagewindow.h"
 #include "gimpstatusbar.h"
@@ -406,6 +407,7 @@ gimp_display_shell_connect (GimpDisplayShell *shell)
                     G_CALLBACK (gimp_display_shell_display_changed_handler),
                     shell);
 
+  gimp_display_shell_selection_bar_connect    (shell, image);
   gimp_display_shell_active_paths_handler     (image, shell);
   gimp_display_shell_quick_mask_changed_handler (image, shell);
   gimp_display_shell_profile_changed_handler    (GIMP_COLOR_MANAGED (image),
@@ -572,6 +574,8 @@ gimp_display_shell_disconnect (GimpDisplayShell *shell)
       gimp_canvas_proxy_group_remove_item (GIMP_CANVAS_PROXY_GROUP (shell->sample_points),
                                            list->data);
     }
+
+  gimp_display_shell_selection_bar_disconnect (shell, image);
 
   g_signal_handlers_disconnect_by_func (image,
                                         gimp_display_shell_quick_mask_changed_handler,

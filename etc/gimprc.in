@@ -482,6 +482,11 @@
 # 
 # (cursor-updating yes)
 
+# When enabled, a bar with the most used next steps is shown next to the
+# selection.  Possible values are yes and no.
+# 
+# (show-selection-bar yes)
+
 # When enabled, all paint tools will show a preview of the current brush's
 # outline.  Possible values are yes and no.
 # 

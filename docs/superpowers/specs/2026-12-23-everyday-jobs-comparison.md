@@ -56,7 +56,8 @@ library from the AppImage on Ubuntu. Everything below is for both systems.
    Brightness-Contrast. With a selection, it becomes the mask. The settings stay
    open next to the picture and can be opened again. GIMPCraft has filters which
    can be edited later, that is the base to build on.
-4. **A bar next to the selection:** recolor, mask, refine, invert, deselect.
+4. **A bar next to the selection:** recolor, mask, refine, copy, invert, deselect
+   (done on this branch, see `2026-12-23-selection-bar-design.md`).
 5. **Color Replacement brush:** say that black, white and gray have no hue, and
    offer to choose a color. The gray patch is correct but nobody expects it.
 6. **Replace Color:** add and remove samples, and show what is matched.

@@ -1867,6 +1867,45 @@ layers_mask_add_last_vals_cmd_callback (GimpAction *action,
 }
 
 void
+layers_mask_from_selection_cmd_callback (GimpAction *action,
+                                         GVariant   *value,
+                                         gpointer    data)
+{
+  GimpImage   *image;
+  GList       *layers;
+  GList       *iter;
+  GimpChannel *selection;
+  return_if_no_layers (image, layers, data);
+
+  selection = gimp_image_get_mask (image);
+
+  if (gimp_channel_is_empty (selection))
+    return;
+
+  gimp_image_undo_group_start (image,
+                               GIMP_UNDO_GROUP_LAYER_ADD,
+                               _("Mask from Selection"));
+
+  for (iter = layers; iter; iter = iter->next)
+    {
+      GimpLayerMask *mask;
+
+      if (gimp_layer_get_mask (iter->data))
+        continue;
+
+      mask = gimp_layer_create_mask (iter->data, GIMP_ADD_MASK_SELECTION, NULL);
+
+      gimp_layer_add_mask (iter->data, mask, TRUE, TRUE, NULL);
+    }
+
+  /*  the selection is in the mask now, painting on it shouldn't be limited  */
+  gimp_channel_clear (selection, NULL, TRUE);
+
+  gimp_image_undo_group_end (image);
+  gimp_image_flush (image);
+}
+
+void
 layers_mask_apply_cmd_callback (GimpAction *action,
                                 GVariant   *value,
                                 gpointer    data)

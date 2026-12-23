@@ -97,6 +97,7 @@
       </section>
       <section>
         <item><attribute name="action">app.layers-mask-add</attribute></item>
+        <item><attribute name="action">app.layers-mask-from-selection</attribute></item>
         <item><attribute name="action">app.layers-mask-apply</attribute></item>
         <item><attribute name="action">app.layers-mask-delete</attribute></item>
       </section>

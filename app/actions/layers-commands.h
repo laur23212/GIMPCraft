@@ -129,6 +129,9 @@ void   layers_mask_add_cmd_callback           (GimpAction *action,
 void   layers_mask_add_last_vals_cmd_callback (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
+void   layers_mask_from_selection_cmd_callback (GimpAction *action,
+                                                GVariant   *value,
+                                                gpointer    data);
 void   layers_mask_apply_cmd_callback         (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);

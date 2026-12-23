@@ -63,6 +63,8 @@
 static GtkWidget * welcome_dialog_new                (Gimp          *gimp,
                                                       GimpConfig    *config,
                                                       gboolean       show_welcome_page);
+static void   welcome_dialog_destroyed               (GtkWidget     *dialog,
+                                                      Gimp          *gimp);
 static void   welcome_dialog_response                (GtkWidget     *widget,
                                                       gint           response_id,
                                                       GtkWidget     *dialog);
@@ -167,6 +169,10 @@ welcome_dialog_create (Gimp     *gimp,
                       welcome_dialog_new (gimp, config_copy, show_welcome_page));
 
   g_object_set_data (G_OBJECT (welcome_dialog), "gimp", gimp);
+
+  g_signal_connect (welcome_dialog, "destroy",
+                    G_CALLBACK (welcome_dialog_destroyed),
+                    gimp);
 
   g_object_set_data_full (G_OBJECT (welcome_dialog), "config-copy", config_copy,
                           (GDestroyNotify) g_object_unref);
@@ -372,6 +378,17 @@ welcome_dialog_new (Gimp       *gimp,
     }
 
   return dialog;
+}
+
+/*  However it goes away: without this, the settings which are changed outside
+ *  of the preferences would be forgotten when the program ends
+ */
+static void
+welcome_dialog_destroyed (GtkWidget *dialog,
+                          Gimp      *gimp)
+{
+  gimp_rc_set_autosave (GIMP_RC (gimp->edit_config), TRUE);
+  gimp_rc_save (GIMP_RC (gimp->edit_config));
 }
 
 static void

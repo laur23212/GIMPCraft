@@ -32587,3 +32587,43 @@ msgstr "Trageți pentru a muta (%s: în linie dreaptă)"
 #, c-format
 msgid "Drag to turn (%s: by steps of 15 degrees)"
 msgstr "Trageți pentru a roti (%s: în pași de 15 grade)"
+
+#: app/display/gimpdisplayshell-selectionbar.c
+msgid "Recolor"
+msgstr "Recolorează"
+
+#: app/display/gimpdisplayshell-selectionbar.c
+msgid "Mask"
+msgstr "Maschează"
+
+#: app/display/gimpdisplayshell-selectionbar.c
+msgid "Change the colors of what is selected. The picture itself stays as it is, the change is a layer of its own"
+msgstr "Schimbă culorile zonei selectate. Imaginea însăși rămâne neschimbată, modificarea este un strat separat"
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "Mask from _Selection"
+msgstr "Mască din _selecție"
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "Hide everything of the selected layers that is not selected. Nothing is erased, painting on the mask brings it back"
+msgstr "Ascunde din straturile alese tot ce nu este selectat. Nu se șterge nimic, pictând pe mască totul revine"
+
+#: app/actions/layers-commands.c
+msgid "Mask from Selection"
+msgstr "Mască din selecție"
+
+#: app/actions/view-actions.c
+msgctxt "view-action"
+msgid "Show Selection _Bar"
+msgstr "Arată _bara selecției"
+
+#: app/actions/view-actions.c
+msgctxt "view-action"
+msgid "Display a bar with the next steps next to the selection"
+msgstr "Afișează lângă selecție o bară cu pașii următori"
+
+#: app/config/gimpdisplayconfig.c
+msgid "When enabled, a bar with the most used next steps is shown next to the selection."
+msgstr "Dacă este activată, lângă selecție apare o bară cu cei mai folosiți pași următori."

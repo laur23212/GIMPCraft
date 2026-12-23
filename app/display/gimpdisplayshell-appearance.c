@@ -39,6 +39,7 @@
 #include "gimpdisplayshell-appearance.h"
 #include "gimpdisplayshell-expose.h"
 #include "gimpdisplayshell-selection.h"
+#include "gimpdisplayshell-selectionbar.h"
 #include "gimpdisplayshell-scroll.h"
 #include "gimpdisplayshell-scrollbars.h"
 #include "gimpimagewindow.h"
@@ -227,6 +228,7 @@ gimp_display_shell_set_show_selection (GimpDisplayShell *shell,
   g_object_set (options, "show-selection", show, NULL);
 
   gimp_display_shell_selection_set_show (shell, show);
+  gimp_display_shell_selection_bar_update (shell);
 
   gimp_display_shell_set_action_active (shell, "view-show-selection", show);
 }

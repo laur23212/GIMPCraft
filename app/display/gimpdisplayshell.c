@@ -83,6 +83,7 @@
 #include "gimpdisplayshell-scroll.h"
 #include "gimpdisplayshell-scrollbars.h"
 #include "gimpdisplayshell-selection.h"
+#include "gimpdisplayshell-selectionbar.h"
 #include "gimpdisplayshell-title.h"
 #include "gimpdisplayshell-tool-events.h"
 #include "gimpdisplayshell-transform.h"
@@ -851,6 +852,8 @@ gimp_display_shell_dispose (GObject *object)
 
   if (shell->selection)
     gimp_display_shell_selection_free (shell);
+
+  gimp_display_shell_selection_bar_free (shell);
 
   gimp_display_shell_filter_set (shell, NULL);
 
@@ -2364,6 +2367,8 @@ gimp_display_shell_set_reduced_mask (GimpDisplayShell *shell,
 
   gimp_display_shell_expose_full (shell);
   gimp_display_shell_render_invalidate_full (shell);
+
+  gimp_display_shell_selection_bar_update (shell);
 }
 
 /**

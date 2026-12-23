@@ -415,6 +415,7 @@
           <section>
             <attribute name="section-name" translatable="no">Modify</attribute>
             <item><attribute name="action">app.layers-mask-add</attribute></item>
+            <item><attribute name="action">app.layers-mask-from-selection</attribute></item>
             <item><attribute name="action">app.layers-mask-apply</attribute></item>
             <item><attribute name="action">app.layers-mask-delete</attribute></item>
           </section>
@@ -830,6 +831,7 @@
       </section>
       <section>
         <item><attribute name="action">app.view-show-selection</attribute></item>
+        <item><attribute name="action">app.view-show-selection-bar</attribute></item>
         <item><attribute name="action">app.view-show-layer-boundary</attribute></item>
         <item><attribute name="action">app.view-show-canvas-boundary</attribute></item>
         <item><attribute name="action">app.view-show-guides</attribute></item>

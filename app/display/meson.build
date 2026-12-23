@@ -79,6 +79,7 @@ libappdisplay_sources = [
   'gimpdisplayshell-scroll.c',
   'gimpdisplayshell-scrollbars.c',
   'gimpdisplayshell-selection.c',
+  'gimpdisplayshell-selectionbar.c',
   'gimpdisplayshell-title.c',
   'gimpdisplayshell-tool-events.c',
   'gimpdisplayshell-transform.c',

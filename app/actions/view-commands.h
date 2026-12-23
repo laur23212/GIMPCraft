@@ -116,6 +116,9 @@ void   view_softproof_gamut_check_cmd_callback      (GimpAction *action,
 void   view_toggle_selection_cmd_callback           (GimpAction *action,
                                                      GVariant   *value,
                                                      gpointer    data);
+void   view_toggle_selection_bar_cmd_callback       (GimpAction *action,
+                                                     GVariant   *value,
+                                                     gpointer    data);
 void   view_toggle_layer_boundary_cmd_callback      (GimpAction *action,
                                                      GVariant   *value,
                                                      gpointer    data);

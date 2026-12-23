@@ -60,6 +60,7 @@ enum
   PROP_DRAG_ZOOM_SPEED,
   PROP_CURSOR_MODE,
   PROP_CURSOR_UPDATING,
+  PROP_SHOW_SELECTION_BAR,
   PROP_SHOW_BRUSH_OUTLINE,
   PROP_SNAP_BRUSH_OUTLINE,
   PROP_SHOW_PAINT_TOOL_CURSOR,
@@ -229,6 +230,13 @@ gimp_display_config_class_init (GimpDisplayConfigClass *klass)
                             "cursor-updating",
                             "Cursor updating",
                             CURSOR_UPDATING_BLURB,
+                            TRUE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SHOW_SELECTION_BAR,
+                            "show-selection-bar",
+                            "Show selection bar",
+                            SHOW_SELECTION_BAR_BLURB,
                             TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
@@ -508,6 +516,9 @@ gimp_display_config_set_property (GObject      *object,
     case PROP_CURSOR_UPDATING:
       display_config->cursor_updating = g_value_get_boolean (value);
       break;
+    case PROP_SHOW_SELECTION_BAR:
+      display_config->show_selection_bar = g_value_get_boolean (value);
+      break;
     case PROP_SHOW_BRUSH_OUTLINE:
       display_config->show_brush_outline = g_value_get_boolean (value);
       break;
@@ -632,6 +643,9 @@ gimp_display_config_get_property (GObject    *object,
       break;
     case PROP_CURSOR_UPDATING:
       g_value_set_boolean (value, display_config->cursor_updating);
+      break;
+    case PROP_SHOW_SELECTION_BAR:
+      g_value_set_boolean (value, display_config->show_selection_bar);
       break;
     case PROP_SHOW_BRUSH_OUTLINE:
       g_value_set_boolean (value, display_config->show_brush_outline);

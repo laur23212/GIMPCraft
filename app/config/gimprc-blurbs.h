@@ -447,6 +447,10 @@ _("Save the tool options when GIMP exits.")
 _("When enabled, all paint tools will show a preview of the current " \
   "brush's outline.")
 
+#define SHOW_SELECTION_BAR_BLURB \
+_("When enabled, a bar with the most used next steps is shown next to " \
+  "the selection.")
+
 #define SNAP_BRUSH_OUTLINE_BLURB \
 _("When enabled, the brush outline will snap to individual dabs while " \
   "painting.")

@@ -96,6 +96,10 @@ struct _GimpDisplayShell
   Selection         *selection;        /*  Selection (marching ants)          */
   gint64             selection_update; /*  Last selection index update        */
 
+  GtkWidget         *selection_bar;    /*  the bar next to the selection      */
+  guint              selection_bar_idle_id;
+  gboolean           selection_bar_wanted;
+
   GList             *children;
 
   GtkWidget         *canvas;           /*  GimpCanvas widget                  */
