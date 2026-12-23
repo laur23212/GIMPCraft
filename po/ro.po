@@ -33399,3 +33399,794 @@ msgstr "Caută orice"
 #: app/display/gimpeasypanel.c
 msgid "Type what you want to do. All tools and effects can be found here"
 msgstr "Scrie ce vrei să faci. Aici găsești toate instrumentele și efectele"
+
+#: app/actions/edit-actions.c
+msgctxt "edit-action"
+msgid "_Remove from Photo"
+msgstr "_Șterge din fotografie"
+
+#: app/actions/edit-actions.c
+msgctxt "edit-action"
+msgid "Remove the selected person or thing, and fill the place with what could be behind it"
+msgstr "Șterge persoana sau obiectul selectat și umple locul cu ce s-ar putea afla în spate"
+
+#: app/core/gimpimage-faces.c
+msgid "Face effects"
+msgstr "Efecte pe față"
+
+#: app/core/gimpimage-faces.c
+msgctxt "undo-type"
+msgid "Face Effect"
+msgstr "Efect pe față"
+
+#: app/core/gimpimage-faces.c
+msgctxt "undo-type"
+msgid "Remove Face Effects"
+msgstr "Elimină efectele de pe față"
+
+#: app/core/gimpimage-faces.c
+msgctxt "undo-type"
+msgid "Choose Area"
+msgstr "Alege zona"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Choose Color"
+msgstr "Alege culoarea"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Choose Look"
+msgstr "Alege stilul"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Blur Background"
+msgstr "Estompează fundalul"
+
+#: app/core/gimpimage-photo-jobs.c
+msgid "Blurred background"
+msgstr "Fundal estompat"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Color Background"
+msgstr "Colorează fundalul"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Change Background"
+msgstr "Schimbă fundalul"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Fill with Picture"
+msgstr "Umple cu o imagine"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Fit Shape"
+msgstr "Potrivește forma"
+
+#: app/core/gimpimage-photo-jobs.c
+msgid "Blurred edge"
+msgstr "Margine estompată"
+
+#: app/core/gimpimage-photo-jobs.c
+msgctxt "undo-type"
+msgid "Add Border"
+msgstr "Adaugă chenar"
+
+#: app/core/gimpimage-photo-jobs.c
+msgid "Border"
+msgstr "Chenar"
+
+#: app/dialogs/remove-object.c
+msgid "Downloading what is needed to remove people (%d%% of %d MB)"
+msgstr "Se descarcă ce este necesar pentru ștergerea persoanelor (%d%% din %d MB)"
+
+#: app/dialogs/remove-object.c
+msgid "The photo was changed in the meantime. Please try again."
+msgstr "Fotografia a fost modificată între timp. Încearcă din nou."
+
+#: app/dialogs/remove-object.c
+msgctxt "undo-type"
+msgid "Remove from Photo"
+msgstr "Șterge din fotografie"
+
+#: app/dialogs/remove-object.c
+msgid "Select the person or thing to remove first. Something of the photo has to stay around it."
+msgstr "Selectează mai întâi persoana sau obiectul de șters. În jur trebuie să rămână ceva din fotografie."
+
+#: app/dialogs/remove-object.c
+msgid "There is not enough free memory for this. Close other programs and try again."
+msgstr "Nu există suficientă memorie liberă. Închide alte programe și încearcă din nou."
+
+#: app/dialogs/remove-object.c
+msgid "It could not be removed: %s"
+msgstr "Nu a putut fi șters: %s"
+
+#: app/dialogs/remove-object.c
+msgid "Removing it from the photo"
+msgstr "Se șterge din fotografie"
+
+#: app/dialogs/remove-object.c
+msgid "What is needed to remove people could not be downloaded: %s"
+msgstr "Nu s-a putut descărca ce este necesar pentru ștergerea persoanelor: %s"
+
+#: app/dialogs/remove-object.c
+msgid "Downloading what is needed to remove people"
+msgstr "Se descarcă ce este necesar pentru ștergerea persoanelor"
+
+#: app/dialogs/remove-object.c
+msgid "Remove from Photo"
+msgstr "Șterge din fotografie"
+
+#: app/dialogs/remove-object.c
+msgid "Download what is needed to remove people?"
+msgstr "Descarci ce este necesar pentru ștergerea persoanelor?"
+
+#: app/dialogs/remove-object.c
+msgid "This does not run on this computer: ONNX Runtime is missing, or the processor is too old for it. Use the Remove tool instead."
+msgstr "Nu funcționează pe acest calculator: lipsește ONNX Runtime sau procesorul este prea vechi. Folosește în schimb instrumentul Eliminare."
+
+#: app/dialogs/remove-object.c
+msgid "Select the person or thing to remove first."
+msgstr "Selectează mai întâi persoana sau obiectul de șters."
+
+#: app/dialogs/remove-object.c
+msgid "The layer of the photo is locked."
+msgstr "Stratul fotografiei este blocat."
+
+#: app/dialogs/remove-object.c
+msgid "Something is being removed already. Please wait until it is done, or cancel it."
+msgstr "Se șterge deja ceva. Așteaptă să se termine sau anulează."
+
+#: app/display/gimpeasyfaces.c
+msgid "Smile"
+msgstr "Zâmbet"
+
+#: app/display/gimpeasyfaces.c
+msgid "Sad"
+msgstr "Trist"
+
+#: app/display/gimpeasyfaces.c
+msgid "Angry"
+msgstr "Furios"
+
+#: app/display/gimpeasyfaces.c
+msgid "Surprised"
+msgstr "Uimit"
+
+#: app/display/gimpeasyfaces.c
+msgid "Smug"
+msgstr "Șiret"
+
+#: app/display/gimpeasyfaces.c
+msgid "Crying"
+msgstr "În lacrimi"
+
+#: app/display/gimpeasyfaces.c
+msgid "Liar's nose"
+msgstr "Pinocchio"
+
+#: app/display/gimpeasyfaces.c
+msgid "Bug eyes"
+msgstr "Ochi uriași"
+
+#: app/display/gimpeasyfaces.c
+msgid "Big mouth"
+msgstr "Gură mare"
+
+#: app/display/gimpeasyfaces.c
+msgid "Tiny face"
+msgstr "Față mică"
+
+#: app/display/gimpeasyfaces.c
+msgid "Alien"
+msgstr "Extraterestru"
+
+#: app/display/gimpeasyfaces.c
+msgid "Balloon"
+msgstr "Balon"
+
+#: app/display/gimpeasyfaces.c
+msgid "Swirl"
+msgstr "Vârtej"
+
+#: app/display/gimpeasyfaces.c
+msgid "Strong jaw"
+msgstr "Maxilar lat"
+
+#: app/display/gimpeasyfaces.c
+msgid "Anime"
+msgstr "Anime"
+
+#: app/display/gimpeasyfaces.c
+msgid "Cat"
+msgstr "Pisică"
+
+#: app/display/gimpeasyfaces.c
+msgid "Dog"
+msgstr "Câine"
+
+#: app/display/gimpeasyfaces.c
+msgid "Bunny"
+msgstr "Iepuraș"
+
+#: app/display/gimpeasyfaces.c
+msgid "Flower crown"
+msgstr "Flori"
+
+#: app/display/gimpeasyfaces.c
+msgid "Crown"
+msgstr "Coroană"
+
+#: app/display/gimpeasyfaces.c
+msgid "Angel"
+msgstr "Înger"
+
+#: app/display/gimpeasyfaces.c
+msgid "Devil"
+msgstr "Drăcușor"
+
+#: app/display/gimpeasyfaces.c
+msgid "Santa"
+msgstr "Crăciun"
+
+#: app/display/gimpeasyfaces.c
+msgid "In love"
+msgstr "Îndrăgostit"
+
+#: app/display/gimpeasyfaces.c
+msgid "Sunglasses"
+msgstr "Ochelari"
+
+#: app/display/gimpeasyfaces.c
+msgid "Heart eyes"
+msgstr "Ochi inimi"
+
+#: app/display/gimpeasyfaces.c
+msgid "Star eyes"
+msgstr "Ochi stele"
+
+#: app/display/gimpeasyfaces.c
+msgid "Freckles"
+msgstr "Pistrui"
+
+#: app/display/gimpeasyfaces.c
+msgid "Doll cheeks"
+msgstr "Păpușă"
+
+#: app/display/gimpeasyfaces.c
+msgid "Clown"
+msgstr "Clovn"
+
+#: app/display/gimpeasyfaces.c
+msgid "Mustache"
+msgstr "Mustață"
+
+#: app/display/gimpeasyfaces.c
+msgid "Beard"
+msgstr "Barbă"
+
+#: app/display/gimpeasyfaces.c
+msgid "Moods"
+msgstr "Stări"
+
+#: app/display/gimpeasyfaces.c
+msgid "Dress up"
+msgstr "Accesorii"
+
+#: app/display/gimpeasyfaces.c
+msgid "Shorter nose or longer nose"
+msgstr "Nas mai scurt sau mai lung"
+
+#: app/display/gimpeasyfaces.c
+msgid "Smaller nose or bigger nose"
+msgstr "Nas mai mic sau mai mare"
+
+#: app/display/gimpeasyfaces.c
+msgid "Smaller eyes or bigger eyes"
+msgstr "Ochi mai mici sau mai mari"
+
+#: app/display/gimpeasyfaces.c
+msgid "Smaller mouth or bigger mouth"
+msgstr "Gură mai mică sau mai mare"
+
+#: app/display/gimpeasyfaces.c
+msgid "Thinner lips or fuller lips"
+msgstr "Buze mai subțiri sau mai pline"
+
+#: app/display/gimpeasyfaces.c
+msgid "Slimmer face or wider face"
+msgstr "Față mai îngustă sau mai lată"
+
+#: app/display/gimpeasyfaces.c
+msgid "Shorter chin or longer chin"
+msgstr "Bărbie mai scurtă sau mai lungă"
+
+#: app/display/gimpeasyfaces.c
+msgid "Lower forehead or higher forehead"
+msgstr "Frunte mai joasă sau mai înaltă"
+
+#: app/display/gimpeasyfaces.c
+msgid "How much: %s"
+msgstr "Cât de mult: %s"
+
+#: app/display/gimpeasyfaces.c
+msgid "No face was found in this photo. It works best with faces that look at the camera and are not too small."
+msgstr "Nu s-a găsit nicio față în această fotografie. Merge cel mai bine cu fețe care privesc spre cameră și nu sunt prea mici."
+
+#: app/display/gimpeasyfaces.c
+msgid "Faces can not be found on this computer, a part of GIMPCraft is missing."
+msgstr "Fețele nu pot fi găsite pe acest calculator, lipsește o parte din GIMPCraft."
+
+#: app/display/gimpeasyfaces.c
+msgid "Looking for faces…"
+msgstr "Se caută fețe…"
+
+#: app/display/gimpeasyfaces.c
+msgid "Surprise me"
+msgstr "Surprinde-mă"
+
+#: app/display/gimpeasyfaces.c
+msgid "Something different with every click"
+msgstr "Altceva la fiecare clic"
+
+#: app/display/gimpeasyfaces.c
+msgid "Back to normal"
+msgstr "Ca la început"
+
+#: app/display/gimpeasyfaces.c
+msgid "Takes all face effects away"
+msgstr "Elimină toate efectele de pe față"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Bright"
+msgstr "Luminos"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Pastel"
+msgstr "Pastel"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Rose"
+msgstr "Roz"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Golden hour"
+msgstr "Apus"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Light leak"
+msgstr "Raze"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Film"
+msgstr "Film"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Vintage"
+msgstr "Retro"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Moody"
+msgstr "Dramatic"
+
+#: app/display/gimpeasylooks.c
+msgctxt "photo-look"
+msgid "Black & white"
+msgstr "Alb-negru"
+
+#: app/display/gimpeasylooks.c
+msgid "How much"
+msgstr "Cât de mult"
+
+#: app/display/gimpeasypanel.c
+msgid "Make a collage"
+msgstr "Fă un colaj"
+
+#: app/display/gimpeasypanel.c
+msgid "Two to nine photos in one picture"
+msgstr "Între două și nouă fotografii într-o singură imagine"
+
+#: app/display/gimpeasypanel.c
+msgid "Change the background"
+msgstr "Schimbă fundalul"
+
+#: app/display/gimpeasypanel.c
+msgid "Blur the background"
+msgstr "Estompează fundalul"
+
+#: app/display/gimpeasypanel.c
+msgid "Like with an expensive camera"
+msgstr "Ca la un aparat foto scump"
+
+#: app/display/gimpeasypanel.c
+msgid "Another background"
+msgstr "Alt fundal"
+
+#: app/display/gimpeasypanel.c
+msgid "A picture from your computer"
+msgstr "O imagine din calculator"
+
+#: app/display/gimpeasypanel.c
+msgid "Or choose something yourself"
+msgstr "Sau alege tu ceva"
+
+#: app/display/gimpeasypanel.c
+msgid "Put a picture in there"
+msgstr "Pune o imagine acolo"
+
+#: app/display/gimpeasypanel.c
+msgid "For a new sky, or a screen"
+msgstr "Pentru un cer nou sau un ecran"
+
+#: app/display/gimpeasypanel.c
+msgid "Small repairs"
+msgstr "Mici retușuri"
+
+#: app/display/gimpeasypanel.c
+msgid "Pimples and spots"
+msgstr "Coșuri și pete"
+
+#: app/display/gimpeasypanel.c
+msgid "One click for each"
+msgstr "Câte un clic pentru fiecare"
+
+#: app/display/gimpeasypanel.c
+msgid "Stray hairs, straps, tags"
+msgstr "Fire de păr, bretele, etichete"
+
+#: app/display/gimpeasypanel.c
+msgid "Whatever should not be there"
+msgstr "Tot ce nu ar trebui să se vadă"
+
+#: app/display/gimpeasypanel.c
+msgid "Push into shape"
+msgstr "Modelează"
+
+#: app/display/gimpeasypanel.c
+msgid "How clothes fit, a lock of hair"
+msgstr "Cum cad hainele, o șuviță de păr"
+
+#: app/display/gimpeasypanel.c
+msgid "Push gently with a large circle, then press Enter."
+msgstr "Împinge ușor cu un cerc mare, apoi apasă Enter."
+
+#: app/display/gimpeasypanel.c
+msgid "The right shape, nothing is cut off"
+msgstr "Forma potrivită, fără să se taie nimic"
+
+#: app/display/gimpeasypanel.c
+msgid "Square"
+msgstr "Pătrat"
+
+#: app/display/gimpeasypanel.c
+msgid "1:1, fits everywhere"
+msgstr "1:1, se potrivește oriunde"
+
+#: app/display/gimpeasypanel.c
+msgid "Portrait post"
+msgstr "Postare verticală"
+
+#: app/display/gimpeasypanel.c
+msgid "4:5, the largest in a feed"
+msgstr "4:5, cea mai mare în flux"
+
+#: app/display/gimpeasypanel.c
+msgid "9:16, fills the screen of a phone"
+msgstr "9:16, umple ecranul telefonului"
+
+#: app/display/gimpeasypanel.c
+msgid "Wide"
+msgstr "Lat"
+
+#: app/display/gimpeasypanel.c
+msgid "16:9, for videos and screens"
+msgstr "16:9, pentru video și ecrane"
+
+#: app/display/gimpeasypanel.c
+msgid "A border"
+msgstr "Un chenar"
+
+#: app/display/gimpeasypanel.c
+msgid "White border"
+msgstr "Chenar alb"
+
+#: app/display/gimpeasypanel.c
+msgid "Calm and tidy"
+msgstr "Simplu și curat"
+
+#: app/display/gimpeasypanel.c
+msgid "Instant photo"
+msgstr "Fotografie Polaroid"
+
+#: app/display/gimpeasypanel.c
+msgid "With space for a few words below"
+msgstr "Cu loc pentru câteva cuvinte dedesubt"
+
+#: app/display/gimpeasypanel.c
+msgid "Several photos"
+msgstr "Mai multe fotografii"
+
+#: app/display/gimpeasypanel.c
+msgid "Remove a person"
+msgstr "Șterge o persoană"
+
+#: app/display/gimpeasypanel.c
+msgid "Also from group photos, and large things"
+msgstr "Și din poze de grup, și obiecte mari"
+
+#: app/display/gimpeasypanel.c
+msgid "Point at the person and click. Hold Shift to add more, for example a shadow. Then:"
+msgstr "Arată spre persoană și fă clic. Ține apăsat Shift ca să adaugi, de exemplu, umbra. Apoi:"
+
+#: app/display/gimpeasypanel.c
+msgid "Remove something small"
+msgstr "Șterge ceva mic"
+
+#: app/display/gimpeasypanel.c
+msgid "Wires, litter, what is left over"
+msgstr "Fire, gunoaie, ce a mai rămas"
+
+#: app/display/gimpeasypanel.c
+msgid "More effects"
+msgstr "Mai multe efecte"
+
+#: app/display/gimpeasypanel.c
+msgid "Portrait"
+msgstr "Portret"
+
+#: app/display/gimpeasypanel.c
+msgid "One click for each. Everything can be changed or taken away later."
+msgstr "Câte un clic pentru fiecare. Totul se poate schimba sau elimina mai târziu."
+
+#: app/display/gimpeasypanel.c
+msgid "Fun Faces"
+msgstr "Fețe haioase"
+
+#: app/display/gimpeasypanel.c
+msgid "Click on what you like. Several work together."
+msgstr "Fă clic pe ce îți place. Poți combina mai multe."
+
+#: app/display/gimpeasypanel.c
+msgid "Looks"
+msgstr "Stiluri"
+
+#: app/display/gimpeasypanel.c
+msgid "Separate something from the rest, or change what is behind it"
+msgstr "Separă ceva de rest sau schimbă ce se află în spate"
+
+#: app/display/gimpeasypanel.c
+msgid "Share"
+msgstr "Distribuie"
+
+#: app/display/gimpeasypanel.c
+msgid "Get it ready for others"
+msgstr "Pregătește imaginea pentru alții"
+
+#: app/display/gimpeasypanel.c
+msgid "This picture could not be opened: %s"
+msgstr "Imaginea nu a putut fi deschisă: %s"
+
+#: app/display/gimpeasypanel.c
+msgid "Paper"
+msgstr "Hârtie"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose the new background"
+msgstr "Alege noul fundal"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose a picture to put in there"
+msgstr "Alege o imagine de pus acolo"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose two to nine photos"
+msgstr "Alege între două și nouă fotografii"
+
+#: app/display/gimpeasypanel.c
+msgid "Remove it"
+msgstr "Șterge"
+
+#: app/display/gimpeasyportrait.c
+msgid "Skin"
+msgstr "Piele"
+
+#: app/display/gimpeasyportrait.c
+msgid "Smooth skin"
+msgstr "Piele fină"
+
+#: app/display/gimpeasyportrait.c
+msgid "Softer, but the skin still looks real"
+msgstr "Mai fină, dar pielea arată tot natural"
+
+#: app/display/gimpeasyportrait.c
+msgid "Less redness"
+msgstr "Mai puțină roșeață"
+
+#: app/display/gimpeasyportrait.c
+msgid "Calms red cheeks and noses"
+msgstr "Calmează obrajii și nasul roșii"
+
+#: app/display/gimpeasyportrait.c
+msgid "Less shine"
+msgstr "Mai puțin luciu"
+
+#: app/display/gimpeasyportrait.c
+msgid "Like powder on the forehead and the nose"
+msgstr "Ca pudra pe frunte și pe nas"
+
+#: app/display/gimpeasyportrait.c
+msgid "Dark circles"
+msgstr "Cearcăne"
+
+#: app/display/gimpeasyportrait.c
+msgid "Looks rested, also after a long night"
+msgstr "Aspect odihnit, chiar și după o noapte lungă"
+
+#: app/display/gimpeasyportrait.c
+msgid "Eyes and smile"
+msgstr "Ochi și zâmbet"
+
+#: app/display/gimpeasyportrait.c
+msgid "Brighter eyes"
+msgstr "Ochi mai luminoși"
+
+#: app/display/gimpeasyportrait.c
+msgid "Clear and awake"
+msgstr "Limpezi și vioi"
+
+#: app/display/gimpeasyportrait.c
+msgid "Whiter teeth"
+msgstr "Dinți mai albi"
+
+#: app/display/gimpeasyportrait.c
+msgid "Takes the yellow away"
+msgstr "Elimină tenta galbenă"
+
+#: app/display/gimpeasyportrait.c
+msgid "Makeup"
+msgstr "Machiaj"
+
+#: app/display/gimpeasyportrait.c
+msgid "Lip color"
+msgstr "Culoarea buzelor"
+
+#: app/display/gimpeasyportrait.c
+msgid "Twelve lipsticks, or any other color"
+msgstr "Douăsprezece rujuri sau orice altă culoare"
+
+#: app/display/gimpeasyportrait.c
+msgid "Blush"
+msgstr "Fard de obraz"
+
+#: app/display/gimpeasyportrait.c
+msgid "A little color on the cheeks"
+msgstr "Puțină culoare în obraji"
+
+#: app/display/gimpeasyportrait.c
+msgid "Hair and clothes"
+msgstr "Păr și haine"
+
+#: app/display/gimpeasyportrait.c
+msgid "Hair color"
+msgstr "Culoarea părului"
+
+#: app/display/gimpeasyportrait.c
+msgid "Try another one, without regrets"
+msgstr "Încearcă alta, fără regrete"
+
+#: app/display/gimpeasyportrait.c
+msgid "Paint roughly over the hair, the edges are found for you."
+msgstr "Pictează aproximativ peste păr, marginile sunt găsite automat."
+
+#: app/display/gimpeasyportrait.c
+msgid "Color of clothes"
+msgstr "Culoarea hainelor"
+
+#: app/display/gimpeasyportrait.c
+msgid "The folds and shadows stay"
+msgstr "Cutele și umbrele rămân"
+
+#: app/display/gimpeasyportrait.c
+msgid "Paint roughly over the piece of clothing, the edges are found for you."
+msgstr "Pictează aproximativ peste haină, marginile sunt găsite automat."
+
+#: app/display/gimpeasyportrait.c
+msgid "Fewer wrinkles in clothes"
+msgstr "Haine mai puțin șifonate"
+
+#: app/display/gimpeasyportrait.c
+msgid "Like after ironing"
+msgstr "Ca după călcat"
+
+#: app/display/gimpeasyportrait.c
+msgid "This was not found in the face. Paint over the place, it does not have to be exact."
+msgstr "Nu s-a găsit pe față. Pictează peste zona respectivă, nu trebuie să fie exact."
+
+#: app/display/gimpeasyportrait.c
+msgid "No face was found. Paint over the place, it does not have to be exact."
+msgstr "Nu s-a găsit nicio față. Pictează peste zona respectivă, nu trebuie să fie exact."
+
+#: app/display/gimpeasyportrait.c
+msgid "Paint more"
+msgstr "Mai pictează"
+
+#: app/display/gimpeasyportrait.c
+msgid "Paint where something was missed"
+msgstr "Pictează unde a rămas ceva pe dinafară"
+
+#: app/display/gimpeasyportrait.c
+msgid "Rub away"
+msgstr "Șterge"
+
+#: app/display/gimpeasyportrait.c
+msgid "Paint where nothing should change"
+msgstr "Pictează unde nu trebuie să se schimbe nimic"
+
+#: app/display/gimpeasyportrait.c
+msgid "Take it away"
+msgstr "Elimină"
+
+#: app/display/gimpeasyportrait.c
+msgid "Done"
+msgstr "Gata"
+
+#: app/display/gimpeasywidgets.c
+msgid "Change everyone"
+msgstr "Schimbă pe toată lumea"
+
+#: app/display/gimpeasywidgets.c
+msgid "Change only this person"
+msgstr "Schimbă doar această persoană"
+
+#: app/display/gimpeasywidgets.c
+msgid "Pictures"
+msgstr "Imagini"
+
+#: app/operations/gimpoperationphotolook.c
+msgid "Photo Look"
+msgstr "Stil foto"
+
+#: app/operations/gimpoperationphotolook.c
+msgid "Give a photo a finished look"
+msgstr "Dă fotografiei un stil finisat"
+
+#: app/operations/gimpoperationphotolook.c
+msgid "Look"
+msgstr "Stil"
+
+#: app/operations/gimpoperationphotolook.c
+msgid "The number of the look"
+msgstr "Numărul stilului"
+
+#: app/operations/gimpoperationportrait.c
+msgid "Smooth skin, whiter teeth and makeup"
+msgstr "Piele fină, dinți mai albi și machiaj"
+
+#: app/operations/gimpoperationportrait.c
+msgid "Job"
+msgstr "Operație"
+
+#: app/operations/gimpoperationportrait.c
+msgid "What to improve"
+msgstr "Ce se îmbunătățește"
+
+#: app/operations/gimpoperationportrait.c
+msgid "How large the spots are, in pixels"
+msgstr "Cât de mari sunt petele, în pixeli"
+
+#: app/operations/gimpoperationportrait.c
+msgid "The color for lips, cheeks and hair"
+msgstr "Culoarea pentru buze, obraji și păr"

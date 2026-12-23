@@ -72,6 +72,7 @@ extern "C"
 #define THRESHOLD     0.15f  /* less selected than this is not in the hole     */
 #define GROW          180    /* the hole grows by 1 / GROW of the photo: edges
                               * of a selection leave a rim of the person       */
+#define GROW_SMEARED  7      /* and more, in pixels, if the photo is poor        */
 #define SURROUNDINGS  0.5    /* what to look at around the hole                */
 #define JOIN          0.15   /* holes this close are filled together           */
 #define MAX_HOLES     12     /* more than that is filled all at once           */
@@ -445,6 +446,58 @@ is_canceled (gpointer async)
   return gimp_async_is_canceled (GIMP_ASYNC (async));
 }
 
+/*  In small and strongly compressed photos the colors of a thing reach far over
+ *  its edge. What is left of them would be continued into the hole. In sharp
+ *  photos a neighbor should not lose more than necessary.
+ */
+static gboolean
+is_smeared (GeglBuffer *photo)
+{
+  GeglRectangle area = *gegl_buffer_get_extent (photo);
+  gdouble       next[2] = { 0.0, 0.0 };
+  gdouble       away[2] = { 0.0, 0.0 };
+
+  /*  a part of it is enough  */
+  if (area.width > 1024)
+    {
+      area.x     += (area.width - 1024) / 2;
+      area.width  = 1024;
+    }
+  if (area.height > 1024)
+    {
+      area.y      += (area.height - 1024) / 2;
+      area.height  = 1024;
+    }
+
+  FloatVector pixels ((gsize) 3 * area.width * area.height);
+
+  gegl_buffer_get (photo, &area, 1.0, babl_format ("R'G'B' float"),
+                   pixels.data (), GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (gint y = 0; y < area.height - 8; y++)
+    for (gint x = 0; x < area.width - 8; x++)
+      {
+        const gfloat *here     = &pixels[3 * ((gsize) y * area.width + x)];
+        const gsize   steps[2] = { 3, (gsize) 3 * area.width };
+
+        for (gsize step : steps)
+          for (gint distance = 1; distance <= 8; distance += 7)
+            {
+              const gfloat *there = here + distance * step;
+              gdouble      *sums  = distance == 1 ? next : away;
+
+              sums[0] += fabs ((here[2] - here[1]) - (there[2] - there[1]));
+              sums[1] += fabs (here[1] - there[1]);
+            }
+      }
+
+  /*  black and white  */
+  if (away[0] < 0.05 * away[1])
+    return next[1] < 0.25 * away[1];
+
+  return next[0] < 0.26 * away[0];
+}
+
 static GimpPhotoFill *
 fill (GimpAsync *async,
       const Job &job)
@@ -472,7 +525,9 @@ fill (GimpAsync *async,
   if (! memchr (hole.data (), TRUE, hole.size ()))
     return new_fill (GIMP_PHOTO_FILL_NOTHING, NULL, NULL);
 
-  grow (hole, width, height, MAX (3, MAX (width, height) / GROW));
+  grow (hole, width, height,
+        MAX (3, MAX (width, height) / GROW) +
+        (is_smeared (job.photo) ? GROW_SMEARED : 0));
   fill_islands (hole, width, height);
 
   if (std::count (hole.begin (), hole.end (), TRUE) > hole.size () * 0.95)
