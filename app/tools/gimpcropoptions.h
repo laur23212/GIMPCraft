@@ -48,6 +48,14 @@ struct _GimpCropOptions
 
   /* Whether to discard layer data that falls out of the crop region */
   gboolean         delete_pixels;
+
+  /* How far the image is turned below the crop rectangle, in degrees.
+   * This belongs to the current crop and is not saved.
+   */
+  gdouble          angle;
+
+  /* The next line the user draws becomes level. Not saved either. */
+  gboolean         straighten;
 };
 
 

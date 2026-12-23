@@ -38,6 +38,7 @@
 #include "core/gimpitem.h"
 #include "core/gimppickable.h"
 #include "core/gimppickable-auto-shrink.h"
+#include "core/gimpturn.h"
 
 #include "widgets/gimpwidgets-utils.h"
 
@@ -194,6 +195,11 @@ struct _GimpToolRectanglePrivate
    * will always be double internally)
    */
   GimpRectanglePrecision  precision;
+
+  /* How far the picture below the rectangle is turned, in degrees. The
+   * rectangle stays inside of it, unless there is no constraint.
+   */
+  gdouble                 turn;
 
   /* Previous coordinate applied to the rectangle. */
   gdouble                 lastx;
@@ -417,6 +423,8 @@ static void     gimp_tool_rectangle_apply_aspect    (GimpToolRectangle     *rect
                                                      gdouble                aspect,
                                                      gint                   clamped_sides);
 
+static void     gimp_tool_rectangle_keep_in_turned  (GimpToolRectangle     *rectangle,
+                                                     const GimpTurnFrame    old);
 static void     gimp_tool_rectangle_update_with_coord
                                                     (GimpToolRectangle     *rectangle,
                                                      gdouble                new_x,
@@ -3590,6 +3598,8 @@ gimp_tool_rectangle_update_with_coord (GimpToolRectangle *rectangle,
                                        gdouble            new_y)
 {
   GimpToolRectanglePrivate *private = rectangle->private;
+  GimpTurnFrame             old     = { private->x1, private->y1,
+                                        private->x2, private->y2 };
 
   /* Move the corner or edge the user currently has grabbed. */
   gimp_tool_rectangle_apply_coord (rectangle, new_x, new_y);
@@ -3611,7 +3621,71 @@ gimp_tool_rectangle_update_with_coord (GimpToolRectangle *rectangle,
       gimp_tool_rectangle_apply_fixed_rule (rectangle);
     }
 
+  gimp_tool_rectangle_keep_in_turned (rectangle, old);
+
   gimp_tool_rectangle_update_int_rect (rectangle);
+}
+
+/* The way from an @old rectangle that fits to the current one ends at the
+ * edge of the turned picture.
+ */
+static void
+gimp_tool_rectangle_keep_in_turned (GimpToolRectangle   *rectangle,
+                                    const GimpTurnFrame  old)
+{
+  GimpToolRectanglePrivate *private = rectangle->private;
+  GimpDisplayShell         *shell;
+  GimpImage                *image;
+  GimpTurnFrame             frame;
+  gint                      width, height;
+  gint                      step, i;
+  gboolean                  slide;
+
+  if (private->turn == 0.0 ||
+      gimp_tool_rectangle_get_constraint (rectangle) == GIMP_RECTANGLE_CONSTRAIN_NONE)
+    return;
+
+  shell  = gimp_tool_widget_get_shell (GIMP_TOOL_WIDGET (rectangle));
+  image  = gimp_display_get_image (shell->display);
+  width  = gimp_image_get_width  (image);
+  height = gimp_image_get_height (image);
+
+  memcpy (frame, old, sizeof (frame));
+
+  /* Go there directly first, then sideways, then up or down, so that the
+   * rectangle slides along an edge instead of getting stuck. If the shape
+   * must not change, sliding is only possible while moving.
+   */
+  slide = (private->function == GIMP_TOOL_RECTANGLE_MOVING ||
+           ! private->fixed_rule_active);
+
+  for (step = 0; step < (slide ? 3 : 1); step++)
+    {
+      GimpTurnFrame wanted = { private->x1, private->y1,
+                               private->x2, private->y2 };
+      gdouble       part;
+
+      if (step == 1)
+        {
+          wanted[1] = frame[1];
+          wanted[3] = frame[3];
+        }
+      else if (step == 2)
+        {
+          wanted[0] = frame[0];
+          wanted[2] = frame[2];
+        }
+
+      part = gimp_turn_get_limit (width, height, private->turn, frame, wanted);
+
+      for (i = 0; i < 4; i++)
+        frame[i] += part * (wanted[i] - frame[i]);
+    }
+
+  private->x1 = frame[0];
+  private->y1 = frame[1];
+  private->x2 = frame[2];
+  private->y2 = frame[3];
 }
 
 static void
@@ -3963,6 +4037,61 @@ gimp_tool_rectangle_get_constraint (GimpToolRectangle *rectangle)
   g_return_val_if_fail (GIMP_IS_TOOL_RECTANGLE (rectangle), 0);
 
   return rectangle->private->constraint;
+}
+
+/**
+ * gimp_tool_rectangle_set_turn:
+ * @rectangle:
+ * @angle:     how far the picture is turned around its center, in degrees
+ *
+ * From now on the rectangle can't leave the turned picture. The caller has to
+ * make sure that it is inside of it, see gimp_tool_rectangle_set_frame().
+ **/
+void
+gimp_tool_rectangle_set_turn (GimpToolRectangle *rectangle,
+                              gdouble            angle)
+{
+  g_return_if_fail (GIMP_IS_TOOL_RECTANGLE (rectangle));
+
+  rectangle->private->turn = angle;
+}
+
+/**
+ * gimp_tool_rectangle_set_frame:
+ *
+ * Shows a rectangle that the user did not draw. It can be edited like any
+ * other, and the next click does not count as a failed first one.
+ **/
+void
+gimp_tool_rectangle_set_frame (GimpToolRectangle *rectangle,
+                               gdouble            x1,
+                               gdouble            y1,
+                               gdouble            x2,
+                               gdouble            y2)
+{
+  GimpToolRectanglePrivate *private;
+  GimpRectangleFunction     function;
+
+  g_return_if_fail (GIMP_IS_TOOL_RECTANGLE (rectangle));
+
+  private  = rectangle->private;
+  function = private->function;
+
+  private->x1       = x1;
+  private->y1       = y1;
+  private->x2       = x2;
+  private->y2       = y2;
+  private->is_first = FALSE;
+
+  /* the integer size only follows while it is being changed */
+  private->function = GIMP_TOOL_RECTANGLE_AUTO_SHRINK;
+  gimp_tool_rectangle_update_int_rect (rectangle);
+  private->function = function;
+
+  gimp_tool_rectangle_recalculate_center_xy (rectangle);
+  gimp_tool_rectangle_update_options (rectangle);
+
+  gimp_tool_rectangle_changed (GIMP_TOOL_WIDGET (rectangle));
 }
 
 /**

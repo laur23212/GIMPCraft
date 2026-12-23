@@ -88,6 +88,14 @@ void     gimp_tool_rectangle_set_constraint   (GimpToolRectangle      *rectangle
 GimpRectangleConstraint
          gimp_tool_rectangle_get_constraint   (GimpToolRectangle      *rectangle);
 
+void     gimp_tool_rectangle_set_turn         (GimpToolRectangle      *rectangle,
+                                               gdouble                 angle);
+void     gimp_tool_rectangle_set_frame        (GimpToolRectangle      *rectangle,
+                                               gdouble                 x1,
+                                               gdouble                 y1,
+                                               gdouble                 x2,
+                                               gdouble                 y2);
+
 void     gimp_tool_rectangle_get_public_rect  (GimpToolRectangle      *rectangle,
                                                gdouble                *pub_x1,
                                                gdouble                *pub_y1,

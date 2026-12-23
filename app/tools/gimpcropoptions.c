@@ -41,7 +41,9 @@ enum
   PROP_LAYER_ONLY = GIMP_RECTANGLE_OPTIONS_PROP_LAST + 1,
   PROP_ALLOW_GROWING,
   PROP_FILL_TYPE,
-  PROP_DELETE_PIXELS
+  PROP_DELETE_PIXELS,
+  PROP_ANGLE,
+  PROP_STRAIGHTEN
 };
 
 
@@ -90,6 +92,15 @@ gimp_crop_options_class_init (GimpCropOptionsClass *klass)
                            0.0, 1.0, 0.5,
                            GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_ENUM (object_class,
+                         GIMP_RECTANGLE_OPTIONS_PROP_GUIDE,
+                         "guide",
+                         NULL,
+                         _("Composition guides such as rule of thirds"),
+                         GIMP_TYPE_GUIDES_TYPE,
+                         GIMP_GUIDES_THIRDS,
+                         GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_LAYER_ONLY,
                             "layer-only",
                             _("Selected layers only"),
@@ -119,6 +130,24 @@ gimp_crop_options_class_init (GimpCropOptionsClass *klass)
                          GIMP_TYPE_FILL_TYPE,
                          GIMP_FILL_TRANSPARENT,
                          GIMP_PARAM_STATIC_STRINGS);
+
+  g_object_class_install_property (object_class, PROP_ANGLE,
+                                   g_param_spec_double ("angle",
+                                                        _("Angle"),
+                                                        _("Turn the image below "
+                                                          "the frame, in degrees"),
+                                                        -45.0, 45.0, 0.0,
+                                                        GIMP_PARAM_READWRITE));
+
+  g_object_class_install_property (object_class, PROP_STRAIGHTEN,
+                                   g_param_spec_boolean ("straighten",
+                                                         _("Straighten"),
+                                                         _("Draw a line along the "
+                                                           "horizon or a wall, to "
+                                                           "turn the image until "
+                                                           "it is level"),
+                                                         FALSE,
+                                                         GIMP_PARAM_READWRITE));
 
   gimp_rectangle_options_install_properties (object_class);
 }
@@ -159,6 +188,14 @@ gimp_crop_options_set_property (GObject      *object,
       options->fill_type = g_value_get_enum (value);
       break;
 
+    case PROP_ANGLE:
+      options->angle = g_value_get_double (value);
+      break;
+
+    case PROP_STRAIGHTEN:
+      options->straighten = g_value_get_boolean (value);
+      break;
+
     default:
       gimp_rectangle_options_set_property (object, property_id, value, pspec);
       break;
@@ -191,6 +228,14 @@ gimp_crop_options_get_property (GObject    *object,
       g_value_set_enum (value, options->fill_type);
       break;
 
+    case PROP_ANGLE:
+      g_value_set_double (value, options->angle);
+      break;
+
+    case PROP_STRAIGHTEN:
+      g_value_set_boolean (value, options->straighten);
+      break;
+
     default:
       gimp_rectangle_options_get_property (object, property_id, value, pspec);
       break;
@@ -207,6 +252,14 @@ gimp_crop_options_gui (GimpToolOptions *tool_options)
   GtkWidget *button2;
   GtkWidget *combo;
   GtkWidget *frame;
+  GtkWidget *scale;
+
+  /*  straighten  */
+  button = gimp_prop_check_button_new (config, "straighten", NULL);
+  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  scale = gimp_prop_spin_scale_new (config, "angle", 0.1, 1.0, 1);
+  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
 
   /*  layer toggle  */
   button = gimp_prop_check_button_new (config, "layer-only", NULL);

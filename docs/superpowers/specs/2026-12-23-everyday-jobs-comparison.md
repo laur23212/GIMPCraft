@@ -1,7 +1,8 @@
 # Everyday jobs: Photoshop 2027 and GIMPCraft
 
 **How this was made.** Both programs were used by hand on the same sample photo
-(two red tulips, 1920x1200), 2026-12-23. These notes describe only what a person
+(two red tulips, 1920x1200), 2026-12-23. The rows from "Remove something" on were
+tried in a second round with a beach whose horizon is tilted by 3 degrees. These notes describe only what a person
 sees and does. No program files of Photoshop were opened, and no code, icons,
 pictures or texts of it were copied. Whoever builds from this works from these
 notes and from the code of GIMPCraft. GIMPCraft was the installed build of
@@ -20,8 +21,12 @@ notes and from the code of GIMPCraft. GIMPCraft was the installed build of
 | Recolor a selected object | Selection, adjustment layer, drag Hue. The selection becomes the mask, the picture changes during the drag, all of it can be changed later | No adjustment layers in the Layer menu |
 | Refine a selection | One place with a see-through view, a brush and sliders for radius, smooth, feather and contrast | One radius, without a preview |
 | After selecting | A small bar next to the selection offers the next steps | Nothing |
-| Remove something | Paint over it, it is gone when the button is released | Not compared |
-| Transform, crop | Handles at once, a bar with Cancel and Done | Not compared |
+| Remove something | Paint over it, it is gone when the button is released | The same, equally good |
+| Transform | Eight small squares. A corner keeps the proportions, outside turns, inside moves. Width, height and angle as numbers | A corner bends the layer in perspective. A 3 x 3 matrix instead of numbers. The big handles hide small text |
+| Crop | A frame at once, around everything. Drag its edges, or outside of it to turn the picture. Cancel and Done | No frame until one is drawn. Cannot turn |
+| Straighten a horizon | Draw a line along it: the picture turns, the frame shrinks so that no corner is empty (1800x1020 became 1654x937 at 2.9 degrees) | Another tool, then a crop by eye |
+| Add text | Click and type, a small bar next to it, stays text after a transform | The same |
+| Drop shadow | A list of effects, the shadow can be dragged on the picture | Not compared |
 
 ## The main cause
 
@@ -56,4 +61,7 @@ library from the AppImage on Ubuntu. Everything below is for both systems.
    offer to choose a color. The gray patch is correct but nobody expects it.
 6. **Replace Color:** add and remove samples, and show what is matched.
 7. **Refine Edge:** smooth, feather, contrast and a brush.
-8. Compare next: healing, transform, crop, text, layer styles, export.
+8. **Free Transform and Crop** (done on this branch, see
+   `2026-12-23-crop-transform-design.md`). The same line along the same horizon
+   now gives 1652x936 at 2.9 degrees.
+9. Compare next: layer styles, export.

@@ -32467,3 +32467,123 @@ msgstr "Mărimea pensulei"
 #: app/dialogs/refine-edge-dialog.c
 msgid "No background was found next to what you painted. Some of it has to be visible and not selected."
 msgstr "Nu s-a găsit fundal lângă ce ai pictat. O parte din el trebuie să fie vizibilă și neselectată."
+
+#: app/tools/gimpcropoptions.c
+msgid "Turn the image below the frame, in degrees"
+msgstr "Rotește imaginea sub cadru, în grade"
+
+#: app/tools/gimpcropoptions.c
+msgid "Draw a line along the horizon or a wall, to turn the image until it is level"
+msgstr "Trasați o linie de-a lungul orizontului sau al unui perete, pentru a roti imaginea până când este dreaptă"
+
+#: app/tools/gimpcroptool.c
+msgid "Draw a line along the horizon or a wall"
+msgstr "Trasați o linie de-a lungul orizontului sau al unui perete"
+
+#: app/tools/gimpcroptool.c
+#, c-format
+msgid "Turn by %.1f°"
+msgstr "Rotire cu %.1f°"
+
+#: app/tools/gimpcroptool.c
+#, c-format
+msgid "Angle: %.1f°"
+msgstr "Unghi: %.1f°"
+
+#: app/tools/gimpcroptool.c
+#, c-format
+msgid "%d × %d px"
+msgstr "%d × %d px"
+
+#: app/tools/gimpcroptool.c
+msgid "Drag to turn the image"
+msgstr "Trageți pentru a roti imaginea"
+
+#: app/tools/gimpcroptool.c
+msgid "Drag to draw a frame, or drag the edges"
+msgstr "Trageți pentru a desena un cadru sau trageți de margini"
+
+#: app/tools/gimpcroptool.c
+msgid "Drag to move the frame, click or press Enter to crop"
+msgstr "Trageți pentru a muta cadrul, clic sau Enter pentru a decupa"
+
+#: app/tools/gimpcroptool.c
+msgid "Drag to change the frame"
+msgstr "Trageți pentru a modifica cadrul"
+
+#: app/tools/gimpcroptool.c
+msgid "Crop Step"
+msgstr "Pas de decupare"
+
+#: app/tools/gimpcroptool.c
+msgid "Auto Shrink only works before the image is turned."
+msgstr "Micșorarea automată funcționează numai înainte de rotirea imaginii."
+
+#: app/tools/gimpcroptool.c
+msgid "_Done"
+msgstr "_Gata"
+
+#: app/core/gimpimage-transform.c
+msgctxt "undo-type"
+msgid "Straighten and Crop"
+msgstr "Îndreaptă și decupează"
+
+#: app/tools/gimptransformgridoptions.c
+msgid "All handles"
+msgstr "Toate mânerele"
+
+#: app/tools/gimptransformgridoptions.c
+msgid "Show separate handles for perspective, shearing and the pivot point"
+msgstr "Arată mânere separate pentru perspectivă, înclinare și punctul de pivotare"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "Turn by 90 degrees to the left"
+msgstr "Rotește cu 90 de grade spre stânga"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "Turn by 90 degrees to the right"
+msgstr "Rotește cu 90 de grade spre dreapta"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "Flip horizontally"
+msgstr "Răsturnare orizontală"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "Flip vertically"
+msgstr "Răsturnare verticală"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "Keep the proportions"
+msgstr "Păstrează proporțiile"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "_Width (%):"
+msgstr "_Lățime (%):"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "_Height (%):"
+msgstr "Î_nălțime (%):"
+
+#: app/tools/gimpunifiedtransformtool.c
+msgid "_Angle (°):"
+msgstr "_Unghi (°):"
+
+#: app/display/gimptooltransformgrid.c
+#, c-format
+msgid "Drag to resize (%s: any proportions, %s: around the center, %s: distort)"
+msgstr "Trageți pentru a redimensiona (%s: orice proporții, %s: în jurul centrului, %s: distorsionare)"
+
+#: app/display/gimptooltransformgrid.c
+#, c-format
+msgid "Drag to stretch (%s: around the center, %s: slant)"
+msgstr "Trageți pentru a întinde (%s: în jurul centrului, %s: înclinare)"
+
+#: app/display/gimptooltransformgrid.c
+#, c-format
+msgid "Drag to move (%s: in a straight line)"
+msgstr "Trageți pentru a muta (%s: în linie dreaptă)"
+
+#: app/display/gimptooltransformgrid.c
+#, c-format
+msgid "Drag to turn (%s: by steps of 15 degrees)"
+msgstr "Trageți pentru a roti (%s: în pași de 15 grade)"

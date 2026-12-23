@@ -25,11 +25,17 @@
 
 #include "libgimpbase/gimpbase.h"
 
+#include "libgimpmath/gimpmath.h"
+
 #include "display-types.h"
+
+#include "core/gimpimage.h"
+#include "core/gimpturn.h"
 
 #include "gimpcanvas-style.h"
 #include "gimpcanvasitem-utils.h"
 #include "gimpcanvaspassepartout.h"
+#include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-scale.h"
 
@@ -38,6 +44,7 @@ enum
 {
   PROP_0,
   PROP_OPACITY,
+  PROP_TURN
 };
 
 
@@ -46,6 +53,7 @@ typedef struct _GimpCanvasPassePartoutPrivate GimpCanvasPassePartoutPrivate;
 struct _GimpCanvasPassePartoutPrivate
 {
   gdouble opacity;
+  gdouble turn;
 };
 
 #define GET_PRIVATE(item) \
@@ -88,6 +96,14 @@ gimp_canvas_passe_partout_class_init (GimpCanvasPassePartoutClass *klass)
   item_class->get_extents    = gimp_canvas_passe_partout_get_extents;
   item_class->fill           = gimp_canvas_passe_partout_fill;
 
+  /*  How far the image is turned around its center, in degrees. Only the
+   *  turned image is dimmed then.
+   */
+  g_object_class_install_property (object_class, PROP_TURN,
+                                   g_param_spec_double ("turn", NULL, NULL,
+                                                        -45.0, 45.0, 0.0,
+                                                        GIMP_PARAM_READWRITE));
+
   g_object_class_install_property (object_class, PROP_OPACITY,
                                    g_param_spec_double ("opacity", NULL, NULL,
                                                         0.0,
@@ -114,6 +130,10 @@ gimp_canvas_passe_partout_set_property (GObject      *object,
       priv->opacity = g_value_get_double (value);
       break;
 
+    case PROP_TURN:
+      priv->turn = g_value_get_double (value);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -134,6 +154,10 @@ gimp_canvas_passe_partout_get_property (GObject    *object,
       g_value_set_double (value, priv->opacity);
       break;
 
+    case PROP_TURN:
+      g_value_set_double (value, priv->turn);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -144,9 +168,43 @@ static void
 gimp_canvas_passe_partout_draw (GimpCanvasItem *item,
                                 cairo_t        *cr)
 {
-  GimpDisplayShell *shell = gimp_canvas_item_get_shell (item);
-  gint              x, y;
-  gint              w, h;
+  GimpDisplayShell              *shell = gimp_canvas_item_get_shell (item);
+  GimpCanvasPassePartoutPrivate *priv  = GET_PRIVATE (item);
+  gint                           x, y;
+  gint                           w, h;
+
+  if (priv->turn != 0.0)
+    {
+      GimpImage   *image  = gimp_display_get_image (shell->display);
+      gint         width  = gimp_image_get_width  (image);
+      gint         height = gimp_image_get_height (image);
+      GimpMatrix3  matrix;
+      gint         i;
+
+      gimp_turn_get_matrix (width, height, priv->turn, &matrix);
+
+      for (i = 0; i < 4; i++)
+        {
+          gdouble corner_x = (i == 1 || i == 2) ? width  : 0.0;
+          gdouble corner_y = (i == 2 || i == 3) ? height : 0.0;
+
+          gimp_matrix3_transform_point (&matrix, corner_x, corner_y,
+                                        &corner_x, &corner_y);
+          gimp_canvas_item_transform_xy_f (item, corner_x, corner_y,
+                                           &corner_x, &corner_y);
+
+          if (i == 0)
+            cairo_move_to (cr, corner_x, corner_y);
+          else
+            cairo_line_to (cr, corner_x, corner_y);
+        }
+
+      cairo_close_path (cr);
+
+      GIMP_CANVAS_ITEM_CLASS (parent_class)->draw (item, cr);
+
+      return;
+    }
 
   if (! gimp_display_shell_get_infinite_canvas (shell))
     {
@@ -171,7 +229,8 @@ gimp_canvas_passe_partout_get_extents (GimpCanvasItem *item)
   GimpDisplayShell      *shell = gimp_canvas_item_get_shell (item);
   cairo_rectangle_int_t  rectangle;
 
-  if (! gimp_display_shell_get_infinite_canvas (shell))
+  if (GET_PRIVATE (item)->turn == 0.0 &&
+      ! gimp_display_shell_get_infinite_canvas (shell))
     {
       cairo_region_t *inner;
       cairo_region_t *outer;

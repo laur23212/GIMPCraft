@@ -35,6 +35,14 @@
 typedef struct _GimpCropTool      GimpCropTool;
 typedef struct _GimpCropToolClass GimpCropToolClass;
 
+/*  What dragging does, if it doesn't change the frame  */
+typedef enum
+{
+  GIMP_CROP_DRAG_NONE,
+  GIMP_CROP_DRAG_TURN,
+  GIMP_CROP_DRAG_LINE
+} GimpCropDrag;
+
 struct _GimpCropTool
 {
   GimpDrawTool    parent_instance;
@@ -45,6 +53,30 @@ struct _GimpCropTool
   GimpToolWidget *widget;
   GimpToolWidget *grab_widget;
   GList          *bindings;
+  GimpToolGui    *gui;
+  GtkWidget      *size_label;
+  guint           start_idle_id;
+
+  /*  The frame the user wants. The one on the canvas may be smaller, to stay
+   *  inside of the turned image.
+   */
+  gdouble         wanted[4];
+  gdouble         shown[4];     /*  the one on the canvas, in whole pixels  */
+  gboolean        edited;       /*  the user changed the frame by hand      */
+  gdouble         angle;        /*  how far the image is turned, in degrees */
+  gint            updating;     /*  changes don't come from the user        */
+
+  GArray         *states;       /*  for undo and redo                       */
+  guint           state;        /*  index of the current one                */
+
+  GimpCropDrag    drag;
+  gdouble         drag_x1, drag_y1;
+  gdouble         drag_x2, drag_y2;
+  gdouble         drag_angle;   /*  the angle before the drag               */
+
+  GimpCanvasItem *shade;        /*  dims what the frame leaves out, if turned */
+
+
 };
 
 struct _GimpCropToolClass

@@ -358,15 +358,20 @@ gimp_rectangle_options_get_private (GimpRectangleOptions *options)
 void
 gimp_rectangle_options_install_properties (GObjectClass *klass)
 {
+  GParamSpec *guide = g_object_class_find_property (klass, "guide");
+
   g_object_class_override_property (klass,
                                     GIMP_RECTANGLE_OPTIONS_PROP_AUTO_SHRINK,
                                     "auto-shrink");
   g_object_class_override_property (klass,
                                     GIMP_RECTANGLE_OPTIONS_PROP_SHRINK_MERGED,
                                     "shrink-merged");
-  g_object_class_override_property (klass,
-                                    GIMP_RECTANGLE_OPTIONS_PROP_GUIDE,
-                                    "guide");
+
+  /*  a class may have its own, with another default  */
+  if (! guide || guide->owner_type != G_OBJECT_CLASS_TYPE (klass))
+    g_object_class_override_property (klass,
+                                      GIMP_RECTANGLE_OPTIONS_PROP_GUIDE,
+                                      "guide");
 
   g_object_class_override_property (klass,
                                     GIMP_RECTANGLE_OPTIONS_PROP_X,

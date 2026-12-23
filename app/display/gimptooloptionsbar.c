@@ -268,6 +268,8 @@ static const OptionItem foreground_items[] =
 
 static const OptionItem crop_items[] =
 {
+  { ITEM_CHECK,     "straighten",       N_("Straighten") },
+  { ITEM_SPIN,      "angle",            N_("Angle:") },
   { ITEM_CHECK,     "delete-pixels",    N_("Delete Cropped Pixels") },
   { ITEM_CHECK,     "layer-only",       NULL },
   { ITEM_CHECK,     "allow-growing",    NULL },

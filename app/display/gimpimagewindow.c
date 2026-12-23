@@ -207,6 +207,7 @@ static gboolean  gimp_image_window_configure_event     (GtkWidget           *wid
                                                         GdkEventConfigure   *event);
 static gboolean  gimp_image_window_window_state_event  (GtkWidget           *widget,
                                                         GdkEventWindowState *event);
+static void      gimp_image_window_notify_is_active    (GtkWindow           *window);
 static void      gimp_image_window_style_updated       (GtkWidget           *widget);
 
 #if defined(G_OS_WIN32) || defined(GDK_WINDOWING_QUARTZ)
@@ -509,6 +510,10 @@ gimp_image_window_constructed (GObject *object)
   G_OBJECT_CLASS (parent_class)->constructed (object);
 
   gimp_assert (GIMP_IS_GIMP (private->gimp));
+
+  g_signal_connect (window, "notify::is-active",
+                    G_CALLBACK (gimp_image_window_notify_is_active),
+                    NULL);
   gimp_assert (GIMP_IS_DIALOG_FACTORY (private->dialog_factory));
 
 #if defined(G_OS_WIN32) || defined(GDK_WINDOWING_QUARTZ)
@@ -967,6 +972,19 @@ gimp_image_window_update_csd_on_fullscreen (GtkWidget *child,
           g_object_unref (private->menubar);
         }
     }
+}
+
+/*  The input devices, with their last tools, are set up once we have the focus.
+ *  Without a splash screen this must not wait until the canvas has it, because
+ *  that would replace a tool the user already chose.
+ */
+static void
+gimp_image_window_notify_is_active (GtkWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+
+  if (private->gimp && gtk_window_is_active (window))
+    gimp_set_focused_once (private->gimp);
 }
 
 static gboolean

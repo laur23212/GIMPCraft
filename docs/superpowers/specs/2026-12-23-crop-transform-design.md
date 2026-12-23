@@ -62,6 +62,10 @@ Healing already works: paint, release, gone.
 * `GimpToolTransformGrid` has the property "simple-handles". Only Free
   Transform uses it, the other transform tools stay as they are.
 
+* The input devices, with the last tool of each, are now set up when the image
+  window gets the focus (`gimpimagewindow.c`). It waited for the canvas before.
+  Without a splash screen that replaced the first tool the user chose.
+
 ## Not part of this
 
 * Turning a single layer with the crop tool ("Selected layers only").
