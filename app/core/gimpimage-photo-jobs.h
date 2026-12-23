@@ -28,6 +28,24 @@
 #pragma once
 
 
+/*  How the layers of jobs are marked, saved in XCF files  */
+#define GIMP_PHOTO_JOB_PORTRAIT   "portrait"
+#define GIMP_PHOTO_JOB_FACES      "faces"
+#define GIMP_PHOTO_JOB_LOOK       "look"
+#define GIMP_PHOTO_JOB_BACKGROUND "background"
+#define GIMP_PHOTO_JOB_EDGE       "edge"
+#define GIMP_PHOTO_JOB_BORDER     "border"
+
+void        gimp_layer_set_photo_job       (GimpLayer     *layer,
+                                            const gchar   *job);
+/*  @job can be NULL, for any  */
+gboolean    gimp_layer_has_photo_job       (GimpLayer     *layer,
+                                            const gchar   *job);
+GimpLayer * gimp_image_find_photo_job      (GimpImage     *image,
+                                            const gchar   *job);
+gint        gimp_image_get_portrait_index  (GimpImage     *image);
+void        gimp_image_make_rgb            (GimpImage     *image);
+
 GimpLayer * gimp_image_find_portrait_layer (GimpImage     *image,
                                             gint           job);
 GimpLayer * gimp_image_add_portrait_layer  (GimpImage     *image,

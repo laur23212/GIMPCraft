@@ -131,6 +131,7 @@ libappcore_sources = [
   'gimpextension-error.c',
   'gimpextension.c',
   'gimpextensionmanager.c',
+  'gimpfaceeffects.c',
   'gimpfilloptions.c',
   'gimpfilter.c',
   'gimpfilteredcontainer.c',
@@ -163,6 +164,7 @@ libappcore_sources = [
   'gimpimage-merge.c',
   'gimpimage-metadata.c',
   'gimpimage-new.c',
+  'gimpimage-faces.c',
   'gimpimage-photo-jobs.c',
   'gimpimage-pick-color.c',
   'gimpimage-pick-item.c',
@@ -286,6 +288,7 @@ libappcore_sources = [
 
 # The headers of ONNX Runtime need a newer C++ than maxflow accepts.
 libappcore_neural = static_library('appcore-neural',
+  'gimpfacefinder.cc',
   'gimpobjectfinder.cc',
   'gimponnx.cc',
   'gimpphotofiller.cc',

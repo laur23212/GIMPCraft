@@ -70,21 +70,16 @@
 #include "gimp-intl.h"
 
 
-/*  The mark of a layer, its text is one of the JOB_ words  */
-#define JOB_PARASITE   "gimpcraft-photo-job"
+/*  The mark of a layer, its text is one of the GIMP_PHOTO_JOB_ words  */
+#define JOB_PARASITE "gimpcraft-photo-job"
 
-#define JOB_PORTRAIT   "portrait"
-#define JOB_LOOK       "look"
-#define JOB_BACKGROUND "background"
-#define JOB_EDGE       "edge"
-#define JOB_BORDER     "border"
 
 
 /*  private functions  */
 
-static void
-set_job (GimpLayer   *layer,
-         const gchar *job)
+void
+gimp_layer_set_photo_job (GimpLayer   *layer,
+                          const gchar *job)
 {
   GimpParasite *parasite = gimp_parasite_new (JOB_PARASITE,
                                               GIMP_PARASITE_PERSISTENT |
@@ -95,9 +90,9 @@ set_job (GimpLayer   *layer,
   gimp_parasite_free (parasite);
 }
 
-static gboolean
-has_job (GimpLayer   *layer,
-         const gchar *job)
+gboolean
+gimp_layer_has_photo_job (GimpLayer   *layer,
+                          const gchar *job)
 {
   const GimpParasite *parasite;
   const gchar        *data;
@@ -113,14 +108,14 @@ has_job (GimpLayer   *layer,
                          ! memcmp (data, job, size));
 }
 
-static GimpLayer *
-find_job (GimpImage   *image,
-          const gchar *job)
+GimpLayer *
+gimp_image_find_photo_job (GimpImage   *image,
+                           const gchar *job)
 {
   GList *list;
 
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
-    if (has_job (list->data, job))
+    if (gimp_layer_has_photo_job (list->data, job))
       return list->data;
 
   return NULL;
@@ -142,7 +137,7 @@ get_index_above_photos (GimpImage *image)
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
     {
       if (! gimp_item_is_text_layer (list->data) &&
-          ! has_job (list->data, JOB_BORDER))
+          ! gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER))
         return index;
 
       index++;
@@ -151,9 +146,18 @@ get_index_above_photos (GimpImage *image)
   return 0;
 }
 
+/*  Where the next portrait layer goes: below the look  */
+gint
+gimp_image_get_portrait_index (GimpImage *image)
+{
+  GimpLayer *look = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_LOOK);
+
+  return look ? get_index (look) + 1 : get_index_above_photos (image);
+}
+
 /*  Color needs an image that can have some  */
-static void
-make_rgb (GimpImage *image)
+void
+gimp_image_make_rgb (GimpImage *image)
 {
   if (gimp_image_get_base_type (image) != GIMP_RGB)
     gimp_image_convert_type (image, GIMP_RGB, NULL, NULL, NULL);
@@ -172,7 +176,7 @@ new_job_layer (GimpImage   *image,
   GimpLayer *layer = gimp_adjustment_layer_new (image, name, operation,
                                                 icon_name);
 
-  set_job (layer, job);
+  gimp_layer_set_photo_job (layer, job);
 
   return layer;
 }
@@ -233,8 +237,8 @@ render_photo (GimpImage *image)
   layers = g_list_copy (gimp_image_get_layer_iter (copy));
 
   for (list = layers; list; list = g_list_next (list))
-    if (has_job (list->data, JOB_LOOK)     ||
-        has_job (list->data, JOB_PORTRAIT) ||
+    if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LOOK)     ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) ||
         gimp_item_is_text_layer (list->data))
       gimp_image_remove_layer (copy, list->data, FALSE, NULL);
 
@@ -297,8 +301,8 @@ get_content (GimpImage *image,
   GeglRectangle  content = { 0, };
   GList         *list;
 
-  if (! find_job (image, JOB_BORDER) &&
-      (with_edge || ! find_job (image, JOB_EDGE)))
+  if (! gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BORDER) &&
+      (with_edge || ! gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_EDGE)))
     return canvas;
 
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
@@ -309,8 +313,8 @@ get_content (GimpImage *image,
       /*  adjustment layers always cover everything  */
       if (GIMP_IS_ADJUSTMENT_LAYER (item)    ||
           gimp_item_is_text_layer (item)     ||
-          has_job (list->data, JOB_BORDER)   ||
-          (! with_edge && has_job (list->data, JOB_EDGE)))
+          gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER)   ||
+          (! with_edge && gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_EDGE)))
         continue;
 
       gimp_item_get_offset (item, &rect.x, &rect.y);
@@ -336,7 +340,7 @@ add_background (GimpImage *image,
 {
   GimpChannel *selection = gimp_image_get_mask (image);
   GimpLayer   *photo     = gimp_image_get_photo (image);
-  GimpLayer   *old       = find_job (image, JOB_BACKGROUND);
+  GimpLayer   *old       = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
   gint         index     = get_index (photo);
   gboolean     cut_out   = gimp_channel_is_empty (selection);
 
@@ -346,7 +350,7 @@ add_background (GimpImage *image,
       index = get_index (photo);
     }
 
-  set_job (layer, JOB_BACKGROUND);
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_BACKGROUND);
 
   /*  behind a photo that has holes, or on top of it with a hole  */
   gimp_image_add_layer (image, layer, NULL, cut_out ? index + 1 : index, TRUE);
@@ -375,7 +379,7 @@ gimp_image_find_portrait_layer (GimpImage *image,
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
-    if (has_job (list->data, JOB_PORTRAIT) &&
+    if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) &&
         gimp_layer_get_mask (list->data)   &&
         get_int (list->data, "job") == job)
       return list->data;
@@ -394,7 +398,6 @@ gimp_image_add_portrait_layer (GimpImage   *image,
                                gdouble      opacity)
 {
   GimpChannel *selection;
-  GimpLayer   *look;
   GimpLayer   *layer;
   gboolean     empty;
 
@@ -405,9 +408,9 @@ gimp_image_add_portrait_layer (GimpImage   *image,
 
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD, name);
 
-  make_rgb (image);
+  gimp_image_make_rgb (image);
 
-  layer = new_job_layer (image, name, "gimp:portrait", icon_name, JOB_PORTRAIT);
+  layer = new_job_layer (image, name, "gimp:portrait", icon_name, GIMP_PHOTO_JOB_PORTRAIT);
 
   gegl_node_set (get_node (layer),
                  "job",    job,
@@ -418,11 +421,8 @@ gimp_image_add_portrait_layer (GimpImage   *image,
 
   gimp_layer_set_opacity (layer, opacity, FALSE);
 
-  look = find_job (image, JOB_LOOK);
   gimp_image_add_layer (image, layer, NULL,
-                        look ? get_index (look) + 1 :
-                               get_index_above_photos (image),
-                        TRUE);
+                        gimp_image_get_portrait_index (image), TRUE);
 
   gimp_layer_add_mask (layer,
                        gimp_layer_create_mask (layer,
@@ -501,7 +501,7 @@ gimp_image_get_photo_look (GimpImage  *image,
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), -1);
 
-  look = find_job (image, JOB_LOOK);
+  look = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_LOOK);
 
   if (layer)
     *layer = look;
@@ -519,7 +519,7 @@ gimp_image_set_photo_look (GimpImage   *image,
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
   g_return_val_if_fail (look < GIMP_PHOTO_N_LOOKS, NULL);
 
-  layer = find_job (image, JOB_LOOK);
+  layer = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_LOOK);
 
   if (look < 0)
     {
@@ -541,10 +541,10 @@ gimp_image_set_photo_look (GimpImage   *image,
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Choose Look"));
 
-  make_rgb (image);
+  gimp_image_make_rgb (image);
 
   layer = new_job_layer (image, name, "gimp:photo-look", "gimp-effects",
-                         JOB_LOOK);
+                         GIMP_PHOTO_JOB_LOOK);
   gegl_node_set (get_node (layer), "look", look, NULL);
   gimp_image_add_layer (image, layer, NULL, get_index_above_photos (image),
                         TRUE);
@@ -567,7 +567,7 @@ gimp_image_get_photo (GimpImage *image)
     if (gimp_item_get_visible (list->data)       &&
         ! gimp_item_is_text_layer (list->data)   &&
         ! GIMP_IS_ADJUSTMENT_LAYER (list->data)  &&
-        ! has_job (list->data, NULL))
+        ! gimp_layer_has_photo_job (list->data, NULL))
       photo = list->data;
 
   return photo;
@@ -692,9 +692,9 @@ gimp_image_color_background (GimpImage *image,
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Color Background"));
 
-  make_rgb (image);
+  gimp_image_make_rgb (image);
 
-  layer = find_job (image, JOB_BACKGROUND);
+  layer = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
 
   /*  only another color  */
   if (layer && gimp_channel_is_empty (gimp_image_get_mask (image)))
@@ -804,11 +804,11 @@ gimp_image_fit_shape (GimpImage   *image,
   g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
   g_return_val_if_fail (ratio_width > 0 && ratio_height > 0, FALSE);
 
-  old_edge = find_job (image, JOB_EDGE);
+  old_edge = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_EDGE);
   ratio    = (gdouble) ratio_width / ratio_height;
 
   /*  With a border everything is one picture, which gets a new edge  */
-  if (find_job (image, JOB_BORDER))
+  if (gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BORDER))
     content = *GEGL_RECTANGLE (0, 0,
                                gimp_image_get_width  (image),
                                gimp_image_get_height (image));
@@ -842,7 +842,7 @@ gimp_image_fit_shape (GimpImage   *image,
 
       gimp_gegl_buffer_copy (photo, &content, GEGL_ABYSS_CLAMP, part,
                              GEGL_RECTANGLE (0, 0, 0, 0));
-      set_job (edge, JOB_EDGE);
+      gimp_layer_set_photo_job (edge, GIMP_PHOTO_JOB_EDGE);
       cover_rect (edge, context, &canvas);
 
       part = gimp_drawable_get_buffer (GIMP_DRAWABLE (edge));
@@ -880,7 +880,7 @@ gimp_image_add_border (GimpImage   *image,
 
   g_return_if_fail (GIMP_IS_IMAGE (image));
 
-  old     = find_job (image, JOB_BORDER);
+  old     = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BORDER);
   content = get_content (image, TRUE);
   size    = MIN (content.width, content.height);
   side    = MAX (2, (gint) RINT (size * (instant_photo ? 0.055 : 0.04)));
@@ -912,7 +912,7 @@ gimp_image_add_border (GimpImage   *image,
   g_object_unref (paper);
   g_object_unref (none);
 
-  set_job (layer, JOB_BORDER);
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_BORDER);
 
   /*  a text stays above it  */
   gimp_image_add_layer (image, layer, NULL, get_index_above_photos (image),

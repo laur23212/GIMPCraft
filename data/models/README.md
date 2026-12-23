@@ -20,3 +20,19 @@ much faster on processors. To make them again, get `vision_encoder_fp16.onnx`,
 The model of Select Subject is not here, because of its size. `app/dialogs/select-subject.c`
 downloads it on first use: [BEN2 Base](https://github.com/PramaLLC/BEN2) by Prama LLC,
 under the MIT License.
+
+`face-detector.onnx` and `face-mesh.onnx` find faces and what is in them, for the
+face effects and the portrait jobs of Easy Mode (`app/core/gimpfacefinder.cc`):
+
+- [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)
+  by Shiqi Yu, `face_detection_yunet_2023mar.onnx`, under the MIT License (see
+  `LICENSE.YuNet`).
+- The [face mesh with attention](https://github.com/google/mediapipe/tree/master/mediapipe/modules/face_landmark)
+  of MediaPipe, Copyright The MediaPipe Authors, under the Apache License 2.0
+  (see `LICENSE.MediaPipe`), as
+  [converted by PINTO0309](https://github.com/PINTO0309/PINTO_model_zoo/tree/main/282_face_landmark_with_attention).
+
+What removes people from photos is also downloaded on first use, by
+`app/dialogs/remove-object.c`: [LaMa](https://github.com/advimman/lama), Copyright
+Samsung Research, under the Apache License 2.0, as
+[converted by OpenCV](https://huggingface.co/opencv/inpainting_lama).

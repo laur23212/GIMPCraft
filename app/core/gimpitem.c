@@ -2446,8 +2446,8 @@ gimp_item_parasite_attach (GimpItem           *item,
       gimp_parasite_attach (private->image->gimp, &copy);
     }
 
-  if (gimp_item_is_attached (item) &&
-      gimp_parasite_is_undoable (&copy))
+  /*  only if the group was started above  */
+  if (push_undo && gimp_parasite_is_undoable (&copy))
     {
       gimp_image_undo_group_end (private->image);
     }

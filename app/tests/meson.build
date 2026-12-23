@@ -37,6 +37,7 @@ apptests_links += libapptestutils
 app_tests = [
   'adjustment-layer',
   'core',
+  'faces',
   'gimpidtable',
   'layout',
   'layout-transition',

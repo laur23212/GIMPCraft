@@ -1,0 +1,85 @@
+/* GIMP - The GNU Image Manipulation Program
+ * Copyright (C) 1995 Spencer Kimball and Peter Mattis
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* gimpimage-faces.h — The faces in an image, and the layer with their effects.
+ *
+ * exports: see below
+ * used_by: app/display/gimpeasyfaces.c, app/display/gimpeasypanel.c
+ * related: app/core/gimpfaceeffects.h — what the effects are
+ *          app/core/gimpimage-photo-jobs.h — the marks of the layers
+ * rules:   The photo itself is never changed: all effects of all faces are on
+ *          one layer, which also remembers how strong they are.
+ *          The numbers of the faces go from left to right.
+ * agent:   claude-opus-5-6 | anthropic | 2026-12-24 | face effects | created
+ */
+
+#pragma once
+
+#include "gimpfaceeffects.h"
+
+
+#define GIMP_ALL_FACES (-1)
+
+/*  Looks for them if the photo has changed since the last time  */
+gint             gimp_image_get_n_faces       (GimpImage      *image);
+/*  Another number tells that they were looked for again  */
+gint             gimp_image_get_faces_serial  (GimpImage      *image);
+const GimpFace * gimp_image_get_face          (GimpImage      *image,
+                                               gint            face);
+gint             gimp_image_get_largest_face  (GimpImage      *image);
+/*  the distance of the eyes, in pixels  */
+gdouble          gimp_image_get_face_size     (GimpImage      *image,
+                                               gint            face);
+
+gdouble          gimp_image_get_face_effect   (GimpImage      *image,
+                                               gint            face,
+                                               GimpFaceEffect  effect);
+/*  While a slider is dragged: @new_step the first time, and @draft always, then
+ *  gimp_image_finish_face_effects()
+ */
+void             gimp_image_set_face_effect   (GimpImage      *image,
+                                               GimpContext    *context,
+                                               gint            face,
+                                               GimpFaceEffect  effect,
+                                               gdouble         amount,
+                                               gboolean        new_step,
+                                               gboolean        draft);
+void             gimp_image_finish_face_effects
+                                              (GimpImage      *image);
+void             gimp_image_clear_face_effects
+                                              (GimpImage      *image,
+                                               GimpContext    *context,
+                                               gint            face);
+
+/*  Keeps the effects right when the photo below them is changed  */
+void             gimp_image_set_faces_live    (GimpImage      *image,
+                                               gboolean        live);
+
+/*  R'G'B' of @size * @size. @effect can be GIMP_FACE_N_EFFECTS, for none  */
+GdkPixbuf      * gimp_image_get_face_preview  (GimpImage      *image,
+                                               gint            face,
+                                               GimpFaceEffect  effect,
+                                               gdouble         amount,
+                                               gint            size);
+
+/*  Adds the lips, the eyes ... to the mask of a portrait layer. Returns FALSE if
+ *  there is nothing to paint, like teeth in a closed mouth.
+ */
+gboolean         gimp_image_paint_face_mask   (GimpImage      *image,
+                                               GimpLayer      *layer,
+                                               gint            face,
+                                               gint            portrait_job);
