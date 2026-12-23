@@ -754,7 +754,7 @@ struct Certain
   GeglRectangle roi;
   gint          width;
   gint          height;
-  FloatVector   near;      /*  0 where nothing of the subject is around  */
+  FloatVector   nearness;  /*  0 where nothing of the subject is around  */
   FloatVector   core;      /*  1 where nothing else is around            */
 
   /*  smooth, as the cells are much larger than pixels  */
@@ -845,12 +845,12 @@ struct Certain
           }
       }
 
-    near.resize (sum.size ());
+    nearness.resize (sum.size ());
     for (gsize i = 0; i < sum.size (); i++)
-      near[i] = count[i] ? sum[i] / count[i] : 0.0;
+      nearness[i] = count[i] ? sum[i] / count[i] : 0.0;
 
-    core = near;
-    spread (near, width, height, PART_REACH, TRUE);
+    core = nearness;
+    spread (nearness, width, height, PART_REACH, TRUE);
     spread (core, width, height, PART_REACH, FALSE);
   }
 
@@ -858,7 +858,7 @@ struct Certain
   get_near (gint x,
             gint y) const
   {
-    return CLAMP (4.0f * sample (near, width, height,
+    return CLAMP (4.0f * sample (nearness, width, height,
                                  (x - roi.x + 0.5) * width  / roi.width  - 0.5,
                                  (y - roi.y + 0.5) * height / roi.height - 0.5),
                   0.0f, 1.0f);
