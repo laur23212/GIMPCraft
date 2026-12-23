@@ -53,6 +53,8 @@
 
 #include <algorithm>
 #include <memory>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 #include <gegl.h>
@@ -79,6 +81,7 @@ extern "C"
 #include "gimpasync.h"
 #include "gimpcancelable.h"
 #include "gimponnx.h"
+#include "gimponnxmodel.h"
 #include "gimpsubjectfinder.h"
 }
 
@@ -620,14 +623,23 @@ struct Network
     options.DisableCpuMemArena ();
     options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
 
-#ifdef G_OS_WIN32
-    std::unique_ptr<gunichar2, decltype (&g_free)>
-      path (g_utf8_to_utf16 (model, -1, NULL, NULL, NULL), g_free);
+    GError *error = NULL;
 
-    session = Ort::Session (env, (const wchar_t *) path.get (), options);
-#else
-    session = Ort::Session (env, model, options);
-#endif
+    std::unique_ptr<GBytes, decltype (&g_bytes_unref)>
+      bytes (gimp_onnx_model_read (model, &error), g_bytes_unref);
+
+    if (! bytes)
+      {
+        std::string message = error->message;
+
+        g_clear_error (&error);
+        throw std::runtime_error (message);
+      }
+
+    gsize       length;
+    const void *data = g_bytes_get_data (bytes.get (), &length);
+
+    session = Ort::Session (env, data, length, options);
 
     auto type  = session.GetInputTypeInfo (0);
     auto shape = type.GetTensorTypeAndShapeInfo ().GetShape ();
