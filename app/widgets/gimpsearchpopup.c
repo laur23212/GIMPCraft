@@ -36,6 +36,7 @@
 #include "widgets-types.h"
 
 #include "core/gimp.h"
+#include "core/gimpcontext.h"
 
 #include "plug-in/gimppluginprocedure.h"
 
@@ -80,6 +81,7 @@ struct _GimpSearchPopupPrivate
   GtkWidget               *keyword_entry;
   GtkWidget               *results_list;
   GtkWidget               *list_view;
+  GtkWidget               *note;  /*  why something cannot be opened now  */
 
   GimpSearchPopupCallback  build_results;
   gpointer                 build_results_data;
@@ -458,6 +460,16 @@ gimp_search_popup_constructed (GObject *object)
   gtk_box_pack_start (GTK_BOX (main_vbox),
                       popup->priv->list_view, TRUE, TRUE, 0);
 
+  popup->priv->note = gtk_label_new (NULL);
+  gtk_label_set_line_wrap (GTK_LABEL (popup->priv->note), TRUE);
+  gtk_label_set_xalign (GTK_LABEL (popup->priv->note), 0.0);
+  gtk_widget_set_margin_start (popup->priv->note, 8);
+  gtk_widget_set_margin_end (popup->priv->note, 8);
+  gtk_widget_set_margin_top (popup->priv->note, 6);
+  gtk_widget_set_margin_bottom (popup->priv->note, 8);
+  gtk_box_pack_start (GTK_BOX (main_vbox),
+                      popup->priv->note, FALSE, FALSE, 0);
+
   gtk_widget_set_events (GTK_WIDGET (object),
                          GDK_KEY_RELEASE_MASK  |
                          GDK_KEY_PRESS_MASK    |
@@ -653,6 +665,7 @@ gimp_search_popup_update (GimpSearchPopup *popup,
 
   gtk_list_store_clear (GTK_LIST_STORE (gtk_tree_view_get_model (tree_view)));
   gtk_widget_show_all (popup->priv->list_view);
+  gtk_widget_hide (popup->priv->note);
 
   popup->priv->build_results (popup, keyword, popup->priv->build_results_data);
 
@@ -811,16 +824,37 @@ gimp_search_popup_run_selected (GimpSearchPopup *popup)
 
   if (gtk_tree_selection_get_selected (selection, &model, &iter))
     {
-      GimpAction *action;
+      GimpAction  *action;
+      const gchar *reason = NULL;
 
       gtk_tree_model_get (model, &iter, COLUMN_ACTION, &action, -1);
 
-      if (gimp_action_is_sensitive (action, NULL))
+      if (gimp_action_is_sensitive (action, &reason))
         {
           /* Close the search popup on activation. */
           GIMP_POPUP_CLASS (parent_class)->cancel (GIMP_POPUP (popup));
 
           gimp_action_activate (action);
+        }
+      else
+        {
+          /*  Doing nothing at all would look broken  */
+          GimpContext *context = gimp_get_user_context (popup->priv->gimp);
+          gchar       *label   = gimp_strip_uline (gimp_action_get_label (action));
+          gchar       *text;
+
+          if (! gimp_context_get_image (context))
+            reason = _("Open a picture first.");
+          else if (! reason)
+            reason = _("It does not fit what is selected at the moment.");
+
+          text = g_markup_printf_escaped ("<b>%s</b>\n%s",
+                                          g_strstrip (label), reason);
+          gtk_label_set_markup (GTK_LABEL (popup->priv->note), text);
+          gtk_widget_show (popup->priv->note);
+
+          g_free (text);
+          g_free (label);
         }
 
       g_object_unref (action);
@@ -848,6 +882,9 @@ gimp_search_popup_setup_results (GtkWidget **results_list,
   gtk_style_context_add_class (gtk_widget_get_style_context (*results_list),
                                "search-results");
   gtk_tree_view_set_headers_visible (GTK_TREE_VIEW (*results_list), FALSE);
+  /*  one click opens a result, like in every other search  */
+  gtk_tree_view_set_activate_on_single_click (GTK_TREE_VIEW (*results_list),
+                                              TRUE);
 #ifdef GIMP_UNSTABLE
   gtk_tree_view_set_tooltip_column (GTK_TREE_VIEW (*results_list),
                                     COLUMN_TOOLTIP);
