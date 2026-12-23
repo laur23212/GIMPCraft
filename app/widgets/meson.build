@@ -242,6 +242,7 @@ libappwidgets_sources = [
   'gimptoolbox-indicator-area.c',
   'gimptoolbox.c',
   'gimptoolbutton.c',
+  'gimptooldemo.c',
   'gimptooleditor.c',
   'gimptooloptionseditor.c',
   'gimptoolpalette.c',

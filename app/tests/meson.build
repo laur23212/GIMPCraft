@@ -44,6 +44,7 @@ app_tests = [
   'replace-color',
   'retouch',
   'select-preview',
+  'tool-demo',
   'selection-bar',
   'sheer',
   'subject-finder',

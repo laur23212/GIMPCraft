@@ -47,6 +47,7 @@
 #include "gimpdock.h"
 #include "gimptoolbox.h"
 #include "gimptoolbutton.h"
+#include "gimptooldemo.h"
 #include "gimpwidgets-utils.h"
 #include "gimpwindowstrategy.h"
 
@@ -468,7 +469,9 @@ gimp_tool_button_query_tooltip (GtkWidget  *widget,
 {
   GimpToolButton *tool_button = GIMP_TOOL_BUTTON (widget);
 
+  /*  not while it is visible, or the demo would start again and again  */
   if (tool_button->priv->tooltip_widget &&
+      ! gtk_widget_get_mapped (tool_button->priv->tooltip_widget) &&
       GIMP_IS_TOOL_GROUP (tool_button->priv->tool_item))
     g_clear_object (&tool_button->priv->tooltip_widget);
 
@@ -477,6 +480,7 @@ gimp_tool_button_query_tooltip (GtkWidget  *widget,
       GimpToolInfo  *tool_info;
       GtkWidget     *grid;
       GtkWidget     *label;
+      GtkWidget     *demo;
       gchar        **tooltip_labels;
       GtkIconSize    icon_size = GTK_ICON_SIZE_MENU;
       gint           row       = 0;
@@ -524,6 +528,14 @@ gimp_tool_button_query_tooltip (GtkWidget  *widget,
         }
 
       g_strfreev (tooltip_labels);
+
+      demo = gimp_tool_demo_new (gimp_object_get_name (tool_info));
+
+      if (demo)
+        gtk_grid_attach (GTK_GRID (grid),
+                         demo,
+                         1, row++,
+                         2, 1);
 
       if (GIMP_IS_TOOL_GROUP (tool_button->priv->tool_item))
         {
@@ -941,6 +953,39 @@ gimp_tool_button_update_menu (GimpToolButton *tool_button)
     }
 }
 
+/*  The other tools of a group have the same demos in their menu  */
+static gboolean
+gimp_tool_button_menu_query_tooltip (GtkWidget    *item,
+                                     gint          x,
+                                     gint          y,
+                                     gboolean      keyboard_mode,
+                                     GtkTooltip   *tooltip,
+                                     GimpToolInfo *tool_info)
+{
+  GtkWidget *box = g_object_get_data (G_OBJECT (item), "gimp-tool-tooltip");
+
+  if (! box)
+    {
+      GtkWidget *label = gtk_label_new (tool_info->tooltip);
+      GtkWidget *demo  = gimp_tool_demo_new (gimp_object_get_name (tool_info));
+
+      box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+      gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+      gtk_box_pack_start (GTK_BOX (box), label, FALSE, FALSE, 0);
+      if (demo)
+        gtk_box_pack_start (GTK_BOX (box), demo, FALSE, FALSE, 0);
+      gtk_widget_set_visible (label, TRUE);
+      gtk_widget_set_visible (box, TRUE);
+
+      g_object_set_data_full (G_OBJECT (item), "gimp-tool-tooltip",
+                              g_object_ref_sink (box), g_object_unref);
+    }
+
+  gtk_tooltip_set_custom (tooltip, box);
+
+  return TRUE;
+}
+
 static void
 gimp_tool_button_add_menu_item (GimpToolButton *tool_button,
                                 GimpToolInfo   *tool_info,
@@ -966,6 +1011,11 @@ gimp_tool_button_add_menu_item (GimpToolButton *tool_button,
   g_signal_connect (item, "activate",
                     G_CALLBACK (gimp_tool_button_menu_item_activate),
                     action);
+
+  /*  before the one of gimp_help_set_help_data(), the first one counts  */
+  g_signal_connect (item, "query-tooltip",
+                    G_CALLBACK (gimp_tool_button_menu_query_tooltip),
+                    tool_info);
   gimp_help_set_help_data (item, tool_info->tooltip, tool_info->help_id);
 
   g_object_bind_property (tool_info, "visible",
