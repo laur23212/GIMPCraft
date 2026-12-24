@@ -20,6 +20,7 @@ import torch
 from diffusers import AutoencoderKL, UNet2DConditionModel
 from diffusers.models.attention_processor import AttnProcessor
 from onnx import TensorProto, helper
+from torch.nn import functional
 
 PROMPT = 'empty background scenery, nobody, high quality photo'
 
@@ -30,13 +31,43 @@ VAE  = dict(block_out_channels=(128, 256, 512, 512), layers_per_block=2,
             up_block_types=('UpDecoderBlock2D',) * 4, sample_size=512)
 
 
+class LookAround:
+    """Lets the hole look only at what is around it, not at itself.
+
+    Without that, a hole with the shape of a person gets a new person. The idea is
+    from Sun et al., "Attentive Eraser: Unleashing Diffusion Model's Object Removal
+    Potential via Self-Attention Redirection Guidance", 2024. Only for the second
+    half of the network: in the first half it leaves ghosts.
+    """
+    AWAY = 20.0
+
+    def __init__(self, holes, level):
+        self.holes, self.level = holes, level
+
+    def __call__(self, attn, x, encoder_hidden_states=None, attention_mask=None,
+                 temb=None, **others):
+        q, k, v = (attn.head_to_batch_dim(f(x)) for f in (attn.to_q, attn.to_k, attn.to_v))
+        hole    = self.holes[self.level]
+        scores  = torch.bmm(q, k.transpose(1, 2)) * attn.scale
+        scores  = scores - self.AWAY * (hole @ hole.transpose(1, 2))
+        return attn.to_out[0](attn.batch_to_head_dim(torch.bmm(scores.softmax(-1), v)))
+
+
 class Unet(torch.nn.Module):
     def __init__(self, unet, text):
         super().__init__()
-        self.unet = unet
+        self.unet  = unet
+        self.holes = [None] * 4
         self.register_buffer('text', text)
+        for name, part in unet.named_modules():
+            if name.startswith('up_blocks.') and name.endswith('.attn1'):
+                part.set_processor(LookAround(self.holes, 3 - int(name.split('.')[1])))
 
     def forward(self, input, time):
+        hole = input[:, 4:5]
+        for i in range(4):
+            self.holes[i] = hole.flatten(2).transpose(1, 2)
+            hole = functional.max_pool2d(hole, 2)
         return self.unet(input, time, self.text, return_dict=False)[0]
 
 

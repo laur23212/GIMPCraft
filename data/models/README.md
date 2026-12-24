@@ -51,4 +51,5 @@ numbers are used and where in the downloaded files each of them is, but do not
 contain them. GIMPCraft joins the `unet` and the LoRA into one file after the
 download, because that takes a third of the memory. `tools/make-dream-models.py` makes them. The description of the
 picture that is wanted ("an empty background") is in `dream-unet.onnx`, as what
-the text encoder of Stable Diffusion made of it.
+the text encoder of Stable Diffusion made of it. The network is also
+changed so that it does not draw a new person where one was removed.

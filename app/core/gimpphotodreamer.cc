@@ -38,7 +38,10 @@
  *  without a graphics card.
  *
  *  It does not get a description from the user. What it was told is always the
- *  same, and part of the network file: an empty place without people.
+ *  same, and part of the network file: an empty place without people. That alone
+ *  does not help, it likes to draw a new person into a hole that looks like one.
+ *  So the network was changed: the hole only looks at what is around it, see
+ *  LookAround in tools/make-dream-models.py.
  */
 
 #include "config.h"
