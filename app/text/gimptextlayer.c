@@ -43,6 +43,7 @@
 #include "core/gimpcontext.h"
 #include "core/gimpdatafactory.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-titles.h"
 #include "core/gimpimage-color-profile.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
@@ -1028,6 +1029,8 @@ gimp_text_layer_render (GimpTextLayer *layer)
 
   gimp_rasterizable_auto_rename (GIMP_RASTERIZABLE (layer), NULL, name);
   g_free (name);
+
+  gimp_layer_sync_title_style (GIMP_LAYER (layer));
 
   if (width > 0 && height > 0)
     gimp_text_layer_render_layout (layer, layout);

@@ -34,6 +34,8 @@
 
 #include "gegl/gimp-gegl-loops.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpasyncset.h"
 #include "core/gimpchannel.h"
@@ -48,6 +50,7 @@
 #include "core/gimpprojection.h"
 #include "core/gimp-palettes.h"
 #include "core/gimpimage-pick-item.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
 #include "core/gimplayer-floating-selection.h"
@@ -1908,6 +1911,7 @@ gimp_text_tool_create_layer (GimpTextTool *text_tool,
   GimpLayer *layer;
   gdouble    x1, y1;
   gdouble    x2, y2;
+  gint       index = -1;
 
   gimp_text_tool_block_drawing (text_tool);
 
@@ -2009,8 +2013,12 @@ gimp_text_tool_create_layer (GimpTextTool *text_tool,
     }
   gimp_item_set_offset (GIMP_ITEM (layer), x1, y1);
 
+  if (GIMP_GUI_CONFIG (image->gimp->config)->easy_layout)
+    index = gimp_image_get_index_above_effects (image);
+
   gimp_image_add_layer (image, layer,
-                        GIMP_IMAGE_ACTIVE_PARENT, -1, TRUE);
+                        index >= 0 ? NULL : GIMP_IMAGE_ACTIVE_PARENT,
+                        index, TRUE);
 
   if (text_tool->text_box_fixed)
     {

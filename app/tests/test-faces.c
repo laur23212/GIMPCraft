@@ -355,7 +355,8 @@ places (void)
       g_assert_cmpint (count_changed (image, worn, SIZE, 2 * SIZE), >, 60);
 
       /*  what stays at the face, like whiskers, can be outside of it  */
-      if (e > GIMP_FACE_BUNNY && e != GIMP_FACE_CLOWN)
+      if (e > GIMP_FACE_BUNNY && e != GIMP_FACE_CLOWN &&
+          e != GIMP_FACE_REINDEER)
         {
           x1 = MAX (floor (x1 - 0.1 * size), 0);
           x2 = MIN (ceil  (x2 + 0.1 * size), 2 * SIZE);
@@ -627,6 +628,121 @@ masks (void)
     }
 }
 
+/*  One layer for everyone becomes one for each, and nobody else changes  */
+static void
+one_person (void)
+{
+  GimpImage *image;
+  GimpLayer *layer;
+  GimpLayer *own;
+  guchar    *before;
+  guchar    *both;
+  gint       others;
+
+  if (is_missing ())
+    return;
+
+  image  = new_photo (2, 1);
+  before = look (image);
+  layer  = gimp_image_add_portrait_layer (image, "job", NULL, GIMP_PORTRAIT_LIPS,
+                                          4, NULL, 1.0);
+
+  g_assert_false (gimp_image_layer_has_face (image, layer, 0, NULL));
+  g_assert_true (gimp_image_paint_face_mask (image, layer, 0, GIMP_PORTRAIT_LIPS));
+  g_assert_true  (gimp_image_layer_has_face (image, layer, 0, NULL));
+  g_assert_false (gimp_image_layer_has_face (image, layer, 1, NULL));
+
+  /*  it is only for one already  */
+  g_assert_true (gimp_image_split_face_layer (image, layer, 0) == layer);
+
+  g_assert_true (gimp_image_paint_face_mask (image, layer, 1, GIMP_PORTRAIT_LIPS));
+  g_assert_true (gimp_image_layer_has_face (image, layer, 1, NULL));
+  both   = look (image);
+  others = count_changed (image, before, 0, SIZE);
+  g_assert_cmpint (others, >, 60);
+  g_assert_cmpint (count_changed (image, before, SIZE, 2 * SIZE), >, 60);
+
+  gimp_image_undo_free (image);
+  own = gimp_image_split_face_layer (image, layer, 1);
+  g_assert_true (own != layer);
+  g_assert_true (gimp_layer_is_portrait_layer (own, GIMP_PORTRAIT_LIPS));
+  g_assert_true  (gimp_image_layer_has_face (image, layer, 0, NULL));
+  g_assert_false (gimp_image_layer_has_face (image, layer, 1, NULL));
+  g_assert_false (gimp_image_layer_has_face (image, own,   0, NULL));
+  g_assert_true  (gimp_image_layer_has_face (image, own,   1, NULL));
+  g_assert_cmpint (count_changed (image, both, 0, 2 * SIZE), ==, 0);
+
+  /*  how much is only for the one who was chosen  */
+  gimp_layer_set_opacity (own, 0.0, TRUE);
+  g_assert_cmpint (count_changed (image, both,   0, SIZE),        ==, 0);
+  g_assert_cmpint (count_changed (image, before, 0, SIZE),        ==, others);
+  g_assert_cmpint (count_changed (image, before, SIZE, 2 * SIZE), ==, 0);
+
+  g_assert_cmpint (count_steps (image), ==, 2);
+  g_assert_cmpint (count_changed (image, both, 0, 2 * SIZE), ==, 0);
+  g_assert_true (gimp_image_layer_has_face (image, layer, 1, NULL));
+
+  g_free (before);
+  g_free (both);
+  g_object_unref (image);
+}
+
+/*  Everything that is found in a face stays there, whoever is chosen  */
+static void
+every_job (void)
+{
+  gint job;
+
+  if (is_missing ())
+    return;
+
+  for (job = 0; job < GIMP_PORTRAIT_N_JOBS; job++)
+    {
+      GimpImage *image;
+      gint       face;
+
+      /*  they are painted over  */
+      if (job == GIMP_PORTRAIT_HAIR || job == GIMP_PORTRAIT_WRINKLES)
+        continue;
+
+      image = new_photo (3, 1);
+
+      for (face = 0; face < 3; face++)
+        {
+          GimpLayer *layer;
+          gfloat    *pixels = g_new (gfloat, 3 * SIZE * SIZE);
+          gdouble    sum[3] = { 0.0, };
+          gint       i;
+
+          layer = gimp_image_add_portrait_layer (image, "job", NULL, job, 4,
+                                                 NULL, 1.0);
+          g_assert_true (gimp_image_paint_face_mask (image, layer, face, job));
+
+          gegl_buffer_get (gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_layer_get_mask (layer))),
+                           GEGL_RECTANGLE (0, 0, 3 * SIZE, SIZE), 1.0,
+                           babl_format ("Y float"), pixels,
+                           GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+          for (i = 0; i < 3 * SIZE * SIZE; i++)
+            sum[(i % (3 * SIZE)) / SIZE] += pixels[i];
+
+          for (i = 0; i < 3; i++)
+            {
+              if (i == face)
+                g_assert_cmpfloat (sum[i], >, 20.0);
+              else
+                g_assert_cmpfloat (sum[i], <, 0.01);
+
+              g_assert_true (gimp_image_layer_has_face (image, layer, i, NULL) ==
+                             (i == face));
+            }
+
+          g_free (pixels);
+        }
+
+      g_object_unref (image);
+    }
+}
+
 /*  The color of the photo or of what is above it  */
 static void
 get_lab (GimpImage *image,
@@ -797,6 +913,8 @@ main (int    argc,
   g_test_add_func ("/gimp-faces/changes-below", changes_below);
   g_test_add_func ("/gimp-faces/save-and-load", save_and_load);
   g_test_add_func ("/gimp-faces/masks",         masks);
+  g_test_add_func ("/gimp-faces/one-person",    one_person);
+  g_test_add_func ("/gimp-faces/every-job",     every_job);
   g_test_add_func ("/gimp-faces/mascara",       mascara);
   g_test_add_func ("/gimp-faces/background",    background);
   g_test_add_func ("/gimp-faces/foundation",    foundation);

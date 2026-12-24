@@ -46,6 +46,7 @@
 
 #include "operations/gimpportrait.h"
 
+#include "gimpcontainer.h"
 #include "gimpcontext.h"
 #include "gimpdrawable.h"
 #include "gimpfacefinder.h"
@@ -116,6 +117,67 @@ faces_invalidated (Faces *faces)
     }
 }
 
+/*  What is above the effects does not change the faces. Looking for them again
+ *  takes a second, that would be noticed after every letter of a text. The layer
+ *  with the effects counts too: when it changes and not from here, that is an
+ *  undo step, and the amounts are other ones.
+ */
+static gboolean
+faces_is_below (Faces     *faces,
+                GimpLayer *item)
+{
+  GimpLayer *layer = gimp_image_find_photo_job (faces->image,
+                                                GIMP_PHOTO_JOB_FACES);
+  gint       index = gimp_item_get_index (GIMP_ITEM (item));
+
+  if (layer)
+    return index >= gimp_item_get_index (GIMP_ITEM (layer));
+
+  return index >= gimp_image_get_portrait_index (faces->image);
+}
+
+static void
+faces_layer_update (GimpLayer *item,
+                    gint       x,
+                    gint       y,
+                    gint       width,
+                    gint       height,
+                    Faces     *faces)
+{
+  if (! faces->busy && gimp_item_get_visible (GIMP_ITEM (item)) &&
+      faces_is_below (faces, item))
+    faces_invalidated (faces);
+}
+
+static void
+faces_layer_active (GimpLayer *item,
+                    Faces     *faces)
+{
+  if (! faces->busy && faces_is_below (faces, item))
+    faces_invalidated (faces);
+}
+
+static void
+faces_layer_added (GimpContainer *layers,
+                   GimpLayer     *item,
+                   Faces         *faces)
+{
+  if (! faces->busy && faces_is_below (faces, item))
+    faces_invalidated (faces);
+}
+
+/*  It is not known any more where it was, but texts, shapes and drawings are
+ *  above the effects
+ */
+static void
+faces_layer_removed (GimpContainer *layers,
+                     GimpLayer     *item,
+                     Faces         *faces)
+{
+  if (! gimp_layer_is_decoration (item))
+    faces_invalidated (faces);
+}
+
 static void
 faces_free (Faces *faces)
 {
@@ -134,6 +196,8 @@ faces_get (GimpImage *image)
 
   if (! faces)
     {
+      GimpContainer *layers = gimp_image_get_layers (image);
+
       faces = g_new0 (Faces, 1);
 
       faces->image = image;
@@ -142,7 +206,17 @@ faces_get (GimpImage *image)
       g_object_set_data_full (G_OBJECT (image), "gimpcraft-faces", faces,
                               (GDestroyNotify) faces_free);
 
-      g_signal_connect_swapped (image, "invalidate",
+      gimp_container_add_handler (layers, "update",
+                                  G_CALLBACK (faces_layer_update), faces);
+      gimp_container_add_handler (layers, "active-changed",
+                                  G_CALLBACK (faces_layer_active), faces);
+      g_signal_connect_after (layers, "add",
+                              G_CALLBACK (faces_layer_added), faces);
+      g_signal_connect_after (layers, "remove",
+                              G_CALLBACK (faces_layer_removed), faces);
+      g_signal_connect_swapped (layers, "reorder",
+                                G_CALLBACK (faces_invalidated), faces);
+      g_signal_connect_swapped (image, "colormap-changed",
                                 G_CALLBACK (faces_invalidated), faces);
       g_signal_connect_swapped (image, "size-changed-detailed",
                                 G_CALLBACK (faces_invalidated), faces);
@@ -855,6 +929,21 @@ gimp_image_get_n_faces (GimpImage *image)
 
   faces = faces_get (image);
   faces_update (faces);
+
+  return faces->faces->len;
+}
+
+gint
+gimp_image_get_n_known_faces (GimpImage *image)
+{
+  Faces *faces;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), 0);
+
+  faces = faces_get (image);
+
+  if (! faces->faces)
+    faces_update (faces);
 
   return faces->faces->len;
 }
@@ -1593,6 +1682,229 @@ gimp_image_paint_face_mask (GimpImage *image,
     }
 
   return painted;
+}
+
+/*  Every place belongs to the nearest face, compared with how large they are  */
+static gint
+get_nearest_face (Faces   *faces,
+                  gdouble  x,
+                  gdouble  y)
+{
+  gdouble best    = G_MAXDOUBLE;
+  gint    nearest = 0;
+  guint   i;
+
+  for (i = 0; i < faces->faces->len; i++)
+    {
+      const GimpFace *face = &g_array_index (faces->faces, GimpFace, i);
+      GimpFaceFrame   frame;
+      gdouble         distance;
+
+      gimp_face_get_frame (face, &frame);
+
+      /*  from the nose, it is in the middle  */
+      distance = hypot (x - face->points[1][0], y - face->points[1][1]) / frame.size;
+
+      if (distance < best)
+        {
+          best    = distance;
+          nearest = i;
+        }
+    }
+
+  return nearest;
+}
+
+/*  How much of the face is in the mask, 1 is a square of one eye distance  */
+static gdouble
+get_face_weight (Faces     *faces,
+                 GimpLayer *layer,
+                 gint       index)
+{
+  const GimpFace *face   = &g_array_index (faces->faces, GimpFace, index);
+  GimpLayerMask  *mask   = gimp_layer_get_mask (layer);
+  GeglBuffer     *buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+  GimpFaceFrame   frame;
+  gfloat         *row;
+  gdouble         x1 = G_MAXDOUBLE, x2 = - G_MAXDOUBLE;
+  gdouble         y1 = G_MAXDOUBLE, y2 = - G_MAXDOUBLE;
+  gdouble         sum = 0.0;
+  gint            off_x, off_y;
+  gint            left, width;
+  gint            step;
+  gint            i, x, y;
+
+  gimp_face_get_frame (face, &frame);
+  gimp_item_get_offset (GIMP_ITEM (mask), &off_x, &off_y);
+
+  for (i = 0; i < G_N_ELEMENTS (mesh_oval); i++)
+    {
+      x1 = MIN (x1, face->points[mesh_oval[i]][0]);
+      x2 = MAX (x2, face->points[mesh_oval[i]][0]);
+      y1 = MIN (y1, face->points[mesh_oval[i]][1]);
+      y2 = MAX (y2, face->points[mesh_oval[i]][1]);
+    }
+
+  left  = floor (x1);
+  width = MAX (1, (gint) ceil (x2) - left);
+  step  = MAX (1, (gint) (frame.size / 60.0));
+  row   = g_new (gfloat, width);
+
+  for (y = floor (y1); y < y2; y += step)
+    {
+      gegl_buffer_get (buffer, GEGL_RECTANGLE (left - off_x, y - off_y, width, 1),
+                       1.0, babl_format ("Y float"), row,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (x = 0; x < width; x += step)
+        if (row[x] > 0.0f &&
+            get_nearest_face (faces, left + x, y) == index)
+          sum += row[x];
+    }
+
+  g_free (row);
+
+  return sum * step * step / (frame.size * frame.size);
+}
+
+gboolean
+gimp_image_layer_has_face (GimpImage *image,
+                           GimpLayer *layer,
+                           gint       face,
+                           gboolean  *others)
+{
+  Faces    *faces;
+  gdouble  *weights;
+  gdouble   most = 0.0;
+  gboolean  has  = FALSE;
+  gint      n;
+  gint      i;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), FALSE);
+
+  if (others)
+    *others = FALSE;
+
+  n     = gimp_image_get_n_known_faces (image);
+  faces = faces_get (image);
+
+  if (n == 0 || ! gimp_layer_get_mask (layer))
+    return FALSE;
+
+  weights = g_new (gdouble, n);
+
+  for (i = 0; i < n; i++)
+    {
+      weights[i] = get_face_weight (faces, layer, i);
+      most       = MAX (most, weights[i]);
+    }
+
+  /*  At least as much as the teeth of a small smile. And a brush can get a
+   *  little over the edge of the face next to it.
+   */
+  for (i = 0; i < n; i++)
+    if (weights[i] >= 0.005 && weights[i] > 0.05 * most)
+      {
+        if (i == face)
+          has = TRUE;
+        else if (others)
+          *others = TRUE;
+      }
+
+  g_free (weights);
+
+  return has;
+}
+
+GimpLayer *
+gimp_image_split_face_layer (GimpImage *image,
+                             GimpLayer *layer,
+                             gint       face)
+{
+  Faces         *faces;
+  GimpLayer     *own;
+  GimpLayerMask *old_mask;
+  GimpLayerMask *own_mask;
+  GeglBuffer    *old_buffer;
+  GeglBuffer    *own_buffer;
+  const Babl    *format = babl_format ("Y float");
+  gfloat        *old_row;
+  gfloat        *own_row;
+  gboolean       shared;
+  gint           off_x, off_y;
+  gint           width, height;
+  gint           x, y;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), NULL);
+  g_return_val_if_fail (gimp_layer_get_mask (layer) != NULL, NULL);
+
+  if (face < 0 || face >= gimp_image_get_n_faces (image))
+    return layer;
+
+  gimp_image_layer_has_face (image, layer, face, &shared);
+  if (! shared)
+    return layer;
+
+  faces    = faces_get (image);
+  old_mask = gimp_layer_get_mask (layer);
+
+  own = GIMP_LAYER (gimp_item_duplicate (GIMP_ITEM (layer),
+                                         G_TYPE_FROM_INSTANCE (layer)));
+  gimp_object_set_name (GIMP_OBJECT (own), gimp_object_get_name (layer));
+  own_mask = gimp_layer_get_mask (own);
+
+  gimp_item_get_offset (GIMP_ITEM (old_mask), &off_x, &off_y);
+  width  = gimp_item_get_width  (GIMP_ITEM (old_mask));
+  height = gimp_item_get_height (GIMP_ITEM (old_mask));
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
+                               gimp_object_get_name (layer));
+
+  gimp_drawable_push_undo (GIMP_DRAWABLE (old_mask),
+                           C_("undo-type", "Choose Area"), NULL,
+                           0, 0, width, height);
+
+  old_buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (old_mask));
+  own_buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (own_mask));
+  old_row    = g_new (gfloat, width);
+  own_row    = g_new (gfloat, width);
+
+  for (y = 0; y < height; y++)
+    {
+      const GeglRectangle rect = { 0, y, width, 1 };
+
+      gegl_buffer_get (old_buffer, &rect, 1.0, format, old_row,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (x = 0; x < width; x++)
+        {
+          own_row[x] = 0.0f;
+
+          if (old_row[x] > 0.0f &&
+              get_nearest_face (faces, x + off_x, y + off_y) == face)
+            {
+              own_row[x] = old_row[x];
+              old_row[x] = 0.0f;
+            }
+        }
+
+      gegl_buffer_set (old_buffer, &rect, 0, format, old_row, GEGL_AUTO_ROWSTRIDE);
+      gegl_buffer_set (own_buffer, &rect, 0, format, own_row, GEGL_AUTO_ROWSTRIDE);
+    }
+
+  g_free (old_row);
+  g_free (own_row);
+
+  gimp_drawable_update (GIMP_DRAWABLE (old_mask), 0, 0, -1, -1);
+
+  gimp_image_add_layer (image, own, gimp_layer_get_parent (layer),
+                        gimp_item_get_index (GIMP_ITEM (layer)), TRUE);
+
+  gimp_image_undo_group_end (image);
+
+  return own;
 }
 
 static gint

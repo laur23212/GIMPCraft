@@ -37,19 +37,33 @@
 #define GIMP_PHOTO_JOB_BACKGROUND "background"
 #define GIMP_PHOTO_JOB_EDGE       "edge"
 #define GIMP_PHOTO_JOB_BORDER     "border"
+/*  the recommended blur of a background, it fits the size of the photo  */
+#define GIMP_BACKGROUND_BLUR_DEFAULT 0.5
+
+/*  what was painted in Easy Mode  */
+#define GIMP_PHOTO_JOB_DRAWING    "drawing"
 
 void        gimp_layer_set_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
 /*  @job can be NULL, for any  */
 gboolean    gimp_layer_has_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
+gboolean    gimp_layer_is_decoration       (GimpLayer     *layer);
 GimpLayer * gimp_image_find_photo_job      (GimpImage     *image,
                                             const gchar   *job);
 gint        gimp_image_get_portrait_index  (GimpImage     *image);
+/*  where a new text or shape goes, -1 if there are no effects above the
+ *  selected layer
+ */
+gint        gimp_image_get_index_above_effects
+                                           (GimpImage     *image);
 void        gimp_image_make_rgb            (GimpImage     *image);
 /*  without the look, the portrait layers and the texts  */
 GeglBuffer * gimp_image_render_photo       (GimpImage     *image);
 
+/*  With several people there can be one for each of them  */
+gboolean    gimp_layer_is_portrait_layer   (GimpLayer     *layer,
+                                            gint           job);
 GimpLayer * gimp_image_find_portrait_layer (GimpImage     *image,
                                             gint           job);
 GimpLayer * gimp_image_add_portrait_layer  (GimpImage     *image,
@@ -73,10 +87,23 @@ GimpLayer * gimp_image_set_photo_look      (GimpImage     *image,
                                             const gchar   *name);
 
 GimpLayer * gimp_image_get_photo           (GimpImage     *image);
+/*  An empty layer to paint on, above the selected one. The one that is there
+ *  already, if there is one.
+ */
+GimpLayer * gimp_image_get_drawing_layer   (GimpImage     *image);
+/*  it is known what is in front, also from a background that was changed  */
 gboolean    gimp_image_photo_is_cut_out    (GimpImage     *image);
 
 /*  These need a selection, or a photo that is already cut out  */
-GimpLayer * gimp_image_blur_background     (GimpImage     *image);
+GimpLayer * gimp_image_blur_background     (GimpImage     *image,
+                                            gdouble        amount);
+/*  From 0.0 to 1.0, or -1.0 if the background is not blurred. It is kept with
+ *  the layer, so it can be changed later, also in a file that is opened again.
+ */
+gdouble     gimp_image_get_background_blur (GimpImage     *image);
+void        gimp_image_set_background_blur (GimpImage     *image,
+                                            gdouble        amount,
+                                            gboolean       push_undo);
 GimpLayer * gimp_image_color_background    (GimpImage     *image,
                                             GeglColor     *color);
 GimpLayer * gimp_image_replace_background  (GimpImage     *image,

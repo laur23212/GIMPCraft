@@ -27,11 +27,14 @@
 
 #include "tools-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimp-transform-utils.h"
 #include "core/gimpfilloptions.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-merge.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
 #include "core/gimprasterizable.h"
@@ -321,12 +324,16 @@ gimp_shape_tool_button_release (GimpTool              *tool,
             {
               GimpVectorLayer        *vector_layer   = NULL;
               GimpVectorLayerOptions *vector_options = NULL;
+              gint                    index          = -1;
 
               vector_layer = gimp_vector_layer_new (image, path,
                                                     gimp_get_user_context (image->gimp));
+              if (GIMP_GUI_CONFIG (image->gimp->config)->easy_layout)
+                index = gimp_image_get_index_above_effects (image);
+
               gimp_image_add_layer (image, GIMP_LAYER (vector_layer),
-                                    GIMP_IMAGE_ACTIVE_PARENT,
-                                    -1, TRUE);
+                                    index >= 0 ? NULL : GIMP_IMAGE_ACTIVE_PARENT,
+                                    index, TRUE);
               gimp_vector_layer_set (vector_layer, NULL,
                                      "enable-fill",   (options->enable_fill && ! block_fill),
                                      "enable-stroke", options->enable_stroke,

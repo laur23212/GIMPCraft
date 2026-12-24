@@ -150,7 +150,22 @@ static const Effect dress_up[] =
   { GIMP_FACE_DOLL_CHEEKS, N_("Doll cheeks"),   KIND_ANY,  0.6 },
   { GIMP_FACE_CLOWN,       N_("Clown"),         KIND_ANY,  0.6 },
   { GIMP_FACE_MUSTACHE,    N_("Mustache"),      KIND_ANY,  0.6 },
-  { GIMP_FACE_BEARD,       N_("Beard"),         KIND_ANY,  0.6 }
+  { GIMP_FACE_BEARD,       N_("Beard"),         KIND_ANY,  0.6 },
+  { GIMP_FACE_PARTY,        N_("Party hat"),      KIND_HAT,  0.6 },
+  { GIMP_FACE_WIZARD,       N_("Wizard"),         KIND_HAT,  0.6 },
+  { GIMP_FACE_TOP_HAT,      N_("Top hat"),        KIND_HAT,  0.6 },
+  { GIMP_FACE_COWBOY,       N_("Cowboy"),         KIND_HAT,  0.6 },
+  { GIMP_FACE_PIRATE,       N_("Pirate"),         KIND_HAT,  0.6 },
+  { GIMP_FACE_GRADUATE,     N_("Graduate"),       KIND_HAT,  0.6 },
+  { GIMP_FACE_CHEF,         N_("Chef"),           KIND_HAT,  0.6 },
+  { GIMP_FACE_VIKING,       N_("Viking"),         KIND_HAT,  0.6 },
+  { GIMP_FACE_UNICORN,      N_("Unicorn"),        KIND_HAT,  0.6 },
+  { GIMP_FACE_REINDEER,     N_("Reindeer"),       KIND_HAT,  0.6 },
+  { GIMP_FACE_GLASSES,      N_("Round glasses"),  KIND_EYES, 0.6 },
+  { GIMP_FACE_EYE_PATCH,    N_("Eye patch"),      KIND_EYES, 0.6 },
+  { GIMP_FACE_HERO,         N_("Superhero"),      KIND_EYES, 0.6 },
+  { GIMP_FACE_BUTTERFLIES,  N_("Butterflies"),    KIND_ANY,  0.6 },
+  { GIMP_FACE_BOW_TIE,      N_("Bow tie"),        KIND_ANY,  0.6 }
 };
 
 static const Group groups[] =
@@ -284,6 +299,7 @@ easy_faces_sync (EasyFaces *faces)
 
           gtk_label_set_text (GTK_LABEL (faces->strength_label), text);
           g_free (text);
+          gtk_widget_set_sensitive (faces->put_back, TRUE);
           gtk_adjustment_set_value (faces->strength_adj,
                                     gimp_image_get_face_effect (image, face,
                                                                 faces->current->effect));
@@ -291,7 +307,12 @@ easy_faces_sync (EasyFaces *faces)
 
       gtk_widget_set_visible (faces->strength, ! arrange);
       gtk_widget_set_visible (faces->arrange,  arrange);
-      gtk_widget_set_visible (faces->put_back, arrange);
+      gtk_button_set_label (GTK_BUTTON (faces->put_back),
+                            arrange ? _("Automatic place") : _("Reset"));
+      gtk_widget_set_tooltip_text (faces->put_back,
+                                   arrange ?
+                                   _("Puts it back where it was found to fit") :
+                                   _("Starts this effect again, as it was at first"));
     }
 
   gtk_widget_set_visible (faces->controls, faces->current != NULL);
@@ -477,6 +498,7 @@ easy_faces_toggled (GtkToggleButton *button,
   easy_faces_arrange (faces, TRUE);
 }
 
+/*  To the place that was found, or as strong as after the first click  */
 static void
 easy_faces_put_back (GtkWidget *button,
                      EasyFaces *faces)
@@ -487,9 +509,17 @@ easy_faces_put_back (GtkWidget *button,
     return;
 
   easy_faces_finish_now (faces);
-  gimp_image_set_face_place (faces->image, faces->context,
-                             gimp_easy_get_face (faces->image),
-                             faces->current->effect, &place, TRUE, FALSE);
+
+  if (gimp_face_effect_has_place (faces->current->effect))
+    gimp_image_set_face_place (faces->image, faces->context,
+                               gimp_easy_get_face (faces->image),
+                               faces->current->effect, &place, TRUE, FALSE);
+  else
+    gimp_image_set_face_effect (faces->image, faces->context,
+                                gimp_easy_get_face (faces->image),
+                                faces->current->effect, faces->current->amount,
+                                TRUE, FALSE);
+
   gimp_image_finish_face_effects (faces->image);
   easy_faces_sync (faces);
 }

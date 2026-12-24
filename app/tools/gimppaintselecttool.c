@@ -48,6 +48,7 @@
 #include "core/gimperror.h"
 #include "core/gimpimage.h"
 #include "core/gimplayer.h"
+#include "core/gimpstrokereach.h"
 #include "core/gimplayermask.h"
 #include "core/gimpobjectfinder.h"
 #include "core/gimpprogress.h"
@@ -280,8 +281,8 @@ gimp_paint_select_tool_dispose (GObject *object)
   G_OBJECT_CLASS (parent_class)->dispose (object);
 }
 
-/*  The brush has the same size on the screen, however large the image is, when
- *  there is no slider for it.
+/*  In Easy Mode the brush has the same size on the screen, however large the
+ *  image is. To zoom in is enough for small things.
  */
 static gint
 gimp_paint_select_tool_get_size (GimpPaintSelectTool *ps_tool,
@@ -289,7 +290,7 @@ gimp_paint_select_tool_get_size (GimpPaintSelectTool *ps_tool,
 {
   GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
 
-  if (options->simple && display)
+  if ((options->simple || options->screen_size) && display)
     return CLAMP (RINT (options->stroke_width /
                         gimp_display_get_shell (display)->scale_x), 1, 6000);
 
@@ -759,6 +760,13 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
                                                   options->antialias);
           g_clear_object (&nothing);
         }
+
+      /*  Little by little: only the eyes, or only the hair. Whole things are
+       *  for the other tool.
+       */
+      if (! GIMP_PAINT_SELECT_TOOL_GET_CLASS (ps_tool)->whole_objects)
+        gimp_stroke_reach_limit (ps_tool->colors, ps_tool->stroke,
+                                 ps_tool->size, result);
     }
 
   gimp_channel_select_buffer (mask,
@@ -837,6 +845,12 @@ gimp_paint_select_tool_select_simple (GimpPaintSelectTool *ps_tool,
           gimp_paint_select_tool_select_best (ps_tool, display, found);
           return;
         }
+
+      /*  who removes somebody wants all of them  */
+      if (found && ! click &&
+          options->simple != GIMP_PAINT_SELECT_SIMPLE_PEOPLE)
+        gimp_stroke_reach_limit (ps_tool->colors, ps_tool->stroke,
+                                 ps_tool->size, found);
 
       if (found)
         {
@@ -1514,7 +1528,6 @@ gimp_paint_select_tool_start_preview (GimpPaintSelectTool *ps_tool,
 static void
 gimp_paint_select_tool_request_preview (GimpPaintSelectTool *ps_tool)
 {
-  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
   GimpVector2            *points;
 
   if (! ps_tool->reduced)
@@ -1531,7 +1544,7 @@ gimp_paint_select_tool_request_preview (GimpPaintSelectTool *ps_tool)
     }
 
   gimp_select_preview_find (ps_tool->preview, points, ps_tool->path->len,
-                            options->stroke_width * ps_tool->reduced_scale,
+                            ps_tool->size * ps_tool->reduced_scale,
                             GIMP_OBJECT_PART);
   g_free (points);
 }

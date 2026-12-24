@@ -39,6 +39,7 @@
 #include "core/gimpchannel-select.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
+#include "core/gimpdatafactory.h"
 #include "core/gimpdrawable-filters.h"
 #include "core/gimpdrawable-histogram.h"
 #include "core/gimpdrawablefilter.h"
@@ -52,6 +53,7 @@
 #include "core/gimpimage-resize.h"
 #include "core/gimpimage-rotate.h"
 #include "core/gimpimage-scale.h"
+#include "core/gimpimage-titles.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer-new.h"
 #include "core/gimplayermask.h"
@@ -60,6 +62,9 @@
 
 #include "operations/gimpphotolook.h"
 #include "operations/gimpportrait.h"
+#include "operations/gimptitlestyle.h"
+
+#include "text/gimptextlayer.h"
 
 #include "file/file-open.h"
 #include "file/file-save.h"
@@ -382,7 +387,7 @@ background (void)
   select_box (image, 40, 20, 40, 40);
   gimp_image_undo_free (image);
 
-  gimp_image_blur_background (image);
+  gimp_image_blur_background (image, GIMP_BACKGROUND_BLUR_DEFAULT);
   pixels = look (image);
   g_assert_cmpint (at (pixels, image, 61, 41)[1], ==, 130);   /*  inside   */
   g_assert_cmpint (at (pixels, image, 101, 41)[1], >, 140);   /*  outside  */
@@ -441,6 +446,152 @@ background (void)
   g_object_unref (color);
   g_free (before);
   g_object_unref (image);
+}
+
+/*  One background after the other, the subject is always in front  */
+static void
+other_background (void)
+{
+  GimpImage *image = new_photo (TRUE);
+  GeglColor *color = gegl_color_new ("#ffffff");
+  gint       i;
+
+  g_assert_false (gimp_image_photo_is_cut_out (image));
+  select_box (image, 40, 20, 40, 40);
+
+  for (i = 0; i < 4; i++)
+    {
+      GimpLayer *picture;
+      guchar    *pixels;
+
+      if (i % 2 == 0)
+        {
+          gimp_image_blur_background (image, GIMP_BACKGROUND_BLUR_DEFAULT);
+        }
+      else
+        {
+          picture = gimp_layer_new (image, 50, 10,
+                                    gimp_image_get_layer_format (image, TRUE),
+                                    "sky", 1.0, GIMP_LAYER_MODE_NORMAL);
+          gegl_buffer_set_color (gimp_drawable_get_buffer (GIMP_DRAWABLE (picture)),
+                                 NULL, color);
+          gimp_image_replace_background (image, gimp_get_user_context (gimp),
+                                         picture);
+        }
+
+      g_assert_true (gimp_image_photo_is_cut_out (image));
+      g_assert_true (gimp_channel_is_empty (gimp_image_get_mask (image)));
+      g_assert_cmpint (count_layers (image), ==, 2);
+
+      pixels = look (image);
+      g_assert_cmpint (at (pixels, image, 61, 41)[1], ==, 130);
+      g_assert_cmpint (at (pixels, image, 70, 50)[1], ==, 165);
+      if (i % 2 == 0)
+        g_assert_cmpint (at (pixels, image, 10, 10)[2], <, 150);
+      else
+        g_assert_cmpint (at (pixels, image, 10, 10)[2], ==, 255);
+      g_free (pixels);
+    }
+
+  g_object_unref (color);
+  g_object_unref (image);
+}
+
+/*  How much the dots of the photo can still be seen, outside of the subject  */
+static gint
+get_dots (GimpImage *image)
+{
+  guchar *pixels = look (image);
+  gint    dots   = at (pixels, image, 110, 70)[1] - at (pixels, image, 101, 61)[1];
+
+  g_free (pixels);
+
+  return dots;
+}
+
+static void
+background_blur (void)
+{
+  gint cut_out;
+
+  for (cut_out = 0; cut_out < 2; cut_out++)
+    {
+      GimpImage *image  = new_photo (TRUE);
+      GimpLayer *photo  = gimp_image_get_photo (image);
+      GimpImage *loaded;
+      guchar    *before;
+      guchar    *pixels;
+      gint       recommended;
+
+      g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, -1.0);
+
+      select_box (image, 40, 20, 40, 40);
+
+      if (cut_out)
+        {
+          GimpLayerMask *mask = gimp_layer_create_mask (photo,
+                                                        GIMP_ADD_MASK_SELECTION,
+                                                        NULL);
+
+          gimp_layer_add_mask (photo, mask, FALSE, FALSE, NULL);
+          gimp_channel_clear (gimp_image_get_mask (image), NULL, FALSE);
+        }
+
+      gimp_image_undo_free (image);
+
+      gimp_image_blur_background (image, GIMP_BACKGROUND_BLUR_DEFAULT);
+      g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, 0.5);
+      recommended = get_dots (image);
+      before      = look (image);
+
+      /*  nothing, more, and a lot  */
+      gimp_image_set_background_blur (image, 0.0, TRUE);
+      g_assert_cmpint (get_dots (image), ==, 35);
+      g_assert_cmpint (recommended, <, 35);
+      gimp_image_set_background_blur (image, 0.7, FALSE);
+      g_assert_cmpint (get_dots (image), <, recommended);
+      gimp_image_set_background_blur (image, 1.0, FALSE);
+      g_assert_cmpint (get_dots (image), <=, 2);
+      g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, 1.0);
+
+      /*  the subject stays sharp, and there is only one layer more  */
+      pixels = look (image);
+      g_assert_cmpint (at (pixels, image, 61, 41)[1], ==, 130);
+      g_assert_cmpint (at (pixels, image, 70, 50)[1], ==, 165);
+      g_free (pixels);
+      g_assert_cmpint (count_layers (image), ==, 2);
+
+      loaded = save_and_open (image);
+      g_assert_cmpfloat (gimp_image_get_background_blur (loaded), ==, 1.0);
+      gimp_image_set_background_blur (loaded, 0.5, TRUE);
+      pixels = look (loaded);
+      g_assert_cmpint (get_difference (pixels, before, WIDTH * HEIGHT), <=, 1);
+      g_free (pixels);
+      g_object_unref (loaded);
+
+      /*  all of that was one step  */
+      check_undo (image, before);
+      g_assert_true (gimp_image_undo (image));
+      g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, 0.5);
+      g_assert_true (gimp_image_redo (image));
+      g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, 1.0);
+
+      /*  a color instead  */
+      if (cut_out)
+        {
+          GeglColor *color = gegl_color_new ("white");
+
+          gimp_image_color_background (image, color);
+          g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, -1.0);
+          g_assert_cmpint (count_layers (image), ==, 2);
+          g_assert_true (gimp_image_undo (image));
+          g_assert_cmpfloat (gimp_image_get_background_blur (image), ==, 1.0);
+          g_object_unref (color);
+        }
+
+      g_free (before);
+      g_object_unref (image);
+    }
 }
 
 static void
@@ -538,6 +689,235 @@ collage (void)
     }
 }
 
+static void
+fill_mask (GimpLayer           *layer,
+           const GeglRectangle *rect)
+{
+  GimpDrawable *mask  = GIMP_DRAWABLE (gimp_layer_get_mask (layer));
+  GeglColor    *white = gegl_color_new ("white");
+
+  gegl_buffer_set_color (gimp_drawable_get_buffer (mask), rect, white);
+  gimp_drawable_update (mask, rect->x, rect->y, rect->width, rect->height);
+  g_object_unref (white);
+}
+
+/*  Only what the mask shows is calculated, one must not see a difference  */
+static void
+only_in_mask (void)
+{
+  static const GeglRectangle places[] =
+  {
+    { 10, 10, 30, 30 }, { 70, 40, 40, 30 }, { 0, 0, WIDTH, HEIGHT }
+  };
+
+  GimpImage *image = new_photo (TRUE);
+  GimpImage *plain = new_photo (TRUE);
+  GimpLayer *layer;
+  guchar    *before = look (plain);
+  guchar    *all;
+  gint       i;
+
+  /*  the same effect without a mask  */
+  layer = gimp_image_add_portrait_layer (plain, "Smooth skin", "gimp-layer",
+                                         GIMP_PORTRAIT_SMOOTH_SKIN, 4, NULL, 1.0);
+  gimp_layer_apply_mask (layer, GIMP_MASK_DISCARD, FALSE);
+  all = look (plain);
+  g_assert_cmpint (memcmp (all, before, WIDTH * HEIGHT * 4), !=, 0);
+
+  layer = gimp_image_add_portrait_layer (image, "Smooth skin", "gimp-layer",
+                                         GIMP_PORTRAIT_SMOOTH_SKIN, 4, NULL, 1.0);
+
+  for (i = -1; i < (gint) G_N_ELEMENTS (places); i++)
+    {
+      guchar *now;
+      gint    x, y, k, c;
+
+      if (i >= 0)
+        fill_mask (layer, &places[i]);
+
+      now = look (image);
+
+      for (y = 0; y < HEIGHT; y++)
+        for (x = 0; x < WIDTH; x++)
+          {
+            gboolean inside = FALSE;
+
+            for (k = 0; k <= i; k++)
+              inside = inside || gegl_rectangle_contains (&places[k],
+                                                          GEGL_RECTANGLE (x, y, 1, 1));
+
+            for (c = 0; c < 4; c++)
+              {
+                gint p = 4 * (y * WIDTH + x) + c;
+
+                g_assert_cmpint (abs (now[p] - (inside ? all : before)[p]), <=, 1);
+              }
+          }
+
+      g_free (now);
+    }
+
+  g_free (all);
+  g_free (before);
+  g_object_unref (image);
+  g_object_unref (plain);
+}
+
+/*  Painting on a text or on an effect goes to a layer of its own  */
+static void
+drawing (void)
+{
+  GimpImage *image = new_photo (FALSE);
+  GimpLayer *photo = gimp_image_get_photo (image);
+  GimpLayer *effect;
+  GimpLayer *layer;
+  GList     *selected;
+
+  /*  nothing is above the photo  */
+  selected = g_list_prepend (NULL, photo);
+  gimp_image_set_selected_layers (image, selected);
+  g_assert_cmpint (gimp_image_get_index_above_effects (image), ==, -1);
+
+  effect = gimp_image_add_portrait_layer (image, "Smooth skin", "gimp-layer",
+                                          GIMP_PORTRAIT_SMOOTH_SKIN, 4, NULL, 1.0);
+
+  /*  a text goes above the effect, also when the photo is selected  */
+  g_assert_cmpint (gimp_image_get_index_above_effects (image), ==, 0);
+  gimp_image_set_selected_layers (image, selected);
+  g_assert_cmpint (gimp_image_get_index_above_effects (image), ==, 0);
+
+  layer = gimp_image_get_drawing_layer (image);
+  g_assert_nonnull (layer);
+  g_assert_true (gimp_layer_is_decoration (layer));
+  g_assert_true (gimp_drawable_has_alpha (GIMP_DRAWABLE (layer)));
+  g_assert_cmpint (gimp_item_get_index (GIMP_ITEM (layer)), ==, 0);
+
+  /*  the next stroke does not need another one  */
+  gimp_image_set_selected_layers (image, selected);
+  g_assert_true (gimp_image_get_drawing_layer (image) == layer);
+
+  /*  it is not a photo, and the effects stay below it  */
+  g_assert_true (gimp_image_get_photo (image) == photo);
+  g_assert_cmpint (gimp_image_get_portrait_index (image), ==,
+                   gimp_item_get_index (GIMP_ITEM (effect)));
+
+  gimp_image_undo (image);
+  g_assert_cmpint (gimp_image_get_n_layers (image), ==, 2);
+
+  g_list_free (selected);
+  g_object_unref (image);
+}
+
+/*  Every style draws something, and ends inside its margin  */
+static void
+title_styles (void)
+{
+  gint style;
+
+  for (style = 0; style < GIMP_TITLE_N_STYLES; style++)
+    {
+      const gdouble size   = 60.0;
+      const gint    margin = gimp_title_style_get_margin (style, size);
+      const gint    width  = 90 + 2 * margin;
+      const gint    height = 50 + 2 * margin;
+      gfloat       *pixels = g_new0 (gfloat, width * height * 4);
+      gint          beyond = 0;
+      gint          x, y, i;
+
+      /*  two bars, like a wide letter  */
+      for (y = margin; y < margin + 50; y++)
+        for (x = margin; x < margin + 90; x++)
+          if (x < margin + 25 || x >= margin + 65)
+            {
+              gfloat *p = pixels + 4 * (y * width + x);
+
+              p[0] = 0.9f;
+              p[1] = 0.6f;
+              p[2] = 0.2f;
+              p[3] = 1.0f;
+            }
+
+      gimp_title_style_render (style, size, pixels, width, height);
+
+      for (y = 0; y < height; y++)
+        for (x = 0; x < width; x++)
+          {
+            const gfloat *p = pixels + 4 * (y * width + x);
+
+            for (i = 0; i < 4; i++)
+              g_assert_true (p[i] >= -0.001f && p[i] <= 1.001f);
+
+            if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
+              g_assert_cmpfloat (p[3], <, 0.01f);
+
+            if ((x < margin || y < margin) && p[3] > 0.05f)
+              beyond++;
+          }
+
+      g_assert_cmpfloat (pixels[4 * ((margin + 25) * width + margin + 10) + 3],
+                         >, 0.99f);
+      g_assert_cmpint (beyond, >, 0);
+
+      g_free (pixels);
+    }
+
+  /*  no text yet  */
+  {
+    gfloat empty[4 * 16] = { 0.0f, };
+
+    gimp_title_style_render (GIMP_TITLE_STYLE_POP, 20.0, empty, 4, 4);
+    g_assert_cmpfloat (empty[3], ==, 0.0f);
+  }
+}
+
+static void
+title (void)
+{
+  GimpImage   *image = new_photo (FALSE);
+  GimpContext *context = gimp_get_user_context (gimp);
+  GimpLayer   *layer;
+  GimpLayer   *second;
+
+  if (gimp_container_is_empty (gimp_data_factory_get_container (gimp->font_factory)))
+    {
+      g_test_skip ("no fonts");
+      g_object_unref (image);
+      return;
+    }
+
+  layer = gimp_image_add_title (image, context, GIMP_TITLE_STYLE_NEON,
+                                "Neon", "Title");
+  g_assert_nonnull (layer);
+  g_assert_true (gimp_item_is_text_layer (GIMP_ITEM (layer)));
+  g_assert_cmpint (gimp_layer_get_title_style (layer), ==, GIMP_TITLE_STYLE_NEON);
+
+  /*  not on top of each other  */
+  second = gimp_image_add_title (image, context, GIMP_TITLE_STYLE_GOLD,
+                                 "Gold", "Title");
+  g_assert_cmpint (gimp_item_get_offset_y (GIMP_ITEM (layer)), !=,
+                   gimp_item_get_offset_y (GIMP_ITEM (second)));
+
+  gimp_layer_set_title_style (layer, GIMP_TITLE_STYLE_COMIC, "Comic");
+  g_assert_cmpint (gimp_layer_get_title_style (layer), ==, GIMP_TITLE_STYLE_COMIC);
+  gimp_layer_set_title_style (layer, -1, NULL);
+  g_assert_cmpint (gimp_layer_get_title_style (layer), ==, -1);
+
+  gimp_image_undo (image);
+  g_assert_cmpint (gimp_layer_get_title_style (layer), ==, GIMP_TITLE_STYLE_COMIC);
+  gimp_image_undo (image);
+  g_assert_cmpint (gimp_layer_get_title_style (layer), ==, GIMP_TITLE_STYLE_NEON);
+  gimp_image_redo (image);
+  g_assert_cmpint (gimp_layer_get_title_style (layer), ==, GIMP_TITLE_STYLE_COMIC);
+
+  /*  each title was one step  */
+  gimp_image_undo (image);
+  gimp_image_undo (image);
+  gimp_image_undo (image);
+  g_assert_cmpint (gimp_image_get_n_layers (image), ==, 1);
+
+  g_object_unref (image);
+}
+
 int
 main (int    argc,
       char **argv)
@@ -555,9 +935,15 @@ main (int    argc,
   g_test_add_func ("/gimp-photo-jobs/makeup",      makeup);
   g_test_add_func ("/gimp-photo-jobs/look",        photo_look);
   g_test_add_func ("/gimp-photo-jobs/background",  background);
+  g_test_add_func ("/gimp-photo-jobs/another",     other_background);
+  g_test_add_func ("/gimp-photo-jobs/blur",        background_blur);
   g_test_add_func ("/gimp-photo-jobs/shape",       shape);
   g_test_add_func ("/gimp-photo-jobs/border",      border);
   g_test_add_func ("/gimp-photo-jobs/collage",     collage);
+  g_test_add_func ("/gimp-photo-jobs/mask",        only_in_mask);
+  g_test_add_func ("/gimp-photo-jobs/drawing",     drawing);
+  g_test_add_func ("/gimp-photo-jobs/styles",      title_styles);
+  g_test_add_func ("/gimp-photo-jobs/title",       title);
 
   result = g_test_run ();
 

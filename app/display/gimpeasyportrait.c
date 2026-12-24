@@ -91,6 +91,8 @@ typedef struct
   GtkWidget         *box;
   GtkWidget         *chooser;
   gint               serial;      /*  of the faces in the chooser     */
+  gint               face;        /*  who is changed. Everyone if there is
+                                   *  only one, or none was found      */
   GList             *cards;
 
   GtkWidget         *controls;    /*  moves below the card that is open */
@@ -103,10 +105,15 @@ typedef struct
   GtkWidget         *paint_row;
   GtkWidget         *paint_more;
   GtkWidget         *paint_away;
+  GtkWidget         *reset;
+  GtkWidget         *only;        /*  takes it away from the others   */
 
   const PortraitJob *job;         /*  the open one                    */
   GimpLayer         *layer;       /*  NULL until it is known where    */
+  gboolean           own;         /*  it is known to be only for the face */
+  gboolean           fresh;       /*  just added, and not changed since then */
   GimpUndo          *added;       /*  the step that added the layer   */
+  GimpUndo          *step;        /*  of the slider that is dragged   */
   GeglColor         *color;
 
   gboolean           painting;
@@ -207,14 +214,88 @@ static void   easy_portrait_close (EasyPortrait *portrait);
 
 /*  private functions  */
 
-static GimpLayer *
-find_layer (GimpImage         *image,
-            const PortraitJob *job)
+/*  All layers of the job which change this face, or anyone. The ones which are
+ *  only for this face are first. Free the list.
+ */
+static GList *
+find_layers (GimpImage         *image,
+             const PortraitJob *job,
+             gint               face)
 {
-  if (job->clothes)
-    return gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_CLOTHES);
+  GList *own    = NULL;
+  GList *shared = NULL;
+  GList *list;
 
-  return gimp_image_find_portrait_layer (image, job->job);
+  for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+    {
+      GimpLayer *layer  = list->data;
+      gboolean   others = FALSE;
+
+      if (gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_CLOTHES) ?
+          ! job->clothes :
+          (job->clothes || ! gimp_layer_is_portrait_layer (layer, job->job)))
+        continue;
+
+      /*  hair and clothes belong to what was painted, not to a face  */
+      if (face != GIMP_ALL_FACES && ! job->how &&
+          ! gimp_image_layer_has_face (image, layer, face, &others))
+        continue;
+
+      if (others)
+        shared = g_list_append (shared, layer);
+      else
+        own = g_list_append (own, layer);
+    }
+
+  return g_list_concat (own, shared);
+}
+
+/*  Looks for the faces again, if the photo has changed  */
+static void
+easy_portrait_update_face (EasyPortrait *portrait)
+{
+  portrait->face = GIMP_ALL_FACES;
+
+  if (portrait->image && gimp_image_get_n_faces (portrait->image) > 1)
+    portrait->face = gimp_easy_get_face (portrait->image);
+}
+
+/*  What the controls change: the layer of one person, or those of everyone  */
+static GList *
+easy_portrait_get_layers (EasyPortrait *portrait)
+{
+  if (portrait->face == GIMP_ALL_FACES && ! portrait->job->how)
+    return find_layers (portrait->image, portrait->job, GIMP_ALL_FACES);
+
+  return g_list_prepend (NULL, portrait->layer);
+}
+
+/*  Before something is changed: only for the person who was chosen  */
+static void
+easy_portrait_own_layer (EasyPortrait *portrait)
+{
+  GimpLayer *own;
+
+  /*  this comes before every change  */
+  portrait->fresh = FALSE;
+
+  if (portrait->own || ! portrait->layer)
+    return;
+
+  portrait->own = TRUE;
+
+  if (portrait->face == GIMP_ALL_FACES || portrait->job->how)
+    return;
+
+  own = gimp_image_split_face_layer (portrait->image, portrait->layer,
+                                     portrait->face);
+
+  if (own != portrait->layer)
+    {
+      g_set_object (&portrait->layer, own);
+      g_clear_object (&portrait->added);
+      gimp_easy_select_photo (portrait->image);
+    }
 }
 
 static void
@@ -224,18 +305,24 @@ easy_portrait_update_cards (EasyPortrait *portrait)
 
   for (list = portrait->cards; list; list = g_list_next (list))
     {
-      const PortraitJob *job   = g_object_get_data (list->data, "job");
-      GtkStyleContext   *style = gtk_widget_get_style_context (list->data);
+      const PortraitJob *job    = g_object_get_data (list->data, "job");
+      GtkStyleContext   *style  = gtk_widget_get_style_context (list->data);
+      GList             *layers = NULL;
 
       if (job == portrait->job)
         gtk_style_context_add_class (style, "active");
       else
         gtk_style_context_remove_class (style, "active");
 
-      if (portrait->image && find_layer (portrait->image, job))
+      if (portrait->image)
+        layers = find_layers (portrait->image, job, portrait->face);
+
+      if (layers)
         gtk_style_context_add_class (style, "used");
       else
         gtk_style_context_remove_class (style, "used");
+
+      g_list_free (layers);
     }
 }
 
@@ -300,6 +387,8 @@ easy_portrait_paint (EasyPortrait *portrait,
 
   if (! portrait->layer || ! brush)
     return;
+
+  easy_portrait_own_layer (portrait);
 
   options = brush->tool_options;
 
@@ -398,10 +487,43 @@ easy_portrait_set_hint (EasyPortrait *portrait,
   gtk_widget_set_visible (portrait->hint, text != NULL);
 }
 
+static gboolean
+easy_portrait_others_have_it (EasyPortrait *portrait)
+{
+  gint n = gimp_image_get_n_known_faces (portrait->image);
+  gint i;
+
+  if (portrait->face == GIMP_ALL_FACES || portrait->job->how)
+    return FALSE;
+
+  for (i = 0; i < n; i++)
+    if (i != portrait->face)
+      {
+        GList *layers = find_layers (portrait->image, portrait->job, i);
+
+        if (layers)
+          {
+            g_list_free (layers);
+            return TRUE;
+          }
+      }
+
+  return FALSE;
+}
+
 static void
 easy_portrait_sync_controls (EasyPortrait *portrait)
 {
-  gboolean ready = (portrait->layer != NULL);
+  gboolean ready   = (portrait->layer != NULL);
+  gboolean several = FALSE;
+
+  if (ready)
+    {
+      GList *layers = easy_portrait_get_layers (portrait);
+
+      several = layers && layers->next;
+      g_list_free (layers);
+    }
 
   portrait->updating = TRUE;
 
@@ -416,7 +538,11 @@ easy_portrait_sync_controls (EasyPortrait *portrait)
     portrait->scroll_to = portrait->card;
 
   gtk_widget_set_visible (portrait->strength,  ready);
-  gtk_widget_set_visible (portrait->paint_row, ready);
+  /*  one brush can't paint on the layers of several people  */
+  gtk_widget_set_visible (portrait->paint_row, ready && ! several);
+  gtk_widget_set_sensitive (portrait->reset,   ready);
+  gtk_widget_set_visible (portrait->only,
+                          ready && easy_portrait_others_have_it (portrait));
 }
 
 /*  Adds the layer of the open job. Its area comes from the faces, or from the
@@ -477,6 +603,7 @@ easy_portrait_add_layer (EasyPortrait *portrait)
   gimp_image_undo_group_end (image);
 
   g_object_ref (portrait->layer);
+  portrait->own = TRUE;
   g_set_object (&portrait->added,
                 gimp_undo_stack_peek (gimp_image_get_undo_stack (image)));
 
@@ -500,7 +627,18 @@ easy_portrait_color_chosen (GeglColor *color,
 
   if (portrait->layer)
     {
-      gimp_portrait_layer_set_color (portrait->layer, color);
+      GList *layers;
+      GList *list;
+
+      gimp_image_undo_group_start (portrait->image, GIMP_UNDO_GROUP_MISC,
+                                   C_("undo-type", "Choose Color"));
+      easy_portrait_own_layer (portrait);
+      layers = easy_portrait_get_layers (portrait);
+      for (list = layers; list; list = g_list_next (list))
+        gimp_portrait_layer_set_color (list->data, color);
+      g_list_free (layers);
+      gimp_image_undo_group_end (portrait->image);
+
       gimp_image_flush (portrait->image);
     }
 }
@@ -509,18 +647,38 @@ static void
 easy_portrait_strength_changed (GtkAdjustment *adjustment,
                                 EasyPortrait  *portrait)
 {
-  GimpUndo *undo;
+  GList    *layers;
+  GList    *list;
+  gboolean  new_step;
 
   if (portrait->updating || ! portrait->layer)
     return;
 
   /*  one step for the whole way of the slider  */
-  undo = gimp_image_undo_can_compress (portrait->image, GIMP_TYPE_ITEM_UNDO,
-                                       GIMP_UNDO_LAYER_OPACITY);
+  new_step = (! portrait->step ||
+              gimp_image_undo_can_compress (portrait->image, GIMP_TYPE_UNDO,
+                                            GIMP_UNDO_GROUP_MISC) != portrait->step);
 
-  gimp_layer_set_opacity (portrait->layer, gtk_adjustment_get_value (adjustment),
-                          ! undo ||
-                          GIMP_ITEM_UNDO (undo)->item != GIMP_ITEM (portrait->layer));
+  if (new_step)
+    {
+      gimp_image_undo_group_start (portrait->image, GIMP_UNDO_GROUP_MISC,
+                                   gettext (portrait->job->title));
+      easy_portrait_own_layer (portrait);
+    }
+
+  layers = easy_portrait_get_layers (portrait);
+  for (list = layers; list; list = g_list_next (list))
+    gimp_layer_set_opacity (list->data, gtk_adjustment_get_value (adjustment),
+                            new_step);
+  g_list_free (layers);
+
+  if (new_step)
+    {
+      gimp_image_undo_group_end (portrait->image);
+      g_set_object (&portrait->step,
+                    gimp_undo_stack_peek (gimp_image_get_undo_stack (portrait->image)));
+    }
+
   gimp_image_flush (portrait->image);
 }
 
@@ -635,17 +793,83 @@ easy_portrait_show_controls (EasyPortrait *portrait,
 }
 
 static void
+easy_portrait_set_default_color (EasyPortrait *portrait)
+{
+  g_clear_object (&portrait->color);
+  if (portrait->job->colors)
+    portrait->color = gimp_easy_color_new (portrait->job->colors[0]);
+}
+
+/*  "All" is also for those who do not have it yet  */
+static void
+easy_portrait_add_missing (EasyPortrait *portrait)
+{
+  GimpImage *image   = portrait->image;
+  gboolean   grouped = FALSE;
+  gint       n       = gimp_image_get_n_known_faces (image);
+  gint       i;
+
+  if (portrait->face != GIMP_ALL_FACES || portrait->job->how || n < 2)
+    return;
+
+  for (i = 0; i < n; i++)
+    {
+      GList *layers = find_layers (image, portrait->job, i);
+
+      if (! layers)
+        {
+          if (! grouped)
+            gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                         gettext (portrait->job->title));
+          grouped = TRUE;
+          gimp_image_paint_face_mask (image, portrait->layer, i,
+                                      portrait->job->job);
+        }
+
+      g_list_free (layers);
+    }
+
+  if (grouped)
+    {
+      gimp_image_undo_group_end (image);
+      gimp_image_flush (image);
+    }
+}
+
+/*  Adds the layer, or asks to paint what was not found  */
+static void
+easy_portrait_start (EasyPortrait *portrait)
+{
+  if (easy_portrait_add_layer (portrait))
+    return;
+
+  easy_portrait_set_hint (portrait,
+                          gimp_image_get_n_faces (portrait->image) ?
+                          _("This was not found in the face. Paint over the "
+                            "place, it does not have to be exact.") :
+                          _("No face was found. Paint over the place, it "
+                            "does not have to be exact."));
+  easy_portrait_paint (portrait, TRUE);
+}
+
+static void
 easy_portrait_open (EasyPortrait      *portrait,
                     const PortraitJob *job,
                     GtkWidget         *card)
 {
   GimpImage *image = portrait->image;
-  GimpLayer *layer = find_layer (image, job);
+  GimpLayer *layer;
+  GList     *layers;
 
-  portrait->job = job;
-  g_clear_object (&portrait->color);
-  if (job->colors)
-    portrait->color = gimp_easy_color_new (job->colors[0]);
+  easy_portrait_update_face (portrait);
+  layers = find_layers (image, job, portrait->face);
+  layer  = layers ? layers->data : NULL;
+  g_list_free (layers);
+
+  portrait->job   = job;
+  portrait->own   = FALSE;
+  portrait->fresh = FALSE;
+  easy_portrait_set_default_color (portrait);
 
   easy_portrait_show_controls (portrait, card);
   easy_portrait_set_hint (portrait, NULL);
@@ -674,6 +898,10 @@ easy_portrait_open (EasyPortrait      *portrait,
           easy_portrait_set_hint (portrait, gettext (job->how));
           easy_portrait_choose_area_tool (portrait);
         }
+      else
+        {
+          easy_portrait_add_missing (portrait);
+        }
     }
   else if (job->how)
     {
@@ -686,15 +914,10 @@ easy_portrait_open (EasyPortrait      *portrait,
 
       easy_portrait_choose_area_tool (portrait);
     }
-  else if (! easy_portrait_add_layer (portrait))
+  else
     {
-      easy_portrait_set_hint (portrait,
-                              gimp_image_get_n_faces (image) ?
-                              _("This was not found in the face. Paint over the "
-                                "place, it does not have to be exact.") :
-                              _("No face was found. Paint over the place, it "
-                                "does not have to be exact."));
-      easy_portrait_paint (portrait, TRUE);
+      easy_portrait_start (portrait);
+      portrait->fresh = ! portrait->painting;
     }
 
   easy_portrait_sync_controls (portrait);
@@ -752,6 +975,7 @@ easy_portrait_close (EasyPortrait *portrait)
   portrait->job = NULL;
   g_clear_object (&portrait->layer);
   g_clear_object (&portrait->added);
+  g_clear_object (&portrait->step);
   gtk_widget_hide (portrait->controls);
 
   portrait->closing = FALSE;
@@ -779,55 +1003,240 @@ easy_portrait_done (GtkWidget    *button,
   easy_portrait_close (portrait);
 }
 
+/*  Takes the layers of one job away, from the chosen face or from everyone  */
+static void
+remove_layers (GimpImage         *image,
+               const PortraitJob *job,
+               gint               face)
+{
+  GList *layers = find_layers (image, job, face);
+  GList *list;
+
+  for (list = layers; list; list = g_list_next (list))
+    {
+      GimpLayer *layer = list->data;
+
+      if (face != GIMP_ALL_FACES && ! job->how)
+        layer = gimp_image_split_face_layer (image, layer, face);
+
+      gimp_image_remove_layer (image, layer, TRUE, NULL);
+    }
+
+  g_list_free (layers);
+}
+
 static void
 easy_portrait_remove (GtkWidget    *button,
                       EasyPortrait *portrait)
 {
-  GimpImage *image = portrait->image;
-  GimpLayer *layer = portrait->layer;
+  GimpImage         *image = portrait->image;
+  const PortraitJob *job   = portrait->job;
+  GList             *layers;
 
-  if (layer)
-    g_object_ref (layer);
+  if (! image || ! job)
+    return;
 
   easy_portrait_close (portrait);
 
-  if (layer)
+  /*  an empty one is gone already  */
+  layers = find_layers (image, job, portrait->face);
+  if (layers)
     {
-      if (image && gimp_item_is_attached (GIMP_ITEM (layer)))
-        {
-          gimp_image_remove_layer (image, layer, TRUE, NULL);
-          gimp_easy_select_photo (image);
-          gimp_image_flush (image);
-        }
-      g_object_unref (layer);
+      g_list_free (layers);
+      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                   gettext (job->title));
+      remove_layers (image, job, portrait->face);
+      gimp_image_undo_group_end (image);
+
+      gimp_easy_select_photo (image);
+      gimp_image_flush (image);
     }
 
   easy_portrait_update_cards (portrait);
 }
 
+/*  The person who was chosen keeps it, nobody else  */
+static void
+easy_portrait_only (GtkWidget    *button,
+                    EasyPortrait *portrait)
+{
+  GimpImage *image = portrait->image;
+  gint       n;
+  gint       i;
+
+  if (! image || ! portrait->job || ! portrait->layer)
+    return;
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                               _("Only this person"));
+  easy_portrait_own_layer (portrait);
+
+  n = gimp_image_get_n_known_faces (image);
+  for (i = 0; i < n; i++)
+    if (i != portrait->face)
+      remove_layers (image, portrait->job, i);
+
+  gimp_image_undo_group_end (image);
+  g_clear_object (&portrait->added);
+  g_clear_object (&portrait->step);
+
+  if (! portrait->painting)
+    gimp_easy_select_photo (image);
+
+  easy_portrait_sync_controls (portrait);
+  easy_portrait_update_cards (portrait);
+  gimp_image_flush (image);
+}
+
+/*  As if it was only just added. What was painted for hair and clothes stays,
+ *  because it can't be found again.
+ */
+static void
+easy_portrait_reset (GtkWidget    *button,
+                     EasyPortrait *portrait)
+{
+  GimpImage         *image = portrait->image;
+  const PortraitJob *job   = portrait->job;
+
+  if (! image || ! job || ! portrait->layer)
+    return;
+
+  easy_portrait_stop_painting (portrait);
+  easy_portrait_set_default_color (portrait);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC, _("Reset"));
+
+  if (job->how)
+    {
+      gimp_layer_set_opacity (portrait->layer, job->opacity, TRUE);
+      if (portrait->color)
+        gimp_portrait_layer_set_color (portrait->layer, portrait->color);
+    }
+  else
+    {
+      easy_portrait_own_layer (portrait);
+
+      /*  the open one can be empty, then it is not found  */
+      gimp_image_remove_layer (image, portrait->layer, TRUE, NULL);
+      g_clear_object (&portrait->layer);
+      remove_layers (image, job, portrait->face);
+
+      easy_portrait_set_hint (portrait, NULL);
+      easy_portrait_start (portrait);
+
+      /*  this step is more than adding it  */
+      g_clear_object (&portrait->added);
+    }
+
+  gimp_image_undo_group_end (image);
+  g_clear_object (&portrait->step);
+
+  easy_portrait_show_controls (portrait, portrait->card);
+  easy_portrait_sync_controls (portrait);
+  easy_portrait_update_cards (portrait);
+  gimp_image_flush (image);
+}
+
+/*  Everything that was done to the face, but not to hair and clothes  */
+static void
+easy_portrait_clear (GtkWidget    *button,
+                     EasyPortrait *portrait)
+{
+  GimpImage *image = portrait->image;
+  gboolean   used  = FALSE;
+  gint       i;
+
+  if (! image)
+    return;
+
+  easy_portrait_close (portrait);
+  easy_portrait_update_face (portrait);
+
+  for (i = 0; i < G_N_ELEMENTS (jobs) && ! used; i++)
+    if (jobs[i].text && ! jobs[i].how)
+      {
+        GList *layers = find_layers (image, &jobs[i], portrait->face);
+
+        used = layers != NULL;
+        g_list_free (layers);
+      }
+
+  if (used)
+    {
+      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                   _("Back to normal"));
+      for (i = 0; i < G_N_ELEMENTS (jobs); i++)
+        if (jobs[i].text && ! jobs[i].how)
+          remove_layers (image, &jobs[i], portrait->face);
+      gimp_image_undo_group_end (image);
+
+      gimp_easy_select_photo (image);
+      gimp_image_flush (image);
+    }
+
+  easy_portrait_update_cards (portrait);
+}
+
+/*  Choosing someone changes nothing, and the controls stay open if this person
+ *  has the effect too. But an effect that was only just clicked on, before
+ *  someone was chosen, was meant for this person: it goes there.
+ */
 static void
 easy_portrait_face_chosen (gpointer data)
 {
-  EasyPortrait *portrait = data;
+  EasyPortrait      *portrait = data;
+  const PortraitJob *job      = portrait->job;
+  GtkWidget         *card     = portrait->card;
 
-  /*  also for this person  */
-  if (portrait->job && ! portrait->job->how && portrait->layer)
+  if (! portrait->image || (job && job->how))
     {
-      gimp_image_undo_group_start (portrait->image, GIMP_UNDO_GROUP_MISC,
-                                   gettext (portrait->job->title));
-      gimp_image_paint_face_mask (portrait->image, portrait->layer,
-                                  gimp_easy_get_face (portrait->image),
-                                  portrait->job->job);
-      if (portrait->job->job == GIMP_PORTRAIT_FOUNDATION)
-        {
-          GeglColor *own = gegl_color_new ("black");
-
-          gimp_portrait_layer_set_color (portrait->layer, own);
-          g_object_unref (own);
-        }
-      gimp_image_undo_group_end (portrait->image);
-      gimp_image_flush (portrait->image);
+      easy_portrait_update_face (portrait);
+      easy_portrait_update_cards (portrait);
+      return;
     }
+
+  if (job && portrait->fresh && portrait->layer)
+    {
+      GimpUndoStack *stack = gimp_image_get_undo_stack (portrait->image);
+      GimpUndo      *added = portrait->added;
+      gint           old   = portrait->face;
+
+      easy_portrait_update_face (portrait);
+
+      if (portrait->face != old && added &&
+          added == gimp_undo_stack_peek (stack))
+        {
+          easy_portrait_close (portrait);
+          gimp_image_undo (portrait->image);
+          easy_portrait_open (portrait, job, card);
+          gimp_image_flush (portrait->image);
+          return;
+        }
+    }
+
+  easy_portrait_close (portrait);
+  easy_portrait_update_face (portrait);
+
+  if (job)
+    {
+      gboolean used = TRUE;
+      gint     n    = gimp_image_get_n_known_faces (portrait->image);
+      gint     i;
+
+      for (i = 0; i < n && used; i++)
+        if (portrait->face == GIMP_ALL_FACES || portrait->face == i)
+          {
+            GList *layers = find_layers (portrait->image, job, i);
+
+            used = layers != NULL;
+            g_list_free (layers);
+          }
+
+      if (used)
+        easy_portrait_open (portrait, job, card);
+    }
+
+  easy_portrait_update_cards (portrait);
 }
 
 static gboolean
@@ -848,6 +1257,8 @@ easy_portrait_load (gpointer data)
           gimp_easy_face_chooser_update (portrait->chooser, portrait->image);
         }
 
+      if (! portrait->job)
+        easy_portrait_update_face (portrait);
       easy_portrait_update_cards (portrait);
     }
 
@@ -873,6 +1284,13 @@ easy_portrait_undo_event (GimpImage     *image,
     easy_portrait_sync_controls (portrait);
 
   easy_portrait_update_cards (portrait);
+
+  /*  the faces can be at other places now  */
+  if (portrait->image)
+    {
+      g_clear_handle_id (&portrait->load_id, g_source_remove);
+      portrait->load_id = g_timeout_add (LOAD_DELAY, easy_portrait_load, portrait);
+    }
 }
 
 static void
@@ -892,6 +1310,7 @@ easy_portrait_set_image (EasyPortrait *portrait,
     }
 
   portrait->serial = -1;
+  portrait->face   = GIMP_ALL_FACES;
   gimp_easy_face_chooser_update (portrait->chooser, NULL);
 
   if (image)
@@ -984,6 +1403,7 @@ gimp_easy_portrait_new (GimpContext *context)
 
   portrait->context = g_object_ref (context);
   portrait->serial  = -1;
+  portrait->face    = GIMP_ALL_FACES;
   portrait->box     = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
   g_object_set_data_full (G_OBJECT (portrait->box), "gimp-easy-portrait",
                           portrait, (GDestroyNotify) easy_portrait_free);
@@ -991,6 +1411,18 @@ gimp_easy_portrait_new (GimpContext *context)
   portrait->chooser =
     gimp_easy_face_chooser_new (G_CALLBACK (easy_portrait_face_chosen), portrait);
   gtk_box_pack_start (GTK_BOX (portrait->box), portrait->chooser, FALSE, FALSE, 0);
+
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");
+  gtk_box_pack_start (GTK_BOX (portrait->box), hbox, FALSE, FALSE, 0);
+
+  button = gtk_button_new_with_label (_("Back to normal"));
+  gtk_widget_set_tooltip_text (button, _("Takes all portrait effects away from "
+                                         "the chosen face"));
+  gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (easy_portrait_clear),
+                    portrait);
 
   for (i = 0; i < G_N_ELEMENTS (jobs); i++)
     {
@@ -1055,10 +1487,26 @@ gimp_easy_portrait_new (GimpContext *context)
                     G_CALLBACK (easy_portrait_paint_toggled),
                     portrait);
 
+  portrait->only = button = gtk_button_new_with_label (_("Only this person"));
+  gtk_widget_set_tooltip_text (button, _("Takes this effect away from "
+                                         "everyone else"));
+  gtk_box_pack_start (GTK_BOX (portrait->controls), button, FALSE, FALSE, 0);
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (easy_portrait_only),
+                    portrait);
+
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
   gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");
   gtk_box_pack_start (GTK_BOX (portrait->controls), hbox, FALSE, FALSE, 0);
+
+  portrait->reset = button = gtk_button_new_with_label (_("Reset"));
+  gtk_widget_set_tooltip_text (button, _("Starts this effect again, as it was "
+                                         "at first"));
+  gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (easy_portrait_reset),
+                    portrait);
 
   button = gtk_button_new_with_label (_("Take it away"));
   gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);

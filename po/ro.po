@@ -32928,20 +32928,20 @@ msgid "A person, a car, a flower"
 msgstr "O persoană, o mașină, o floare"
 
 #: app/display/gimpeasypanel.c
-msgid "Point at something. When it turns blue, click. Click or paint on more to add it. To take something away, hold Ctrl and paint over it."
-msgstr "Indică ceva. Când devine albastru, dă clic. Dă clic sau pictează în continuare ca să adaugi. Ca să scoți ceva, ține apăsat Ctrl și pictează peste el."
+msgid "Point at something. When it turns blue, click. Click or paint on more to add it. To take something away, hold Ctrl and paint over it. For a small part, like the eyes, choose “Paint over it”."
+msgstr "Indică ceva. Când devine albastru, dă clic. Dă clic sau pictează în continuare ca să adaugi. Ca să scoți ceva, ține apăsat Ctrl și pictează peste el. Pentru o parte mică, cum ar fi ochii, alege „Pictează peste el”."
 
 #: app/display/gimpeasypanel.c
 msgid "Paint over it"
 msgstr "Pictează peste el"
 
 #: app/display/gimpeasypanel.c
-msgid "The edges are found for you"
-msgstr "Marginile sunt găsite automat"
+msgid "Also small parts, like the eyes or the hair"
+msgstr "Și părți mici, cum ar fi ochii sau părul"
 
 #: app/display/gimpeasypanel.c
-msgid "Paint roughly over what you want. Paint again to add more."
-msgstr "Pictează aproximativ peste ce vrei. Pictează din nou ca să adaugi."
+msgid "Paint over what you want, little by little. The edges are found for you. For small things, zoom in or make the brush smaller. To take something away, hold Ctrl and paint over it."
+msgstr "Pictează peste ce vrei, puțin câte puțin. Marginile sunt găsite automat. Pentru lucruri mici, mărește imaginea sau micșorează pensula. Ca să scoți ceva, ține apăsat Ctrl și pictează peste el."
 
 #: app/display/gimpeasypanel.c
 msgid "Draw a box"
@@ -33670,6 +33670,66 @@ msgid "Beard"
 msgstr "Barbă"
 
 #: app/display/gimpeasyfaces.c
+msgid "Party hat"
+msgstr "Coif de petrecere"
+
+#: app/display/gimpeasyfaces.c
+msgid "Wizard"
+msgstr "Vrăjitor"
+
+#: app/display/gimpeasyfaces.c
+msgid "Top hat"
+msgstr "Joben"
+
+#: app/display/gimpeasyfaces.c
+msgid "Cowboy"
+msgstr "Cowboy"
+
+#: app/display/gimpeasyfaces.c
+msgid "Pirate"
+msgstr "Pirat"
+
+#: app/display/gimpeasyfaces.c
+msgid "Graduate"
+msgstr "Absolvent"
+
+#: app/display/gimpeasyfaces.c
+msgid "Chef"
+msgstr "Bucătar"
+
+#: app/display/gimpeasyfaces.c
+msgid "Viking"
+msgstr "Viking"
+
+#: app/display/gimpeasyfaces.c
+msgid "Unicorn"
+msgstr "Unicorn"
+
+#: app/display/gimpeasyfaces.c
+msgid "Reindeer"
+msgstr "Ren"
+
+#: app/display/gimpeasyfaces.c
+msgid "Round glasses"
+msgstr "Ochelari rotunzi"
+
+#: app/display/gimpeasyfaces.c
+msgid "Eye patch"
+msgstr "Petic pe ochi"
+
+#: app/display/gimpeasyfaces.c
+msgid "Superhero"
+msgstr "Supererou"
+
+#: app/display/gimpeasyfaces.c
+msgid "Butterflies"
+msgstr "Fluturi"
+
+#: app/display/gimpeasyfaces.c
+msgid "Bow tie"
+msgstr "Papion"
+
+#: app/display/gimpeasyfaces.c
 msgid "Moods"
 msgstr "Stări"
 
@@ -34134,6 +34194,18 @@ msgstr "Radieră"
 msgid "Paint where nothing should change"
 msgstr "Pictează unde nu trebuie să se schimbe nimic"
 
+#: app/display/gimpeasyfaces.c app/display/gimpeasyportrait.c
+msgid "Reset"
+msgstr "Resetează"
+
+#: app/display/gimpeasyfaces.c app/display/gimpeasyportrait.c
+msgid "Starts this effect again, as it was at first"
+msgstr "Reia efectul de la început, cum era la prima apăsare"
+
+#: app/display/gimpeasyportrait.c
+msgid "Takes all portrait effects away from the chosen face"
+msgstr "Elimină toate efectele de portret de pe fața aleasă"
+
 #: app/display/gimpeasyportrait.c
 msgid "Take it away"
 msgstr "Elimină"
@@ -34145,6 +34217,14 @@ msgstr "Gata"
 #: app/display/gimpeasywidgets.c
 msgid "Change everyone"
 msgstr "Schimbă pe toată lumea"
+
+#: app/display/gimpeasyportrait.c
+msgid "Only this person"
+msgstr "Doar această persoană"
+
+#: app/display/gimpeasyportrait.c
+msgid "Takes this effect away from everyone else"
+msgstr "Scoate acest efect de la toți ceilalți"
 
 #: app/display/gimpeasywidgets.c
 msgid "Change only this person"
@@ -34293,3 +34373,113 @@ msgstr "Șterge din fotografie cu _AI"
 msgctxt "edit-action"
 msgid "Remove the selected person or thing, and let an AI on this computer draw what could be behind it"
 msgstr "Șterge persoana sau obiectul selectat, iar un AI de pe acest calculator desenează ce ar putea fi în spate"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Clean"
+msgstr "Simplu"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Pop"
+msgstr "Pop"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Neon"
+msgstr "Neon"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Gold"
+msgstr "Auriu"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Sunset"
+msgstr "Apus"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Comic"
+msgstr "Comic"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Brush"
+msgstr "Pensulă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Label"
+msgstr "Etichetă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Movie"
+msgstr "Film"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Block"
+msgstr "Relief"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Bubble"
+msgstr "Balon"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Elegant"
+msgstr "Elegant"
+
+#: app/display/gimpeasytitles.c
+msgid "Your title"
+msgstr "Titlul tău"
+
+#: app/display/gimpeasytitles.c
+msgid "Takes the style away, the text stays"
+msgstr "Elimină stilul, textul rămâne"
+
+#: app/display/gimpeasypanel.c
+msgid "Plain text"
+msgstr "Text simplu"
+
+#: app/display/gimpeasypanel.c
+msgid "Click on a style and type. If a text is chosen, it gets the style."
+msgstr "Fă clic pe un stil și scrie. Dacă un text este ales, acesta primește stilul."
+
+#: app/core/gimpimage-photo-jobs.c
+msgid "Drawing"
+msgstr "Desen"
+
+#: app/core/gimpimage-titles.c
+msgctxt "undo-type"
+msgid "Choose Title Style"
+msgstr "Alege stilul titlului"
+
+#: app/core/gimpimage-titles.c
+msgctxt "undo-type"
+msgid "Add Title"
+msgstr "Adaugă titlu"
+
+#: app/operations/gimpoperationtitlestyle.c
+msgid "Title Style"
+msgstr "Stil de titlu"
+
+#: app/operations/gimpoperationtitlestyle.c
+msgid "Outlines, light and depth for a text"
+msgstr "Contururi, lumină și relief pentru un text"
+
+#: app/operations/gimpoperationtitlestyle.c
+msgid "The font size, in pixels"
+msgstr "Dimensiunea fontului, în pixeli"
+
+#: app/display/gimpeasyblur.c
+msgid "How much blur"
+msgstr "Cât de estompat"
+
+#: app/display/gimpeasyblur.c
+msgid "Recommended"
+msgstr "Recomandat"

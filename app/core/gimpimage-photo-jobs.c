@@ -47,6 +47,8 @@
 #include "operations/gimpphotolook.h"
 #include "operations/gimpportrait.h"
 
+#include "path/gimpvectorlayer.h"
+
 #include "text/gimptextlayer.h"
 
 #include "gimpadjustmentlayer.h"
@@ -71,7 +73,13 @@
 
 
 /*  The mark of a layer, its text is one of the GIMP_PHOTO_JOB_ words  */
-#define JOB_PARASITE "gimpcraft-photo-job"
+#define JOB_PARASITE  "gimpcraft-photo-job"
+
+/*  How much a background is blurred, for the layers with that job  */
+#define BLUR_PARASITE "gimpcraft-background-blur"
+
+/*  So many small pixels for the deviation of a blur look like all of them  */
+#define BLUR_DETAIL   4.0
 
 
 
@@ -127,6 +135,15 @@ get_index (GimpLayer *layer)
   return layer ? gimp_item_get_index (GIMP_ITEM (layer)) : 0;
 }
 
+/*  What the user puts on the photo: a text, a shape or something painted  */
+gboolean
+gimp_layer_is_decoration (GimpLayer *layer)
+{
+  return (gimp_item_is_text_layer (GIMP_ITEM (layer))   ||
+          gimp_item_is_vector_layer (GIMP_ITEM (layer)) ||
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_DRAWING));
+}
+
 /*  Below the texts and the border, which keep their colors  */
 static gint
 get_index_above_photos (GimpImage *image)
@@ -136,7 +153,7 @@ get_index_above_photos (GimpImage *image)
 
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
     {
-      if (! gimp_item_is_text_layer (list->data) &&
+      if (! gimp_layer_is_decoration (list->data) &&
           ! gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER))
         return index;
 
@@ -153,6 +170,37 @@ gimp_image_get_portrait_index (GimpImage *image)
   GimpLayer *look = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_LOOK);
 
   return look ? get_index (look) + 1 : get_index_above_photos (image);
+}
+
+/*  Texts and shapes keep their colors when they are above the effects. It also
+ *  matters for the speed: below them everything has to be calculated again
+ *  for each letter.
+ */
+gint
+gimp_image_get_index_above_effects (GimpImage *image)
+{
+  GList *selected;
+  GList *list;
+  gint   index = 0;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), -1);
+
+  selected = gimp_image_get_selected_layers (image);
+
+  for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+    {
+      /*  it goes above the selected one anyway  */
+      if (g_list_find (selected, list->data))
+        return GIMP_IS_ADJUSTMENT_LAYER (list->data) ? index : -1;
+
+      if (GIMP_IS_ADJUSTMENT_LAYER (list->data) ||
+          gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_FACES))
+        return index;
+
+      index++;
+    }
+
+  return -1;
 }
 
 /*  Color needs an image that can have some  */
@@ -240,7 +288,7 @@ gimp_image_render_photo (GimpImage *image)
     if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LOOK)     ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_CLOTHES)  ||
-        gimp_item_is_text_layer (list->data))
+        gimp_layer_is_decoration (list->data))
       gimp_image_remove_layer (copy, list->data, FALSE, NULL);
 
   g_list_free (layers);
@@ -334,42 +382,71 @@ get_content (GimpImage *image,
   return content;
 }
 
-/*  Adds the layer where the photo is not  */
+/*  Adds the layer where the photo is not. That is what is not selected, or the
+ *  same as for the background before.
+ */
 static void
 add_background (GimpImage *image,
                 GimpLayer *layer)
 {
-  GimpChannel *selection = gimp_image_get_mask (image);
-  GimpLayer   *photo     = gimp_image_get_photo (image);
-  GimpLayer   *old       = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
-  gint         index     = get_index (photo);
-  gboolean     cut_out   = gimp_channel_is_empty (selection);
-
-  if (old)
-    {
-      gimp_image_remove_layer (image, old, TRUE, NULL);
-      index = get_index (photo);
-    }
+  GimpChannel   *selection = gimp_image_get_mask (image);
+  GimpLayer     *photo     = gimp_image_get_photo (image);
+  GimpLayer     *old       = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
+  GimpLayerMask *mask      = NULL;
+  gint           index;
 
   gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_BACKGROUND);
 
-  /*  behind a photo that has holes, or on top of it with a hole  */
-  gimp_image_add_layer (image, layer, NULL, cut_out ? index + 1 : index, TRUE);
-
-  if (! cut_out)
+  if (! gimp_channel_is_empty (selection))
     {
-      GimpLayerMask *mask;
-
-      mask = gimp_layer_create_mask (layer, GIMP_ADD_MASK_SELECTION, NULL);
+      mask = gimp_layer_create_mask (layer, GIMP_ADD_MASK_WHITE, NULL);
+      gimp_gegl_buffer_copy (gimp_drawable_get_buffer (GIMP_DRAWABLE (selection)),
+                             NULL, GEGL_ABYSS_NONE,
+                             gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                             NULL);
       gimp_channel_invert (GIMP_CHANNEL (mask), FALSE);
-      gimp_layer_add_mask (layer, mask, FALSE, TRUE, NULL);
-
-      gimp_channel_clear (selection, NULL, TRUE);
     }
+  else if (old && gimp_layer_get_mask (old))
+    {
+      GimpDrawable *old_mask = GIMP_DRAWABLE (gimp_layer_get_mask (old));
+      gint          x, y;
+
+      gimp_item_get_offset (GIMP_ITEM (old), &x, &y);
+
+      mask = gimp_layer_create_mask (layer, GIMP_ADD_MASK_WHITE, NULL);
+      gimp_gegl_buffer_copy (gimp_drawable_get_buffer (old_mask), NULL,
+                             GEGL_ABYSS_NONE,
+                             gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                             GEGL_RECTANGLE (x, y, 0, 0));
+    }
+
+  if (old)
+    gimp_image_remove_layer (image, old, TRUE, NULL);
+
+  /*  on top of the photo with a hole, or behind a photo that has holes  */
+  index = get_index (photo);
+  gimp_image_add_layer (image, layer, NULL, mask ? index : index + 1, TRUE);
+
+  if (mask)
+    gimp_layer_add_mask (layer, mask, FALSE, TRUE, NULL);
+
+  if (! gimp_channel_is_empty (selection))
+    gimp_channel_clear (selection, NULL, TRUE);
 }
 
 
 /*  public functions  */
+
+gboolean
+gimp_layer_is_portrait_layer (GimpLayer *layer,
+                              gint       job)
+{
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), FALSE);
+
+  return (gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_PORTRAIT) &&
+          gimp_layer_get_mask (layer)                               &&
+          get_int (layer, "job") == job);
+}
 
 GimpLayer *
 gimp_image_find_portrait_layer (GimpImage *image,
@@ -380,9 +457,7 @@ gimp_image_find_portrait_layer (GimpImage *image,
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
-    if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) &&
-        gimp_layer_get_mask (list->data)   &&
-        get_int (list->data, "job") == job)
+    if (gimp_layer_is_portrait_layer (list->data, job))
       return list->data;
 
   return NULL;
@@ -566,7 +641,7 @@ gimp_image_get_photo (GimpImage *image)
 
   for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
     if (gimp_item_get_visible (list->data)       &&
-        ! gimp_item_is_text_layer (list->data)   &&
+        ! gimp_layer_is_decoration (list->data)  &&
         ! GIMP_IS_ADJUSTMENT_LAYER (list->data)  &&
         ! gimp_layer_has_photo_job (list->data, NULL))
       photo = list->data;
@@ -574,32 +649,303 @@ gimp_image_get_photo (GimpImage *image)
   return photo;
 }
 
-gboolean
-gimp_image_photo_is_cut_out (GimpImage *image)
-{
-  GimpLayer *photo = gimp_image_get_photo (image);
-
-  return photo && gimp_layer_get_mask (photo);
-}
-
 GimpLayer *
-gimp_image_blur_background (GimpImage *image)
+gimp_image_get_drawing_layer (GimpImage *image)
 {
-  GimpLayer          *photo;
-  GimpLayer          *layer;
-  GimpChannel        *selection;
-  GeglBuffer         *hole;
-  GeglBuffer         *blurred;
-  GeglBufferIterator *iter;
-  const Babl         *format;
-  GeglRectangle       extent;
-  gint                off_x, off_y;
-  gdouble             size;
+  GimpLayer *layer;
+  GList     *selected;
+  GList     *list;
+  gint       index = 0;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
-  photo     = gimp_image_get_photo (image);
-  selection = gimp_image_get_mask (image);
+  selected = gimp_image_get_selected_layers (image);
+
+  for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+    {
+      if (g_list_find (selected, list->data))
+        break;
+
+      if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_DRAWING) &&
+          gimp_item_get_visible (list->data)                            &&
+          ! gimp_item_is_content_locked (list->data, NULL))
+        return list->data;
+    }
+
+  layer = gimp_layer_new (image,
+                          gimp_image_get_width  (image),
+                          gimp_image_get_height (image),
+                          gimp_image_get_layer_format (image, TRUE),
+                          _("Drawing"),
+                          GIMP_OPACITY_OPAQUE,
+                          gimp_image_get_default_new_layer_mode (image));
+
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_DRAWING);
+
+  /*  the border stays on top  */
+  for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+    {
+      if (! gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER))
+        break;
+
+      index++;
+    }
+
+  gimp_image_add_layer (image, layer, NULL, index, TRUE);
+
+  return layer;
+}
+
+gboolean
+gimp_image_photo_is_cut_out (GimpImage *image)
+{
+  GimpLayer *photo      = gimp_image_get_photo (image);
+  GimpLayer *background = gimp_image_find_photo_job (image,
+                                                     GIMP_PHOTO_JOB_BACKGROUND);
+
+  return (photo && (gimp_layer_get_mask (photo) ||
+                    (background && gimp_layer_get_mask (background))));
+}
+
+/*  The blur of a background, calculated in a smaller size if it is a strong one.
+ *  That looks the same, but it follows the slider also on large photos.
+ */
+typedef struct
+{
+  GeglBuffer    *photo;
+  gint           photo_x, photo_y;   /*  where the result begins in it      */
+  GeglBuffer    *matte;              /*  what is in front, or NULL          */
+  gint           matte_x, matte_y;
+  gboolean       inverted;           /*  the matte is what is not in front  */
+
+  GeglBuffer    *dest;
+  gint           width, height;
+
+  gint           factor;
+  gfloat        *small;              /*  premultiplied  */
+  gint           small_width, small_height;
+} Blur;
+
+/*  Takes the subject out, otherwise its colors make a glowing edge around it.
+ *  The place just around it still has some of them.
+ */
+static void
+blur_shrink_rows (gsize    offset,
+                  gsize    size,
+                  gpointer data)
+{
+  Blur       *blur   = data;
+  const Babl *format = babl_format_with_space ("RaGaBaA float",
+                                               gegl_buffer_get_format (blur->photo));
+  gint        f      = blur->factor;
+  gfloat     *pixels = g_new (gfloat, (gsize) blur->width * f * 4);
+  gfloat     *matte  = g_new0 (gfloat, (gsize) blur->width * f);
+  gsize       row;
+
+  for (row = offset; row < offset + size; row++)
+    {
+      gfloat       *dest   = blur->small + row * blur->small_width * 4;
+      gint          y      = row * f;
+      gint          height = MIN (f, blur->height - y);
+      const gfloat *p      = pixels;
+      const gfloat *m      = matte;
+      gint          x, i, c;
+
+      memset (dest, 0, sizeof (gfloat) * 4 * blur->small_width);
+
+      gegl_buffer_get (blur->photo,
+                       GEGL_RECTANGLE (blur->photo_x, blur->photo_y + y,
+                                       blur->width, height),
+                       1.0, format, pixels,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+      if (blur->matte)
+        gegl_buffer_get (blur->matte,
+                         GEGL_RECTANGLE (blur->matte_x, blur->matte_y + y,
+                                         blur->width, height),
+                         1.0, babl_format ("Y float"), matte,
+                         GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (i = 0; i < height; i++)
+        for (x = 0; x < blur->width; x++, p += 4, m++)
+          {
+            gfloat *d    = dest + x / f * 4;
+            gfloat  rest = 1.0f;
+
+            if (blur->matte)
+              {
+                rest = CLAMP (1.0f - 1.6f * (blur->inverted ? 1.0f - *m : *m),
+                              0.0f, 1.0f);
+                rest = rest * rest + 1e-4f;
+              }
+
+            for (c = 0; c < 4; c++)
+              d[c] += p[c] * rest;
+          }
+
+      for (x = 0; x < blur->small_width; x++)
+        for (c = 0; c < 4; c++)
+          dest[4 * x + c] /= height * MIN (f, blur->width - x * f);
+    }
+
+  g_free (pixels);
+  g_free (matte);
+}
+
+static void
+blur_enlarge_rows (gsize    offset,
+                   gsize    size,
+                   gpointer data)
+{
+  Blur       *blur   = data;
+  const Babl *format = babl_format_with_space ("RGBA float",
+                                               gegl_buffer_get_format (blur->photo));
+  gfloat     *row    = g_new (gfloat, (gsize) blur->width * 4);
+  gsize       y;
+
+  for (y = offset; y < offset + size; y++)
+    {
+      gfloat        sy = CLAMP ((y + 0.5f) / blur->factor - 0.5f,
+                                0.0f, blur->small_height - 1.0f);
+      gint          y0 = sy;
+      const gfloat *a  = blur->small + (gsize) y0 * blur->small_width * 4;
+      const gfloat *b  = blur->small + (gsize) MIN (y0 + 1, blur->small_height - 1) *
+                                       blur->small_width * 4;
+      gint          x, c;
+
+      sy -= y0;
+
+      for (x = 0; x < blur->width; x++)
+        {
+          gfloat  sx = CLAMP ((x + 0.5f) / blur->factor - 0.5f,
+                              0.0f, blur->small_width - 1.0f);
+          gint    x0 = sx;
+          gint    x1 = MIN (x0 + 1, blur->small_width - 1);
+          gfloat *p  = row + 4 * x;
+
+          sx -= x0;
+
+          for (c = 0; c < 4; c++)
+            p[c] = ((a[4 * x0 + c] * (1.0f - sx) + a[4 * x1 + c] * sx) * (1.0f - sy) +
+                    (b[4 * x0 + c] * (1.0f - sx) + b[4 * x1 + c] * sx) * sy);
+
+          for (c = 0; c < 3; c++)
+            p[c] = p[3] > 1e-7f ? p[c] / p[3] : 0.0f;
+
+          p[3] = 1.0f;
+        }
+
+      gegl_buffer_set (blur->dest, GEGL_RECTANGLE (0, y, blur->width, 1),
+                       0, format, row, GEGL_AUTO_ROWSTRIDE);
+    }
+
+  g_free (row);
+}
+
+/*  What the layer of a blurred background shows. What is in front of it is in
+ *  the mask of the layer or of the photo.
+ */
+static GeglBuffer *
+render_background_blur (GimpLayer *layer,
+                        GimpLayer *photo,
+                        gdouble    amount)
+{
+  Blur    blur = { 0, };
+  gint    layer_x, layer_y;
+  gint    photo_x, photo_y;
+  gdouble deviation;
+
+  gimp_item_get_offset (GIMP_ITEM (layer), &layer_x, &layer_y);
+  gimp_item_get_offset (GIMP_ITEM (photo), &photo_x, &photo_y);
+
+  blur.width   = gimp_item_get_width  (GIMP_ITEM (layer));
+  blur.height  = gimp_item_get_height (GIMP_ITEM (layer));
+  blur.photo   = gimp_drawable_get_buffer (GIMP_DRAWABLE (photo));
+  blur.photo_x = layer_x - photo_x;
+  blur.photo_y = layer_y - photo_y;
+  blur.dest    = gegl_buffer_new (GEGL_RECTANGLE (0, 0, blur.width, blur.height),
+                                  gimp_drawable_get_format (GIMP_DRAWABLE (layer)));
+
+  if (gimp_layer_get_mask (layer))
+    {
+      blur.matte    = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_layer_get_mask (layer)));
+      blur.inverted = TRUE;
+    }
+  else if (gimp_layer_get_mask (photo))
+    {
+      blur.matte   = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_layer_get_mask (photo)));
+      blur.matte_x = blur.photo_x;
+      blur.matte_y = blur.photo_y;
+    }
+
+  /*  finer steps for a soft blur, four times the recommended one at the end  */
+  deviation  = MAX (1.5, MIN (blur.width, blur.height) * 0.014);
+  deviation *= SQR (amount / GIMP_BACKGROUND_BLUR_DEFAULT);
+
+  blur.factor       = MAX (1, (gint) (deviation / BLUR_DETAIL));
+  blur.small_width  = (blur.width  + blur.factor - 1) / blur.factor;
+  blur.small_height = (blur.height + blur.factor - 1) / blur.factor;
+  blur.small        = g_new (gfloat,
+                             (gsize) blur.small_width * blur.small_height * 4);
+
+  gegl_parallel_distribute_range (blur.small_height, 1.0,
+                                  blur_shrink_rows, &blur);
+
+  if (deviation > 0.2)
+    {
+      const Babl          *format = babl_format ("RaGaBaA float");
+      const GeglRectangle  rect   = { 0, 0, blur.small_width, blur.small_height };
+      GeglBuffer          *src    = gegl_buffer_new (&rect, format);
+      GeglBuffer          *dest   = gegl_buffer_new (&rect, format);
+
+      gegl_buffer_set (src, &rect, 0, format, blur.small, GEGL_AUTO_ROWSTRIDE);
+      gimp_gegl_apply_gaussian_blur (src, NULL, NULL, dest, NULL,
+                                     deviation / blur.factor,
+                                     deviation / blur.factor,
+                                     GAUSSIAN_BLUR_ABYSS_CLAMP);
+      gegl_buffer_get (dest, &rect, 1.0, format, blur.small,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      g_object_unref (src);
+      g_object_unref (dest);
+    }
+
+  gegl_parallel_distribute_range (blur.height, 64.0, blur_enlarge_rows, &blur);
+
+  g_free (blur.small);
+
+  return blur.dest;
+}
+
+static void
+set_blur_amount (GimpLayer *layer,
+                 gdouble    amount,
+                 gboolean   push_undo)
+{
+  GimpParasite *parasite;
+  gchar         text[G_ASCII_DTOSTR_BUF_SIZE];
+
+  g_ascii_formatd (text, sizeof (text), "%.4f", amount);
+
+  parasite = gimp_parasite_new (BLUR_PARASITE,
+                                GIMP_PARASITE_PERSISTENT |
+                                GIMP_PARASITE_UNDOABLE,
+                                strlen (text) + 1, text);
+  gimp_item_parasite_attach (GIMP_ITEM (layer), parasite, push_undo);
+  gimp_parasite_free (parasite);
+}
+
+GimpLayer *
+gimp_image_blur_background (GimpImage *image,
+                            gdouble    amount)
+{
+  GimpLayer  *photo;
+  GimpLayer  *layer;
+  GeglBuffer *blurred;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+
+  photo  = gimp_image_get_photo (image);
+  amount = CLAMP (amount, 0.0, 1.0);
 
   if (! photo)
     return NULL;
@@ -607,78 +953,86 @@ gimp_image_blur_background (GimpImage *image)
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Blur Background"));
 
-  format = babl_format_with_space ("RGBA float",
-                                   gimp_drawable_get_space (GIMP_DRAWABLE (photo)));
-  extent = *GEGL_RECTANGLE (0, 0,
-                            gimp_image_get_width  (image),
-                            gimp_image_get_height (image));
-  gimp_item_get_offset (GIMP_ITEM (photo), &off_x, &off_y);
-
-  hole    = gegl_buffer_new (&extent, format);
-  blurred = gegl_buffer_new (&extent, format);
-
-  gimp_gegl_buffer_copy (gimp_drawable_get_buffer (GIMP_DRAWABLE (photo)), NULL,
-                         GEGL_ABYSS_NONE, hole,
-                         GEGL_RECTANGLE (off_x, off_y, 0, 0));
-
-  /*  Take the subject out first, otherwise its colors make a glowing edge
-   *  around it. The place just around it still has some of them.
-   */
-  if (! gimp_channel_is_empty (selection))
-    {
-      iter = gegl_buffer_iterator_new (hole, NULL, 0, format,
-                                       GEGL_ACCESS_READWRITE, GEGL_ABYSS_NONE,
-                                       2);
-      gegl_buffer_iterator_add (iter,
-                                gimp_drawable_get_buffer (GIMP_DRAWABLE (selection)),
-                                NULL, 0, babl_format ("Y float"),
-                                GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
-
-      while (gegl_buffer_iterator_next (iter))
-        {
-          gfloat       *p = iter->items[0].data;
-          const gfloat *m = iter->items[1].data;
-          gint          i;
-
-          for (i = 0; i < iter->length; i++, p += 4)
-            {
-              gfloat rest = CLAMP (1.0f - 1.6f * m[i], 0.0f, 1.0f);
-
-              p[3] *= rest * rest + 1e-4f;
-            }
-        }
-    }
-
-  size = MIN (extent.width, extent.height);
-  gimp_gegl_apply_gaussian_blur (hole, NULL, NULL, blurred, NULL,
-                                 MAX (1.5, size * 0.014),
-                                 MAX (1.5, size * 0.014),
-                                 GAUSSIAN_BLUR_ABYSS_CLAMP);
-  g_object_unref (hole);
-
-  iter = gegl_buffer_iterator_new (blurred, NULL, 0, format,
-                                   GEGL_ACCESS_READWRITE, GEGL_ABYSS_NONE, 1);
-  while (gegl_buffer_iterator_next (iter))
-    {
-      gfloat *p = iter->items[0].data;
-      gint    i;
-
-      for (i = 0; i < iter->length; i++, p += 4)
-        p[3] = 1.0f;
-    }
-
   layer = new_layer (image, _("Blurred background"),
-                     extent.width, extent.height);
-  gimp_gegl_buffer_copy (blurred, NULL, GEGL_ABYSS_NONE,
-                         gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
-                         NULL);
-  g_object_unref (blurred);
-
+                     gimp_image_get_width  (image),
+                     gimp_image_get_height (image));
+  set_blur_amount (layer, amount, FALSE);
   add_background (image, layer);
+
+  /*  now it has the mask  */
+  blurred = render_background_blur (layer, photo, amount);
+  gimp_drawable_set_buffer (GIMP_DRAWABLE (layer), FALSE, NULL, blurred);
+  g_object_unref (blurred);
 
   gimp_image_undo_group_end (image);
 
   return layer;
+}
+
+static GimpLayer *
+find_blurred_background (GimpImage *image)
+{
+  GimpLayer *layer = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
+
+  return (layer && gimp_item_parasite_find (GIMP_ITEM (layer), BLUR_PARASITE) ?
+          layer : NULL);
+}
+
+gdouble
+gimp_image_get_background_blur (GimpImage *image)
+{
+  const GimpParasite *parasite;
+  GimpLayer          *layer;
+  const gchar        *data;
+  gchar              *text;
+  guint32             size;
+  gdouble             amount;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), -1.0);
+
+  layer = find_blurred_background (image);
+  if (! layer)
+    return -1.0;
+
+  parasite = gimp_item_parasite_find (GIMP_ITEM (layer), BLUR_PARASITE);
+  data     = gimp_parasite_get_data (parasite, &size);
+  text     = g_strndup (data, size);
+  amount   = g_ascii_strtod (text, NULL);
+  g_free (text);
+
+  return CLAMP (amount, 0.0, 1.0);
+}
+
+void
+gimp_image_set_background_blur (GimpImage *image,
+                                gdouble    amount,
+                                gboolean   push_undo)
+{
+  GimpLayer  *layer;
+  GimpLayer  *photo;
+  GeglBuffer *blurred;
+
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+
+  layer  = find_blurred_background (image);
+  photo  = gimp_image_get_photo (image);
+  amount = CLAMP (amount, 0.0, 1.0);
+
+  if (! layer || ! photo)
+    return;
+
+  if (push_undo)
+    gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                 C_("undo-type", "Blur Background"));
+
+  blurred = render_background_blur (layer, photo, amount);
+  gimp_drawable_set_buffer (GIMP_DRAWABLE (layer), push_undo, NULL, blurred);
+  g_object_unref (blurred);
+
+  set_blur_amount (layer, amount, push_undo);
+
+  if (push_undo)
+    gimp_image_undo_group_end (image);
 }
 
 GimpLayer *
@@ -708,6 +1062,13 @@ gimp_image_color_background (GimpImage *image,
       gegl_buffer_set_color (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
                              NULL, color);
       gimp_drawable_update (GIMP_DRAWABLE (layer), 0, 0, -1, -1);
+
+      /*  it was a blurred one until now  */
+      if (gimp_item_parasite_find (GIMP_ITEM (layer), BLUR_PARASITE))
+        {
+          gimp_item_parasite_detach (GIMP_ITEM (layer), BLUR_PARASITE, TRUE);
+          gimp_item_rename (GIMP_ITEM (layer), _("Background color"), NULL);
+        }
     }
   else
     {

@@ -59,6 +59,8 @@ libappoperations_sources = [
   'gimpoperationshrink.c',
   'gimpoperationthreshold.c',
   'gimpoperationthresholdalpha.c',
+  'gimpoperationtitlestyle.c',
+  'gimptitlestyle.c',
 
   'operations-enums.c',
   stamp_operations_enums,

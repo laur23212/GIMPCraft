@@ -235,6 +235,16 @@ get_anchor (const Head     *head,
     case GIMP_FACE_ANGEL:
     case GIMP_FACE_DEVIL:
     case GIMP_FACE_SANTA:
+    case GIMP_FACE_PARTY:
+    case GIMP_FACE_WIZARD:
+    case GIMP_FACE_TOP_HAT:
+    case GIMP_FACE_COWBOY:
+    case GIMP_FACE_PIRATE:
+    case GIMP_FACE_GRADUATE:
+    case GIMP_FACE_CHEF:
+    case GIMP_FACE_VIKING:
+    case GIMP_FACE_UNICORN:
+    case GIMP_FACE_REINDEER:
       p.x = head->middle.x;
       p.y = head->forehead.y;
       break;
@@ -246,6 +256,11 @@ get_anchor (const Head     *head,
     case GIMP_FACE_MUSTACHE:
       p.x = head->mouth.x;
       p.y = (head->nose.y + head->upper.y) / 2.0;
+      break;
+
+    case GIMP_FACE_BOW_TIE:
+      p.x = head->chin.x;
+      p.y = head->chin.y + 0.42;
       break;
 
     default:
@@ -797,6 +812,746 @@ draw_cat_ear (cairo_t *cr)
   fill_shaded (cr, 0, -0.5, 0, 0.05, 0xffb9c8, 0xe0788f, 0xb75a70);
 }
 
+/*  A brim or a band around the head, seen from a little below  */
+static void
+brim_path (cairo_t *cr,
+           gdouble  x,
+           gdouble  y,
+           gdouble  width,
+           gdouble  up,
+           gdouble  down)
+{
+  cairo_move_to  (cr, x - width, y);
+  cairo_curve_to (cr, x - width * 0.5, y - up, x + width * 0.5, y - up, x + width, y);
+  cairo_curve_to (cr, x + width * 0.5, y + down, x - width * 0.5, y + down, x - width, y);
+  cairo_close_path (cr);
+}
+
+static void
+draw_butterfly (cairo_t *cr,
+                guint32  light,
+                guint32  dark)
+{
+  gint i;
+
+  for (i = 0; i < 2; i++)
+    {
+      cairo_save (cr);
+      cairo_scale (cr, i ? 1.0 : -1.0, 1.0);
+
+      cairo_move_to  (cr, 0.03, 0.02);
+      cairo_curve_to (cr, 0.15, 0.02, 0.62, 0.12, 0.50, 0.38);
+      cairo_curve_to (cr, 0.42, 0.62, 0.12, 0.45, 0.03, 0.08);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, 0, 0.5, 0.5, light, dark, 0x2a1c30);
+
+      cairo_move_to  (cr, 0.03, 0.04);
+      cairo_curve_to (cr, 0.10, -0.35, 0.50, -0.68, 0.76, -0.50);
+      cairo_curve_to (cr, 0.92, -0.32, 0.60, 0.10, 0.03, 0.06);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0.05, 0, 0.8, -0.5, light, dark, 0x2a1c30);
+
+      ellipse (cr, 0.56, -0.34, 0.085, 0.075);
+      set_rgb (cr, 0xffffff, 0.8);
+      cairo_fill (cr);
+      ellipse (cr, 0.34, 0.33, 0.055, 0.055);
+      cairo_fill (cr);
+
+      set_rgb (cr, 0x2a1c30, 1.0);
+      cairo_set_line_width (cr, 0.025);
+      cairo_move_to  (cr, 0.01, -0.16);
+      cairo_curve_to (cr, 0.04, -0.34, 0.10, -0.42, 0.18, -0.46);
+      cairo_stroke (cr);
+      cairo_restore (cr);
+    }
+
+  ellipse (cr, 0, 0.06, 0.05, 0.27);
+  set_rgb (cr, 0x2a1c30, 1.0);
+  cairo_fill (cr);
+}
+
+static void
+draw_hats (cairo_t    *cr,
+           const Head *head)
+{
+  const gfloat *a   = head->amounts;
+  gdouble       top = head->forehead.y;
+  gdouble       mx  = head->middle.x;
+  gdouble       hw  = head->half_width;
+  gdouble       size;
+  gint          i, k;
+
+  if (a[GIMP_FACE_PARTY] > 0.0f)
+    {
+      static const guint32 dots[4] = { 0xffe14d, 0x4dd2ff, 0xffffff, 0x8cf06a };
+      gdouble w = hw * 0.62;
+      gdouble h = 0.8 + 0.8 * a[GIMP_FACE_PARTY];
+      gdouble y = top - 0.02;
+
+      begin_place (cr, head, GIMP_FACE_PARTY);
+      cairo_move_to  (cr, mx - w, y - 0.08);
+      cairo_line_to  (cr, mx, y - h);
+      cairo_line_to  (cr, mx + w, y - 0.08);
+      cairo_curve_to (cr, mx + w * 0.5, y + 0.1, mx - w * 0.5, y + 0.1, mx - w, y - 0.08);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - w, 0, mx + w, 0, 0xff6fae, 0xb0289a, 0x6d1460);
+
+      for (i = 0; i < 9; i++)
+        {
+          static const gdouble at[9][2] = { { -0.62, 0.10 }, { -0.18, 0.09 }, { 0.28, 0.08 },
+                                            {  0.68, 0.12 }, { -0.42, 0.33 }, { 0.10, 0.32 },
+                                            {  0.52, 0.36 }, { -0.12, 0.56 }, { 0.20, 0.62 } };
+          gdouble t = at[i][1];
+
+          ellipse (cr, mx + at[i][0] * w * (1.0 - t * 0.55), y - 0.05 - t * h,
+                   0.065, 0.065);
+          set_rgb (cr, dots[i % 4], 1.0);
+          cairo_fill (cr);
+        }
+
+      star_path (cr, mx, y - h, 0.24, 0.55, 9);
+      fill_shaded (cr, 0, y - h - 0.2, 0, y - h + 0.2, 0xfff3a0, 0xffb52e, 0xb87410);
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_WIZARD] > 0.0f)
+    {
+      gdouble w = hw * 0.86;
+      gdouble h = 0.9 + 0.9 * a[GIMP_FACE_WIZARD];
+      gdouble y = top - 0.05;
+
+      begin_place (cr, head, GIMP_FACE_WIZARD);
+      cairo_move_to  (cr, mx - w, y);
+      cairo_curve_to (cr, mx - w * 0.6, y - h * 0.3, mx - w * 0.42, y - h * 0.7,
+                      mx + w * 0.05, y - h);
+      cairo_curve_to (cr, mx + w * 0.3, y - h * 1.1, mx + w * 0.62, y - h * 1.02,
+                      mx + w * 0.72, y - h * 0.84);
+      cairo_curve_to (cr, mx + w * 0.42, y - h * 0.92, mx + w * 0.34, y - h * 0.8,
+                      mx + w * 0.42, y - h * 0.62);
+      cairo_curve_to (cr, mx + w * 0.56, y - h * 0.4, mx + w * 0.75, y - h * 0.2,
+                      mx + w, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - w, 0, mx + w, 0, 0x6257c9, 0x2a2170, 0x150f40);
+
+      star_path (cr, mx - w * 0.22, y - h * 0.42, 0.13, 0.45, 5);
+      star_path (cr, mx + w * 0.28, y - h * 0.32, 0.09, 0.45, 5);
+      star_path (cr, mx + w * 0.10, y - h * 0.72, 0.10, 0.45, 5);
+      set_rgb (cr, 0xffdc5e, 1.0);
+      cairo_fill (cr);
+
+      brim_path (cr, mx, y, hw * 1.42, 0.26, 0.2);
+      fill_shaded (cr, 0, y - 0.2, 0, y + 0.15, 0x6257c9, 0x2a2170, 0x150f40);
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_TOP_HAT] > 0.0f)
+    {
+      gdouble w = hw * 0.76;
+      gdouble h = 0.65 + 0.7 * a[GIMP_FACE_TOP_HAT];
+      gdouble y = top - 0.03;
+
+      begin_place (cr, head, GIMP_FACE_TOP_HAT);
+      cairo_move_to  (cr, mx - w, y);
+      cairo_curve_to (cr, mx - w * 0.92, y - h * 0.4, mx - w * 0.95, y - h * 0.7,
+                      mx - w * 1.1, y - h);
+      cairo_curve_to (cr, mx - w * 0.5, y - h - 0.12, mx + w * 0.5, y - h - 0.12,
+                      mx + w * 1.1, y - h);
+      cairo_curve_to (cr, mx + w * 0.95, y - h * 0.7, mx + w * 0.92, y - h * 0.4,
+                      mx + w, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - w, 0, mx + w, 0, 0x4c4d58, 0x15161b, 0x08080a);
+
+      cairo_move_to  (cr, mx - w, y);
+      cairo_line_to  (cr, mx - w * 0.95, y - 0.24);
+      cairo_curve_to (cr, mx - w * 0.4, y - 0.32, mx + w * 0.4, y - 0.32,
+                      mx + w * 0.95, y - 0.24);
+      cairo_line_to  (cr, mx + w, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - w, 0, mx + w, 0, 0xd8344a, 0x861226, 0x4d0712);
+
+      brim_path (cr, mx, y - 0.02, hw * 1.2, 0.14, 0.18);
+      fill_shaded (cr, 0, y - 0.15, 0, y + 0.13, 0x4c4d58, 0x15161b, 0x08080a);
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_COWBOY] > 0.0f)
+    {
+      gdouble w = hw * 0.8;
+      gdouble h = 0.55 + 0.6 * a[GIMP_FACE_COWBOY];
+      gdouble y = top - 0.04;
+
+      begin_place (cr, head, GIMP_FACE_COWBOY);
+      cairo_move_to  (cr, mx - w, y);
+      cairo_curve_to (cr, mx - w * 0.95, y - h * 0.6, mx - w * 0.75, y - h * 1.15,
+                      mx - w * 0.38, y - h * 1.08);
+      cairo_curve_to (cr, mx - w * 0.15, y - h * 1.02, mx - w * 0.1, y - h * 0.86,
+                      mx, y - h * 0.86);
+      cairo_curve_to (cr, mx + w * 0.1, y - h * 0.86, mx + w * 0.15, y - h * 1.02,
+                      mx + w * 0.38, y - h * 1.08);
+      cairo_curve_to (cr, mx + w * 0.75, y - h * 1.15, mx + w * 0.95, y - h * 0.6,
+                      mx + w, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - h, 0, y, 0xc98d52, 0x7d4c22, 0x432610);
+
+      cairo_move_to  (cr, mx - w, y);
+      cairo_line_to  (cr, mx - w * 0.97, y - 0.17);
+      cairo_curve_to (cr, mx - w * 0.4, y - 0.25, mx + w * 0.4, y - 0.25,
+                      mx + w * 0.97, y - 0.17);
+      cairo_line_to  (cr, mx + w, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - 0.2, 0, y, 0x5a3015, 0x331a0a, 0x1f0f05);
+
+      /*  the sides of the brim are bent up  */
+      cairo_move_to  (cr, mx - hw * 1.72, y - 0.42);
+      cairo_curve_to (cr, mx - hw * 1.2, y - 0.02, mx - hw * 0.6, y - 0.1, mx, y - 0.08);
+      cairo_curve_to (cr, mx + hw * 0.6, y - 0.1, mx + hw * 1.2, y - 0.02,
+                      mx + hw * 1.72, y - 0.42);
+      cairo_curve_to (cr, mx + hw * 1.5, y + 0.12, mx + hw * 0.7, y + 0.2, mx, y + 0.18);
+      cairo_curve_to (cr, mx - hw * 0.7, y + 0.2, mx - hw * 1.5, y + 0.12,
+                      mx - hw * 1.72, y - 0.42);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - 0.3, 0, y + 0.18, 0xd69a5e, 0x86532a, 0x432610);
+
+      star_path (cr, mx, y - 0.12, 0.13, 0.45, 5);
+      fill_shaded (cr, 0, y - 0.25, 0, y, 0xfff0a8, 0xd9a021, 0x7c5206);
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_PIRATE] > 0.0f)
+    {
+      gdouble w = hw * 1.42;
+      gdouble h = 0.6 + 0.6 * a[GIMP_FACE_PIRATE];
+      gdouble y = top + 0.04;
+      gdouble s = 0.55 + 0.4 * a[GIMP_FACE_PIRATE];
+      gdouble sy = y - h * 0.52;
+
+      begin_place (cr, head, GIMP_FACE_PIRATE);
+      cairo_move_to  (cr, mx - w, y - 0.12);
+      cairo_curve_to (cr, mx - w * 0.75, y - h * 0.4, mx - w * 0.5, y - h * 1.15,
+                      mx, y - h * 1.15);
+      cairo_curve_to (cr, mx + w * 0.5, y - h * 1.15, mx + w * 0.75, y - h * 0.4,
+                      mx + w, y - 0.12);
+      cairo_curve_to (cr, mx + w * 0.6, y + 0.02, mx + w * 0.4, y - 0.12, mx, y - 0.12);
+      cairo_curve_to (cr, mx - w * 0.4, y - 0.12, mx - w * 0.6, y + 0.02,
+                      mx - w, y - 0.12);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - h, 0, y, 0x474652, 0x141318, 0x08080a);
+
+      set_rgb (cr, 0xe0b040, 1.0);
+      cairo_set_line_width (cr, 0.05);
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      cairo_move_to  (cr, mx - w * 0.92, y - 0.17);
+      cairo_curve_to (cr, mx - w * 0.7, y - h * 0.42, mx - w * 0.48, y - h * 1.05,
+                      mx, y - h * 1.05);
+      cairo_curve_to (cr, mx + w * 0.48, y - h * 1.05, mx + w * 0.7, y - h * 0.42,
+                      mx + w * 0.92, y - 0.17);
+      cairo_stroke (cr);
+
+      /*  bones and a skull  */
+      cairo_save (cr);
+      cairo_translate (cr, mx, sy);
+      cairo_scale (cr, s, s);
+      set_rgb (cr, 0xf4f0e6, 1.0);
+      cairo_set_line_width (cr, 0.075);
+      for (i = 0; i < 2; i++)
+        {
+          gdouble out = i ? 1.0 : -1.0;
+
+          cairo_move_to (cr, -0.34 * out, -0.14);
+          cairo_line_to (cr,  0.34 * out,  0.24);
+          cairo_stroke (cr);
+          for (k = 0; k < 2; k++)
+            {
+              ellipse (cr, (k ? -0.36 : 0.36) * out, (k ? -0.19 : 0.20), 0.055, 0.055);
+              ellipse (cr, (k ? -0.40 : 0.40) * out, (k ? -0.13 : 0.28), 0.055, 0.055);
+            }
+          cairo_fill (cr);
+        }
+      ellipse (cr, 0, -0.05, 0.21, 0.19);
+      fill_shaded (cr, 0, -0.24, 0, 0.14, 0xffffff, 0xddd6c4, 0x6b6557);
+      cairo_rectangle (cr, -0.1, 0.09, 0.2, 0.12);
+      fill_shaded (cr, 0, 0.09, 0, 0.21, 0xf4f0e6, 0xd2cab6, 0x6b6557);
+      ellipse (cr, -0.08, -0.03, 0.055, 0.06);
+      ellipse (cr,  0.08, -0.03, 0.055, 0.06);
+      ellipse (cr,  0.0,   0.055, 0.022, 0.03);
+      set_rgb (cr, 0x141318, 1.0);
+      cairo_fill (cr);
+      cairo_restore (cr);
+
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_GRADUATE] > 0.0f)
+    {
+      gdouble y;
+
+      size = 0.75 + 0.45 * a[GIMP_FACE_GRADUATE];
+      y    = top - 0.38 * size;
+
+      begin_place (cr, head, GIMP_FACE_GRADUATE);
+      cairo_move_to  (cr, mx - hw * 0.84, top - 0.42 * size);
+      cairo_line_to  (cr, mx - hw * 0.88, top + 0.02);
+      cairo_curve_to (cr, mx - hw * 0.4, top - 0.1, mx + hw * 0.4, top - 0.1,
+                      mx + hw * 0.88, top + 0.02);
+      cairo_line_to  (cr, mx + hw * 0.84, top - 0.42 * size);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, top - 0.4, 0, top, 0x20222c, 0x3b3e4d, 0x08080a);
+
+      cairo_move_to (cr, mx, y - 0.42 * size);
+      cairo_line_to (cr, mx + hw * 1.5 * size, y - 0.1 * size);
+      cairo_line_to (cr, mx, y + 0.24 * size);
+      cairo_line_to (cr, mx - hw * 1.5 * size, y - 0.1 * size);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - 0.4 * size, 0, y + 0.24 * size, 0x555a6e, 0x23252f, 0x08080a);
+
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      set_rgb (cr, 0xe3ab2c, 1.0);
+      cairo_set_line_width (cr, 0.045);
+      cairo_move_to  (cr, mx, y - 0.1 * size);
+      cairo_curve_to (cr, mx + hw * 0.5, y - 0.08 * size, mx + hw * 1.1 * size, y - 0.1 * size,
+                      mx + hw * 1.12 * size, y + 0.42 * size);
+      cairo_stroke (cr);
+      ellipse (cr, mx, y - 0.1 * size, 0.06, 0.04);
+      cairo_fill (cr);
+
+      cairo_move_to (cr, mx + hw * 1.12 * size - 0.05, y + 0.4 * size);
+      cairo_line_to (cr, mx + hw * 1.12 * size + 0.05, y + 0.4 * size);
+      cairo_line_to (cr, mx + hw * 1.12 * size + 0.1,  y + 0.76 * size);
+      cairo_line_to (cr, mx + hw * 1.12 * size - 0.1,  y + 0.76 * size);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y + 0.4 * size, 0, y + 0.76 * size, 0xffdf7a, 0xd3900f, 0x7c5206);
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_CHEF] > 0.0f)
+    {
+      static const gdouble puffs[5][3] = { { -0.78, 0.74, 0.40 }, { 0.78, 0.74, 0.40 },
+                                           { -0.36, 0.98, 0.44 }, { 0.36, 0.98, 0.44 },
+                                           {  0.00, 0.80, 0.50 } };
+      gdouble w = hw * 0.8;
+      gdouble h = 0.6 + 0.6 * a[GIMP_FACE_CHEF];
+      gdouble y = top;
+
+      begin_place (cr, head, GIMP_FACE_CHEF);
+
+      /*  one edge around all of it first  */
+      for (k = 0; k < 2; k++)
+        for (i = 0; i < 5; i++)
+          {
+            gdouble px = mx + puffs[i][0] * w;
+            gdouble py = y - puffs[i][1] * h;
+            gdouble r  = puffs[i][2] * (0.55 + 0.45 * h) + (k ? 0.0 : 0.025);
+
+            ellipse (cr, px, py, r, r);
+            if (k)
+              {
+                cairo_pattern_t *pattern;
+
+                pattern = cairo_pattern_create_linear (0, py - r, 0, py + r);
+                add_stop (pattern, 0.0, 0xffffff, 1.0);
+                add_stop (pattern, 0.6, 0xfafbfd, 1.0);
+                add_stop (pattern, 1.0, 0xe3e6ec, 1.0);
+                cairo_set_source (cr, pattern);
+                cairo_pattern_destroy (pattern);
+              }
+            else
+              {
+                set_rgb (cr, 0xa4aab6, 1.0);
+              }
+            cairo_fill (cr);
+          }
+
+      cairo_move_to  (cr, mx - w * 1.02, y - h * 0.58);
+      cairo_line_to  (cr, mx - w, y);
+      cairo_curve_to (cr, mx - w * 0.5, y + 0.09, mx + w * 0.5, y + 0.09, mx + w, y);
+      cairo_line_to  (cr, mx + w * 1.02, y - h * 0.58);
+      cairo_curve_to (cr, mx + w * 0.5, y - h * 0.5, mx - w * 0.5, y - h * 0.5,
+                      mx - w * 1.02, y - h * 0.58);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - w, 0, mx + w, 0, 0xffffff, 0xd6dae2, 0xa4aab6);
+
+      set_rgb (cr, 0xa4aab6, 0.55);
+      cairo_set_line_width (cr, 0.018);
+      for (i = -3; i <= 3; i++)
+        {
+          cairo_move_to (cr, mx + i * w * 0.27, y - h * 0.5);
+          cairo_line_to (cr, mx + i * w * 0.27, y + 0.02);
+          cairo_stroke (cr);
+        }
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_VIKING] > 0.0f)
+    {
+      gdouble w = hw * 1.04;
+      gdouble h;
+      gdouble y = top + 0.06;
+
+      size = 0.7 + 0.5 * a[GIMP_FACE_VIKING];
+      h    = 0.9 * size;
+
+      begin_place (cr, head, GIMP_FACE_VIKING);
+      for (i = 0; i < 2; i++)
+        {
+          cairo_save (cr);
+          cairo_translate (cr, mx + (i ? 1 : -1) * w * 0.86, y - 0.36 * size);
+          cairo_scale (cr, (i ? 1 : -1) * size, size);
+          cairo_move_to  (cr, -0.05, -0.18);
+          cairo_curve_to (cr, 0.35, -0.12, 0.52, -0.45, 0.42, -1.0);
+          cairo_curve_to (cr, 0.86, -0.5, 0.72, 0.2, -0.02, 0.2);
+          cairo_close_path (cr);
+          fill_shaded (cr, 0, 0.1, 0.4, -0.95, 0xfdf4dc, 0xb99a68, 0x5e4a2a);
+          cairo_restore (cr);
+        }
+
+      cairo_move_to  (cr, mx - w, y);
+      cairo_curve_to (cr, mx - w, y - h * 1.3, mx + w, y - h * 1.3, mx + w, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - w, y - h, mx + w, y, 0xe6ebf2, 0x7b8594, 0x3c434e);
+
+      cairo_move_to  (cr, mx - 0.1, y);
+      cairo_line_to  (cr, mx - 0.07, y - h * 0.96);
+      cairo_line_to  (cr, mx + 0.07, y - h * 0.96);
+      cairo_line_to  (cr, mx + 0.1, y);
+      cairo_close_path (cr);
+      fill_shaded (cr, mx - 0.1, 0, mx + 0.1, 0, 0xf1cf73, 0xa8731a, 0x5a3c08);
+
+      cairo_move_to  (cr, mx - w * 1.03, y - 0.14);
+      cairo_curve_to (cr, mx - w * 0.5, y - 0.24, mx + w * 0.5, y - 0.24,
+                      mx + w * 1.03, y - 0.14);
+      cairo_line_to  (cr, mx + w * 1.03, y + 0.08);
+      cairo_curve_to (cr, mx + w * 0.5, y - 0.02, mx - w * 0.5, y - 0.02,
+                      mx - w * 1.03, y + 0.08);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - 0.2, 0, y + 0.06, 0xf1cf73, 0xa8731a, 0x5a3c08);
+
+      for (i = -3; i <= 3; i++)
+        {
+          ellipse (cr, mx + i * w * 0.3, y - 0.105 + 0.01 * i * i, 0.04, 0.04);
+          fill_shaded (cr, 0, y - 0.15, 0, y, 0xffffff, 0x8a93a0, 0x5a3c08);
+        }
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_UNICORN] > 0.0f)
+    {
+      static const guint32 mane[5][2] = { { 0xff9ecb, 0xe85a9c }, { 0xffd48a, 0xf09a3e },
+                                          { 0xa9f0c0, 0x48bd7e }, { 0xa5dcff, 0x4a9be0 },
+                                          { 0xd9b8ff, 0x9462d6 } };
+
+      size = 0.65 + 0.55 * a[GIMP_FACE_UNICORN];
+
+      begin_place (cr, head, GIMP_FACE_UNICORN);
+      cairo_translate (cr, mx, top);
+      for (i = 0; i < 2; i++)
+        {
+          cairo_save (cr);
+          cairo_translate (cr, (i ? 1 : -1) * hw * 0.62, 0.0);
+          cairo_rotate (cr, (i ? 1 : -1) * 0.35);
+          cairo_scale (cr, size, size);
+          cairo_move_to  (cr, -0.18, 0.08);
+          cairo_curve_to (cr, -0.28, -0.25, -0.12, -0.52, 0.0, -0.66);
+          cairo_curve_to (cr,  0.12, -0.52, 0.28, -0.25, 0.18, 0.08);
+          cairo_close_path (cr);
+          fill_shaded (cr, 0, -0.6, 0, 0.1, 0xffffff, 0xddd3e2, 0xa294aa);
+          cairo_move_to  (cr, -0.08, -0.02);
+          cairo_curve_to (cr, -0.15, -0.22, -0.07, -0.4, 0.0, -0.48);
+          cairo_curve_to (cr,  0.07, -0.4, 0.15, -0.22, 0.08, -0.02);
+          cairo_close_path (cr);
+          fill_shaded (cr, 0, -0.48, 0, 0, 0xffc4dc, 0xef8db4, 0xd8779e);
+          cairo_restore (cr);
+        }
+
+      cairo_save (cr);
+      cairo_scale (cr, size, size);
+      cairo_move_to  (cr, -0.17, 0.02);
+      cairo_line_to  (cr,  0.0, -1.3);
+      cairo_line_to  (cr,  0.17, 0.02);
+      cairo_close_path (cr);
+      fill_shaded (cr, -0.17, 0, 0.17, 0, 0xfff2b8, 0xe0a63a, 0x94681a);
+      set_rgb (cr, 0x94681a, 0.7);
+      cairo_set_line_width (cr, 0.025);
+      for (i = 0; i < 6; i++)
+        {
+          gdouble y = -0.06 - i * 0.18;
+          gdouble w = 0.17 * (1.0 + y / 1.3);
+
+          cairo_move_to  (cr, -w, y);
+          cairo_curve_to (cr, -w * 0.3, y + 0.05, w * 0.4, y - 0.02, w * 0.93, y - 0.09);
+          cairo_stroke (cr);
+        }
+      cairo_restore (cr);
+
+      for (i = 0; i < 5; i++)
+        {
+          cairo_save (cr);
+          cairo_translate (cr, (i - 2) * 0.2 * size, 0.03 * abs (i - 2));
+          cairo_rotate (cr, (i - 2) * -0.28);
+          cairo_scale (cr, size, size);
+          cairo_move_to  (cr, -0.13, -0.1);
+          cairo_curve_to (cr, -0.1, -0.25, 0.1, -0.25, 0.13, -0.1);
+          cairo_curve_to (cr,  0.16, 0.1, 0.1, 0.24, 0.0, 0.36);
+          cairo_curve_to (cr,  0.0, 0.2, -0.14, 0.1, -0.13, -0.1);
+          cairo_close_path (cr);
+          fill_shaded (cr, 0, -0.2, 0, 0.35, mane[i][0], mane[i][1], mane[i][1]);
+          cairo_restore (cr);
+        }
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_REINDEER] > 0.0f)
+    {
+      size = 0.65 + 0.5 * a[GIMP_FACE_REINDEER];
+
+      begin_place (cr, head, GIMP_FACE_REINDEER);
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
+      for (i = 0; i < 2; i++)
+        {
+          cairo_save (cr);
+          cairo_translate (cr, mx + (i ? 1 : -1) * hw * 0.42, top - 0.02);
+          cairo_scale (cr, (i ? 1 : -1) * size, size);
+
+          for (k = 0; k < 2; k++)
+            {
+              set_rgb (cr, k ? 0xa8713d : 0x4f2f14, 1.0);
+              cairo_set_line_width (cr, k ? 0.105 : 0.15);
+              cairo_move_to  (cr, 0.0, 0.05);
+              cairo_curve_to (cr, 0.05, -0.4, 0.5, -0.5, 0.52, -1.15);
+              cairo_move_to  (cr, 0.12, -0.32);
+              cairo_curve_to (cr, 0.02, -0.5, -0.02, -0.6, -0.02, -0.78);
+              cairo_move_to  (cr, 0.36, -0.62);
+              cairo_curve_to (cr, 0.3, -0.8, 0.24, -0.9, 0.24, -1.06);
+              cairo_move_to  (cr, 0.42, -0.72);
+              cairo_curve_to (cr, 0.6, -0.76, 0.74, -0.84, 0.82, -1.0);
+              cairo_stroke (cr);
+            }
+
+          cairo_save (cr);
+          cairo_translate (cr, 0.38, 0.0);
+          cairo_rotate (cr, 1.0);
+          cairo_move_to  (cr, -0.12, 0.05);
+          cairo_curve_to (cr, -0.26, -0.2, -0.14, -0.46, 0.0, -0.58);
+          cairo_curve_to (cr,  0.14, -0.46, 0.26, -0.2, 0.12, 0.05);
+          cairo_close_path (cr);
+          fill_shaded (cr, 0, -0.55, 0, 0.05, 0xb98452, 0x7a4a22, 0x4f2f14);
+          ellipse (cr, 0, -0.24, 0.07, 0.17);
+          set_rgb (cr, 0xf0c9a8, 1.0);
+          cairo_fill (cr);
+          cairo_restore (cr);
+          cairo_restore (cr);
+        }
+      cairo_restore (cr);
+
+      if (! head->only_placed)
+        {
+          glow (cr, head->nose.x, head->nose.y - 0.02, 0.42, 0.4, 0xff4030, 0.5);
+          ellipse (cr, head->nose.x, head->nose.y - 0.02, 0.2, 0.185);
+          fill_shaded (cr, 0, head->nose.y - 0.2, 0, head->nose.y + 0.18,
+                       0xff6a58, 0xc01016, 0x7d0508);
+          ellipse (cr, head->nose.x - 0.07, head->nose.y - 0.09, 0.05, 0.035);
+          set_rgb (cr, 0xffffff, 0.85);
+          cairo_fill (cr);
+        }
+    }
+}
+
+static void
+draw_accessories (cairo_t    *cr,
+                  const Head *head)
+{
+  const gfloat *a  = head->amounts;
+  gdouble       mx = head->middle.x;
+  gdouble       hw = head->half_width;
+  gdouble       size;
+  gint          i;
+
+  if (a[GIMP_FACE_GLASSES] > 0.0f)
+    {
+      gdouble r;
+
+      size = 0.85 + 0.35 * a[GIMP_FACE_GLASSES];
+      r    = 0.36 * size;
+
+      begin_place (cr, head, GIMP_FACE_GLASSES);
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      set_rgb (cr, 0x2b1a12, 1.0);
+      cairo_set_line_width (cr, 0.055);
+      for (i = 0; i < 2; i++)
+        {
+          cairo_move_to (cr, head->eye[i].x + (i ? r : -r), -0.04);
+          cairo_line_to (cr, mx + (i ? 1 : -1) * MAX (hw * 0.99, 0.5 + r), -0.06);
+          cairo_stroke (cr);
+        }
+      cairo_move_to  (cr, head->eye[0].x + r * 0.97, -0.03);
+      cairo_curve_to (cr, -0.05, -0.13, 0.05, -0.13, head->eye[1].x - r * 0.97, -0.03);
+      cairo_stroke (cr);
+
+      for (i = 0; i < 2; i++)
+        {
+          gdouble x = head->eye[i].x;
+          gdouble y = head->eye[i].y + 0.03;
+
+          ellipse (cr, x, y, r, r);
+          set_rgb (cr, 0xdff1ff, 0.16);
+          cairo_fill_preserve (cr);
+          set_rgb (cr, 0x2b1a12, 1.0);
+          cairo_set_line_width (cr, 0.075);
+          cairo_stroke_preserve (cr);
+          set_rgb (cr, 0x8a5a36, 1.0);
+          cairo_set_line_width (cr, 0.025);
+          cairo_stroke (cr);
+
+          set_rgb (cr, 0xffffff, 0.55);
+          cairo_set_line_width (cr, 0.035);
+          cairo_new_sub_path (cr);
+          cairo_arc (cr, x, y, r * 0.72, 1.08 * G_PI, 1.36 * G_PI);
+          cairo_stroke (cr);
+        }
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_EYE_PATCH] > 0.0f)
+    {
+      gdouble x = head->eye[1].x;
+      gdouble y = head->eye[1].y;
+
+      size = 0.8 + 0.4 * a[GIMP_FACE_EYE_PATCH];
+
+      begin_place (cr, head, GIMP_FACE_EYE_PATCH);
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      set_rgb (cr, 0x17161b, 1.0);
+      cairo_set_line_width (cr, 0.055);
+      cairo_move_to  (cr, mx - hw * 0.86, head->forehead.y * 0.72);
+      cairo_curve_to (cr, mx - hw * 0.4, head->forehead.y * 0.62,
+                      x - 0.4, y - 0.32, x - 0.2 * size, y - 0.2 * size);
+      cairo_stroke (cr);
+      cairo_move_to  (cr, x + 0.25 * size, y - 0.15 * size);
+      cairo_line_to  (cr, mx + hw * 0.99, y - 0.02);
+      cairo_stroke (cr);
+
+      cairo_move_to  (cr, x - 0.36 * size, y - 0.24 * size);
+      cairo_curve_to (cr, x - 0.12 * size, y - 0.34 * size, x + 0.16 * size, y - 0.33 * size,
+                      x + 0.36 * size, y - 0.2 * size);
+      cairo_curve_to (cr, x + 0.40 * size, y + 0.16 * size, x + 0.16 * size, y + 0.38 * size,
+                      x - 0.02 * size, y + 0.38 * size);
+      cairo_curve_to (cr, x - 0.22 * size, y + 0.36 * size, x - 0.40 * size, y + 0.12 * size,
+                      x - 0.36 * size, y - 0.24 * size);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, y - 0.3 * size, 0, y + 0.38 * size, 0x4d4a57, 0x141317, 0x08080a);
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_HERO] > 0.0f)
+    {
+      gdouble w = MAX (hw * 0.96, 0.85);
+
+      size = 0.8 + 0.4 * a[GIMP_FACE_HERO];
+
+      begin_place (cr, head, GIMP_FACE_HERO);
+
+      /*  with holes for the eyes  */
+      cairo_push_group (cr);
+      cairo_move_to  (cr, 0.0, -0.2 * size);
+      cairo_curve_to (cr, w * 0.3, -0.44 * size, w * 0.75, -0.42 * size,
+                      w * 1.08, -0.5 * size);
+      cairo_curve_to (cr, w * 1.02, 0.0, w * 0.8, 0.42 * size, w * 0.48, 0.4 * size);
+      cairo_curve_to (cr, w * 0.25, 0.38 * size, w * 0.14, 0.14 * size, 0.0, 0.12 * size);
+      cairo_curve_to (cr, - w * 0.14, 0.14 * size, - w * 0.25, 0.38 * size,
+                      - w * 0.48, 0.4 * size);
+      cairo_curve_to (cr, - w * 0.8, 0.42 * size, - w * 1.02, 0.0,
+                      - w * 1.08, -0.5 * size);
+      cairo_curve_to (cr, - w * 0.75, -0.42 * size, - w * 0.3, -0.44 * size,
+                      0.0, -0.2 * size);
+      cairo_close_path (cr);
+      fill_shaded (cr, 0, -0.45 * size, 0, 0.4 * size, 0xf0413c, 0x9d0f1c, 0x4f060d);
+
+      for (i = 0; i < 2; i++)
+        {
+          cairo_save (cr);
+          cairo_translate (cr, head->eye[i].x, head->eye[i].y);
+          cairo_scale (cr, i ? 1.0 : -1.0, 1.0);
+          cairo_move_to  (cr, -0.25, 0.05);
+          cairo_curve_to (cr, -0.12, -0.17, 0.14, -0.2, 0.28, -0.1);
+          cairo_curve_to (cr,  0.2, 0.12, -0.08, 0.19, -0.25, 0.05);
+          cairo_close_path (cr);
+          cairo_restore (cr);
+        }
+      cairo_set_operator (cr, CAIRO_OPERATOR_CLEAR);
+      cairo_fill_preserve (cr);
+      cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
+      set_rgb (cr, 0xffd257, 1.0);
+      cairo_set_line_width (cr, 0.035);
+      cairo_stroke (cr);
+      cairo_pop_group_to_source (cr);
+      cairo_paint (cr);
+
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_BUTTERFLIES] > 0.0f)
+    {
+      static const gdouble at[6][4] = { { -1.30, -0.80, 0.42, -0.5 }, { -0.62, -1.62, 0.34, -0.2 },
+                                        {  0.40, -1.75, 0.44,  0.3 }, {  1.22, -1.10, 0.36,  0.5 },
+                                        {  1.52,  0.05, 0.30,  0.2 }, { -1.56,  0.25, 0.30, -0.3 } };
+      static const guint32 colors[6][2] = { { 0x8fd8ff, 0x2f6fd0 }, { 0xffc68a, 0xe8622a },
+                                            { 0xf3b0ff, 0x9a3fcf }, { 0xfff09a, 0xe8a21c },
+                                            { 0xa8f0c8, 0x1f9c78 }, { 0xffb0cc, 0xdc3a78 } };
+
+      begin_place (cr, head, GIMP_FACE_BUTTERFLIES);
+      for (i = 0; i < 6; i++)
+        {
+          size = at[i][2] * (0.7 + 0.8 * a[GIMP_FACE_BUTTERFLIES]);
+
+          cairo_save (cr);
+          cairo_translate (cr, mx + at[i][0] * hw / 0.95, at[i][1]);
+          cairo_rotate (cr, at[i][3]);
+          cairo_scale (cr, size, size);
+          draw_butterfly (cr, colors[i][0], colors[i][1]);
+          cairo_restore (cr);
+        }
+      cairo_restore (cr);
+    }
+
+  if (a[GIMP_FACE_BOW_TIE] > 0.0f)
+    {
+      gdouble y = head->chin.y + 0.42;
+
+      size = 0.75 + 0.6 * a[GIMP_FACE_BOW_TIE];
+
+      begin_place (cr, head, GIMP_FACE_BOW_TIE);
+      for (i = 0; i < 2; i++)
+        {
+          gint k;
+
+          cairo_save (cr);
+          cairo_translate (cr, head->chin.x, y);
+          cairo_scale (cr, (i ? 1 : -1) * size, size);
+          cairo_move_to  (cr, 0.05, -0.08);
+          cairo_curve_to (cr, 0.25, -0.2, 0.42, -0.32, 0.62, -0.3);
+          cairo_curve_to (cr, 0.7, -0.1, 0.7, 0.1, 0.62, 0.3);
+          cairo_curve_to (cr, 0.42, 0.32, 0.25, 0.2, 0.05, 0.08);
+          cairo_close_path (cr);
+          fill_shaded (cr, 0.05, 0, 0.65, 0, 0x9c1226, 0xe33a50, 0x55070f);
+
+          set_rgb (cr, 0xffffff, 0.9);
+          for (k = 0; k < 5; k++)
+            {
+              static const gdouble dots[5][2] = { { 0.26, 0.0 }, { 0.42, -0.14 }, { 0.42, 0.14 },
+                                                  { 0.56, 0.0 }, { 0.57, -0.22 } };
+
+              ellipse (cr, dots[k][0], dots[k][1], 0.028, 0.028);
+              cairo_fill (cr);
+            }
+          cairo_restore (cr);
+        }
+
+      ellipse (cr, head->chin.x, y, 0.11 * size, 0.13 * size);
+      fill_shaded (cr, 0, y - 0.13 * size, 0, y + 0.13 * size, 0xe33a50, 0x86101f, 0x55070f);
+      cairo_restore (cr);
+    }
+}
+
 static void
 draw_wear (cairo_t        *cr,
            const Head     *head,
@@ -1337,6 +2092,9 @@ draw_wear (cairo_t        *cr,
       cairo_restore (cr);
     }
 
+  draw_accessories (cr, head);
+  draw_hats (cr, head);
+
   if (a[GIMP_FACE_ANIME] > 0.0f)
     for (i = 0; i < 2; i++)
       {
@@ -1729,7 +2487,8 @@ gimp_face_effect_has_place (GimpFaceEffect effect)
 {
   return ((effect >= GIMP_FACE_CAT && effect <= GIMP_FACE_HEARTS) ||
           effect == GIMP_FACE_CLOWN ||
-          effect == GIMP_FACE_MUSTACHE);
+          effect == GIMP_FACE_MUSTACHE                            ||
+          (effect >= GIMP_FACE_PARTY && effect <= GIMP_FACE_BOW_TIE));
 }
 
 gboolean

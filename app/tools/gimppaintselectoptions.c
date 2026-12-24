@@ -45,6 +45,7 @@ enum
   PROP_SAMPLE_MERGED,
   PROP_ANTIALIAS,
   PROP_SHOW_SCRIBBLES,
+  PROP_SCREEN_SIZE,
 };
 
 
@@ -113,6 +114,12 @@ gimp_paint_select_options_class_init (GimpPaintSelectOptionsClass *klass)
                          _("Show scribbles"),
                          FALSE,
                          GIMP_PARAM_STATIC_STRINGS);
+
+  /*  not saved, the next start may be without Easy Mode  */
+  g_object_class_install_property (object_class, PROP_SCREEN_SIZE,
+                                   g_param_spec_boolean ("screen-size",
+                                                         NULL, NULL, FALSE,
+                                                         GIMP_PARAM_READWRITE));
 }
 
 static void
@@ -154,6 +161,10 @@ gimp_paint_select_options_set_property (GObject      *object,
       options->show_scribbles = g_value_get_boolean (value);
       break;
 
+    case PROP_SCREEN_SIZE:
+      options->screen_size = g_value_get_boolean (value);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -192,6 +203,10 @@ gimp_paint_select_options_get_property (GObject    *object,
 
     case PROP_SHOW_SCRIBBLES:
       g_value_set_boolean (value, options->show_scribbles);
+      break;
+
+    case PROP_SCREEN_SIZE:
+      g_value_set_boolean (value, options->screen_size);
       break;
 
     default:

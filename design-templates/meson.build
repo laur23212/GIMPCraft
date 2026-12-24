@@ -1,4 +1,5 @@
-# Ready-made designs for File > New from Template, and the fonts that they use.
+# Ready-made designs for File > New from Template, and the fonts that they
+# and the title styles of Easy Mode use.
 # make-templates.py draws them. To add one by hand, save an XCF file and a small
 # PNG preview with the same name, and list it here.
 
@@ -19,11 +20,21 @@ foreach category, names : design_templates
 endforeach
 
 install_data(
+  'fonts/Bangers-LICENSE.txt',
+  'fonts/Bangers-Regular.ttf',
   'fonts/BebasNeue-LICENSE.txt',
   'fonts/BebasNeue-Regular.otf',
+  'fonts/Coiny-LICENSE.txt',
+  'fonts/Coiny-Regular.ttf',
+  'fonts/EBGaramond-LICENSE.txt',
+  'fonts/EBGaramond-Medium.ttf',
+  'fonts/KaushanScript-LICENSE.txt',
+  'fonts/KaushanScript-Regular.ttf',
   'fonts/Montserrat-Black.otf',
   'fonts/Montserrat-Bold.otf',
   'fonts/Montserrat-LICENSE.txt',
   'fonts/Montserrat-Medium.otf',
+  'fonts/Sigmar-LICENSE.txt',
+  'fonts/Sigmar-Regular.ttf',
   install_dir: gimpdatadir / 'fonts',
 )

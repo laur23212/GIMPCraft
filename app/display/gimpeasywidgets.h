@@ -19,12 +19,14 @@
  *
  * exports: see below
  * used_by: app/display/gimpeasypanel.c, gimpeasyfaces.c, gimpeasylooks.c,
- *          gimpeasyportrait.c
+ *          gimpeasyportrait.c, gimpdisplayshell-tool-events.c
  * rules:   what they look like is in themes/GIMPCraft/common.css
  * agent:   claude-opus-5-6 | anthropic | 2026-12-24 | easy mode | created
  */
 
 #pragma once
+
+#include "tools/tools-types.h"
 
 
 typedef void (* GimpEasyColorFunc) (GeglColor *color,
@@ -46,6 +48,10 @@ GtkWidget * gimp_easy_slider_new        (const gchar       *title,
                                          gdouble            lower,
                                          gdouble            upper,
                                          GtkAdjustment    **adjustment);
+/*  A mark with a text below, the handle stops there for a moment  */
+void        gimp_easy_slider_add_mark   (GtkWidget         *slider,
+                                         gdouble            value,
+                                         const gchar       *text);
 
 /*  @colors are 0xrrggbb. @any_color is the button for all the other ones, NULL
  *  makes one
@@ -75,3 +81,9 @@ void        gimp_easy_choose_pictures   (GtkWidget         *widget,
 
 /*  Tools and filters work on the photo, not on what a job has added  */
 void        gimp_easy_select_photo      (GimpImage         *image);
+/*  The same for texts, shapes and drawings  */
+void        gimp_easy_leave_decoration  (GimpImage         *image);
+/*  Before a tool starts. Nobody has to know that a text has no pixels.  */
+void        gimp_easy_prepare_layer     (GimpImage         *image,
+                                         GimpTool          *tool,
+                                         GdkModifierType    state);

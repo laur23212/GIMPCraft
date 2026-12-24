@@ -46,6 +46,7 @@
 #include "core/gimpasync.h"
 #include "core/gimpobjectfinder.h"
 #include "core/gimpsegmentation.h"
+#include "core/gimpstrokereach.h"
 #include "core/gimpwaitable.h"
 
 #include "gimpselectpreview.h"
@@ -171,7 +172,8 @@ gimp_select_preview_run (GimpAsync *async,
                          gpointer   data)
 {
   const Job  *job  = data;
-  GeglBuffer *mask = NULL;
+  GeglBuffer *mask   = NULL;
+  GeglBuffer *stroke = NULL;
 
   if (! job->points)
     {
@@ -189,8 +191,9 @@ gimp_select_preview_run (GimpAsync *async,
    */
   if (! mask && job->wanted == GIMP_OBJECT_PART)
     {
-      GeglBuffer *stroke   = paint_stroke (job);
       GeglBuffer *selected = NULL;
+
+      stroke = paint_stroke (job);
 
       /*  what is selected does not matter when it is replaced  */
       if (job->selection &&
@@ -207,8 +210,18 @@ gimp_select_preview_run (GimpAsync *async,
                                             GIMP_CHANNEL_OP_SUBTRACT,
                                             FALSE);
       g_object_unref (selected);
-      g_object_unref (stroke);
     }
+
+  /*  a brush selects little by little, not all of it at once  */
+  if (mask && job->wanted == GIMP_OBJECT_PART)
+    {
+      if (! stroke)
+        stroke = paint_stroke (job);
+
+      gimp_stroke_reach_limit (job->reduced, stroke, job->stroke_width, mask);
+    }
+
+  g_clear_object (&stroke);
 
   if (mask && job->selection)
     combine_with_selection (job, mask);

@@ -52,6 +52,7 @@
 #include "gimpoperationsetalpha.h"
 #include "gimpoperationshrink.h"
 #include "gimpoperationthresholdalpha.h"
+#include "gimpoperationtitlestyle.h"
 
 #include "gimpoperationbrightnesscontrast.h"
 #include "gimpoperationcolorbalance.h"
@@ -155,6 +156,7 @@ gimp_operations_init (Gimp *gimp)
   g_type_class_ref (GIMP_TYPE_OPERATION_REPLACE_COLOR);
   g_type_class_ref (GIMP_TYPE_OPERATION_PORTRAIT);
   g_type_class_ref (GIMP_TYPE_OPERATION_PHOTO_LOOK);
+  g_type_class_ref (GIMP_TYPE_OPERATION_TITLE_STYLE);
   g_type_class_ref (GIMP_TYPE_OPERATION_CURVES);
   g_type_class_ref (GIMP_TYPE_OPERATION_DESATURATE);
   g_type_class_ref (GIMP_TYPE_OPERATION_HUE_SATURATION);

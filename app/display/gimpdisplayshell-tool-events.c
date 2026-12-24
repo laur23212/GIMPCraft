@@ -29,7 +29,7 @@
 #include "display-types.h"
 #include "tools/tools-types.h"
 
-#include "config/gimpdisplayconfig.h"
+#include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
 #include "core/gimp-filter-history.h"
@@ -75,6 +75,7 @@
 #include "gimpdisplayshell-scroll.h"
 #include "gimpdisplayshell-tool-events.h"
 #include "gimpdisplayshell-transform.h"
+#include "gimpeasywidgets.h"
 #include "gimpmodifiersmanager.h"
 #include "gimpimagewindow.h"
 #include "gimpmotionbuffer.h"
@@ -2405,6 +2406,9 @@ gimp_display_shell_initialize_tool (GimpDisplayShell *shell,
       (! gimp_image_is_empty (image) ||
        gimp_tool_control_get_handle_empty_image (active_tool->control)))
     {
+      if (GIMP_GUI_CONFIG (gimp->config)->easy_layout)
+        gimp_easy_prepare_layer (image, active_tool, state);
+
       /*  initialize the current tool if it has no drawables  */
       if (! active_tool->drawables)
         {

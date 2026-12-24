@@ -52,6 +52,16 @@ away at any time, also after saving.
   "Smudged mascara" removes what is darker and also grayer than the skin around
   it, so shadows stay. "Less foundation" goes toward the color of the neck, or
   only gets paler if there are several people or the neck can't be seen.
+  With several people everyone has a layer of their own for each job, so how much
+  and which color is only for the face that is chosen. Which face a layer is for
+  can be seen from its mask, nothing else is saved. "All" changes the layers of
+  everyone. A layer for several faces, from "All" or from older versions, is
+  split when one of them is changed. An effect that was only just clicked on and
+  not changed yet goes along when another face is chosen: it was meant for that
+  one. Otherwise choosing a face never changes the photo. "Only this person"
+  takes an effect away from everyone else.
+  "Reset" starts one effect again, "Back to normal" takes all of them away from
+  the face, but not those of hair and clothes, which belong to no face.
 - **Fun Faces** (`gimpeasyfaces.c`): moods, things to wear and a slider for every
   part of the face, previewed on the real face. All effects are in one layer,
   "Face effects". The amounts are saved with it, and it is always calculated
@@ -72,3 +82,48 @@ away at any time, also after saving.
 
 Not done: other clothes or places made by a neural network, and exchanging heads
 between two photos. Faces from the side are left alone.
+
+## Titles
+
+The Text page starts with twelve styles (`gimpeasytitles.c`). A click adds
+"Your title" with the text selected, so typing replaces it; with a text chosen,
+the click gives it the style. A style is a font, a color and the effect
+`gimp:title-style` on the text layer, so the text can still be edited. All
+colors of a style come from the text color. `gimptitlestyle.c` draws them.
+
+## Which layer a tool works on
+
+Nobody has to know about layers or rasterizing. `gimp_easy_prepare_layer()` runs
+before a tool starts:
+
+- Brush, pencil, ink and MyPaint brush on a text, a shape or an effect paint on
+  a layer "Drawing" above it. The text stays a text.
+- Other tools that change pixels go to the photo.
+- The pages for photos (Adjust, Portrait, Fun Faces, Looks, Retouch, Cut Out)
+  choose the photo when a text, a shape or a drawing is chosen.
+
+## Selecting
+
+"Click on a thing" selects all of it. "Paint over it" selects little by little:
+`gimpstrokereach.cc` leaves only what is near the stroke, and the way is long
+where colors begin that were not painted on. So the hair can be selected without
+the face, or an eye without the skin. The middle of the brush decides, its edge
+may touch other things. The brush has the same size on the screen at every zoom,
+so to zoom in makes it finer. In the classic layout its size is one of the image.
+
+## The background
+
+- The subject is found once. The outline stays in the mask of the background
+  layer, the next blur, color or picture takes the same one.
+- After a new background the photo is selected, not the background. The subject
+  can only be found in the photo.
+- The blur can be changed afterwards (`gimpeasyblur.c`). The amount is kept with
+  the layer, the middle of the slider is the recommended one. The blur is
+  calculated in a smaller size, so that it follows the slider.
+
+## Speed
+
+- Texts, shapes and drawings go above all effects, otherwise every letter
+  calculates the effects again.
+- An effect is only calculated where its mask shows it.
+- The faces layer is only calculated again when something below it changes.

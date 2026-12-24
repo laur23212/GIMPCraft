@@ -18,7 +18,8 @@
 /* gimpimage-faces.h — The faces in an image, and the layer with their effects.
  *
  * exports: see below
- * used_by: app/display/gimpeasyfaces.c, app/display/gimpeasypanel.c
+ * used_by: app/display/gimpeasyfaces.c, app/display/gimpeasypanel.c,
+ *          app/display/gimpeasyportrait.c
  * related: app/core/gimpfaceeffects.h — what the effects are
  *          app/core/gimpimage-photo-jobs.h — the marks of the layers
  * rules:   The photo itself is never changed: all effects of all faces are on
@@ -36,6 +37,8 @@
 
 /*  Looks for them if the photo has changed since the last time  */
 gint             gimp_image_get_n_faces       (GimpImage      *image);
+/*  Those which were found the last time, is fast  */
+gint             gimp_image_get_n_known_faces (GimpImage      *image);
 /*  Another number tells that they were looked for again  */
 gint             gimp_image_get_faces_serial  (GimpImage      *image);
 const GimpFace * gimp_image_get_face          (GimpImage      *image,
@@ -97,6 +100,20 @@ gboolean         gimp_image_paint_face_mask   (GimpImage      *image,
                                                GimpLayer      *layer,
                                                gint            face,
                                                gint            portrait_job);
+
+/*  Does the mask of the layer change this face, and @others too? That can be
+ *  NULL. It does not look for the faces again, gimp_image_get_n_faces() does
+ */
+gboolean         gimp_image_layer_has_face    (GimpImage      *image,
+                                               GimpLayer      *layer,
+                                               gint            face,
+                                               gboolean       *others);
+/*  Moves what the layer does to this face to a new layer, which looks the same
+ *  and is returned. If the layer is only for this face it stays as it is.
+ */
+GimpLayer      * gimp_image_split_face_layer  (GimpImage      *image,
+                                               GimpLayer      *layer,
+                                               gint            face);
 
 /*  The skin below the chin, where no makeup is. NULL if it can't be seen  */
 GeglColor      * gimp_image_get_neck_color    (GimpImage      *image,

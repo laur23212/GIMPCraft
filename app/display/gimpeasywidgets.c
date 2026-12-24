@@ -34,11 +34,23 @@
 #include "libgimpwidgets/gimpwidgets.h"
 
 #include "display-types.h"
+#include "tools/tools-types.h"
 
+#include "core/gimpadjustmentlayer.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-faces.h"
 #include "core/gimpimage-photo-jobs.h"
 #include "core/gimplayer.h"
+
+#include "path/gimpvectorlayer.h"
+
+#include "text/gimptextlayer.h"
+
+#include "widgets/gimpwidgets-utils.h"
+
+#include "tools/gimpinktool.h"
+#include "tools/gimpmybrushtool.h"
+#include "tools/gimppaintbrushtool.h"
 
 #include "gimpeasywidgets.h"
 
@@ -141,9 +153,19 @@ gimp_easy_slider_new (const gchar    *title,
   gtk_box_pack_start (GTK_BOX (vbox), gimp_easy_label_new (title, NULL),
                       FALSE, FALSE, 0);
   gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
+  g_object_set_data (G_OBJECT (vbox), "scale", scale);
   gtk_widget_show_all (vbox);
 
   return vbox;
+}
+
+void
+gimp_easy_slider_add_mark (GtkWidget   *slider,
+                           gdouble      value,
+                           const gchar *text)
+{
+  gtk_scale_add_mark (g_object_get_data (G_OBJECT (slider), "scale"),
+                      value, GTK_POS_BOTTOM, text);
 }
 
 GeglColor *
@@ -489,4 +511,76 @@ gimp_easy_select_photo (GimpImage *image)
           }
         return;
       }
+}
+
+static void
+easy_select_layer (GimpImage *image,
+                   GimpLayer *layer)
+{
+  GList *layers = g_list_prepend (NULL, layer);
+
+  gimp_image_set_selected_layers (image, layers);
+  g_list_free (layers);
+}
+
+void
+gimp_easy_leave_decoration (GimpImage *image)
+{
+  GList     *layers;
+  GimpLayer *photo;
+
+  if (! image)
+    return;
+
+  layers = gimp_image_get_selected_layers (image);
+
+  if (! layers || layers->next || ! gimp_layer_is_decoration (layers->data))
+    return;
+
+  photo = gimp_image_get_photo (image);
+
+  if (photo)
+    easy_select_layer (image, photo);
+}
+
+/*  A brush paints on its own layer above a text, which can still be changed.
+ *  What repairs or erases works on the photo.
+ */
+void
+gimp_easy_prepare_layer (GimpImage       *image,
+                         GimpTool        *tool,
+                         GdkModifierType  state)
+{
+  GList     *drawables;
+  GimpLayer *layer;
+
+  if (! GIMP_TOOL_GET_CLASS (tool)->is_destructive ||
+      /*  takes a color, or the place to copy from  */
+      (state & gimp_get_all_modifiers_mask () & ~GDK_SHIFT_MASK))
+    return;
+
+  /*  this is the mask, while one is painted on  */
+  drawables = gimp_image_get_selected_drawables (image);
+  layer     = (drawables && ! drawables->next && GIMP_IS_LAYER (drawables->data) ?
+               drawables->data : NULL);
+  g_list_free (drawables);
+
+  if (! layer)
+    return;
+
+  if (gimp_item_is_text_layer (GIMP_ITEM (layer))   ||
+      gimp_item_is_vector_layer (GIMP_ITEM (layer)) ||
+      GIMP_IS_ADJUSTMENT_LAYER (layer)              ||
+      gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_FACES))
+    {
+      if (GIMP_IS_PAINTBRUSH_TOOL (tool) ||
+          GIMP_IS_INK_TOOL (tool)        ||
+          GIMP_IS_MYBRUSH_TOOL (tool))
+        layer = gimp_image_get_drawing_layer (image);
+      else
+        layer = gimp_image_get_photo (image);
+
+      if (layer)
+        easy_select_layer (image, layer);
+    }
 }

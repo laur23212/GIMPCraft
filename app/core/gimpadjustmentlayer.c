@@ -87,10 +87,15 @@ struct _GimpAdjustmentLayer
 
   GeglRectangle   bounds;       /*  empty until the layer is complete  */
   gint            transforming;
+
+  GeglNode       *crop_node;    /*  what the mask hides is not calculated  */
+  GeglRectangle   crop;
 };
 
 
 static void       gimp_adjustment_layer_savable_iface_init (GimpSavableInterface  *iface);
+
+static GeglNode * gimp_adjustment_layer_get_node           (GimpFilter            *filter);
 
 static gboolean   gimp_adjustment_layer_takes_children     (GimpViewable          *viewable);
 
@@ -138,6 +143,8 @@ static void       gimp_adjustment_layer_transform          (GimpLayer           
                                                             GimpTransformResize    clip_result,
                                                             GimpProgress          *progress,
                                                             gboolean               push_undo);
+static void       gimp_adjustment_layer_mask_changed       (GimpLayer             *layer);
+static void       gimp_adjustment_layer_apply_mask_changed (GimpLayer             *layer);
 static void       gimp_adjustment_layer_get_effective_mode (GimpLayer             *layer,
                                                             GimpLayerMode         *mode,
                                                             GimpLayerColorSpace   *blend_space,
@@ -158,6 +165,13 @@ static gboolean   gimp_adjustment_layer_load_enter         (GimpLoadState       
 
 static void       gimp_adjustment_layer_get_fitting_bounds (GimpAdjustmentLayer   *layer,
                                                             GeglRectangle         *bounds);
+static void       gimp_adjustment_layer_update_crop        (GimpAdjustmentLayer   *layer);
+static void       gimp_adjustment_layer_mask_update        (GimpDrawable          *mask,
+                                                            gint                   x,
+                                                            gint                   y,
+                                                            gint                   width,
+                                                            gint                   height,
+                                                            GimpAdjustmentLayer   *layer);
 
 
 G_DEFINE_FINAL_TYPE_WITH_CODE (GimpAdjustmentLayer, gimp_adjustment_layer,
@@ -173,10 +187,13 @@ static GimpSavableInterface *layer_savable_iface = NULL;
 static void
 gimp_adjustment_layer_class_init (GimpAdjustmentLayerClass *klass)
 {
+  GimpFilterClass     *filter_class   = GIMP_FILTER_CLASS (klass);
   GimpViewableClass   *viewable_class = GIMP_VIEWABLE_CLASS (klass);
   GimpItemClass       *item_class     = GIMP_ITEM_CLASS (klass);
   GimpLayerClass      *layer_class    = GIMP_LAYER_CLASS (klass);
   GimpGroupLayerClass *group_class    = GIMP_GROUP_LAYER_CLASS (klass);
+
+  filter_class->get_node            = gimp_adjustment_layer_get_node;
 
   viewable_class->default_icon_name = "gimp-tool-levels";
   viewable_class->default_name      = _("Adjustment Layer");
@@ -200,6 +217,8 @@ gimp_adjustment_layer_class_init (GimpAdjustmentLayerClass *klass)
   layer_class->flip                 = gimp_adjustment_layer_flip;
   layer_class->rotate               = gimp_adjustment_layer_rotate;
   layer_class->transform            = gimp_adjustment_layer_transform;
+  layer_class->mask_changed         = gimp_adjustment_layer_mask_changed;
+  layer_class->apply_mask_changed   = gimp_adjustment_layer_apply_mask_changed;
   layer_class->get_effective_mode   = gimp_adjustment_layer_get_effective_mode;
 
   group_class->get_own_bounds       = gimp_adjustment_layer_get_own_bounds;
@@ -223,6 +242,37 @@ gimp_adjustment_layer_savable_iface_init (GimpSavableInterface *iface)
 static void
 gimp_adjustment_layer_init (GimpAdjustmentLayer *layer)
 {
+}
+
+static GeglNode *
+gimp_adjustment_layer_get_node (GimpFilter *filter)
+{
+  GimpAdjustmentLayer *layer = GIMP_ADJUSTMENT_LAYER (filter);
+  GeglNode            *node;
+  GeglNode            *offset_node;
+  GeglNode            *source;
+
+  node = GIMP_FILTER_CLASS (parent_class)->get_node (filter);
+
+  offset_node = GIMP_LAYER (layer)->layer_offset_node;
+  source      = gegl_node_get_producer (offset_node, "input", NULL);
+
+  /*  Without it the operation runs for everything that changes below the
+   *  layer, also where its mask is empty. With an operation for one face, and
+   *  something large which changes next to it, that is nearly all of the work.
+   */
+  if (source)
+    {
+      layer->crop_node = gegl_node_new_child (node,
+                                              "operation", "gegl:nop",
+                                              NULL);
+
+      gegl_node_link_many (source, layer->crop_node, offset_node, NULL);
+
+      gimp_adjustment_layer_update_crop (layer);
+    }
+
+  return node;
 }
 
 static gboolean
@@ -371,6 +421,35 @@ gimp_adjustment_layer_transform (GimpLayer              *layer,
                                  GimpProgress           *progress,
                                  gboolean                push_undo)
 {
+}
+
+static void
+gimp_adjustment_layer_mask_changed (GimpLayer *layer)
+{
+  GimpLayerMask *mask = gimp_layer_get_mask (layer);
+
+  if (GIMP_LAYER_CLASS (parent_class)->mask_changed)
+    GIMP_LAYER_CLASS (parent_class)->mask_changed (layer);
+
+  /*  the mask can come back with undo, it is connected then  */
+  if (mask &&
+      ! g_signal_handler_find (mask, G_SIGNAL_MATCH_FUNC | G_SIGNAL_MATCH_DATA,
+                               0, 0, NULL,
+                               gimp_adjustment_layer_mask_update, layer))
+    g_signal_connect_object (mask, "update",
+                             G_CALLBACK (gimp_adjustment_layer_mask_update),
+                             layer, 0);
+
+  gimp_adjustment_layer_update_crop (GIMP_ADJUSTMENT_LAYER (layer));
+}
+
+static void
+gimp_adjustment_layer_apply_mask_changed (GimpLayer *layer)
+{
+  if (GIMP_LAYER_CLASS (parent_class)->apply_mask_changed)
+    GIMP_LAYER_CLASS (parent_class)->apply_mask_changed (layer);
+
+  gimp_adjustment_layer_update_crop (GIMP_ADJUSTMENT_LAYER (layer));
 }
 
 static void
@@ -852,5 +931,88 @@ gimp_adjustment_layer_get_fitting_bounds (GimpAdjustmentLayer *layer,
       mask_bounds.height = gimp_item_get_height (mask);
 
       gegl_rectangle_bounding_box (bounds, bounds, &mask_bounds);
+    }
+}
+
+static void
+gimp_adjustment_layer_set_crop (GimpAdjustmentLayer *layer,
+                                const GeglRectangle *crop)
+{
+  GeglRectangle rect = *crop;
+
+  layer->crop = rect;
+
+  /*  to gegl:crop an empty rectangle means everything  */
+  if (gegl_rectangle_is_empty (&rect))
+    gegl_rectangle_set (&rect, -2, -2, 1, 1);
+
+  gegl_node_set (layer->crop_node,
+                 "operation", "gegl:crop",
+                 "x",         (gdouble) rect.x,
+                 "y",         (gdouble) rect.y,
+                 "width",     (gdouble) rect.width,
+                 "height",    (gdouble) rect.height,
+                 NULL);
+}
+
+/*  Looks where the mask is not empty  */
+static void
+gimp_adjustment_layer_update_crop (GimpAdjustmentLayer *layer)
+{
+  GimpLayerMask *mask = gimp_layer_get_mask (GIMP_LAYER (layer));
+
+  if (! layer->crop_node)
+    return;
+
+  if (mask && gimp_layer_get_apply_mask (GIMP_LAYER (layer)))
+    {
+      GeglRectangle bounds;
+
+      /*  with an empty mask there is nothing to do at all  */
+      if (! gimp_item_bounds (GIMP_ITEM (mask),
+                              &bounds.x,     &bounds.y,
+                              &bounds.width, &bounds.height))
+        bounds.width = bounds.height = 0;
+
+      gimp_adjustment_layer_set_crop (layer, &bounds);
+    }
+  else
+    {
+      gegl_node_set (layer->crop_node,
+                     "operation", "gegl:nop",
+                     NULL);
+    }
+}
+
+static void
+gimp_adjustment_layer_mask_update (GimpDrawable        *mask,
+                                   gint                 x,
+                                   gint                 y,
+                                   gint                 width,
+                                   gint                 height,
+                                   GimpAdjustmentLayer *layer)
+{
+  GeglRectangle rect = { x, y, width, height };
+
+  if (! layer->crop_node                                            ||
+      gimp_layer_get_mask (GIMP_LAYER (layer)) != (gpointer) mask   ||
+      ! gimp_layer_get_apply_mask (GIMP_LAYER (layer))              ||
+      width < 1 || height < 1)
+    return;
+
+  if (width  >= gimp_item_get_width  (GIMP_ITEM (mask)) &&
+      height >= gimp_item_get_height (GIMP_ITEM (mask)))
+    {
+      gimp_adjustment_layer_update_crop (layer);
+    }
+  else if (! gegl_rectangle_contains (&layer->crop, &rect))
+    {
+      /*  while one paints on it, it only grows  */
+      if (gegl_rectangle_is_empty (&layer->crop))
+        layer->crop = rect;
+      else
+        gegl_rectangle_bounding_box (&rect, &rect, &layer->crop);
+
+      gimp_adjustment_layer_set_crop (layer, &rect);
     }
 }

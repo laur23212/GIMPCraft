@@ -36,6 +36,7 @@
 
 #include "core/gimp.h"
 #include "core/gimpobjectfinder.h"
+#include "core/gimpstrokereach.h"
 
 #include "tools/gimpselectpreview.h"
 
@@ -151,6 +152,7 @@ find_disc (GimpSelectPreview *preview)
                             40 * scale, FALSE);
 }
 
+/*  Little by little: only what is near the stroke, more with a longer one  */
 static void
 stroke (void)
 {
@@ -164,11 +166,25 @@ stroke (void)
 
   g_assert_nonnull (result.mask);
   g_assert_cmpfloat (get_pixel (result.mask, X, Y),                >, 0.5);
-  g_assert_cmpfloat (get_pixel (result.mask, X, Y - RADIUS + 20),  >, 0.5);
-  g_assert_cmpfloat (get_pixel (result.mask, X + RADIUS - 20, Y),  >, 0.5);
+  g_assert_cmpfloat (get_pixel (result.mask, X + 80, Y),           >, 0.5);
+  g_assert_cmpfloat (get_pixel (result.mask, X, Y - RADIUS + 20),  <, 0.5);
+  g_assert_cmpfloat (get_pixel (result.mask, X + RADIUS - 20, Y),  <, 0.5);
   g_assert_cmpfloat (get_pixel (result.mask, X, Y - RADIUS - 20),  <, 0.5);
   g_assert_cmpfloat (get_pixel (result.mask, X + RADIUS + 20, Y),  <, 0.5);
   g_assert_cmpfloat (get_pixel (result.mask, 30, 30),              <, 0.5);
+
+  {
+    GimpVector2 longer[] = { {  X                * scale, Y * scale },
+                             { (X + RADIUS - 30) * scale, Y * scale } };
+
+    gimp_select_preview_find (preview, longer, G_N_ELEMENTS (longer),
+                              40 * scale, GIMP_OBJECT_PART);
+    wait_for (&result, 2);
+
+    g_assert_cmpfloat (get_pixel (result.mask, X + RADIUS - 20, Y), >, 0.5);
+    g_assert_cmpfloat (get_pixel (result.mask, X + RADIUS + 20, Y), <, 0.5);
+    g_assert_cmpfloat (get_pixel (result.mask, X - 100, Y),         <, 0.5);
+  }
 
   gimp_select_preview_free (preview);
   g_clear_object (&result.mask);
@@ -246,6 +262,93 @@ newest (void)
   g_object_unref (reduced);
 }
 
+static gfloat
+get_reached (GeglBuffer *mask,
+             gint        x,
+             gint        y)
+{
+  gfloat pixel;
+
+  gegl_buffer_get (mask, GEGL_RECTANGLE (x, y, 1, 1), 1.0,
+                   babl_format ("Y float"), &pixel,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  return pixel;
+}
+
+/*  An eye in a face, below hair. The object is all of it.  */
+static void
+reach (void)
+{
+  const gint  factors[] = { 1, 5 };  /*  the last one is a large photo  */
+  guint       i;
+
+  for (i = 0; i < G_N_ELEMENTS (factors); i++)
+    {
+      const gint     f      = factors[i];
+      GeglRectangle  extent = { 0, 0, 600 * f, 600 * f };
+      GeglBuffer    *colors = gegl_buffer_new (&extent, babl_format ("R'G'B' u8"));
+      GeglBuffer    *painted;
+      GeglBuffer    *mask;
+      GeglColor     *hair   = gegl_color_new ("rgb(0.25, 0.15, 0.1)");
+      GeglColor     *skin   = gegl_color_new ("rgb(0.9, 0.7, 0.6)");
+      GeglColor     *eye    = gegl_color_new ("rgb(0.3, 0.4, 0.5)");
+      GeglColor     *white  = gegl_color_new ("white");
+
+      gegl_buffer_set_color (colors, NULL, skin);
+      gegl_buffer_set_color (colors, GEGL_RECTANGLE (0, 0, 600 * f, 200 * f), hair);
+      gegl_buffer_set_color (colors, GEGL_RECTANGLE (280 * f, 300 * f,
+                                                     40 * f, 20 * f), eye);
+
+      painted = gegl_buffer_new (&extent, babl_format ("Y float"));
+      mask    = gegl_buffer_new (&extent, babl_format ("Y float"));
+
+      /*  the eye, without the skin around it  */
+      gegl_buffer_set_color (painted, GEGL_RECTANGLE (290 * f, 305 * f,
+                                                      20 * f, 10 * f), white);
+      gegl_buffer_set_color (mask, NULL, white);
+      gimp_stroke_reach_limit (colors, painted, 50 * f, mask);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 310 * f), >, 0.9);
+      g_assert_cmpfloat (get_reached (mask, 284 * f, 310 * f), >, 0.9);
+      g_assert_cmpfloat (get_reached (mask, 274 * f, 310 * f), <, 0.1);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 328 * f), <, 0.1);
+
+      /*  the hair near the stroke, but not all of it and no face  */
+      gegl_buffer_clear (painted, NULL);
+      gegl_buffer_set_color (painted, GEGL_RECTANGLE (200 * f, 150 * f,
+                                                      200 * f, 40 * f), white);
+      gegl_buffer_set_color (mask, NULL, white);
+      gimp_stroke_reach_limit (colors, painted, 40 * f, mask);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 130 * f), >, 0.9);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 196 * f), >, 0.9);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 206 * f), <, 0.1);
+      g_assert_cmpfloat (get_reached (mask, 300 * f,  80 * f), <, 0.1);
+      g_assert_cmpfloat (get_reached (mask, 100 * f, 170 * f), <, 0.1);
+
+      /*  the edge of the brush touches the face, the middle does not  */
+      gegl_buffer_clear (painted, NULL);
+      gegl_buffer_set_color (painted, GEGL_RECTANGLE (200 * f, 170 * f,
+                                                      200 * f, 40 * f), white);
+      gegl_buffer_set_color (mask, NULL, white);
+      gimp_stroke_reach_limit (colors, painted, 40 * f, mask);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 190 * f), >, 0.9);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 207 * f), <, 0.1);
+
+      /*  what is no part of the object is not added  */
+      gegl_buffer_clear (mask, NULL);
+      gimp_stroke_reach_limit (colors, painted, 40 * f, mask);
+      g_assert_cmpfloat (get_reached (mask, 300 * f, 170 * f), <, 0.1);
+
+      g_object_unref (hair);
+      g_object_unref (skin);
+      g_object_unref (eye);
+      g_object_unref (white);
+      g_object_unref (colors);
+      g_object_unref (painted);
+      g_object_unref (mask);
+    }
+}
+
 int
 main (int    argc,
       char **argv)
@@ -262,6 +365,7 @@ main (int    argc,
   g_test_add_func ("/gimp-select-preview/stroke",   stroke);
   g_test_add_func ("/gimp-select-preview/subtract", subtract);
   g_test_add_func ("/gimp-select-preview/newest",   newest);
+  g_test_add_func ("/gimp-select-preview/reach",    reach);
 
   result = g_test_run ();
 

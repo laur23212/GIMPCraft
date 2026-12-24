@@ -20,7 +20,8 @@
  * exports: gimp_easy_panel_new(), gimp_easy_file_bar_new()
  * used_by: app/display/gimpimagewindow.c
  * related: app/display/gimptooloptionsbar.c (shows fewer options in Easy Mode)
- *          app/display/gimpeasyportrait.c, gimpeasyfaces.c, gimpeasylooks.c —
+ *          app/display/gimpeasyportrait.c, gimpeasyfaces.c, gimpeasylooks.c,
+ *          gimpeasytitles.c, gimpeasyblur.c —
  *          the pages which are more than cards
  * rules:   This is only another way to reach the same tools and actions, on the
  *          same image and with the same undo. Never keep a state of its own.
@@ -63,19 +64,25 @@
 
 #include "menus/menus.h"
 
+#include "text/gimptext.h"
+#include "text/gimptextlayer.h"
+
 #include "widgets/gimpaction.h"
 #include "widgets/gimpcontainerview.h"
 #include "widgets/gimpitemtreeview.h"
 #include "widgets/gimplayertreeview.h"
+#include "widgets/gimpcolorpanel.h"
 #include "widgets/gimppropwidgets.h"
 #include "widgets/gimptooldemo.h"
 #include "widgets/gimpwidgets-utils.h"
 
 #include "gimpdisplayshell-selectionbar.h"
+#include "gimpeasyblur.h"
 #include "gimpeasyfaces.h"
 #include "gimpeasylooks.h"
 #include "gimpeasypanel.h"
 #include "gimpeasyportrait.h"
+#include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
 
 #include "gimp-intl.h"
@@ -237,6 +244,7 @@ static const Job cut_out_jobs[] =
   { JOB_HEADING, NULL, NULL, N_("Change the background") },
   { JOB_BLUR_BACKGROUND, NULL, "gimp-tool-blur",
     N_("Blur the background"), N_("Like with an expensive camera") },
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_blur_new },
   { JOB_NEW_BACKGROUND, NULL, GIMP_ICON_IMAGE,
     N_("Another background"), N_("A picture from your computer") },
   { JOB_BACKGROUND_COLORS },
@@ -244,11 +252,14 @@ static const Job cut_out_jobs[] =
   { JOB_TOOL, "gimp-object-select-tool", "gimp-tool-object-select",
     N_("Click on a thing"), N_("A person, a car, a flower"),
     N_("Point at something. When it turns blue, click. Click or paint on more "
-       "to add it. To take something away, hold Ctrl and paint over it."),
+       "to add it. To take something away, hold Ctrl and paint over it. For "
+       "a small part, like the eyes, choose “Paint over it”."),
     "simple", GIMP_PAINT_SELECT_SIMPLE_THINGS },
   { JOB_TOOL, "gimp-paint-select-tool", "gimp-tool-paint-select",
-    N_("Paint over it"), N_("The edges are found for you"),
-    N_("Paint roughly over what you want. Paint again to add more.") },
+    N_("Paint over it"), N_("Also small parts, like the eyes or the hair"),
+    N_("Paint over what you want, little by little. The edges are found for "
+       "you. For small things, zoom in or make the brush smaller. To take "
+       "something away, hold Ctrl and paint over it.") },
   { JOB_TOOL, "gimp-rect-select-tool", "gimp-tool-rect-select",
     N_("Draw a box"), N_("A simple rectangle"),
     N_("Drag from one corner to the other.") },
@@ -383,6 +394,10 @@ static const Job draw_jobs[] =
 
 static const Job text_jobs[] =
 {
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_titles_new },
+  { JOB_HEADING, NULL, NULL, N_("Color") },
+  { JOB_COLORS },
+  { JOB_HEADING, NULL, NULL, N_("Plain text") },
   { JOB_TEXT, "gimp-text-tool", "gimp-tool-text",
     N_("Add a title"), N_("Large text"),
     N_("Click where it should start, and type."), NULL, 110 },
@@ -392,8 +407,6 @@ static const Job text_jobs[] =
   { JOB_TEXT, "gimp-text-tool", "gimp-tool-text",
     N_("Add small text"), N_("For a date, a name or a few lines"),
     N_("Click where it should start, and type."), NULL, 32 },
-  { JOB_HEADING, NULL, NULL, N_("Color") },
-  { JOB_COLORS },
   { JOB_HEADING, NULL, NULL, N_("More") },
   { JOB_TOOL, "gimp-shape-tool", "gimp-tool-shape",
     N_("Shapes"), N_("Boxes, circles and lines"),
@@ -461,7 +474,8 @@ static const Page pages[] =
   { "size",    "gimp-tool-crop",   N_("Crop & Size"),
     N_("Cut, turn and resize"), size_jobs },
   { "text",    "gimp-tool-text",   N_("Text"),
-    N_("Write on the picture"), text_jobs },
+    N_("Click on a style and type. If a text is chosen, it gets the style."),
+    text_jobs },
   { "draw",    "gimp-tool-paintbrush", N_("Draw"),
     N_("Paint with a color"), draw_jobs },
   { "share",   "gimp-share",       N_("Share"),
@@ -627,6 +641,23 @@ easy_panel_load_layer (EasyPanel *panel,
   return layer;
 }
 
+/*  The changed background is on top of the photo, and it has a hole where the
+ *  subject is. So the subject can only be found, or worked on, in the photo.
+ */
+static void
+easy_panel_select_subject_layer (GimpImage *image)
+{
+  GimpLayer *photo = gimp_image_get_photo (image);
+
+  if (photo)
+    {
+      GList *layers = g_list_prepend (NULL, photo);
+
+      gimp_image_set_selected_layers (image, layers);
+      g_list_free (layers);
+    }
+}
+
 /*  The subject is selected now, or it was cut out before  */
 static void
 easy_panel_cut_out_finish (EasyPanel *panel,
@@ -639,12 +670,27 @@ easy_panel_cut_out_finish (EasyPanel *panel,
     {
     case JOB_REMOVE_BACKGROUND:
       action = easy_find_action (panel->gimp, "layers-mask-from-selection");
+      layer  = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
+
+      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                   _("Remove the background"));
+
+      /*  the one that was put there before  */
+      if (layer)
+        {
+          gimp_image_remove_layer (image, layer, TRUE, NULL);
+          easy_panel_select_subject_layer (image);
+        }
+
       if (action)
         gimp_action_activate (action);
+
+      gimp_image_undo_group_end (image);
+      gimp_image_flush (image);
       return;
 
     case JOB_BLUR_BACKGROUND:
-      gimp_image_blur_background (image);
+      gimp_image_blur_background (image, GIMP_BACKGROUND_BLUR_DEFAULT);
       break;
 
     case JOB_NEW_BACKGROUND:
@@ -661,6 +707,7 @@ easy_panel_cut_out_finish (EasyPanel *panel,
       break;
     }
 
+  easy_panel_select_subject_layer (image);
   gimp_image_flush (image);
 }
 
@@ -680,6 +727,10 @@ easy_panel_cut_out_start (EasyPanel *panel,
     return;
 
   gimp_easy_select_photo (image);
+
+  if (job->type != JOB_REMOVE_BACKGROUND ||
+      gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND))
+    easy_panel_select_subject_layer (image);
 
   panel->cut_out_job = job;
   g_set_object (&panel->cut_out_file,  file);
@@ -882,8 +933,20 @@ easy_panel_card_clicked (GtkWidget *card,
       easy_panel_choose_tool (panel, job);
       return;
 
-    case JOB_REMOVE_BACKGROUND:
     case JOB_BLUR_BACKGROUND:
+      /*  it is blurred already, so only take the recommended amount again  */
+      if (image && gimp_image_get_background_blur (image) >= 0.0 &&
+          gimp_channel_is_empty (gimp_image_get_mask (image)))
+        {
+          gimp_image_set_background_blur (image, GIMP_BACKGROUND_BLUR_DEFAULT,
+                                          TRUE);
+          gimp_image_flush (image);
+          return;
+        }
+      easy_panel_cut_out_start (panel, job, NULL, NULL);
+      return;
+
+    case JOB_REMOVE_BACKGROUND:
       easy_panel_cut_out_start (panel, job, NULL, NULL);
       return;
 
@@ -1223,6 +1286,7 @@ easy_panel_add_page (EasyPanel  *panel,
   for (job = page->jobs; job->type != JOB_END; job++)
     {
       GtkWidget *widget;
+      GtkWidget *button;
 
       switch (job->type)
         {
@@ -1231,12 +1295,14 @@ easy_panel_add_page (EasyPanel  *panel,
           break;
 
         case JOB_COLORS:
-          widget = gimp_easy_colors_new (colors, G_N_ELEMENTS (colors),
-                                         gimp_prop_color_button_new (G_OBJECT (panel->context),
-                                                                     "foreground",
-                                                                     _("Choose any color"),
-                                                                     TRUE, 60, 22,
-                                                                     GIMP_COLOR_AREA_FLAT),
+          button = gimp_prop_color_button_new (G_OBJECT (panel->context),
+                                               "foreground",
+                                               _("Choose any color"),
+                                               TRUE, 60, 22,
+                                               GIMP_COLOR_AREA_FLAT);
+          gimp_color_panel_set_context (GIMP_COLOR_PANEL (button),
+                                        panel->context);
+          widget = gimp_easy_colors_new (colors, G_N_ELEMENTS (colors), button,
                                          easy_panel_color_clicked, panel);
           break;
 
@@ -1282,10 +1348,21 @@ static void
 easy_panel_tab_toggled (GtkToggleButton *tab,
                         EasyPanel       *panel)
 {
-  if (gtk_toggle_button_get_active (tab))
-    gtk_stack_set_visible_child_name (GTK_STACK (panel->stack),
-                                      g_object_get_data (G_OBJECT (tab),
-                                                         "page"));
+  const gchar *page = g_object_get_data (G_OBJECT (tab), "page");
+
+  if (! gtk_toggle_button_get_active (tab))
+    return;
+
+  /*  what is on these pages is for the photo, also after a text was added  */
+  if (! strcmp (page, "adjust")   ||
+      ! strcmp (page, "portrait") ||
+      ! strcmp (page, "faces")    ||
+      ! strcmp (page, "effects")  ||
+      ! strcmp (page, "retouch")  ||
+      ! strcmp (page, "cut-out"))
+    gimp_easy_leave_decoration (gimp_context_get_image (panel->context));
+
+  gtk_stack_set_visible_child_name (GTK_STACK (panel->stack), page);
 }
 
 static void
@@ -1316,10 +1393,33 @@ easy_panel_set_live (EasyPanel *panel,
     gimp_image_set_faces_live (image, TRUE);
 }
 
+/*  The other layout has the usual keys and sizes, for who knows them  */
+static void
+easy_panel_set_easy_tools (EasyPanel *panel,
+                           gboolean   easy)
+{
+  GimpToolInfo *paint  = gimp_get_tool_info (panel->gimp,
+                                             "gimp-paint-select-tool");
+  GimpToolInfo *object = gimp_get_tool_info (panel->gimp,
+                                             "gimp-object-select-tool");
+  gint          simple = GIMP_PAINT_SELECT_SIMPLE_OFF;
+
+  if (easy && panel->current && ! g_strcmp0 (panel->current->option, "simple"))
+    simple = panel->current->value;
+
+  /*  to zoom in makes the brush finer  */
+  if (paint)
+    g_object_set (paint->tool_options, "screen-size", easy, NULL);
+
+  if (object)
+    g_object_set (object->tool_options, "simple", simple, NULL);
+}
+
 static void
 easy_panel_map (GtkWidget *box,
                 EasyPanel *panel)
 {
+  easy_panel_set_easy_tools (panel, TRUE);
   easy_panel_set_live (panel, gimp_context_get_image (panel->context));
 }
 
@@ -1327,6 +1427,7 @@ static void
 easy_panel_unmap (GtkWidget *box,
                   EasyPanel *panel)
 {
+  easy_panel_set_easy_tools (panel, FALSE);
   easy_panel_set_live (panel, NULL);
   easy_panel_set_quiet (panel, NULL);
 }
@@ -1363,6 +1464,42 @@ easy_panel_image_changed (GimpContext *context,
     easy_panel_show_page (panel, "adjust");
 }
 
+/*  The color on the text page is for the chosen text, and for the next one. The
+ *  text tool has a color of its own.
+ */
+static void
+easy_panel_color_changed (GimpContext *context,
+                          GeglColor   *color,
+                          EasyPanel   *panel)
+{
+  GimpToolInfo *tool_info = gimp_get_tool_info (panel->gimp, "gimp-text-tool");
+  GimpImage    *image     = gimp_context_get_image (context);
+  GList        *layers;
+  GimpText     *text;
+
+  if (! color || ! tool_info || ! gtk_widget_get_mapped (panel->box) ||
+      g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (panel->stack)),
+                 "text"))
+    return;
+
+  /*  while the text is edited, this is enough  */
+  g_object_set (tool_info->tool_options, "foreground", color, NULL);
+
+  layers = image ? gimp_image_get_selected_layers (image) : NULL;
+
+  if (! layers || layers->next || ! gimp_item_is_text_layer (layers->data) ||
+      gimp_context_get_tool (context) == tool_info)
+    return;
+
+  text = gimp_text_layer_get_text (layers->data);
+
+  if (! gimp_color_is_perceptually_identical (text->color, color))
+    {
+      gimp_text_layer_set (layers->data, _("Text Color"), "color", color, NULL);
+      gimp_image_flush (image);
+    }
+}
+
 static void
 easy_panel_tool_changed (GimpContext  *context,
                          GimpToolInfo *tool_info,
@@ -1375,15 +1512,7 @@ static void
 easy_panel_destroy (GtkWidget *box,
                     EasyPanel *panel)
 {
-  GimpToolInfo *tool_info = gimp_get_tool_info (panel->gimp,
-                                                "gimp-object-select-tool");
-
-  /*  the usual keys, for who knows them  */
-  if (tool_info)
-    g_object_set (tool_info->tool_options,
-                  "simple", GIMP_PAINT_SELECT_SIMPLE_OFF,
-                  NULL);
-
+  easy_panel_set_easy_tools (panel, FALSE);
   easy_panel_cut_out_stop (panel);
   easy_panel_set_live (panel, NULL);
   easy_panel_set_quiet (panel, NULL);
@@ -1484,6 +1613,9 @@ gimp_easy_panel_new (GimpContext *context)
 
   g_signal_connect (context, "image-changed",
                     G_CALLBACK (easy_panel_image_changed),
+                    panel);
+  g_signal_connect (context, "foreground-changed",
+                    G_CALLBACK (easy_panel_color_changed),
                     panel);
   g_signal_connect_after (context, "tool-changed",
                           G_CALLBACK (easy_panel_tool_changed),

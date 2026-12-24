@@ -43,6 +43,7 @@ struct _GimpPaintSelectOptions
   gboolean               show_scribbles;
   gboolean               best_quality;  /*  only of Object Selection  */
   gint                   simple;        /*  GimpPaintSelectSimple     */
+  gboolean               screen_size;   /*  the width is one on the screen */
 };
 
 struct _GimpPaintSelectOptionsClass
