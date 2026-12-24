@@ -40,6 +40,7 @@
 #include "widgets/gimpcairo-wilber.h"
 
 #include "gimpgegltool.h"
+#include "gimpfaceitemtool.h"
 #include "gimptool.h"
 #include "gimptoolcontrol.h"
 #include "gimptransformgridtool.h"
@@ -825,6 +826,7 @@ tool_manager_tool_changed (GimpContext     *user_context,
   /* Auto-activate any transform or GEGL operation tools */
   if (! tool_manager->block_initialization &&
       (GIMP_IS_TRANSFORM_GRID_TOOL (new_tool) ||
+       GIMP_IS_FACE_ITEM_TOOL (new_tool)      ||
        GIMP_IS_GEGL_TOOL (new_tool)))
     {
       GimpDisplay *new_display;

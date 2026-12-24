@@ -294,6 +294,118 @@ effects (void)
   g_object_unref (image);
 }
 
+/*  What a face wears can be moved, resized and turned  */
+static void
+places (void)
+{
+  GimpContext      *context = gimp_get_user_context (gimp);
+  GimpImage        *image;
+  const GimpFace   *face;
+  GimpFacePlace     place;
+  GimpFacePlace     found;
+  cairo_rectangle_t box;
+  cairo_matrix_t    matrix;
+  guchar           *before;
+  guchar           *worn;
+  gdouble           size;
+  gint              e, i;
+
+  if (is_missing ())
+    return;
+
+  image  = new_photo (2, 1);
+  before = look (image);
+  face   = gimp_image_get_face (image, 1);
+  size   = gimp_image_get_face_size (image, 1);
+
+  for (e = 0; e < GIMP_FACE_N_EFFECTS; e++)
+    {
+      gdouble x1 = G_MAXDOUBLE;
+      gdouble x2 = - G_MAXDOUBLE;
+
+      if (! gimp_face_effect_has_place (e))
+        {
+          g_assert_false (gimp_face_effect_get_box (face, e, 1.0, &box));
+          continue;
+        }
+
+      /*  the handles are around it, and what they say is what is drawn  */
+      place.x = -0.2f; place.y = 0.3f; place.turn = 0.4f; place.size = -0.8f;
+      g_assert_true (gimp_face_effect_get_box (face, e, 1.0, &box));
+      gimp_face_place_to_matrix (face, e, &place, &matrix);
+      gimp_face_place_from_matrix (face, e, &matrix, &found);
+      g_assert_cmpfloat (fabs (found.x    - place.x),    <, 1e-3);
+      g_assert_cmpfloat (fabs (found.y    - place.y),    <, 1e-3);
+      g_assert_cmpfloat (fabs (found.turn - place.turn), <, 1e-3);
+      g_assert_cmpfloat (fabs (found.size - place.size), <, 1e-3);
+
+      for (i = 0; i < 4; i++)
+        {
+          gdouble x = box.x + (i % 2) * box.width;
+          gdouble y = box.y + (i / 2) * box.height;
+
+          cairo_matrix_transform_point (&matrix, &x, &y);
+          x1 = MIN (x1, x);
+          x2 = MAX (x2, x);
+        }
+
+      gimp_image_set_face_effect (image, context, 1, e, 1.0, TRUE, FALSE);
+      worn = look (image);
+      gimp_image_set_face_place (image, context, 1, e, &place, TRUE, FALSE);
+      g_assert_cmpint (count_changed (image, worn, SIZE, 2 * SIZE), >, 60);
+
+      /*  what stays at the face, like whiskers, can be outside of it  */
+      if (e > GIMP_FACE_BUNNY && e != GIMP_FACE_CLOWN)
+        {
+          x1 = MAX (floor (x1 - 0.1 * size), 0);
+          x2 = MIN (ceil  (x2 + 0.1 * size), 2 * SIZE);
+          g_assert_cmpint (count_changed (image, before, x1, x2), >, 20);
+          g_assert_cmpint (count_changed (image, before, 0, x1), ==, 0);
+          g_assert_cmpint (count_changed (image, before, x2, 2 * SIZE), ==, 0);
+        }
+
+      /*  the place is gone together with it  */
+      gimp_image_set_face_effect (image, context, 1, e, 0.0, TRUE, FALSE);
+      g_assert_cmpint (count_changed (image, before, 0, 2 * SIZE), ==, 0);
+      gimp_image_set_face_effect (image, context, 1, e, 1.0, TRUE, FALSE);
+      g_assert_cmpint (count_changed (image, worn, 0, 2 * SIZE), ==, 0);
+      gimp_image_set_face_effect (image, context, 1, e, 0.0, TRUE, FALSE);
+      g_free (worn);
+    }
+
+  /*  far away to the other face and back leaves nothing there, and it is one step  */
+  gimp_image_set_face_effect (image, context, 1, GIMP_FACE_CROWN, 1.0, TRUE, FALSE);
+  worn = look (image);
+  gimp_image_undo_free (image);
+  for (i = 0; i <= 10; i++)
+    {
+      place.x = - i / 10.0 * SIZE / size; place.y = 0; place.turn = 0; place.size = 1;
+      gimp_image_set_face_place (image, context, 1, GIMP_FACE_CROWN, &place, i == 0, TRUE);
+    }
+  gimp_image_finish_face_effects (image);
+  g_assert_cmpint (count_changed (image, before, 0, SIZE), >, 1000);
+  g_assert_cmpint (count_steps (image), ==, 1);
+  g_assert_cmpint (count_changed (image, worn, 0, 2 * SIZE), ==, 0);
+  gimp_image_get_face_place (image, 1, GIMP_FACE_CROWN, &found);
+  g_assert_cmpfloat (found.x, ==, 0.0);
+  g_assert_true (gimp_image_redo (image));
+  g_assert_cmpint (count_changed (image, before, 0, SIZE), >, 1000);
+
+  /*  not out of reach  */
+  place.x = 1000.0f; place.size = -50.0f;
+  gimp_image_set_face_place (image, context, 1, GIMP_FACE_CROWN, &place, TRUE, FALSE);
+  gimp_image_get_face_place (image, 1, GIMP_FACE_CROWN, &found);
+  g_assert_cmpfloat (found.x,    ==,   GIMP_FACE_PLACE_MAX_DISTANCE);
+  g_assert_cmpfloat (found.size, ==, - GIMP_FACE_PLACE_MAX_SIZE);
+
+  gimp_image_clear_face_effects (image, context, GIMP_ALL_FACES);
+  g_assert_cmpint (count_changed (image, before, 0, 2 * SIZE), ==, 0);
+
+  g_free (before);
+  g_free (worn);
+  g_object_unref (image);
+}
+
 static void
 previews (void)
 {
@@ -390,6 +502,8 @@ save_and_load (void)
   GFile               *file;
   gchar               *path;
   guchar              *before;
+  GimpFacePlace        place = { 0.5f, -0.25f, 0.5f, -0.75f };
+  GimpFacePlace        found;
 
   if (is_missing ())
     return;
@@ -397,6 +511,7 @@ save_and_load (void)
   image = new_photo (2, 1);
   gimp_image_set_face_effect (image, context, 1, GIMP_FACE_CROWN, 0.5, TRUE, FALSE);
   gimp_image_set_face_effect (image, context, 1, GIMP_FACE_CHIN, -0.25, TRUE, FALSE);
+  gimp_image_set_face_place (image, context, 1, GIMP_FACE_CROWN, &place, TRUE, FALSE);
   before = look (image);
 
   path = g_build_filename (g_get_tmp_dir (), "gimp-test-faces.xcf", NULL);
@@ -419,10 +534,17 @@ save_and_load (void)
   g_assert_cmpfloat (gimp_image_get_face_effect (loaded, 1, GIMP_FACE_CHIN), ==, -0.25);
   g_assert_cmpfloat (gimp_image_get_face_effect (loaded, 0, GIMP_FACE_CROWN), ==, 0.0);
 
+  gimp_image_get_face_place (loaded, 1, GIMP_FACE_CROWN, &found);
+  g_assert_cmpfloat (found.x,    ==, place.x);
+  g_assert_cmpfloat (found.y,    ==, place.y);
+  g_assert_cmpfloat (found.turn, ==, place.turn);
+  g_assert_cmpfloat (found.size, ==, place.size);
+
   /*  it goes on where it was  */
   gimp_image_set_face_effect (loaded, context, 1, GIMP_FACE_CROWN, 0.0, TRUE, FALSE);
   g_assert_cmpint (count_changed (loaded, before, 0, 2 * SIZE), >, 60);
   gimp_image_set_face_effect (loaded, context, 1, GIMP_FACE_CROWN, 0.5, TRUE, FALSE);
+  gimp_image_set_face_place (loaded, context, 1, GIMP_FACE_CROWN, &place, TRUE, FALSE);
   g_assert_cmpint (count_changed (loaded, before, 0, 2 * SIZE), ==, 0);
 
   g_unlink (path);
@@ -461,11 +583,16 @@ masks (void)
       GimpImage *image = new_photo (1, blocks);
       gint       job;
 
-      for (job = 0; job < GIMP_PORTRAIT_HAIR; job++)
+      for (job = 0; job < GIMP_PORTRAIT_N_JOBS; job++)
         {
           GimpLayer *layer;
-          gboolean   skin = job <= GIMP_PORTRAIT_SHINE;
+          gboolean   skin = (job <= GIMP_PORTRAIT_SHINE ||
+                             job == GIMP_PORTRAIT_FOUNDATION);
           gboolean   painted;
+
+          /*  these are painted  */
+          if (job == GIMP_PORTRAIT_HAIR || job == GIMP_PORTRAIT_WRINKLES)
+            continue;
 
           layer   = gimp_image_add_portrait_layer (image, "job", NULL, job, 4,
                                                    NULL, 1.0);
@@ -486,8 +613,10 @@ masks (void)
               g_assert_cmpfloat (hair, <, 0.02);
               g_assert_true ((forehead > 0.9) == skin);
               g_assert_true ((eye      > 0.8) == (job == GIMP_PORTRAIT_EYES));
-              g_assert_true ((below    > 0.5) == (skin || job == GIMP_PORTRAIT_DARK_CIRCLES));
-              g_assert_true ((cheek    > 0.5) == (skin || job == GIMP_PORTRAIT_BLUSH));
+              g_assert_true ((below    > 0.5) == (skin || job == GIMP_PORTRAIT_DARK_CIRCLES ||
+                                                   job == GIMP_PORTRAIT_MASCARA));
+              g_assert_true ((cheek    > 0.5) == (skin || job == GIMP_PORTRAIT_BLUSH ||
+                                                   job == GIMP_PORTRAIT_MASCARA));
               g_assert_true ((lip      > 0.8) == (job == GIMP_PORTRAIT_LIPS));
             }
 
@@ -496,6 +625,156 @@ masks (void)
 
       g_object_unref (image);
     }
+}
+
+/*  The color of the photo or of what is above it  */
+static void
+get_lab (GimpImage *image,
+         gint       x,
+         gint       y,
+         gfloat    *lab)
+{
+  GimpPickable *projection = GIMP_PICKABLE (gimp_image_get_projection (image));
+  gfloat        pixels[25 * 3];
+  gint          i;
+
+  gimp_pickable_flush (projection);
+  gegl_buffer_get (gimp_pickable_get_buffer (projection),
+                   GEGL_RECTANGLE (x - 2, y - 2, 5, 5), 1.0,
+                   babl_format ("CIE Lab float"), pixels,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  lab[0] = lab[1] = lab[2] = 0.0f;
+  for (i = 0; i < 25 * 3; i++)
+    lab[i % 3] += pixels[i] / 25.0f;
+}
+
+static gdouble
+lab_distance (const gfloat *a,
+              const gfloat *b)
+{
+  return sqrt ((a[0] - b[0]) * (a[0] - b[0]) +
+               (a[1] - b[1]) * (a[1] - b[1]) +
+               (a[2] - b[2]) * (a[2] - b[2]));
+}
+
+static GimpLayer *
+add_job (GimpImage *image,
+         gint       job,
+         GeglColor *color)
+{
+  GimpLayer *layer;
+
+  layer = gimp_image_add_portrait_layer (image, "job", NULL, job,
+                                         0.06 * gimp_image_get_face_size (image, 0),
+                                         color, 1.0);
+  g_assert_true (gimp_image_paint_face_mask (image, layer, 0, job));
+
+  return layer;
+}
+
+/*  Black traces on the cheeks go away, and what is clean stays  */
+static void
+mascara (void)
+{
+  GimpImage  *image;
+  GeglBuffer *buffer;
+  GeglColor  *color;
+  gfloat      clean[3], dirty[3], now[3], beside[3], around[3], after[3];
+
+  if (is_missing ())
+    return;
+
+  image  = new_photo (1, 1);
+  get_lab (image, 160, 222, clean);
+  get_lab (image, 20, 400, around);
+
+  buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_photo (image)));
+  color  = gegl_color_new ("#3a3030");
+  gegl_buffer_set_color (buffer, GEGL_RECTANGLE (157, 204, 6, 36), color);
+  g_object_unref (color);
+  gimp_drawable_update (GIMP_DRAWABLE (gimp_image_get_photo (image)),
+                        157, 204, 6, 36);
+  get_lab (image, 160, 222, dirty);
+  get_lab (image, 178, 222, beside);
+
+  add_job (image, GIMP_PORTRAIT_MASCARA, NULL);
+  get_lab (image, 160, 222, now);
+  get_lab (image, 178, 222, after);
+
+  g_assert_cmpfloat (lab_distance (dirty, clean), >, 20.0);
+  g_assert_cmpfloat (lab_distance (now, clean), <, 0.35 * lab_distance (dirty, clean));
+  g_assert_cmpfloat (lab_distance (beside, after), <, 4.0);
+
+  /*  nor does anything around the face  */
+  get_lab (image, 20, 400, after);
+  g_assert_cmpfloat (lab_distance (around, after), <, 1.0);
+
+  g_object_unref (image);
+}
+
+/*  Where there is no skin nothing can be compared, but it must not get black  */
+static void
+background (void)
+{
+  gint jobs[] = { GIMP_PORTRAIT_SHINE, GIMP_PORTRAIT_DARK_CIRCLES,
+                  GIMP_PORTRAIT_MASCARA, GIMP_PORTRAIT_FOUNDATION };
+  gint i;
+
+  if (is_missing ())
+    return;
+
+  for (i = 0; i < G_N_ELEMENTS (jobs); i++)
+    {
+      GimpImage  *image  = new_photo (1, 1);
+      GeglBuffer *buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_photo (image)));
+      GeglColor  *color  = gegl_color_new ("#3060c0");
+      gfloat      before[3], after[3];
+
+      gegl_buffer_set_color (buffer, GEGL_RECTANGLE (0, 0, 90, SIZE), color);
+      gimp_drawable_update (GIMP_DRAWABLE (gimp_image_get_photo (image)),
+                            0, 0, 90, SIZE);
+      get_lab (image, 10, 200, before);
+      add_job (image, jobs[i], color);
+      get_lab (image, 10, 200, after);
+      g_assert_cmpfloat (lab_distance (before, after), <, 1.0);
+
+      g_object_unref (color);
+      g_object_unref (image);
+    }
+}
+
+/*  The face gets nearer to the color of the neck, or paler if it can't be seen  */
+static void
+foundation (void)
+{
+  GimpImage *image;
+  GeglColor *color;
+  gfloat     neck[3] = { 60.0f, 12.0f, 14.0f };
+  gfloat     before[3], after[3];
+
+  if (is_missing ())
+    return;
+
+  image = new_photo (1, 1);
+  get_lab (image, 158, 230, before);
+
+  color = gegl_color_new (NULL);
+  gegl_color_set_pixel (color, babl_format ("CIE Lab float"), neck);
+  add_job (image, GIMP_PORTRAIT_FOUNDATION, color);
+  get_lab (image, 158, 230, after);
+  g_assert_cmpfloat (lab_distance (after, neck), <, lab_distance (before, neck) - 1.0);
+  g_object_unref (color);
+  g_object_unref (image);
+
+  image = new_photo (1, 1);
+  color = gegl_color_new ("black");
+  add_job (image, GIMP_PORTRAIT_FOUNDATION, color);
+  get_lab (image, 158, 230, after);
+  g_assert_cmpfloat (hypot (after[1], after[2]), <, hypot (before[1], before[2]) - 1.0);
+  g_assert_cmpfloat (fabs (after[0] - before[0]), <, 4.0);
+  g_object_unref (color);
+  g_object_unref (image);
 }
 
 int
@@ -513,10 +792,14 @@ main (int    argc,
 
   g_test_add_func ("/gimp-faces/find",          find);
   g_test_add_func ("/gimp-faces/effects",       effects);
+  g_test_add_func ("/gimp-faces/places",        places);
   g_test_add_func ("/gimp-faces/previews",      previews);
   g_test_add_func ("/gimp-faces/changes-below", changes_below);
   g_test_add_func ("/gimp-faces/save-and-load", save_and_load);
   g_test_add_func ("/gimp-faces/masks",         masks);
+  g_test_add_func ("/gimp-faces/mascara",       mascara);
+  g_test_add_func ("/gimp-faces/background",    background);
+  g_test_add_func ("/gimp-faces/foundation",    foundation);
 
   result = g_test_run ();
 

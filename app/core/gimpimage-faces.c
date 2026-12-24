@@ -73,6 +73,7 @@
 typedef struct
 {
   gfloat        amounts[GIMP_FACE_N_EFFECTS];
+  GimpFacePlace places[GIMP_FACE_N_EFFECTS];
   GeglRectangle drawn;     /*  what of the layer is used, empty if unknown  */
 } FaceState;
 
@@ -199,7 +200,8 @@ get_center (const GimpFace *face,
 }
 
 /*  One line for each face with effects: where it is, for 0 to 1 across the
- *  image, and then number=amount
+ *  image, and then number=amount. What was moved also has number@x,y,turn,size,
+ *  older versions skip that.
  */
 static void
 write_amounts (Faces     *faces,
@@ -226,9 +228,25 @@ write_amounts (Faces     *faces,
 
       for (e = 0; e < GIMP_FACE_N_EFFECTS; e++)
         if (faces->states[i].amounts[e] != 0.0f)
-          g_string_append_printf (text, " %d=%s", e,
-                                  g_ascii_formatd (number, sizeof (number), "%.4f",
-                                                   faces->states[i].amounts[e]));
+          {
+            const GimpFacePlace *place = &faces->states[i].places[e];
+            const gfloat         v[4]  = { place->x, place->y,
+                                           place->turn, place->size };
+            gint                 k;
+
+            g_string_append_printf (text, " %d=%s", e,
+                                    g_ascii_formatd (number, sizeof (number), "%.4f",
+                                                     faces->states[i].amounts[e]));
+
+            if (v[0] != 0.0f || v[1] != 0.0f || v[2] != 0.0f || v[3] != 0.0f)
+              {
+                g_string_append_printf (text, " %d@", e);
+                for (k = 0; k < 4; k++)
+                  g_string_append_printf (text, "%s%s", k ? "," : "",
+                                          g_ascii_formatd (number, sizeof (number),
+                                                           "%.4f", v[k]));
+              }
+          }
 
       g_string_append_c (text, '\n');
     }
@@ -240,6 +258,18 @@ write_amounts (Faces     *faces,
   gimp_item_parasite_attach (GIMP_ITEM (layer), parasite, push_undo);
   gimp_parasite_free (parasite);
   g_string_free (text, TRUE);
+}
+
+static void
+clamp_place (GimpFacePlace *place)
+{
+  place->x    = CLAMP (place->x, - GIMP_FACE_PLACE_MAX_DISTANCE,
+                       GIMP_FACE_PLACE_MAX_DISTANCE);
+  place->y    = CLAMP (place->y, - GIMP_FACE_PLACE_MAX_DISTANCE,
+                       GIMP_FACE_PLACE_MAX_DISTANCE);
+  place->turn = remainderf (place->turn, 2.0 * G_PI);
+  place->size = CLAMP (place->size, - GIMP_FACE_PLACE_MAX_SIZE,
+                       GIMP_FACE_PLACE_MAX_SIZE);
 }
 
 /*  The faces can be at other places now, or some of them can be gone  */
@@ -320,36 +350,29 @@ read_amounts (Faces *faces)
               if (isfinite (amount))
                 faces->states[found].amounts[e] = CLAMP (amount, -1.0, 1.0);
             }
+          else if (*end == '@' && e >= 0 && e < GIMP_FACE_N_EFFECTS)
+            {
+              gdouble  v[4] = { 0.0, };
+              gint     k;
+
+              for (k = 0; k < 4 && (*end == '@' || *end == ','); k++)
+                v[k] = g_ascii_strtod (end + 1, &end);
+
+              if (k == 4 && isfinite (v[0]) && isfinite (v[1]) &&
+                  isfinite (v[2]) && isfinite (v[3]))
+                {
+                  GimpFacePlace place = { v[0], v[1], v[2], v[3] };
+
+                  faces->states[found].places[e] = place;
+                  clamp_place (&faces->states[found].places[e]);
+                }
+            }
         }
 
       g_strfreev (words);
     }
 
   g_strfreev (lines);
-}
-
-static void
-faces_update (Faces *faces)
-{
-  if (! faces->stale)
-    return;
-
-  g_clear_object (&faces->below);
-  g_clear_object (&faces->step);
-  g_clear_pointer (&faces->faces, g_array_unref);
-  g_free (faces->states);
-
-  faces->busy++;
-  faces->below  = render_below (faces->image);
-  faces->faces  = gimp_face_finder_find (faces->below);
-  faces->states = g_new0 (FaceState, MAX (1, faces->faces->len));
-  faces->busy--;
-
-  read_amounts (faces);
-
-  faces->draft = FALSE;
-  faces->stale = FALSE;
-  faces->serial++;
 }
 
 static gboolean
@@ -372,6 +395,8 @@ get_area (Faces         *faces,
   cairo_rectangle_int_t rect;
 
   gimp_face_effects_get_area (&g_array_index (faces->faces, GimpFace, face),
+                              faces->states[face].amounts,
+                              faces->states[face].places,
                               &rect);
   area->x      = rect.x;
   area->y      = rect.y;
@@ -380,6 +405,38 @@ get_area (Faces         *faces,
 
   return gegl_rectangle_intersect (area, area,
                                    gegl_buffer_get_extent (faces->below));
+}
+
+static void
+faces_update (Faces *faces)
+{
+  guint i;
+
+  if (! faces->stale)
+    return;
+
+  g_clear_object (&faces->below);
+  g_clear_object (&faces->step);
+  g_clear_pointer (&faces->faces, g_array_unref);
+  g_free (faces->states);
+
+  faces->busy++;
+  faces->below  = render_below (faces->image);
+  faces->faces  = gimp_face_finder_find (faces->below);
+  faces->states = g_new0 (FaceState, MAX (1, faces->faces->len));
+  faces->busy--;
+
+  read_amounts (faces);
+
+  /*  what is moved next has to be erased where it is now  */
+  for (i = 0; i < faces->faces->len; i++)
+    if (has_effects (&faces->states[i]) &&
+        ! get_area (faces, i, &faces->states[i].drawn))
+      faces->states[i].drawn = *GEGL_RECTANGLE (0, 0, 0, 0);
+
+  faces->draft = FALSE;
+  faces->stale = FALSE;
+  faces->serial++;
 }
 
 /*  Puts @over, which is transparent in most places, over @pixels. The colors are
@@ -428,7 +485,8 @@ render_face (Faces               *faces,
       src = g_new (gfloat, 4 * (gsize) area->width * area->height);
       gegl_buffer_get (photo, area, 1.0, format, src,
                        GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
-      gimp_face_effects_render (&face, faces->states[index].amounts, src, dest,
+      gimp_face_effects_render (&face, faces->states[index].amounts,
+                                faces->states[index].places, src, dest,
                                 area->x, area->y, area->width, area->height);
     }
   else
@@ -469,7 +527,8 @@ render_face (Faces               *faces,
           g_free (line);
         }
 
-      gimp_face_effects_render (&face, faces->states[index].amounts, src, small,
+      gimp_face_effects_render (&face, faces->states[index].amounts,
+                                faces->states[index].places, src, small,
                                 0, 0, width, height);
 
       for (y = 0; y < area->height; y++)
@@ -870,14 +929,16 @@ gimp_image_get_face_effect (GimpImage      *image,
   return face < n ? faces_get (image)->states[face].amounts[effect] : 0.0;
 }
 
-void
-gimp_image_set_face_effect (GimpImage      *image,
-                            GimpContext    *context,
-                            gint            face,
-                            GimpFaceEffect  effect,
-                            gdouble         amount,
-                            gboolean        new_step,
-                            gboolean        draft)
+/*  Changes the amount, or the place, the other one is NULL  */
+static void
+change_effect (GimpImage           *image,
+               GimpContext         *context,
+               gint                 face,
+               GimpFaceEffect       effect,
+               const gdouble       *amount,
+               const GimpFacePlace *place,
+               gboolean             new_step,
+               gboolean             draft)
 {
   Faces     *faces;
   GimpLayer *layer;
@@ -885,18 +946,13 @@ gimp_image_set_face_effect (GimpImage      *image,
   gint       n;
   gint       i;
 
-  g_return_if_fail (GIMP_IS_IMAGE (image));
-  g_return_if_fail (GIMP_IS_CONTEXT (context));
-  g_return_if_fail (effect < GIMP_FACE_N_EFFECTS);
-
   n     = gimp_image_get_n_faces (image);
   faces = faces_get (image);
 
   if (face >= n || n == 0)
     return;
 
-  amount = CLAMP (amount, effect < GIMP_FACE_N_SHAPES ? -1.0 : 0.0, 1.0);
-  layer  = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FACES);
+  layer = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FACES);
 
   if (! faces->step ||
       faces->step != gimp_undo_stack_peek (gimp_image_get_undo_stack (image)))
@@ -915,7 +971,15 @@ gimp_image_set_face_effect (GimpImage      *image,
   for (i = 0; i < n; i++)
     if (face == GIMP_ALL_FACES || face == i)
       {
-        faces->states[i].amounts[effect] = amount;
+        if (amount)
+          faces->states[i].amounts[effect] = *amount;
+        if (place)
+          faces->states[i].places[effect] = *place;
+
+        /*  the next time it starts where it was found  */
+        if (faces->states[i].amounts[effect] == 0.0f)
+          memset (&faces->states[i].places[effect], 0, sizeof (GimpFacePlace));
+
         dirty[i] = TRUE;
       }
 
@@ -928,6 +992,66 @@ gimp_image_set_face_effect (GimpImage      *image,
   g_free (dirty);
 
   faces->busy--;
+}
+
+void
+gimp_image_set_face_effect (GimpImage      *image,
+                            GimpContext    *context,
+                            gint            face,
+                            GimpFaceEffect  effect,
+                            gdouble         amount,
+                            gboolean        new_step,
+                            gboolean        draft)
+{
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+  g_return_if_fail (GIMP_IS_CONTEXT (context));
+  g_return_if_fail (effect < GIMP_FACE_N_EFFECTS);
+
+  amount = CLAMP (amount, effect < GIMP_FACE_N_SHAPES ? -1.0 : 0.0, 1.0);
+
+  change_effect (image, context, face, effect, &amount, NULL, new_step, draft);
+}
+
+void
+gimp_image_get_face_place (GimpImage      *image,
+                           gint            face,
+                           GimpFaceEffect  effect,
+                           GimpFacePlace  *place)
+{
+  gint n = gimp_image_get_n_faces (image);
+
+  g_return_if_fail (effect < GIMP_FACE_N_EFFECTS);
+  g_return_if_fail (place != NULL);
+
+  memset (place, 0, sizeof (GimpFacePlace));
+
+  if (face == GIMP_ALL_FACES)
+    face = 0;
+
+  if (face < n)
+    *place = faces_get (image)->states[face].places[effect];
+}
+
+void
+gimp_image_set_face_place (GimpImage           *image,
+                           GimpContext         *context,
+                           gint                 face,
+                           GimpFaceEffect       effect,
+                           const GimpFacePlace *place,
+                           gboolean             new_step,
+                           gboolean             draft)
+{
+  GimpFacePlace allowed;
+
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+  g_return_if_fail (GIMP_IS_CONTEXT (context));
+  g_return_if_fail (gimp_face_effect_has_place (effect));
+  g_return_if_fail (place != NULL);
+
+  allowed = *place;
+  clamp_place (&allowed);
+
+  change_effect (image, context, face, effect, NULL, &allowed, new_step, draft);
 }
 
 void
@@ -973,6 +1097,7 @@ gimp_image_clear_face_effects (GimpImage   *image,
     if (face == GIMP_ALL_FACES || face == i)
       {
         memset (faces->states[i].amounts, 0, sizeof (faces->states[i].amounts));
+        memset (faces->states[i].places,  0, sizeof (faces->states[i].places));
         dirty[i] = TRUE;
       }
 
@@ -1063,7 +1188,7 @@ gimp_image_get_face_preview (GimpImage      *image,
           face.iris[i][1] *= scale;
         }
 
-      gimp_face_effects_render (&face, amounts, src, dest,
+      gimp_face_effects_render (&face, amounts, NULL, src, dest,
                                 left, top, size, size);
       put_over (src, dest, (gsize) size * size);
     }
@@ -1158,6 +1283,7 @@ draw_part (cairo_t             *cr,
     case GIMP_PORTRAIT_SMOOTH_SKIN:
     case GIMP_PORTRAIT_REDNESS:
     case GIMP_PORTRAIT_SHINE:
+    case GIMP_PORTRAIT_FOUNDATION:
       add_ring (cr, face, mesh_oval, G_N_ELEMENTS (mesh_oval), 0.96);
       cairo_fill (cr);
 
@@ -1182,13 +1308,13 @@ draw_part (cairo_t             *cr,
             {
               const gfloat *p = face->points[ring[i % 16]];
 
-              cairo_line_to (cr, p[0] + 0.07 * frame->down[0],
-                                 p[1] + 0.07 * frame->down[1]);
+              cairo_line_to (cr, p[0] + 0.05 * frame->down[0],
+                                 p[1] + 0.05 * frame->down[1]);
             }
           for (i = 16; i >= 8; i--)
             {
               const gfloat *p    = face->points[ring[i % 16]];
-              gdouble       deep = 0.14 + 0.22 * sin (G_PI * (i - 8) / 8.0);
+              gdouble       deep = 0.14 + 0.28 * sin (G_PI * (i - 8) / 8.0);
 
               cairo_line_to (cr, p[0] + deep * frame->down[0],
                                  p[1] + deep * frame->down[1]);
@@ -1197,6 +1323,41 @@ draw_part (cairo_t             *cr,
           cairo_fill (cr);
         }
       return 0.06;
+
+    case GIMP_PORTRAIT_MASCARA:
+      /*  from below the lashes down the cheeks, not over the nose  */
+      for (side = 0; side < 2; side++)
+        {
+          const gint *ring = mesh_eyes[side];
+          gdouble     out  = side ? 1.0 : -1.0;
+
+          for (i = 8; i <= 16; i++)
+            {
+              const gfloat *p = face->points[ring[i % 16]];
+
+              cairo_line_to (cr, p[0] + 0.05 * frame->down[0],
+                                 p[1] + 0.05 * frame->down[1]);
+            }
+          for (i = 16; i >= 8; i--)
+            {
+              const gfloat *p     = face->points[ring[i % 16]];
+              gdouble       round = sin (G_PI * (i - 8) / 8.0);
+              gdouble       deep  = 0.70 + 0.50 * sqrt (MAX (round, 0.0));
+
+              cairo_line_to (cr,
+                             p[0] + deep * frame->down[0] +
+                             0.12 * out * round * frame->right[0],
+                             p[1] + deep * frame->down[1] +
+                             0.12 * out * round * frame->right[1]);
+            }
+          cairo_close_path (cr);
+          cairo_fill (cr);
+        }
+
+      cairo_set_operator (cr, CAIRO_OPERATOR_CLEAR);
+      add_ring (cr, face, mesh_lips_out, G_N_ELEMENTS (mesh_lips_out), 1.10);
+      cairo_fill (cr);
+      return 0.025;
 
     case GIMP_PORTRAIT_EYES:
       for (side = 0; side < 2; side++)
@@ -1432,4 +1593,76 @@ gimp_image_paint_face_mask (GimpImage *image,
     }
 
   return painted;
+}
+
+static gint
+compare_floats (gconstpointer a,
+                gconstpointer b)
+{
+  gfloat x = *(const gfloat *) a;
+  gfloat y = *(const gfloat *) b;
+
+  return (x > y) - (x < y);
+}
+
+GeglColor *
+gimp_image_get_neck_color (GimpImage *image,
+                           gint       index)
+{
+  enum { N = 24 };
+
+  const GimpFace *face = gimp_image_get_face (image, index);
+  Faces          *faces;
+  GimpFaceFrame   frame;
+  const Babl     *format = babl_format ("CIE Lab alpha float");
+  GeglColor      *color;
+  gfloat          skin[3][N * N];
+  gfloat          mean[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+  gint            n = 0;
+  gint            row, column, c;
+
+  if (! face)
+    return NULL;
+
+  faces = faces_get (image);
+  gimp_face_get_frame (face, &frame);
+
+  /*  points between the chin and the collar  */
+  for (row = 0; row < N; row++)
+    for (column = 0; column < N; column++)
+      {
+        gdouble across = 0.42 * (2.0 * column / (N - 1) - 1.0);
+        gdouble down   = 0.22 + 0.38 * row / (N - 1);
+        gdouble x      = (face->points[152][0] + across * frame.right[0] +
+                          down * frame.down[0]);
+        gdouble y      = (face->points[152][1] + across * frame.right[1] +
+                          down * frame.down[1]);
+        gfloat  lab[4];
+
+        gegl_buffer_sample (faces->below, x, y, NULL, lab, format,
+                            GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
+
+        if (lab[3] < 0.9f || lab[0] < 12.0f || lab[0] > 96.0f ||
+            gimp_portrait_is_skin (lab[1], lab[2]) < 0.6f)
+          continue;
+
+        for (c = 0; c < 3; c++)
+          skin[c][n] = lab[c];
+        n++;
+      }
+
+  /*  a scarf, a beard, or the edge of the photo  */
+  if (n < N * N / 3)
+    return NULL;
+
+  for (c = 0; c < 3; c++)
+    {
+      qsort (skin[c], n, sizeof (gfloat), compare_floats);
+      mean[c] = skin[c][n / 2];
+    }
+
+  color = gegl_color_new (NULL);
+  gegl_color_set_pixel (color, format, mean);
+
+  return color;
 }

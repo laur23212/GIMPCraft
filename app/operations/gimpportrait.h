@@ -17,7 +17,8 @@
 
 /* gimpportrait.h — The math of the portrait jobs, in CIE Lab.
  *
- * exports: GimpPortraitJob, gimp_portrait_get_margin(), gimp_portrait_process()
+ * exports: GimpPortraitJob, gimp_portrait_get_margin(), gimp_portrait_get_scale(),
+ *          gimp_portrait_process()
  * used_by: app/operations/gimpoperationportrait.c, app/tests/test-portrait.c
  * rules:   People paint roughly, so every job has to leave alone what it is not
  *          meant for: teeth and not gums, skin and not hair. It decides that by
@@ -48,6 +49,8 @@ typedef enum
   GIMP_PORTRAIT_BLUSH,
   GIMP_PORTRAIT_HAIR,
   GIMP_PORTRAIT_WRINKLES,
+  GIMP_PORTRAIT_MASCARA,
+  GIMP_PORTRAIT_FOUNDATION,
   GIMP_PORTRAIT_N_JOBS
 } GimpPortraitJob;
 
@@ -139,41 +142,39 @@ gimp_portrait_mean (const float *src,
   }
 }
 
-/*  Guided filter: smooths what differs less than @edge, keeps the rest  */
+/*  Guided filter: smooths what differs less than @edge, keeps the rest. The
+ *  result is @a * src + @c, also for a @src with more pixels
+ */
 static inline void
 gimp_portrait_smooth (const float *src,
-                      float       *dest,
-                      float       *tmp,     /*  three times the size  */
+                      float       *a,
+                      float       *c,
+                      float       *tmp,
                       int          width,
                       int          height,
                       int          radius,
                       float        edge)
 {
-  size_t  n    = (size_t) width * height;
-  float  *mean = tmp + n;
-  float  *a    = tmp + 2 * n;
-  size_t  i;
+  size_t n = (size_t) width * height;
+  size_t i;
 
   for (i = 0; i < n; i++)
     a[i] = src[i] * src[i];
 
-  gimp_portrait_mean (src, mean, tmp, width, height, radius);
-  gimp_portrait_mean (a,   a,    tmp, width, height, radius);
+  gimp_portrait_mean (src, c, tmp, width, height, radius);
+  gimp_portrait_mean (a,   a, tmp, width, height, radius);
 
   for (i = 0; i < n; i++)
     {
-      float variance = a[i] - mean[i] * mean[i];
+      float variance = a[i] - c[i] * c[i];
 
       variance = variance > 0.0f ? variance : 0.0f;
       a[i]     = variance / (variance + edge * edge);
-      mean[i]  = mean[i] * (1.0f - a[i]);
+      c[i]     = c[i] * (1.0f - a[i]);
     }
 
-  gimp_portrait_mean (a,    a,    tmp, width, height, radius);
-  gimp_portrait_mean (mean, mean, tmp, width, height, radius);
-
-  for (i = 0; i < n; i++)
-    dest[i] = a[i] * src[i] + mean[i];
+  gimp_portrait_mean (a, a, tmp, width, height, radius);
+  gimp_portrait_mean (c, c, tmp, width, height, radius);
 }
 
 /*  All tones of skin have nearly the same hue, only their lightness differs  */
@@ -189,77 +190,81 @@ gimp_portrait_is_skin (float a,
           gimp_portrait_step (2.0f, 6.0f, chroma));
 }
 
+/*  Everything wide is calculated with fewer pixels, that is a lot faster in large
+ *  photos and looks the same. Pieces of a photo have to begin at a multiple of
+ *  this, or there are seams.
+ */
+static inline int
+gimp_portrait_get_scale (int radius)
+{
+  return radius < 8 ? 1 : radius / 4;
+}
+
 /*  How far around a pixel one has to look  */
 static inline int
 gimp_portrait_get_margin (GimpPortraitJob job,
                           int             radius)
 {
+  radius += gimp_portrait_get_scale (radius) / 2;  /*  it gets rounded  */
+
+  /*  the mean of a mean looks further  */
+  if (job == GIMP_PORTRAIT_SHINE || job == GIMP_PORTRAIT_FOUNDATION)
+    return 8 * radius + 1;
+  if (job == GIMP_PORTRAIT_DARK_CIRCLES || job == GIMP_PORTRAIT_MASCARA)
+    return 13 * radius + 1;
+
   return 5 * radius + 1;
 }
 
-/**
- * gimp_portrait_process:
- * @lab:    L, a and b, one plane after the other, changed in place
- * @radius: the size of a pimple, in pixels
- * @color:  for makeup and hair, in CIE Lab
- *
- * Returns: 0 when there is not enough memory, then nothing is changed.
- */
-static inline int
-gimp_portrait_process (float           *lab,
-                       int              width,
-                       int              height,
-                       GimpPortraitJob  job,
-                       int              radius,
-                       float            strength,
-                       const float     *color)
+/*  Of lips, compared with the skin  */
+static inline float
+gimp_portrait_get_redness (float a,
+                           float b)
 {
-  size_t  n   = (size_t) width * height;
-  float  *mem = malloc (n * 11 * sizeof (float));
-  float  *L   = lab;
-  float  *A   = lab + n;
-  float  *B   = lab + 2 * n;
-  float  *sL, *sA, *sB;       /*  smooth, with edges               */
-  float  *fL;                 /*  without the finest texture       */
-  float  *wL, *wA, *wB, *wS;  /*  the mean of the wider area       */
-  float  *tmp;
-  int     fabric = (job == GIMP_PORTRAIT_WRINKLES);
-  int     fine;
-  size_t  i;
+  return a - 0.45f * b;
+}
 
-  if (! mem)
-    return 0;
-
-  sL  = mem;
-  sA  = mem + n;
-  sB  = mem + 2 * n;
-  fL  = mem + 3 * n;
-  wL  = mem + 4 * n;
-  wA  = mem + 5 * n;
-  wB  = mem + 6 * n;
-  wS  = mem + 7 * n;
-  tmp = mem + 8 * n;
-
-  radius = radius < 1 ? 1 : radius;
-  fine   = radius / 5 < 1 ? 1 : radius / 5;
-
-  gimp_portrait_smooth (L, sL, tmp, width, height, radius,
-                        fabric ? 14.0f : 6.0f);
-  gimp_portrait_smooth (A, sA, tmp, width, height, radius, 5.0f);
-  gimp_portrait_smooth (B, sB, tmp, width, height, radius, 5.0f);
-  gimp_portrait_mean   (L, fL, tmp, width, height, fine);
+/*  @wL, @wA, @wB: the mean of the wider area, @wS: only for some jobs.
+ *  @sL, @sA, @sB are smooth, but with edges, @fL has no fine texture
+ */
+static inline void
+gimp_portrait_look_around (GimpPortraitJob  job,
+                           const float     *L,
+                           const float     *sL,
+                           const float     *sA,
+                           const float     *sB,
+                           const float     *fL,
+                           float           *wL,
+                           float           *wA,
+                           float           *wB,
+                           float           *wS,
+                           float           *tmp,
+                           int              width,
+                           int              height,
+                           int              radius)
+{
+  size_t n = (size_t) width * height;
+  size_t i;
 
   /*  what is around it, but only the skin: next to an eye are lashes and
    *  brows, and next to a cheek is hair
    */
-  if (job == GIMP_PORTRAIT_SHINE || job == GIMP_PORTRAIT_DARK_CIRCLES)
+  if (job == GIMP_PORTRAIT_SHINE        ||
+      job == GIMP_PORTRAIT_DARK_CIRCLES ||
+      job == GIMP_PORTRAIT_FOUNDATION)
     {
-      gimp_portrait_mean (sL, wL, tmp, width, height, 3 * radius);
+      /*  dark circles are compared with the brighter skin below them  */
+      float low  = job == GIMP_PORTRAIT_DARK_CIRCLES ? -12.0f : -22.0f;
+      float high = job == GIMP_PORTRAIT_DARK_CIRCLES ?   2.0f :  -8.0f;
+      int   wide = job == GIMP_PORTRAIT_DARK_CIRCLES ? 5 * radius : 3 * radius;
+
+      gimp_portrait_mean (sL, wL, tmp, width, height, wide);
 
       for (i = 0; i < n; i++)
         {
           wS[i]  = gimp_portrait_is_skin (sA[i], sB[i]);
-          wS[i] *= gimp_portrait_step (-22.0f, -8.0f, sL[i] - wL[i]) + 1e-3f;
+          wS[i] *= gimp_portrait_step (low, high, sL[i] - wL[i]) + 1e-3f;
+          wS[i] += 1e-4f;  /*  there can be no skin at all  */
         }
       for (i = 0; i < n; i++)
         {
@@ -267,16 +272,70 @@ gimp_portrait_process (float           *lab,
           wA[i] = wS[i] * sA[i];
           wB[i] = wS[i] * sB[i];
         }
-      gimp_portrait_mean (wL, wL, tmp, width, height, 3 * radius);
-      gimp_portrait_mean (wA, wA, tmp, width, height, 3 * radius);
-      gimp_portrait_mean (wB, wB, tmp, width, height, 3 * radius);
-      gimp_portrait_mean (wS, wS, tmp, width, height, 3 * radius);
+      gimp_portrait_mean (wL, wL, tmp, width, height, wide);
+      gimp_portrait_mean (wA, wA, tmp, width, height, wide);
+      gimp_portrait_mean (wB, wB, tmp, width, height, wide);
+      gimp_portrait_mean (wS, wS, tmp, width, height, wide);
       for (i = 0; i < n; i++)
         {
           wL[i] /= wS[i];
           wA[i] /= wS[i];
           wB[i] /= wS[i];
         }
+    }
+  else if (job == GIMP_PORTRAIT_MASCARA)
+    {
+      /*  the clean skin between the traces: brighter than its surroundings, and
+       *  not gray
+       */
+      gimp_portrait_mean (fL, wL, tmp, width, height, 5 * radius);
+      for (i = 0; i < n; i++)
+        wB[i] = sqrtf (sA[i] * sA[i] + sB[i] * sB[i]);
+      gimp_portrait_mean (wB, wA, tmp, width, height, 5 * radius);
+
+      for (i = 0; i < n; i++)
+        {
+          wS[i]  = gimp_portrait_is_skin (sA[i], sB[i]);
+          wS[i] *= gimp_portrait_step (-5.0f, 3.0f, fL[i] - wL[i]) + 1e-3f;
+          wS[i] *= gimp_portrait_step (-4.0f, 2.0f, wB[i] - wA[i]) + 1e-2f;
+          /*  nor something colorful behind the face  */
+          wS[i] *= 1.0f - 0.99f * gimp_portrait_step (7.0f, 14.0f, wB[i] - wA[i]);
+          wS[i] += 1e-4f;
+        }
+      for (i = 0; i < n; i++)
+        {
+          wL[i] = wS[i] * fL[i];
+          wA[i] = wS[i] * sA[i];
+          wB[i] = wS[i] * sB[i];
+        }
+      gimp_portrait_mean (wL, wL, tmp, width, height, 5 * radius);
+      gimp_portrait_mean (wA, wA, tmp, width, height, 5 * radius);
+      gimp_portrait_mean (wB, wB, tmp, width, height, 5 * radius);
+      gimp_portrait_mean (wS, wS, tmp, width, height, 5 * radius);
+      for (i = 0; i < n; i++)
+        {
+          wL[i] /= wS[i];
+          wA[i] /= wS[i];
+          wB[i] /= wS[i];
+        }
+
+      /*  black makes the skin darker and grayer. A shadow, or a fold of a
+       *  smile, is only darker and stays.
+       */
+      for (i = 0; i < n; i++)
+        {
+          float clean = sqrtf (wA[i] * wA[i] + wB[i] * wB[i]) + 1.0f;
+          float here  = sqrtf (sA[i] * sA[i] + sB[i] * sB[i]);
+
+          wS[i] = (gimp_portrait_step (0.08f, 0.24f, 1.0f - here / clean) *
+                   gimp_portrait_step (1.0f, 5.0f, wL[i] - fL[i]));
+        }
+
+      /*  the soft edges of a trace belong to it, a few pixels are nothing  */
+      gimp_portrait_mean (wS, wS, tmp, width, height, (radius + 1) / 2);
+      gimp_portrait_mean (wS, wS, tmp, width, height, (radius + 1) / 2);
+      for (i = 0; i < n; i++)
+        wS[i] = gimp_portrait_step (0.05f, 0.32f, wS[i]);
     }
   else
     {
@@ -285,124 +344,366 @@ gimp_portrait_process (float           *lab,
       if (job == GIMP_PORTRAIT_LIPS)
         {
           for (i = 0; i < n; i++)
-            wS[i] = sA[i] - 0.45f * sB[i];
+            wS[i] = gimp_portrait_get_redness (sA[i], sB[i]);
           gimp_portrait_mean (wS, wA, tmp, width, height, 4 * radius);
         }
     }
 
-  for (i = 0; i < n; i++)
+  /*  no spots where a few pixels have another color, nor where the light makes the
+   *  skin so pale that it has none. Hair and brows are darker.
+   */
+  if (job == GIMP_PORTRAIT_FOUNDATION)
     {
-      float l = L[i];
-      float a = A[i];
-      float b = B[i];
-      float w = strength;
-      float d;
-
-      switch (job)
+      for (i = 0; i < n; i++)
         {
-        case GIMP_PORTRAIT_SMOOTH_SKIN:
-          w *= gimp_portrait_is_skin (sA[i], sB[i]);
-          l  = sL[i] + 0.45f * (L[i] - fL[i]);
-          a  = sA[i];
-          b  = sB[i];
-          break;
+          float skin = gimp_portrait_is_skin (sA[i], sB[i]);
+          float pale = gimp_portrait_step (-14.0f, -4.0f, sL[i] - wL[i]);
 
-        case GIMP_PORTRAIT_REDNESS:
-          /*  healthy skin has about as much yellow as red  */
-          w *= gimp_portrait_is_skin (sA[i], sB[i]);
-          d  = sA[i] - (0.50f * sB[i] + 4.0f);
-          d  = d > 0.0f ? d : 0.0f;
-          a -= 0.75f * d;
-          b += 0.10f * d;
-          l += 0.15f * d;
-          break;
+          wS[i] = skin > pale ? skin : pale;
+        }
+      gimp_portrait_mean (wS, wS, tmp, width, height, radius);
+    }
+}
 
-        case GIMP_PORTRAIT_SHINE:
-          d  = sL[i] - wL[i] - 1.0f;
-          d  = d > 0.0f ? d : 0.0f;
-          l -= 0.75f * d;
-          d  = gimp_portrait_step (3.0f, 16.0f, d);
-          a += d * 0.8f * (wA[i] - a);
-          b += d * 0.8f * (wB[i] - b);
-          break;
+/*  @lab: one pixel, the others like above  */
+static inline void
+gimp_portrait_change (GimpPortraitJob  job,
+                      float           *lab,
+                      float            sL,
+                      float            sA,
+                      float            sB,
+                      float            fL,
+                      float            wL,
+                      float            wA,
+                      float            wB,
+                      float            wS,
+                      float            strength,
+                      const float     *color)
+{
+  float L = lab[0];
+  float A = lab[1];
+  float B = lab[2];
+  float l = L;
+  float a = A;
+  float b = B;
+  float w = strength;
+  float d;
 
-        case GIMP_PORTRAIT_DARK_CIRCLES:
-          d  = wL[i] - sL[i];
-          d  = d > 0.0f ? d : 0.0f;
-          /*  much darker is an eye or a brow  */
-          w *= 1.0f - gimp_portrait_step (18.0f, 32.0f, d);
-          l += 0.70f * d + 2.0f;
-          a += 0.60f * (wA[i] - sA[i]);
-          b += 0.60f * (wB[i] - sB[i]);
-          break;
+  switch (job)
+    {
+    case GIMP_PORTRAIT_SMOOTH_SKIN:
+      w *= gimp_portrait_is_skin (sA, sB);
+      l  = sL + 0.45f * (L - fL);
+      a  = sA;
+      b  = sB;
+      break;
 
-        case GIMP_PORTRAIT_EYES:
-          /*  the white gets whiter, the iris clearer, the black stays  */
-          d  = (1.0f - gimp_portrait_step (10.0f, 24.0f,
-                                           sqrtf (sA[i] * sA[i] +
-                                                  sB[i] * sB[i]))) *
-               gimp_portrait_step (0.0f, 12.0f, sL[i] - wL[i]);
-          l += 0.6f * (L[i] - sL[i]) + 0.35f * (sL[i] - wL[i]) * (sL[i] > wL[i]);
-          l += 9.0f * gimp_portrait_step (12.0f, 45.0f, sL[i]) *
-               (1.0f - gimp_portrait_step (70.0f, 98.0f, l));
-          a *= 1.15f - 0.65f * d;
-          b *= 1.15f - 0.65f * d;
-          break;
+    case GIMP_PORTRAIT_REDNESS:
+      /*  healthy skin has about as much yellow as red  */
+      w *= gimp_portrait_is_skin (sA, sB);
+      d  = sA - (0.50f * sB + 4.0f);
+      d  = d > 0.0f ? d : 0.0f;
+      a -= 0.75f * d;
+      b += 0.10f * d;
+      l += 0.15f * d;
+      break;
 
-        case GIMP_PORTRAIT_TEETH:
-          /*  gums and lips are redder and darker  */
-          w *= ((1.0f - gimp_portrait_step (0.45f, 0.95f,
-                                            sA[i] / (fabsf (sB[i]) + 8.0f))) *
-                gimp_portrait_step (-4.0f, 5.0f, sL[i] - wL[i]) *
-                gimp_portrait_step (25.0f, 45.0f, sL[i]));
-          l += 0.22f * (97.0f - l);
-          a  = 0.45f * a;
-          b  = 0.30f * b + 0.5f;
-          break;
+    case GIMP_PORTRAIT_SHINE:
+      d  = sL - wL - 1.0f;
+      d  = d > 0.0f ? d : 0.0f;
+      l -= 0.75f * d;
+      d  = gimp_portrait_step (3.0f, 16.0f, d);
+      a += d * 0.8f * (wA - a);
+      b += d * 0.8f * (wB - b);
+      break;
 
-        case GIMP_PORTRAIT_LIPS:
-          /*  not the teeth, and only a little the skin, which is less red.
-           *  Never nothing at all: in a bad photo, or on dark skin in warm
-           *  light, they can look the same.
-           */
-          w *= gimp_portrait_step (2.0f, 9.0f, sA[i]);
-          w *= 0.55f + 0.45f * gimp_portrait_step (-1.0f, 4.0f, wS[i] - wA[i]);
-          l += 0.45f * (color[0] - wL[i]);
-          a += 0.80f * (color[1] - sA[i]);
-          b += 0.80f * (color[2] - sB[i]);
-          break;
+    case GIMP_PORTRAIT_DARK_CIRCLES:
+      d  = wL - sL;
+      d  = d > 0.0f ? d : 0.0f;
+      /*  much darker is an eye or a brow  */
+      w *= 1.0f - gimp_portrait_step (24.0f, 40.0f, d);
+      l += 0.92f * d + 1.5f;
+      a += 0.85f * (wA - sA);
+      b += 0.85f * (wB - sB);
+      break;
 
-        case GIMP_PORTRAIT_BLUSH:
-          w *= gimp_portrait_is_skin (sA[i], sB[i]);
-          a += 0.45f * (color[1] - sA[i]);
-          b += 0.45f * (color[2] - sB[i]);
-          l += 0.12f * (color[0] - sL[i]);
-          break;
+    case GIMP_PORTRAIT_EYES:
+      /*  the white gets whiter, the iris clearer, the black stays  */
+      d  = (1.0f - gimp_portrait_step (10.0f, 24.0f,
+                                       sqrtf (sA * sA +
+                                              sB * sB))) *
+           gimp_portrait_step (0.0f, 12.0f, sL - wL);
+      l += 0.6f * (L - sL) + 0.35f * (sL - wL) * (sL > wL);
+      l += 9.0f * gimp_portrait_step (12.0f, 45.0f, sL) *
+           (1.0f - gimp_portrait_step (70.0f, 98.0f, l));
+      a *= 1.15f - 0.65f * d;
+      b *= 1.15f - 0.65f * d;
+      break;
 
-        case GIMP_PORTRAIT_HAIR:
-          /*  bright strands take more color than deep shadows, which stay dark */
-          d  = gimp_portrait_step (0.0f, 45.0f, l + 0.45f * (color[0] - wL[i]));
-          l += 0.45f * (color[0] - wL[i]) * gimp_portrait_step (0.0f, 25.0f, l + 8.0f);
-          a += 0.85f * (color[1] * (0.35f + 0.65f * d) - sA[i]);
-          b += 0.85f * (color[2] * (0.35f + 0.65f * d) - sB[i]);
-          break;
+    case GIMP_PORTRAIT_TEETH:
+      /*  gums and lips are redder and darker  */
+      w *= ((1.0f - gimp_portrait_step (0.45f, 0.95f,
+                                        sA / (fabsf (sB) + 8.0f))) *
+            gimp_portrait_step (-4.0f, 5.0f, sL - wL) *
+            gimp_portrait_step (25.0f, 45.0f, sL));
+      l += 0.22f * (97.0f - l);
+      a  = 0.45f * a;
+      b  = 0.30f * b + 0.5f;
+      break;
 
-        case GIMP_PORTRAIT_WRINKLES:
-          l = sL[i] + 0.7f * (L[i] - fL[i]);
-          break;
+    case GIMP_PORTRAIT_LIPS:
+      /*  not the teeth, and only a little the skin, which is less red.
+       *  Never nothing at all: in a bad photo, or on dark skin in warm
+       *  light, they can look the same.
+       */
+      w *= gimp_portrait_step (2.0f, 9.0f, sA);
+      w *= 0.55f + 0.45f * gimp_portrait_step (-1.0f, 4.0f, gimp_portrait_get_redness (sA, sB) - wA);
+      l += 0.45f * (color[0] - wL);
+      a += 0.80f * (color[1] - sA);
+      b += 0.80f * (color[2] - sB);
+      break;
 
-        default:
-          break;
+    case GIMP_PORTRAIT_BLUSH:
+      w *= gimp_portrait_is_skin (sA, sB);
+      a += 0.45f * (color[1] - sA);
+      b += 0.45f * (color[2] - sB);
+      l += 0.12f * (color[0] - sL);
+      break;
+
+    case GIMP_PORTRAIT_HAIR:
+      /*  bright strands take more color than deep shadows, which stay dark */
+      d  = gimp_portrait_step (0.0f, 45.0f, l + 0.45f * (color[0] - wL));
+      l += 0.45f * (color[0] - wL) * gimp_portrait_step (0.0f, 25.0f, l + 8.0f);
+      a += 0.85f * (color[1] * (0.35f + 0.65f * d) - sA);
+      b += 0.85f * (color[2] * (0.35f + 0.65f * d) - sB);
+      break;
+
+    case GIMP_PORTRAIT_WRINKLES:
+      l = sL + 0.7f * (L - fL);
+      break;
+
+    case GIMP_PORTRAIT_MASCARA:
+      /*  the pores stay  */
+      d  = wL - fL;
+      d  = d > 0.0f ? d : 0.0f;
+      l += wS * (d + 0.3f * (fL - L));
+      d  = wS * gimp_portrait_step (0.0f, 3.0f, d);
+      a += d * (wA - a);
+      b += d * (wB - b);
+      break;
+
+    case GIMP_PORTRAIT_FOUNDATION:
+      /*  it hides the pores and the small differences of the skin, and has
+       *  another color than the neck
+       */
+      {
+        float ca = 0.80f * wA;
+        float cb = 0.78f * wB;
+        float cl = wL;
+
+        if (color[0] > 1.0f)
+          {
+            ca = color[1];
+            cb = color[2];
+            cl = color[0];
+          }
+
+        w *= gimp_portrait_step (0.2f, 0.8f, wS);
+
+        d  = 0.35f * (cl - wL);
+        d  = d < -6.0f ? -6.0f : (d > 4.0f ? 4.0f : d);
+        l += d + 0.20f * (L - sL);
+        d  = 0.65f * (ca - wA);
+        a += d < -7.0f ? -7.0f : (d > 7.0f ? 7.0f : d);
+        a += 0.15f * (sA - wA);
+        d  = 0.65f * (cb - wB);
+        b += d < -7.0f ? -7.0f : (d > 7.0f ? 7.0f : d);
+      }
+      break;
+
+    default:
+      break;
+    }
+
+  l = l < 0.0f ? 0.0f : (l > 100.0f ? 100.0f : l);
+
+  lab[0] = L + w * (l - L);
+  lab[1] = A + w * (a - A);
+  lab[2] = B + w * (b - B);
+}
+
+/**
+ * gimp_portrait_process:
+ * @lab:    L, a and b, one plane after the other, changed in place
+ * @x, @y, @columns, @rows: the part that is changed, the rest is around it
+ * @radius: the size of a pimple, in pixels
+ * @color:  for makeup and hair, in CIE Lab. For less foundation the color of the
+ *          skin without it, black if that is not known
+ *
+ * Returns: 0 when there is not enough memory, then nothing is changed.
+ */
+static inline int
+gimp_portrait_process (float           *lab,
+                       int              width,
+                       int              height,
+                       int              x,
+                       int              y,
+                       int              columns,
+                       int              rows,
+                       GimpPortraitJob  job,
+                       int              radius,
+                       float            strength,
+                       const float     *color)
+{
+  /*  small planes: the coefficients of the smooth ones, then what is around  */
+  enum { aL, cL, aA, cA, aB, cB, WL, WA, WB, WS, N_WIDE,
+         SL = N_WIDE, SA, SB, L, A, B, TMP, N_SMALL };
+
+  size_t  n      = (size_t) width * height;
+  int     fabric = (job == GIMP_PORTRAIT_WRINKLES);
+  int     scale;
+  int     fine;
+  int     sw, sh;
+  size_t  sn;
+  float  *mem;
+  float  *full;
+  float  *row;
+  float  *plane[N_SMALL];
+  float  *fL;
+  size_t  i;
+  int     r, c, k;
+
+  radius = radius < 1 ? 1 : radius;
+  scale  = gimp_portrait_get_scale (radius);
+  fine   = radius / 5 < 1 ? 1 : radius / 5;
+  sw     = (width  + scale - 1) / scale;
+  sh     = (height + scale - 1) / scale;
+  sn     = (size_t) sw * sh;
+
+  mem  = malloc (sn * N_SMALL * sizeof (float));
+  full = malloc (n * 2 * sizeof (float));
+  row  = malloc ((size_t) sw * N_WIDE * sizeof (float));
+
+  if (! mem || ! full || ! row)
+    {
+      free (mem);
+      free (full);
+      free (row);
+      return 0;
+    }
+
+  for (k = 0; k < N_SMALL; k++)
+    plane[k] = mem + k * sn;
+
+  /*  the mean of scale * scale pixels  */
+  for (k = 0; k < 3; k++)
+    for (r = 0; r < sh; r++)
+      {
+        float *d    = plane[L + k] + (size_t) r * sw;
+        int    last = (r + 1) * scale < height ? (r + 1) * scale : height;
+        int    v;
+
+        memset (d, 0, sw * sizeof (float));
+
+        for (v = r * scale; v < last; v++)
+          {
+            const float *s = lab + k * n + (size_t) v * width;
+
+            for (c = 0; c < width; c++)
+              d[c / scale] += s[c];
+          }
+        for (c = 0; c < sw; c++)
+          {
+            int across = (c + 1) * scale < width ? scale : width - c * scale;
+
+            d[c] /= (float) across * (last - r * scale);
+          }
+      }
+
+  {
+    int small = (radius + scale / 2) / scale;
+
+    gimp_portrait_smooth (plane[L], plane[aL], plane[cL], plane[TMP], sw, sh,
+                          small, fabric ? 14.0f : 6.0f);
+    gimp_portrait_smooth (plane[A], plane[aA], plane[cA], plane[TMP], sw, sh,
+                          small, 5.0f);
+    gimp_portrait_smooth (plane[B], plane[aB], plane[cB], plane[TMP], sw, sh,
+                          small, 5.0f);
+
+    for (k = 0; k < 3; k++)
+      for (i = 0; i < sn; i++)
+        plane[SL + k][i] = (plane[aL + 2 * k][i] * plane[L + k][i] +
+                            plane[cL + 2 * k][i]);
+
+    /*  with fewer pixels the fine texture is gone already  */
+    fL = plane[L];
+    if (scale == 1)
+      {
+        fL = full;
+        gimp_portrait_mean (plane[L], fL, plane[TMP], sw, sh, fine);
+      }
+
+    gimp_portrait_look_around (job, plane[L], plane[SL], plane[SA], plane[SB], fL,
+                               plane[WL], plane[WA], plane[WB], plane[WS],
+                               plane[TMP], sw, sh, small);
+  }
+
+  fL = full;
+  gimp_portrait_mean (lab, fL, full + n, width, height, fine);
+
+  for (r = y; r < y + rows; r++)
+    {
+      float v  = (r + 0.5f) / scale - 0.5f;
+      int   v0 = v > 0.0f ? (int) v : 0;
+      int   v1 = v0 + 1 < sh ? v0 + 1 : sh - 1;
+
+      v = v > v0 ? v - v0 : 0.0f;
+
+      for (k = 0; k < N_WIDE; k++)
+        {
+          const float *s0 = plane[k] + (size_t) v0 * sw;
+          const float *s1 = plane[k] + (size_t) v1 * sw;
+
+          for (c = 0; c < sw; c++)
+            row[c * N_WIDE + k] = s0[c] + v * (s1[c] - s0[c]);
         }
 
-      l = l < 0.0f ? 0.0f : (l > 100.0f ? 100.0f : l);
+      for (c = x; c < x + columns; c++)
+        {
+          float        u  = (c + 0.5f) / scale - 0.5f;
+          int          u0 = u > 0.0f ? (int) u : 0;
+          int          u1 = u0 + 1 < sw ? u0 + 1 : sw - 1;
+          const float *p0 = row + u0 * N_WIDE;
+          const float *p1 = row + u1 * N_WIDE;
+          float        p[N_WIDE];
+          float        pixel[3];
 
-      L[i] += w * (l - L[i]);
-      A[i] += w * (a - A[i]);
-      B[i] += w * (b - B[i]);
+          i = (size_t) r * width + c;
+          u = u > u0 ? u - u0 : 0.0f;
+
+          for (k = 0; k < N_WIDE; k++)
+            p[k] = p0[k] + u * (p1[k] - p0[k]);
+
+          pixel[0] = lab[i];
+          pixel[1] = lab[i + n];
+          pixel[2] = lab[i + 2 * n];
+
+          gimp_portrait_change (job, pixel,
+                                p[aL] * pixel[0] + p[cL],
+                                p[aA] * pixel[1] + p[cA],
+                                p[aB] * pixel[2] + p[cB],
+                                fL[i], p[WL], p[WA], p[WB], p[WS],
+                                strength, color);
+
+          lab[i]         = pixel[0];
+          lab[i + n]     = pixel[1];
+          lab[i + 2 * n] = pixel[2];
+        }
     }
 
   free (mem);
+  free (full);
+  free (row);
 
   return 1;
 }

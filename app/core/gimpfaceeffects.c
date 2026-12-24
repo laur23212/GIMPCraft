@@ -70,6 +70,8 @@ typedef struct
 {
   GimpFaceFrame  frame;
   const gfloat  *amounts;
+  const GimpFacePlace *places;       /*  can be NULL                       */
+  gboolean       only_placed;        /*  leave out what can't be moved     */
 
   Point          eye[2];
   Point          nose;
@@ -176,15 +178,18 @@ magnify (Point   p,
 }
 
 static void
-head_init (Head           *head,
-           const GimpFace *face,
-           const gfloat   *amounts)
+head_init (Head                *head,
+           const GimpFace      *face,
+           const gfloat        *amounts,
+           const GimpFacePlace *places)
 {
   Point left, right;
 
   gimp_face_get_frame (face, &head->frame);
 
   head->amounts     = amounts;
+  head->places      = places;
+  head->only_placed = FALSE;
   head->eye[0]      = to_face (head, face->iris[0][0], face->iris[0][1]);
   head->eye[1]      = to_face (head, face->iris[1][0], face->iris[1][1]);
   head->nose        = get_point (head, face, NOSE_TIP);
@@ -210,6 +215,75 @@ head_init (Head           *head,
   head->middle.x    = (left.x + right.x) / 2.0;
   head->middle.y    = (head->forehead.y + head->chin.y) / 2.0;
   head->half_width  = MAX ((right.x - left.x) / 2.0, 0.6);
+}
+
+
+/*  Around which point something is turned and resized  */
+static Point
+get_anchor (const Head     *head,
+            GimpFaceEffect  effect)
+{
+  Point p = { 0.0, 0.0 };
+
+  switch (effect)
+    {
+    case GIMP_FACE_CAT:
+    case GIMP_FACE_DOG:
+    case GIMP_FACE_BUNNY:
+    case GIMP_FACE_FLOWERS:
+    case GIMP_FACE_CROWN:
+    case GIMP_FACE_ANGEL:
+    case GIMP_FACE_DEVIL:
+    case GIMP_FACE_SANTA:
+      p.x = head->middle.x;
+      p.y = head->forehead.y;
+      break;
+
+    case GIMP_FACE_CLOWN:
+      p = head->nose;
+      break;
+
+    case GIMP_FACE_MUSTACHE:
+      p.x = head->mouth.x;
+      p.y = (head->nose.y + head->upper.y) / 2.0;
+      break;
+
+    default:
+      break;
+    }
+
+  return p;
+}
+
+static void
+apply_place (cairo_matrix_t      *matrix,
+             Point                anchor,
+             const GimpFacePlace *place)
+{
+  gdouble scale = pow (2.0, place->size);
+
+  cairo_matrix_translate (matrix, anchor.x + place->x, anchor.y + place->y);
+  cairo_matrix_rotate    (matrix, place->turn);
+  cairo_matrix_scale     (matrix, scale, scale);
+  cairo_matrix_translate (matrix, - anchor.x, - anchor.y);
+}
+
+/*  What is drawn until cairo_restore() is where the user has put it  */
+static void
+begin_place (cairo_t        *cr,
+             const Head     *head,
+             GimpFaceEffect  effect)
+{
+  cairo_save (cr);
+
+  if (head->places)
+    {
+      cairo_matrix_t matrix;
+
+      cairo_matrix_init_identity (&matrix);
+      apply_place (&matrix, get_anchor (head, effect), &head->places[effect]);
+      cairo_transform (cr, &matrix);
+    }
 }
 
 
@@ -817,12 +891,16 @@ draw_wear (cairo_t        *cr,
 
       for (i = 0; i < 2; i++)
         {
-          cairo_save (cr);
+          begin_place (cr, head, GIMP_FACE_CAT);
           cairo_translate (cr, mx + (i ? 1 : -1) * hw * 0.68, top - 0.16);
           cairo_rotate (cr, (i ? 1 : -1) * 0.34);
           cairo_scale (cr, (i ? 1 : -1) * size, size);
           draw_cat_ear (cr);
           cairo_restore (cr);
+
+          /*  the ears can be moved, the whiskers belong to the nose  */
+          if (head->only_placed)
+            continue;
 
           set_rgb (cr, 0xffffff, 0.92);
           cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
@@ -840,18 +918,21 @@ draw_wear (cairo_t        *cr,
             }
         }
 
-      cairo_move_to  (cr, head->nose.x - 0.13, head->nose.y - 0.06);
-      cairo_curve_to (cr, head->nose.x - 0.05, head->nose.y - 0.11,
-                      head->nose.x + 0.05, head->nose.y - 0.11,
-                      head->nose.x + 0.13, head->nose.y - 0.06);
-      cairo_curve_to (cr, head->nose.x + 0.13, head->nose.y + 0.02,
-                      head->nose.x + 0.03, head->nose.y + 0.08,
-                      head->nose.x, head->nose.y + 0.09);
-      cairo_curve_to (cr, head->nose.x - 0.03, head->nose.y + 0.08,
-                      head->nose.x - 0.13, head->nose.y + 0.02,
-                      head->nose.x - 0.13, head->nose.y - 0.06);
-      fill_shaded (cr, 0, head->nose.y - 0.1, 0, head->nose.y + 0.1,
-                   0xff9db4, 0xd9567a, 0x8d2f4a);
+      if (! head->only_placed)
+        {
+          cairo_move_to  (cr, head->nose.x - 0.13, head->nose.y - 0.06);
+          cairo_curve_to (cr, head->nose.x - 0.05, head->nose.y - 0.11,
+                          head->nose.x + 0.05, head->nose.y - 0.11,
+                          head->nose.x + 0.13, head->nose.y - 0.06);
+          cairo_curve_to (cr, head->nose.x + 0.13, head->nose.y + 0.02,
+                          head->nose.x + 0.03, head->nose.y + 0.08,
+                          head->nose.x, head->nose.y + 0.09);
+          cairo_curve_to (cr, head->nose.x - 0.03, head->nose.y + 0.08,
+                          head->nose.x - 0.13, head->nose.y + 0.02,
+                          head->nose.x - 0.13, head->nose.y - 0.06);
+          fill_shaded (cr, 0, head->nose.y - 0.1, 0, head->nose.y + 0.1,
+                       0xff9db4, 0xd9567a, 0x8d2f4a);
+        }
     }
 
   if (a[GIMP_FACE_DOG] > 0.0f)
@@ -860,7 +941,7 @@ draw_wear (cairo_t        *cr,
 
       for (i = 0; i < 2; i++)
         {
-          cairo_save (cr);
+          begin_place (cr, head, GIMP_FACE_DOG);
           cairo_translate (cr, mx + (i ? 1 : -1) * hw * 0.82, top - 0.12);
           cairo_scale (cr, (i ? 1 : -1) * size, size);
           cairo_move_to  (cr, -0.30, 0.06);
@@ -879,38 +960,41 @@ draw_wear (cairo_t        *cr,
           cairo_restore (cr);
         }
 
-      /*  the tongue hangs out of the mouth  */
-      {
-        gdouble x = head->mouth.x + 0.06;
-        gdouble y = head->mouth.y + 0.01;
-        gdouble l = 0.35 + 0.35 * a[GIMP_FACE_DOG];
+      if (! head->only_placed)
+        {
+          /*  the tongue hangs out of the mouth  */
+          {
+            gdouble x = head->mouth.x + 0.06;
+            gdouble y = head->mouth.y + 0.01;
+            gdouble l = 0.35 + 0.35 * a[GIMP_FACE_DOG];
 
-        cairo_move_to  (cr, x - 0.17, y);
-        cairo_curve_to (cr, x - 0.22, y + l * 0.5, x - 0.2, y + l, x, y + l);
-        cairo_curve_to (cr, x + 0.2, y + l, x + 0.22, y + l * 0.5, x + 0.17, y);
-        cairo_close_path (cr);
-        fill_shaded (cr, 0, y, 0, y + l, 0xd9415f, 0xff8ba0, 0xa32742);
-        cairo_move_to (cr, x, y + 0.04);
-        cairo_line_to (cr, x, y + l * 0.7);
-        set_rgb (cr, 0xa32742, 0.6);
-        cairo_stroke (cr);
-      }
+            cairo_move_to  (cr, x - 0.17, y);
+            cairo_curve_to (cr, x - 0.22, y + l * 0.5, x - 0.2, y + l, x, y + l);
+            cairo_curve_to (cr, x + 0.2, y + l, x + 0.22, y + l * 0.5, x + 0.17, y);
+            cairo_close_path (cr);
+            fill_shaded (cr, 0, y, 0, y + l, 0xd9415f, 0xff8ba0, 0xa32742);
+            cairo_move_to (cr, x, y + 0.04);
+            cairo_line_to (cr, x, y + l * 0.7);
+            set_rgb (cr, 0xa32742, 0.6);
+            cairo_stroke (cr);
+          }
 
-      cairo_move_to  (cr, head->nose.x, head->nose.y + 0.17);
-      cairo_curve_to (cr, head->nose.x - 0.12, head->nose.y + 0.15,
-                      head->nose.x - 0.3, head->nose.y + 0.03,
-                      head->nose.x - 0.24, head->nose.y - 0.1);
-      cairo_curve_to (cr, head->nose.x - 0.14, head->nose.y - 0.2,
-                      head->nose.x + 0.14, head->nose.y - 0.2,
-                      head->nose.x + 0.24, head->nose.y - 0.1);
-      cairo_curve_to (cr, head->nose.x + 0.3, head->nose.y + 0.03,
-                      head->nose.x + 0.12, head->nose.y + 0.15,
-                      head->nose.x, head->nose.y + 0.17);
-      fill_shaded (cr, 0, head->nose.y - 0.2, 0, head->nose.y + 0.15,
-                   0x55494a, 0x171213, 0x000000);
-      ellipse (cr, head->nose.x - 0.07, head->nose.y - 0.1, 0.075, 0.03);
-      set_rgb (cr, 0xffffff, 0.7);
-      cairo_fill (cr);
+          cairo_move_to  (cr, head->nose.x, head->nose.y + 0.17);
+          cairo_curve_to (cr, head->nose.x - 0.12, head->nose.y + 0.15,
+                          head->nose.x - 0.3, head->nose.y + 0.03,
+                          head->nose.x - 0.24, head->nose.y - 0.1);
+          cairo_curve_to (cr, head->nose.x - 0.14, head->nose.y - 0.2,
+                          head->nose.x + 0.14, head->nose.y - 0.2,
+                          head->nose.x + 0.24, head->nose.y - 0.1);
+          cairo_curve_to (cr, head->nose.x + 0.3, head->nose.y + 0.03,
+                          head->nose.x + 0.12, head->nose.y + 0.15,
+                          head->nose.x, head->nose.y + 0.17);
+          fill_shaded (cr, 0, head->nose.y - 0.2, 0, head->nose.y + 0.15,
+                       0x55494a, 0x171213, 0x000000);
+          ellipse (cr, head->nose.x - 0.07, head->nose.y - 0.1, 0.075, 0.03);
+          set_rgb (cr, 0xffffff, 0.7);
+          cairo_fill (cr);
+        }
     }
 
   if (a[GIMP_FACE_BUNNY] > 0.0f)
@@ -919,7 +1003,7 @@ draw_wear (cairo_t        *cr,
 
       for (i = 0; i < 2; i++)
         {
-          cairo_save (cr);
+          begin_place (cr, head, GIMP_FACE_BUNNY);
           cairo_translate (cr, mx + (i ? 1 : -1) * hw * 0.42, top - 0.1);
           cairo_rotate (cr, (i ? 1 : -1) * 0.2);
           cairo_scale (cr, size, size);
@@ -936,16 +1020,19 @@ draw_wear (cairo_t        *cr,
           cairo_restore (cr);
         }
 
-      ellipse (cr, head->nose.x, head->nose.y - 0.02, 0.13, 0.085);
-      fill_shaded (cr, 0, head->nose.y - 0.1, 0, head->nose.y + 0.08,
-                   0xffb3c5, 0xe66b8b, 0xa8415d);
-
-      for (i = 0; i < 2; i++)
+      if (! head->only_placed)
         {
-          cairo_rectangle (cr, head->mouth.x + (i ? 0.005 : -0.125),
-                           head->mouth.y - 0.02, 0.12, 0.2);
-          fill_shaded (cr, 0, head->mouth.y, 0, head->mouth.y + 0.2,
-                       0xffffff, 0xe9e4da, 0x8a8478);
+          ellipse (cr, head->nose.x, head->nose.y - 0.02, 0.13, 0.085);
+          fill_shaded (cr, 0, head->nose.y - 0.1, 0, head->nose.y + 0.08,
+                       0xffb3c5, 0xe66b8b, 0xa8415d);
+
+          for (i = 0; i < 2; i++)
+            {
+              cairo_rectangle (cr, head->mouth.x + (i ? 0.005 : -0.125),
+                               head->mouth.y - 0.02, 0.12, 0.2);
+              fill_shaded (cr, 0, head->mouth.y, 0, head->mouth.y + 0.2,
+                           0xffffff, 0xe9e4da, 0x8a8478);
+            }
         }
     }
 
@@ -953,10 +1040,11 @@ draw_wear (cairo_t        *cr,
     {
       size = 0.6 + 0.6 * a[GIMP_FACE_CLOWN];
 
-      for (i = 0; i < 2; i++)
+      for (i = 0; i < 2 && ! head->only_placed; i++)
         glow (cr, head->eye[i].x + (i ? 0.12 : -0.12),
               mix (head->eye[i].y, head->mouth.y, 0.6), 0.34, 0.3, 0xff2b2b, 0.75);
 
+      begin_place (cr, head, GIMP_FACE_CLOWN);
       ellipse (cr, head->nose.x, head->nose.y - 0.02, 0.24 * size, 0.23 * size);
       fill_shaded (cr, 0, head->nose.y - 0.25, 0, head->nose.y + 0.22,
                    0xff5a4d, 0xb80e12, 0x7d0508);
@@ -964,12 +1052,14 @@ draw_wear (cairo_t        *cr,
                0.065 * size, 0.045 * size);
       set_rgb (cr, 0xffffff, 0.85);
       cairo_fill (cr);
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_DEVIL] > 0.0f)
     {
       size = 0.6 + 0.6 * a[GIMP_FACE_DEVIL];
 
+      begin_place (cr, head, GIMP_FACE_DEVIL);
       for (i = 0; i < 2; i++)
         {
           cairo_save (cr);
@@ -993,6 +1083,8 @@ draw_wear (cairo_t        *cr,
             }
           cairo_restore (cr);
         }
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_ANGEL] > 0.0f)
@@ -1001,6 +1093,7 @@ draw_wear (cairo_t        *cr,
 
       size = 0.75 + 0.4 * a[GIMP_FACE_ANGEL];
 
+      begin_place (cr, head, GIMP_FACE_ANGEL);
       glow (cr, mx, y, 1.15 * size, 0.6 * size, 0xfff0a0, 0.6);
 
       cairo_save (cr);
@@ -1017,6 +1110,8 @@ draw_wear (cairo_t        *cr,
       set_rgb (cr, 0xfffbdc, 1.0);
       cairo_set_line_width (cr, 0.035 * size);
       cairo_stroke (cr);
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_CROWN] > 0.0f)
@@ -1025,6 +1120,7 @@ draw_wear (cairo_t        *cr,
       gdouble h = 0.45 + 0.45 * a[GIMP_FACE_CROWN];
       gdouble y = top - 0.05;
 
+      begin_place (cr, head, GIMP_FACE_CROWN);
       cairo_move_to  (cr, mx - w, y - 0.12);
       cairo_line_to  (cr, mx - w * 1.12, y - h);
       cairo_line_to  (cr, mx - w * 0.6, y - h * 0.52);
@@ -1056,6 +1152,8 @@ draw_wear (cairo_t        *cr,
           ellipse (cr, mx + at[i][0] * w, y - at[i][1] * h, 0.065, 0.065);
           fill_shaded (cr, 0, y - h * 1.2, 0, y - h * 0.9, 0xffffff, 0xf2b632, 0x7c5206);
         }
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_FLOWERS] > 0.0f)
@@ -1065,6 +1163,7 @@ draw_wear (cairo_t        *cr,
 
       size = 0.17 + 0.11 * a[GIMP_FACE_FLOWERS];
 
+      begin_place (cr, head, GIMP_FACE_FLOWERS);
       for (k = 0; k < 2; k++)
         for (i = -5; i <= 5; i++)
           {
@@ -1093,6 +1192,8 @@ draw_wear (cairo_t        *cr,
                              colors[(i + 20) % 4][0], colors[(i + 20) % 4][1]);
               }
           }
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_SANTA] > 0.0f)
@@ -1101,6 +1202,7 @@ draw_wear (cairo_t        *cr,
       gdouble w = hw * 1.06;
       gdouble h = 0.8 + 0.7 * a[GIMP_FACE_SANTA];
 
+      begin_place (cr, head, GIMP_FACE_SANTA);
       cairo_move_to  (cr, mx - w * 0.95, y - 0.1);
       cairo_curve_to (cr, mx - w * 0.9, y - h * 0.75, mx - w * 0.1, y - h * 1.12,
                       mx + w * 0.55, y - h * 0.95);
@@ -1130,12 +1232,15 @@ draw_wear (cairo_t        *cr,
 
       ellipse (cr, mx + w * 1.4, y - h * 0.05, 0.19, 0.19);
       fill_shaded (cr, 0, y - h * 0.3, 0, y + h * 0.1, 0xffffff, 0xcfd5de, 0xb4bbc6);
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_SUNGLASSES] > 0.0f)
     {
       size = 0.85 + 0.35 * a[GIMP_FACE_SUNGLASSES];
 
+      begin_place (cr, head, GIMP_FACE_SUNGLASSES);
       cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
       set_rgb (cr, 0x101014, 1.0);
       cairo_set_line_width (cr, 0.07);
@@ -1185,21 +1290,31 @@ draw_wear (cairo_t        *cr,
           cairo_fill (cr);
           cairo_restore (cr);
         }
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_HEART_EYES] > 0.0f)
-    for (i = 0; i < 2; i++)
-      draw_heart (cr, head->eye[i].x, head->eye[i].y,
-                  0.45 + 0.4 * a[GIMP_FACE_HEART_EYES]);
+    {
+      begin_place (cr, head, GIMP_FACE_HEART_EYES);
+      for (i = 0; i < 2; i++)
+        draw_heart (cr, head->eye[i].x, head->eye[i].y,
+                    0.45 + 0.4 * a[GIMP_FACE_HEART_EYES]);
+      cairo_restore (cr);
+    }
 
   if (a[GIMP_FACE_STAR_EYES] > 0.0f)
-    for (i = 0; i < 2; i++)
-      {
-        size = 0.24 + 0.2 * a[GIMP_FACE_STAR_EYES];
+    {
+      size = 0.24 + 0.2 * a[GIMP_FACE_STAR_EYES];
 
-        star_path (cr, head->eye[i].x, head->eye[i].y, size, 0.48, 5);
-        fill_shaded (cr, 0, -size, 0, size, 0xffed85, 0xf0a313, 0x8c5a05);
-      }
+      begin_place (cr, head, GIMP_FACE_STAR_EYES);
+      for (i = 0; i < 2; i++)
+        {
+          star_path (cr, head->eye[i].x, head->eye[i].y, size, 0.48, 5);
+          fill_shaded (cr, 0, -size, 0, size, 0xffed85, 0xf0a313, 0x8c5a05);
+        }
+      cairo_restore (cr);
+    }
 
   if (a[GIMP_FACE_HEARTS] > 0.0f)
     {
@@ -1209,6 +1324,7 @@ draw_wear (cairo_t        *cr,
                                         { -1.62,  0.05, 0.20 }, {  1.62,  0.15, 0.28 },
                                         {  0.05, -1.42, 0.17 } };
 
+      begin_place (cr, head, GIMP_FACE_HEARTS);
       for (i = 0; i < 9; i++)
         {
           cairo_save (cr);
@@ -1217,6 +1333,8 @@ draw_wear (cairo_t        *cr,
           draw_heart (cr, 0, 0, at[i][2] * (0.8 + 0.8 * a[GIMP_FACE_HEARTS]));
           cairo_restore (cr);
         }
+
+      cairo_restore (cr);
     }
 
   if (a[GIMP_FACE_ANIME] > 0.0f)
@@ -1260,7 +1378,7 @@ draw_beard (cairo_t        *cr,
           gdouble out = i ? 1.0 : -1.0;
           gint    k;
 
-          cairo_save (cr);
+          begin_place (cr, head, GIMP_FACE_MUSTACHE);
           cairo_translate (cr, head->mouth.x, y);
           cairo_scale (cr, out * size, size);
           cairo_move_to  (cr, 0.0, -0.07);
@@ -1606,24 +1724,144 @@ gimp_face_get_frame (const GimpFace *face,
   frame->down[1]  =   frame->right[0];
 }
 
+gboolean
+gimp_face_effect_has_place (GimpFaceEffect effect)
+{
+  return ((effect >= GIMP_FACE_CAT && effect <= GIMP_FACE_HEARTS) ||
+          effect == GIMP_FACE_CLOWN ||
+          effect == GIMP_FACE_MUSTACHE);
+}
+
+gboolean
+gimp_face_effect_get_box (const GimpFace    *face,
+                          GimpFaceEffect     effect,
+                          gdouble            amount,
+                          cairo_rectangle_t *box)
+{
+  const gdouble    scale = 200.0;  /*  Cairo counts in 1/256  */
+  gfloat           amounts[GIMP_FACE_N_EFFECTS] = { 0.0f, };
+  Head             head;
+  cairo_surface_t *surface;
+  cairo_t         *cr;
+
+  if (! gimp_face_effect_has_place (effect) || amount <= 0.0)
+    return FALSE;
+
+  amounts[effect] = amount;
+  head_init (&head, face, amounts, NULL);
+  head.only_placed = TRUE;
+
+  /*  it is measured by drawing it, so it is always right  */
+  surface = cairo_recording_surface_create (CAIRO_CONTENT_COLOR_ALPHA, NULL);
+  cr      = cairo_create (surface);
+  cairo_scale (cr, scale, scale);
+  draw_beard (cr, &head, face);
+  draw_wear  (cr, &head, face);
+  cairo_destroy (cr);
+
+  cairo_recording_surface_ink_extents (surface, &box->x, &box->y,
+                                       &box->width, &box->height);
+  cairo_surface_destroy (surface);
+
+  box->x      /= scale;
+  box->y      /= scale;
+  box->width  /= scale;
+  box->height /= scale;
+
+  return box->width > 0.0 && box->height > 0.0;
+}
+
+static void
+get_frame_matrix (const GimpFaceFrame *frame,
+                  cairo_matrix_t      *matrix)
+{
+  cairo_matrix_init (matrix,
+                     frame->right[0], frame->right[1],
+                     frame->down[0],  frame->down[1],
+                     frame->x, frame->y);
+}
+
+void
+gimp_face_place_to_matrix (const GimpFace      *face,
+                           GimpFaceEffect       effect,
+                           const GimpFacePlace *place,
+                           cairo_matrix_t      *matrix)
+{
+  Head head;
+
+  head_init (&head, face, NULL, NULL);
+  get_frame_matrix (&head.frame, matrix);
+  apply_place (matrix, get_anchor (&head, effect), place);
+}
+
+/*  Only what a place can be: moved, turned and resized, and not too far  */
+void
+gimp_face_place_from_matrix (const GimpFace       *face,
+                             GimpFaceEffect        effect,
+                             const cairo_matrix_t *matrix,
+                             GimpFacePlace        *place)
+{
+  Head           head;
+  cairo_matrix_t m;
+  Point          anchor;
+  gdouble        x, y;
+
+  head_init (&head, face, NULL, NULL);
+  get_frame_matrix (&head.frame, &m);
+  cairo_matrix_invert (&m);
+  cairo_matrix_multiply (&m, matrix, &m);
+
+  anchor = get_anchor (&head, effect);
+  x      = anchor.x;
+  y      = anchor.y;
+  cairo_matrix_transform_point (&m, &x, &y);
+
+  place->x    = CLAMP (x - anchor.x, - GIMP_FACE_PLACE_MAX_DISTANCE,
+                       GIMP_FACE_PLACE_MAX_DISTANCE);
+  place->y    = CLAMP (y - anchor.y, - GIMP_FACE_PLACE_MAX_DISTANCE,
+                       GIMP_FACE_PLACE_MAX_DISTANCE);
+  place->turn = atan2 (m.yx, m.xx);
+  place->size = CLAMP (0.5 * log2 (MAX (fabs (m.xx * m.yy - m.xy * m.yx), 1e-6)),
+                       - GIMP_FACE_PLACE_MAX_SIZE, GIMP_FACE_PLACE_MAX_SIZE);
+}
+
 /**
  * gimp_face_effects_get_area:
  * @face: a face
+ * @amounts: (nullable): how much there is of each #GimpFaceEffect
+ * @places: (nullable): where the user has put them
  * @area: (out): what the effects can change, and what they have to see. May be
  *        partly outside of the photo
  **/
 void
 gimp_face_effects_get_area (const GimpFace        *face,
+                            const gfloat          *amounts,
+                            const GimpFacePlace   *places,
                             cairo_rectangle_int_t *area)
 {
   GimpFaceFrame frame;
   gdouble       cx, cy, r;
+  gdouble       reach = 4.0;
+  gint          e;
 
   gimp_face_get_frame (face, &frame);
 
   cx = frame.x - 0.1 * frame.down[0];
   cy = frame.y - 0.1 * frame.down[1];
-  r  = frame.size * 4.0;
+
+  /*  what was moved away or made larger must not be cut off  */
+  for (e = 0; amounts && places && e < GIMP_FACE_N_EFFECTS; e++)
+    if (amounts[e] > 0.0f && gimp_face_effect_has_place (e))
+      {
+        const GimpFacePlace *place = &places[e];
+
+        if (place->x != 0.0f || place->y != 0.0f ||
+            place->turn != 0.0f || place->size != 0.0f)
+          reach = MAX (reach, (hypot (place->x, place->y) + 1.6 +
+                               2.6 * pow (2.0, place->size)));
+      }
+
+  r = frame.size * reach;
 
   area->x      = (gint) floor (cx - r);
   area->y      = (gint) floor (cy - r);
@@ -1635,6 +1873,7 @@ gimp_face_effects_get_area (const GimpFace        *face,
  * gimp_face_effects_render:
  * @face:    the face
  * @amounts: how much there is of each #GimpFaceEffect
+ * @places:  (nullable): where the user has put them
  * @src:     the photo, "R'G'B'A float"
  * @dest:    (out): what to put over the photo, transparent where nothing
  *           changed. Not @src
@@ -1646,6 +1885,7 @@ gimp_face_effects_get_area (const GimpFace        *face,
 void
 gimp_face_effects_render (const GimpFace *face,
                           const gfloat   *amounts,
+                          const GimpFacePlace *places,
                           const gfloat   *src,
                           gfloat         *dest,
                           gint            x,
@@ -1668,7 +1908,7 @@ gimp_face_effects_render (const GimpFace *face,
   gsize            n    = (gsize) width * height;
   gboolean         wear = FALSE;
 
-  head_init (&head, face, amounts);
+  head_init (&head, face, amounts, places);
 
   for (i = GIMP_FACE_ANIME; i < GIMP_FACE_N_EFFECTS; i++)
     wear |= amounts[i] > 0.0f;

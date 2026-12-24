@@ -70,6 +70,8 @@ static GeglRectangle   gimp_operation_portrait_get_required  (GeglOperation     
 static GeglRectangle   gimp_operation_portrait_get_invalid   (GeglOperation       *operation,
                                                               const gchar         *input_pad,
                                                               const GeglRectangle *roi);
+static GeglRectangle   gimp_operation_portrait_get_cached    (GeglOperation       *operation,
+                                                              const GeglRectangle *roi);
 static gboolean        gimp_operation_portrait_process       (GeglOperation       *operation,
                                                               GeglBuffer          *input,
                                                               GeglBuffer          *output,
@@ -98,6 +100,7 @@ gimp_operation_portrait_class_init (GimpOperationPortraitClass *klass)
   operation_class->prepare                   = gimp_operation_portrait_prepare;
   operation_class->get_required_for_output   = gimp_operation_portrait_get_required;
   operation_class->get_invalidated_by_change = gimp_operation_portrait_get_invalid;
+  operation_class->get_cached_region         = gimp_operation_portrait_get_cached;
 
   filter_class->process      = gimp_operation_portrait_process;
 
@@ -227,12 +230,18 @@ grow (GeglOperation       *operation,
                                                                           "input");
   gint                   margin = gimp_portrait_get_margin (self->job,
                                                             self->radius);
+  gint                   scale  = gimp_portrait_get_scale (self->radius);
   GeglRectangle          rect   = *roi;
 
   rect.x      -= margin;
   rect.y      -= margin;
   rect.width  += 2 * margin;
   rect.height += 2 * margin;
+
+  gegl_rectangle_align (&rect, &rect,
+                        GEGL_RECTANGLE (bounds ? bounds->x : 0,
+                                        bounds ? bounds->y : 0, scale, scale),
+                        GEGL_RECTANGLE_ALIGNMENT_SUPERSET);
 
   if (bounds)
     gegl_rectangle_intersect (&rect, &rect, bounds);
@@ -254,6 +263,30 @@ gimp_operation_portrait_get_invalid (GeglOperation       *operation,
                                      const GeglRectangle *roi)
 {
   return grow (operation, roi);
+}
+
+/*  Most of the work is in the margin, so small pieces, as they are needed for
+ *  the screen, would take many times longer than some large ones which are kept
+ */
+static GeglRectangle
+gimp_operation_portrait_get_cached (GeglOperation       *operation,
+                                    const GeglRectangle *roi)
+{
+  GimpOperationPortrait *self   = GIMP_OPERATION_PORTRAIT (operation);
+  const GeglRectangle   *bounds = gegl_operation_source_get_bounding_box (operation,
+                                                                          "input");
+  gint                   size   = 2 * gimp_portrait_get_margin (self->job,
+                                                                self->radius);
+  GeglRectangle          rect;
+
+  size = CLAMP ((size + 63) / 64 * 64, 512, 1024);
+  gegl_rectangle_align (&rect, roi, GEGL_RECTANGLE (0, 0, size, size),
+                        GEGL_RECTANGLE_ALIGNMENT_SUPERSET);
+
+  if (bounds)
+    gegl_rectangle_intersect (&rect, &rect, bounds);
+
+  return rect;
 }
 
 static gboolean
@@ -296,6 +329,8 @@ gimp_operation_portrait_process (GeglOperation       *operation,
                           color);
 
   gimp_portrait_process (planes, rect.width, rect.height,
+                         visible.x - rect.x, visible.y - rect.y,
+                         visible.width, visible.height,
                          self->job, self->radius, 1.0f, color);
 
   /*  without the margin, and packed  */

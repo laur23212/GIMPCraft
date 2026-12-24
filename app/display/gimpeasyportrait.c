@@ -154,7 +154,7 @@ static const PortraitJob jobs[] =
     "gimp-tool-color-balance", GIMP_PORTRAIT_REDNESS, 0.7, 0.35 },
   { N_("Less shine"), N_("Like powder on the forehead and the nose"),
     "gimp-tool-exposure", GIMP_PORTRAIT_SHINE, 0.7, 0.35 },
-  { N_("Dark circles"), N_("Looks rested, also after a long night"),
+  { N_("Fewer dark circles"), N_("Below the eyes. Looks rested, also after a long night"),
     "gimp-visible", GIMP_PORTRAIT_DARK_CIRCLES, 0.7, 0.18 },
 
   { N_("Eyes and smile") },
@@ -170,6 +170,10 @@ static const PortraitJob jobs[] =
   { N_("Blush"), N_("A little color on the cheeks"),
     "gimp-portrait", GIMP_PORTRAIT_BLUSH, 0.5, 0.35,
     blush_colors, G_N_ELEMENTS (blush_colors) },
+  { N_("Smudged mascara"), N_("Takes black traces off the cheeks"),
+    "gimp-tool-smudge", GIMP_PORTRAIT_MASCARA, 0.9, 0.15 },
+  { N_("Less foundation"), N_("The skin gets its own color and texture back"),
+    "gimp-tool-heal", GIMP_PORTRAIT_FOUNDATION, 0.7, 0.35 },
 
   { N_("Hair and clothes") },
   { N_("Hair color"), N_("Try another one, without regrets"),
@@ -441,6 +445,18 @@ easy_portrait_add_layer (EasyPortrait *portrait)
   else
     {
       radius = MIN (width, height) / 90;
+    }
+
+  /*  the neck shows the color without it. The layer has only one, so with
+   *  several people everyone keeps their own, only paler
+   */
+  if (job->job == GIMP_PORTRAIT_FOUNDATION)
+    {
+      g_clear_object (&portrait->color);
+      if (n_faces == 1 || face != GIMP_ALL_FACES)
+        portrait->color = n_faces ? gimp_image_get_neck_color (image, face) : NULL;
+      if (! portrait->color)
+        portrait->color = gegl_color_new ("black");
     }
 
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
@@ -802,6 +818,13 @@ easy_portrait_face_chosen (gpointer data)
       gimp_image_paint_face_mask (portrait->image, portrait->layer,
                                   gimp_easy_get_face (portrait->image),
                                   portrait->job->job);
+      if (portrait->job->job == GIMP_PORTRAIT_FOUNDATION)
+        {
+          GeglColor *own = gegl_color_new ("black");
+
+          gimp_portrait_layer_set_color (portrait->layer, own);
+          g_object_unref (own);
+        }
       gimp_image_undo_group_end (portrait->image);
       gimp_image_flush (portrait->image);
     }

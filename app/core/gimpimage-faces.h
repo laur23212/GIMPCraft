@@ -58,6 +58,20 @@ void             gimp_image_set_face_effect   (GimpImage      *image,
                                                gdouble         amount,
                                                gboolean        new_step,
                                                gboolean        draft);
+/*  Where something the face wears is, compared with the place that was found.
+ *  Moving it works like a slider: @new_step, @draft, and finish at the end
+ */
+void             gimp_image_get_face_place    (GimpImage      *image,
+                                               gint            face,
+                                               GimpFaceEffect  effect,
+                                               GimpFacePlace  *place);
+void             gimp_image_set_face_place    (GimpImage      *image,
+                                               GimpContext    *context,
+                                               gint            face,
+                                               GimpFaceEffect  effect,
+                                               const GimpFacePlace *place,
+                                               gboolean        new_step,
+                                               gboolean        draft);
 void             gimp_image_finish_face_effects
                                               (GimpImage      *image);
 void             gimp_image_clear_face_effects
@@ -83,3 +97,7 @@ gboolean         gimp_image_paint_face_mask   (GimpImage      *image,
                                                GimpLayer      *layer,
                                                gint            face,
                                                gint            portrait_job);
+
+/*  The skin below the chin, where no makeup is. NULL if it can't be seen  */
+GeglColor      * gimp_image_get_neck_color    (GimpImage      *image,
+                                               gint            face);

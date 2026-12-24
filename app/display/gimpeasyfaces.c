@@ -24,6 +24,8 @@
  * rules:   What is chosen is only kept in the image, so that undo changes it
  *          here too.
  *          Faces are only looked for while the page can be seen.
+ *          Something to wear is moved on the photo with "gimp-face-item-tool",
+ *          which is borrowed: the old tool is put back in easy_faces_stop().
  *          A new effect is one line in the tables.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-24 | face effects | created
  */
@@ -37,10 +39,13 @@
 
 #include "display-types.h"
 
+#include "core/gimp.h"
 #include "core/gimpcontext.h"
 #include "core/gimpfacefinder.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-faces.h"
+#include "core/gimptoolinfo.h"
+#include "core/gimptooloptions.h"
 
 #include "gimpeasyfaces.h"
 #include "gimpeasywidgets.h"
@@ -89,9 +94,14 @@ typedef struct
   GtkWidget     *content;
   GtkWidget     *chooser;
   GList         *buttons;
-  GtkWidget     *strength;    /*  moves below the effect that is changed */
+  GtkWidget     *controls;    /*  moves below the effect that is changed */
+  GtkWidget     *strength;
   GtkWidget     *strength_label;
   GtkAdjustment *strength_adj;
+  GtkWidget     *arrange;     /*  only for what can be moved             */
+  GtkAdjustment *size_adj;
+  GtkWidget     *put_back;
+  GimpToolInfo  *old_tool;    /*  while "gimp-face-item-tool" is used    */
   const Effect  *current;
   GtkAdjustment *shape_adj[GIMP_FACE_N_SHAPES];
 
@@ -164,6 +174,64 @@ static const gchar *shapes[GIMP_FACE_N_SHAPES] =
 
 /*  private functions  */
 
+static GimpToolInfo *
+get_arrange_tool (EasyFaces *faces)
+{
+  return gimp_get_tool_info (faces->context->gimp, "gimp-face-item-tool");
+}
+
+static gboolean
+easy_faces_is_arranging (EasyFaces *faces)
+{
+  return gimp_context_get_tool (faces->context) == get_arrange_tool (faces);
+}
+
+/*  The handles fit to the item again. With @start they appear on the photo  */
+static void
+easy_faces_arrange (EasyFaces *faces,
+                    gboolean   start)
+{
+  GimpToolInfo *tool = get_arrange_tool (faces);
+
+  if (! tool || ! faces->image || ! faces->current ||
+      ! gimp_face_effect_has_place (faces->current->effect))
+    return;
+
+  if (! start && ! easy_faces_is_arranging (faces))
+    return;
+
+  g_object_set (tool->tool_options,
+                "face",   gimp_easy_get_face (faces->image),
+                "effect", faces->current->effect,
+                NULL);
+
+  if (! easy_faces_is_arranging (faces))
+    {
+      g_set_object (&faces->old_tool, gimp_context_get_tool (faces->context));
+      gimp_context_set_tool (faces->context, tool);
+    }
+}
+
+/*  Gives the tool back which was used before  */
+static void
+easy_faces_stop (EasyFaces *faces)
+{
+  GimpToolInfo *old = g_steal_pointer (&faces->old_tool);
+
+  if (easy_faces_is_arranging (faces))
+    {
+      g_object_set (get_arrange_tool (faces)->tool_options, "effect", -1, NULL);
+
+      if (! old)
+        g_set_object (&old, gimp_get_tool_info (faces->context->gimp,
+                                                "gimp-move-tool"));
+      if (old)
+        gimp_context_set_tool (faces->context, old);
+    }
+
+  g_clear_object (&old);
+}
+
 static void
 easy_faces_sync (EasyFaces *faces)
 {
@@ -197,19 +265,43 @@ easy_faces_sync (EasyFaces *faces)
 
   if (faces->current)
     {
-      gchar *text = g_strdup_printf (_("How much: %s"),
-                                     gettext (faces->current->title));
+      gboolean arrange = gimp_face_effect_has_place (faces->current->effect);
 
-      gtk_label_set_text (GTK_LABEL (faces->strength_label), text);
-      g_free (text);
-      gtk_adjustment_set_value (faces->strength_adj,
-                                gimp_image_get_face_effect (image, face,
-                                                            faces->current->effect));
+      if (arrange)
+        {
+          GimpFacePlace place;
+
+          gimp_image_get_face_place (image, face, faces->current->effect, &place);
+          gtk_adjustment_set_value (faces->size_adj, place.size);
+          gtk_widget_set_sensitive (faces->put_back,
+                                    place.x    != 0.0f || place.y    != 0.0f ||
+                                    place.turn != 0.0f || place.size != 0.0f);
+        }
+      else
+        {
+          gchar *text = g_strdup_printf (_("How much: %s"),
+                                         gettext (faces->current->title));
+
+          gtk_label_set_text (GTK_LABEL (faces->strength_label), text);
+          g_free (text);
+          gtk_adjustment_set_value (faces->strength_adj,
+                                    gimp_image_get_face_effect (image, face,
+                                                                faces->current->effect));
+        }
+
+      gtk_widget_set_visible (faces->strength, ! arrange);
+      gtk_widget_set_visible (faces->arrange,  arrange);
+      gtk_widget_set_visible (faces->put_back, arrange);
     }
 
-  gtk_widget_set_visible (faces->strength, faces->current != NULL);
+  gtk_widget_set_visible (faces->controls, faces->current != NULL);
 
   faces->updating = FALSE;
+
+  if (faces->current && gimp_face_effect_has_place (faces->current->effect))
+    easy_faces_arrange (faces, FALSE);
+  else
+    easy_faces_stop (faces);
 }
 
 static gboolean
@@ -266,6 +358,33 @@ easy_faces_strength_changed (GtkAdjustment *adjustment,
 }
 
 static void
+easy_faces_size_changed (GtkAdjustment *adjustment,
+                         EasyFaces     *faces)
+{
+  GimpFacePlace place;
+  gint          face;
+
+  if (faces->updating || ! faces->image || ! faces->current)
+    return;
+
+  face = gimp_easy_get_face (faces->image);
+  gimp_image_get_face_place (faces->image, face, faces->current->effect, &place);
+
+  /*  it sticks to the size that was found  */
+  place.size = gtk_adjustment_get_value (adjustment);
+  if (ABS (place.size) < 0.06)
+    place.size = 0.0;
+
+  gimp_image_set_face_place (faces->image, faces->context, face,
+                             faces->current->effect, &place, FALSE, TRUE);
+  gtk_widget_set_sensitive (faces->put_back, TRUE);
+  easy_faces_arrange (faces, FALSE);
+
+  g_clear_handle_id (&faces->finish_id, g_source_remove);
+  faces->finish_id = g_timeout_add (FINISH_DELAY, easy_faces_finish, faces);
+}
+
+static void
 easy_faces_shape_changed (GtkAdjustment *adjustment,
                           EasyFaces     *faces)
 {
@@ -315,12 +434,12 @@ easy_faces_choose (EasyFaces *faces,
 
   faces->current = effect;
 
-  g_object_ref (faces->strength);
-  if (gtk_widget_get_parent (faces->strength))
-    gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (faces->strength)),
-                          faces->strength);
-  gtk_grid_attach (GTK_GRID (grid), faces->strength, 0, row + 1, COLUMNS, 1);
-  g_object_unref (faces->strength);
+  g_object_ref (faces->controls);
+  if (gtk_widget_get_parent (faces->controls))
+    gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (faces->controls)),
+                          faces->controls);
+  gtk_grid_attach (GTK_GRID (grid), faces->controls, 0, row + 1, COLUMNS, 1);
+  g_object_unref (faces->controls);
 }
 
 static void
@@ -335,12 +454,80 @@ easy_faces_toggled (GtkToggleButton *button,
 
   easy_faces_finish_now (faces);
 
+  /*  The first click on something that is there already only chooses it, to
+   *  change or arrange it. The next one takes it away.
+   */
+  if (! active &&
+      (effect != faces->current ||
+       (gimp_face_effect_has_place (effect->effect) &&
+        ! easy_faces_is_arranging (faces))))
+    {
+      easy_faces_choose (faces, GTK_WIDGET (button));
+      easy_faces_sync (faces);
+      easy_faces_arrange (faces, TRUE);
+      return;
+    }
+
   if (active)
     easy_faces_choose (faces, GTK_WIDGET (button));
 
   easy_faces_set (faces, effect, active ? effect->amount : 0.0);
   gimp_image_finish_face_effects (faces->image);
   easy_faces_sync (faces);
+  easy_faces_arrange (faces, TRUE);
+}
+
+static void
+easy_faces_put_back (GtkWidget *button,
+                     EasyFaces *faces)
+{
+  GimpFacePlace place = { 0.0f, };
+
+  if (! faces->image || ! faces->current)
+    return;
+
+  easy_faces_finish_now (faces);
+  gimp_image_set_face_place (faces->image, faces->context,
+                             gimp_easy_get_face (faces->image),
+                             faces->current->effect, &place, TRUE, FALSE);
+  gimp_image_finish_face_effects (faces->image);
+  easy_faces_sync (faces);
+}
+
+static void
+easy_faces_take_away (GtkWidget *button,
+                      EasyFaces *faces)
+{
+  if (! faces->image || ! faces->current)
+    return;
+
+  easy_faces_finish_now (faces);
+  easy_faces_set (faces, faces->current, 0.0);
+  gimp_image_finish_face_effects (faces->image);
+  easy_faces_sync (faces);
+}
+
+/*  It was moved on the photo  */
+static void
+easy_faces_arranged (GObject          *options,
+                     const GParamSpec *pspec,
+                     EasyFaces        *faces)
+{
+  if (! faces->updating && faces->image && faces->current &&
+      gimp_face_effect_has_place (faces->current->effect))
+    {
+      GimpFacePlace place;
+
+      gimp_image_get_face_place (faces->image, gimp_easy_get_face (faces->image),
+                                 faces->current->effect, &place);
+
+      faces->updating = TRUE;
+      gtk_adjustment_set_value (faces->size_adj, place.size);
+      gtk_widget_set_sensitive (faces->put_back,
+                                place.x    != 0.0f || place.y    != 0.0f ||
+                                place.turn != 0.0f || place.size != 0.0f);
+      faces->updating = FALSE;
+    }
 }
 
 static void
@@ -363,6 +550,7 @@ easy_faces_surprise (GtkWidget *button,
 {
   const Effect *wear;
   const Effect *mood;
+  GList        *list;
   gint          face;
   gint          g, i;
 
@@ -396,8 +584,12 @@ easy_faces_surprise (GtkWidget *button,
                               wear->effect, wear->amount, FALSE, FALSE);
   gimp_image_finish_face_effects (faces->image);
 
-  faces->current = NULL;
+  /*  ready to be moved, if it is not at the right place  */
+  for (list = faces->buttons; list; list = g_list_next (list))
+    if (g_object_get_data (list->data, "effect") == wear)
+      easy_faces_choose (faces, list->data);
   easy_faces_sync (faces);
+  easy_faces_arrange (faces, TRUE);
 }
 
 /*  One after the other, so that nothing gets stuck  */
@@ -518,6 +710,7 @@ easy_faces_set_image (EasyFaces *faces,
     return;
 
   easy_faces_finish_now (faces);
+  easy_faces_stop (faces);
 
   if (faces->image)
     {
@@ -574,6 +767,9 @@ easy_faces_unmap (GtkWidget *box,
                   EasyFaces *faces)
 {
   easy_faces_finish_now (faces);
+  easy_faces_stop (faces);
+  faces->current = NULL;
+  gtk_widget_hide (faces->controls);
   g_clear_handle_id (&faces->load_id, g_source_remove);
   g_clear_handle_id (&faces->preview_id, g_source_remove);
 
@@ -586,6 +782,10 @@ static void
 easy_faces_destroy (GtkWidget *box,
                     EasyFaces *faces)
 {
+  GimpToolInfo *tool = get_arrange_tool (faces);
+
+  if (tool)
+    g_signal_handlers_disconnect_by_data (tool->tool_options, faces);
   g_signal_handlers_disconnect_by_data (faces->context, faces);
   easy_faces_set_image (faces, NULL);
 }
@@ -596,7 +796,8 @@ easy_faces_free (EasyFaces *faces)
   g_clear_handle_id (&faces->load_id, g_source_remove);
   g_clear_handle_id (&faces->preview_id, g_source_remove);
   g_clear_handle_id (&faces->finish_id, g_source_remove);
-  g_clear_object (&faces->strength);
+  g_clear_object (&faces->controls);
+  g_clear_object (&faces->old_tool);
   g_list_free (faces->buttons);
   g_object_unref (faces->context);
   g_free (faces);
@@ -730,15 +931,63 @@ gimp_easy_faces_new (GimpContext *context)
     }
   gtk_stack_add_titled (GTK_STACK (stack), vbox, "shape", _("Shape"));
 
-  faces->strength = g_object_ref_sink (gimp_easy_slider_new ("", 0.0, 1.0,
-                                                             &faces->strength_adj));
-  gtk_widget_set_no_show_all (faces->strength, TRUE);
+  faces->controls = g_object_ref_sink (gtk_box_new (GTK_ORIENTATION_VERTICAL, 4));
+  gtk_style_context_add_class (gtk_widget_get_style_context (faces->controls),
+                               "controls");
+
+  faces->strength = gimp_easy_slider_new ("", 0.0, 1.0, &faces->strength_adj);
+  gtk_box_pack_start (GTK_BOX (faces->controls), faces->strength, FALSE, FALSE, 0);
   {
     GList *children = gtk_container_get_children (GTK_CONTAINER (faces->strength));
 
     faces->strength_label = children->data;
     g_list_free (children);
   }
+
+  faces->arrange = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  gtk_box_pack_start (GTK_BOX (faces->controls), faces->arrange, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (faces->arrange),
+                      gimp_easy_label_new (_("Drag it on the photo to move it. Drag "
+                                             "a corner to resize it, or next to it "
+                                             "to turn it."), NULL),
+                      FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (faces->arrange),
+                      gimp_easy_slider_new (_("Smaller or bigger"),
+                                            - GIMP_FACE_PLACE_MAX_SIZE,
+                                            GIMP_FACE_PLACE_MAX_SIZE,
+                                            &faces->size_adj),
+                      FALSE, FALSE, 0);
+  g_signal_connect (faces->size_adj, "value-changed",
+                    G_CALLBACK (easy_faces_size_changed),
+                    faces);
+
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");
+  gtk_box_pack_start (GTK_BOX (faces->controls), hbox, FALSE, FALSE, 0);
+
+  faces->put_back = button = gtk_button_new_with_label (_("Automatic place"));
+  gtk_widget_set_tooltip_text (button, _("Puts it back where it was found to fit"));
+  gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (easy_faces_put_back),
+                    faces);
+
+  button = gtk_button_new_with_label (_("Take it away"));
+  gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (easy_faces_take_away),
+                    faces);
+
+  gtk_widget_show_all (faces->controls);
+  gtk_widget_hide (faces->controls);
+  gtk_widget_set_no_show_all (faces->controls, TRUE);
+
+  if (get_arrange_tool (faces))
+    g_signal_connect (get_arrange_tool (faces)->tool_options, "notify::effect",
+                      G_CALLBACK (easy_faces_arranged),
+                      faces);
+
   g_signal_connect (faces->strength_adj, "value-changed",
                     G_CALLBACK (easy_faces_strength_changed),
                     faces);

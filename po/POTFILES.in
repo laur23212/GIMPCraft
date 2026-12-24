@@ -503,6 +503,7 @@ app/tools/gimpdodgeburntool.c
 app/tools/gimpeditselectiontool.c
 app/tools/gimpellipseselecttool.c
 app/tools/gimperasertool.c
+app/tools/gimpfaceitemtool.c
 app/tools/gimpfilteroptions.c
 app/tools/gimpfiltertool.c
 app/tools/gimpfiltertool-settings.c

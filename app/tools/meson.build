@@ -46,6 +46,7 @@ libapptools_sources = [
   'gimpeditselectiontool.c',
   'gimpellipseselecttool.c',
   'gimperasertool.c',
+  'gimpfaceitemtool.c',
   'gimpfilteroptions.c',
   'gimpfiltertool-settings.c',
   'gimpfiltertool-widgets.c',

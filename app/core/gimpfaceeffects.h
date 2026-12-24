@@ -96,6 +96,20 @@ typedef enum
 
 #define GIMP_FACE_N_SHAPES  (GIMP_FACE_FOREHEAD + 1)
 
+/*  Where the user has put something the face wears, compared with the place that
+ *  was found for it. All zero is that place. x and y are measured like
+ *  everything in the frame of the face
+ */
+typedef struct
+{
+  gfloat x, y;
+  gfloat turn;    /*  radians                                       */
+  gfloat size;    /*  1 is twice as large, -1 is half as large      */
+} GimpFacePlace;
+
+#define GIMP_FACE_PLACE_MAX_DISTANCE 5.0
+#define GIMP_FACE_PLACE_MAX_SIZE     2.0
+
 /*  Where a face is: from the middle between the eyes, how far to go for one eye
  *  distance to the right and one down
  */
@@ -111,11 +125,33 @@ typedef struct
 void       gimp_face_get_frame        (const GimpFace        *face,
                                        GimpFaceFrame         *frame);
 
+/*  Can it be moved, or does it belong to one place in the face?  */
+gboolean   gimp_face_effect_has_place (GimpFaceEffect         effect);
+/*  What it covers at the place that was found, in the frame of the face  */
+gboolean   gimp_face_effect_get_box   (const GimpFace        *face,
+                                       GimpFaceEffect         effect,
+                                       gdouble                amount,
+                                       cairo_rectangle_t     *box);
+/*  From the frame of the face, where @box is, to the photo, and back  */
+void       gimp_face_place_to_matrix  (const GimpFace        *face,
+                                       GimpFaceEffect         effect,
+                                       const GimpFacePlace   *place,
+                                       cairo_matrix_t        *matrix);
+void       gimp_face_place_from_matrix
+                                      (const GimpFace        *face,
+                                       GimpFaceEffect         effect,
+                                       const cairo_matrix_t  *matrix,
+                                       GimpFacePlace         *place);
+
+/*  @amounts and @places can be NULL  */
 void       gimp_face_effects_get_area (const GimpFace        *face,
+                                       const gfloat          *amounts,
+                                       const GimpFacePlace   *places,
                                        cairo_rectangle_int_t *area);
 
 void       gimp_face_effects_render   (const GimpFace        *face,
                                        const gfloat          *amounts,
+                                       const GimpFacePlace   *places,
                                        const gfloat          *src,
                                        gfloat                *dest,
                                        gint                   x,

@@ -87,6 +87,10 @@ all_tools (void)
       guchar          *first     = NULL;
       gboolean         different = FALSE;
 
+      /*  it is not in the toolbox, Easy Mode explains it  */
+      if (! strcmp (name, "gimp-face-item-tool"))
+        continue;
+
       if (! gimp_tool_demo_exists (name))
         {
           g_test_message ("%s has no demo", name);

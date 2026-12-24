@@ -34,6 +34,12 @@ The button is at the end of the options bar, in both layouts ("Easy Mode" and
 - "Remove the background" is Select Subject followed by a layer mask, so nothing
   is deleted. Choosing another job in the meantime leaves only the selection.
 
+## Languages
+
+The start page has a choice of English, Romanian, and the language of the
+computer. It is the `language` of the preferences, so it needs a restart. The
+hint about that is in both languages. The name "Easy Mode" is not translated.
+
 ## Photos of people
 
 Every job is one click, and every job is a layer, so it can be changed or taken
@@ -43,10 +49,18 @@ away at any time, also after saving.
   `gimpfacefinder.cc` finds 468 points in every face, so the areas of the lips,
   the cheeks ... are painted by themselves. Hair and clothes are painted over
   roughly, the edges are found. "Paint more" and "Rub away" correct the rest.
+  "Smudged mascara" removes what is darker and also grayer than the skin around
+  it, so shadows stay. "Less foundation" goes toward the color of the neck, or
+  only gets paler if there are several people or the neck can't be seen.
 - **Fun Faces** (`gimpeasyfaces.c`): moods, things to wear and a slider for every
   part of the face, previewed on the real face. All effects are in one layer,
   "Face effects". The amounts are saved with it, and it is always calculated
   from what is beneath it, so the photo stays untouched.
+  Something to wear can be moved, resized and turned with handles on the photo,
+  each drag is one undo step. `gimpfaceitemtool.c` does that, it is hidden from
+  the toolbox and only borrowed while such an item is chosen. A place is stored
+  relative to the one that was found, in distances of the eyes, so it stays with
+  the face. Whiskers, noses and tongues of animals can't be moved, only the ears.
 - **Looks** (`gimpeasylooks.c`): one adjustment layer, `gimp:photo-look`.
 - **Remove a person**: Object Selection, then `edit-remove-object`. The network
   (LaMa, 92 MB) is downloaded when it is first needed, after a question. In poor

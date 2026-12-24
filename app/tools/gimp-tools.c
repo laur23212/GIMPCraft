@@ -56,6 +56,7 @@
 #include "gimpdodgeburntool.h"
 #include "gimpellipseselecttool.h"
 #include "gimperasertool.h"
+#include "gimpfaceitemtool.h"
 #include "gimpfliptool.h"
 #include "gimpfreeselecttool.h"
 #include "gimpforegroundselecttool.h"
@@ -236,6 +237,10 @@ gimp_tools_init (Gimp *gimp)
     gimp_artboard_tool_register,
     gimp_note_tool_register,
     gimp_count_tool_register,
+
+    /*  only used by Easy Mode  */
+
+    gimp_face_item_tool_register,
 
     /*  filter tools  */
 
@@ -832,7 +837,8 @@ gimp_tools_register (GType                   tool_type,
   gimp_tool_item_set_visible (GIMP_TOOL_ITEM (tool_info), visible);
 
   /* hack to hide the operation tool entirely */
-  if (tool_type == GIMP_TYPE_OPERATION_TOOL)
+  if (tool_type == GIMP_TYPE_OPERATION_TOOL ||
+      tool_type == GIMP_TYPE_FACE_ITEM_TOOL)
     tool_info->hidden = TRUE;
 
   /* hack to not require experimental tools to be present in toolrc */

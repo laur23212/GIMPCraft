@@ -43,6 +43,8 @@
 
 #include "tools/tools-enums.h"
 
+#include "config/gimpcoreconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
@@ -104,6 +106,7 @@ typedef enum
   JOB_COLLAGE,
   JOB_WIDGET,             /*  "create" makes it                               */
   JOB_COLORS,             /*  a choice of colors                              */
+  JOB_LANGUAGE,           /*  a choice of languages                           */
   JOB_LAYERS              /*  the list of layers                              */
 } JobType;
 
@@ -172,6 +175,8 @@ static const Job start_jobs[] =
   { JOB_ACTION, "file-save", GIMP_ICON_DOCUMENT_SAVE,
     N_("Save to continue later"),
     N_("Keeps the layers and texts, so that you can change them again") },
+  { JOB_HEADING, NULL, NULL, N_("Language") },
+  { JOB_LANGUAGE },
   { JOB_END }
 };
 
@@ -1078,6 +1083,73 @@ easy_panel_add_layers (EasyPanel *panel)
   return view;
 }
 
+static void
+easy_panel_language_changed (GtkComboBox *combo,
+                             GtkWidget   *hint)
+{
+  GObject     *config   = g_object_get_data (G_OBJECT (combo), "config");
+  const gchar *language = gtk_combo_box_get_active_id (combo);
+
+  g_object_set (config, "language", language, NULL);
+
+  gtk_widget_set_visible (hint,
+                          g_strcmp0 (language,
+                                     g_object_get_data (G_OBJECT (combo),
+                                                        "started-with")));
+}
+
+/*  The languages Easy Mode has texts in, each in its own words. All others are
+ *  in the preferences.
+ */
+static GtkWidget *
+easy_panel_add_language (EasyPanel *panel)
+{
+  GtkWidget   *vbox  = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  GtkWidget   *combo = gtk_combo_box_text_new ();
+  GtkWidget   *hint;
+  const gchar *language;
+
+  language = GIMP_CORE_CONFIG (panel->gimp->config)->language;
+  if (! language)
+    language = "";
+  else if (! strcmp (language, "en"))
+    language = "en_US";
+  else if (! strcmp (language, "ro_RO"))
+    language = "ro";
+
+  gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (combo), "",
+                             _("The one of this computer"));
+  gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (combo), "en_US", "English");
+  gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (combo), "ro",    "Română");
+
+  if (! gtk_combo_box_set_active_id (GTK_COMBO_BOX (combo), language))
+    {
+      gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (combo), language, language);
+      gtk_combo_box_set_active_id (GTK_COMBO_BOX (combo), language);
+    }
+
+  /*  in both, whoever changes it may only understand one of them  */
+  hint = gimp_easy_label_new ("Close and open GIMPCraft again to see it. "
+                              "The first time that takes a minute or two.\n\n"
+                              "Închide și redeschide GIMPCraft ca să o vezi. "
+                              "Prima dată durează un minut sau două.",
+                              NULL);
+  gtk_widget_set_no_show_all (hint, TRUE);
+
+  g_object_set_data (G_OBJECT (combo), "config", panel->gimp->config);
+  g_object_set_data_full (G_OBJECT (combo), "started-with",
+                          g_strdup (language), g_free);
+  g_signal_connect (combo, "changed",
+                    G_CALLBACK (easy_panel_language_changed),
+                    hint);
+
+  gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "controls");
+  gtk_box_pack_start (GTK_BOX (vbox), combo, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), hint,  FALSE, FALSE, 0);
+
+  return vbox;
+}
+
 static GtkWidget *
 easy_panel_add_page (EasyPanel  *panel,
                      const Page *page)
@@ -1143,6 +1215,10 @@ easy_panel_add_page (EasyPanel  *panel,
           widget = easy_panel_add_card (panel, job);
           if (widget)
             widget = easy_panel_add_remove_button (panel, widget);
+          break;
+
+        case JOB_LANGUAGE:
+          widget = easy_panel_add_language (panel);
           break;
 
         case JOB_LAYERS:
