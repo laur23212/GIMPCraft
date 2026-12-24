@@ -21,6 +21,7 @@
  *          gimp_photo_fill_free()
  * used_by: app/dialogs/remove-object.c
  * related: app/core/gimpfilldetail.h — makes large photos sharp again
+ *          app/core/gimpphotodreamer.cc — draws something new, for large holes
  *          app/core/gimpsubjectfinder.cc — works in the same way
  * rules:   everything but gimp_photo_filler_is_supported() may run in a thread,
  *          so nothing here touches a GimpImage
@@ -37,6 +38,7 @@
 #include "config.h"
 
 #include <algorithm>
+#include <random>
 #include <cmath>
 #include <memory>
 #include <new>
@@ -67,6 +69,10 @@ extern "C"
 #include "gimpphotofiller.h"
 }
 
+#ifdef HAVE_ONNXRUNTIME
+#include "gimpphotodreamer.h"
+#endif
+
 
 #define SIZE          512
 #define THRESHOLD     0.15f  /* less selected than this is not in the hole     */
@@ -78,6 +84,11 @@ extern "C"
 #define MAX_HOLES     12     /* more than that is filled all at once           */
 #define MAX_ISLAND    0.01   /* a gap this small in the hole was missed        */
 #define SOFT_EDGE     1.5f   /* pixels                                         */
+#define MAX_GRAIN     0.06f  /* more is not grain                              */
+#define MATCH         24     /* colors are matched this far from the hole, as a
+                              * part of the picture                           */
+
+#define PROGRESS_KEY  "gimp-photo-filler-progress"
 
 
 #ifdef HAVE_ONNXRUNTIME
@@ -96,6 +107,8 @@ struct Job
   gint                              mask_x = 0;
   gint                              mask_y = 0;
   gchar                            *model  = NULL;
+  gchar                            *folder = NULL;  /*  to draw something new  */
+  std::shared_ptr<gint>             progress;       /*  1/1000, atomic         */
   std::shared_ptr<Ort::RunOptions>  options;
 
   ~Job ()
@@ -103,6 +116,7 @@ struct Job
     g_clear_object (&photo);
     g_clear_object (&mask);
     g_free (model);
+    g_free (folder);
   }
 };
 
@@ -372,6 +386,28 @@ resize (const gfloat *from,
   return current;
 }
 
+static std::unique_ptr<Ort::Session>
+load_network (Ort::Env    &env,
+              const gchar *model)
+{
+  Ort::SessionOptions options;
+
+  /*  leave the processor to the rest of GIMPCraft between two steps  */
+  options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
+  options.DisableCpuMemArena ();
+  options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
+
+#ifdef G_OS_WIN32
+  std::unique_ptr<gunichar2, decltype (&g_free)>
+    path (g_utf8_to_utf16 (model, -1, NULL, NULL, NULL), g_free);
+
+  return std::make_unique<Ort::Session> (env, (const wchar_t *) path.get (),
+                                         options);
+#else
+  return std::make_unique<Ort::Session> (env, model, options);
+#endif
+}
+
 static FloatVector
 run_network (Ort::Session      &session,
              const Job         &job,
@@ -438,6 +474,133 @@ run_network (Ort::Session      &session,
       }
 
   return resize (small.data (), SIZE, SIZE, 3, width, height);
+}
+
+/*  The colors of what was drawn are a little different, everywhere. That can be
+ *  seen where it meets the photo, so it is measured there and taken away.
+ */
+static void
+match_colors (FloatVector       &drawn,
+              const FloatVector &photo,
+              const ByteVector  &hole,
+              gint               width,
+              gint               height)
+{
+  const gint  radius = MAX (2, MAX (width, height) / MATCH);
+  FloatVector change (drawn.size ());
+  FloatVector weight (drawn.size ());
+
+  for (gsize i = 0; i < drawn.size (); i++)
+    if (! hole[i / 3])
+      {
+        change[i] = photo[i] - drawn[i];
+        weight[i] = 1.0f;
+      }
+
+  gimp_fill_detail_blur (change.data (), width, height, radius);
+  gimp_fill_detail_blur (weight.data (), width, height, radius);
+
+  for (gsize i = 0; i < drawn.size (); i++)
+    drawn[i] = CLAMP (drawn[i] + change[i] / MAX (weight[i], 0.02f), 0.0f, 1.0f);
+}
+
+/*  How strong the grain is, for pixels where @hole is @value  */
+static gfloat
+get_grain (const FloatVector &pixels,
+           const ByteVector  &hole,
+           guchar             value,
+           gint               width,
+           gint               height)
+{
+  std::vector<gfloat> changes;
+
+  for (gint y = 1; y < height - 1; y++)
+    for (gint x = 1; x < width - 1; x++)
+      {
+        const gsize   i = (gsize) y * width + x;
+        const gfloat *p = &pixels[3 * i + 1];
+
+        if ((hole[i] != 0) == value)
+          changes.push_back (fabsf (p[0] - (p[-3] + p[3] +
+                                            p[-3 * width] + p[3 * width]) / 4.0f));
+      }
+
+  if (changes.empty ())
+    return 0.0f;
+
+  /*  what changes least are smooth places, all that is left there is grain. A
+   *  quarter of normal numbers is less than 0.32 away from 0, and taking the
+   *  neighbors away makes them 1.12 times as large.
+   */
+  auto quarter = changes.begin () + changes.size () / 4;
+
+  std::nth_element (changes.begin (), quarter, changes.end ());
+
+  return *quarter / (0.32f * 1.12f);
+}
+
+/*  What was drawn is smooth when it had to be enlarged. In a photo with grain
+ *  that can be seen.
+ */
+static void
+add_grain (FloatVector       &drawn,
+           const FloatVector &photo,
+           const ByteVector  &hole,
+           gint               width,
+           gint               height)
+{
+  const gfloat wanted = get_grain (photo, hole, FALSE, width, height);
+  const gfloat there  = get_grain (drawn, hole, TRUE,  width, height);
+
+  if (wanted > there)
+    {
+      std::mt19937                     generator (width);
+      std::normal_distribution<gfloat> normal (0.0f,
+                                               MIN (MAX_GRAIN,
+                                                    sqrtf (wanted * wanted -
+                                                           there  * there)));
+
+      for (gsize i = 0; i < hole.size (); i++)
+        {
+          const gfloat grain = normal (generator);
+
+          for (gint c = 0; c < 3; c++)
+            drawn[3 * i + c] = CLAMP (drawn[3 * i + c] + grain, 0.0f, 1.0f);
+        }
+    }
+}
+
+/*  Draws something new  */
+static FloatVector
+dream (const Job         &job,
+       const FloatVector &photo,
+       const ByteVector  &hole,
+       gint               width,
+       gint               height,
+       gdouble            done,
+       gdouble            part)
+{
+  FloatVector mask (hole.begin (), hole.end ());
+  FloatVector drawn;
+  gint        w, h;
+
+  gimp_photo_dreamer_size (width, height, &w, &h);
+
+  drawn = gimp_photo_dreamer_draw (job.folder, *job.options,
+                                   resize (photo.data (), width, height, 3, w, h),
+                                   resize (mask.data (),  width, height, 1, w, h),
+                                   w, h,
+                                   [&] (gdouble progress)
+                                   {
+                                     g_atomic_int_set (job.progress.get (),
+                                                       (gint) (1000 * (done + part * progress)));
+                                   });
+  drawn = resize (drawn.data (), w, h, 3, width, height);
+
+  match_colors (drawn, photo, hole, width, height);
+  add_grain (drawn, photo, hole, width, height);
+
+  return drawn;
 }
 
 static gboolean
@@ -546,22 +709,11 @@ fill (GimpAsync *async,
   all.height += 8;
   gegl_rectangle_intersect (&all, &all, GEGL_RECTANGLE (0, 0, width, height));
 
-  Ort::Env            env { ORT_LOGGING_LEVEL_ERROR, "GIMPCraft" };
-  Ort::SessionOptions options;
+  Ort::Env                      env { ORT_LOGGING_LEVEL_ERROR, "GIMPCraft" };
+  std::unique_ptr<Ort::Session> session;
 
-  /*  leave the processor to the rest of GIMPCraft between two steps  */
-  options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
-  options.DisableCpuMemArena ();
-  options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
-
-#ifdef G_OS_WIN32
-  std::unique_ptr<gunichar2, decltype (&g_free)>
-    path (g_utf8_to_utf16 (job.model, -1, NULL, NULL, NULL), g_free);
-
-  Ort::Session session (env, (const wchar_t *) path.get (), options);
-#else
-  Ort::Session session (env, job.model, options);
-#endif
+  if (! job.folder)
+    session = load_network (env, job.model);
 
   const Babl *format = babl_format ("R'G'B'A float");
   GeglRectangle at   = { extent.x + all.x, extent.y + all.y,
@@ -600,9 +752,24 @@ fill (GimpAsync *async,
                 hole.data () + (gsize) (crop.y + y) * width + crop.x,
                 crop.width);
 
-      FloatVector   drawn = run_network (session, job, pixels, here,
-                                         crop.width, crop.height);
-      const gdouble scale = (gdouble) MAX (crop.width, crop.height) / SIZE;
+      FloatVector         drawn;
+      gdouble             scale;
+
+      if (job.folder)
+        {
+          drawn = dream (job, pixels, here, crop.width, crop.height,
+                         (gdouble) (&bounds - holes.data ()) / holes.size (),
+                         1.0 / holes.size ());
+
+          /*  details of the photo would not fit to what is drawn  */
+          scale = 1.0;
+        }
+      else
+        {
+          drawn = run_network (*session, job, pixels, here,
+                               crop.width, crop.height);
+          scale = (gdouble) MAX (crop.width, crop.height) / SIZE;
+        }
 
       if (gimp_async_is_canceled (async))
         return NULL;
@@ -732,10 +899,12 @@ gimp_photo_filler_is_supported (void)
  * @mask:   the hole
  * @mask_x: where the origin of @photo is in @mask
  * @mask_y: where the origin of @photo is in @mask
- * @model:  the file of the network
+ * @model:  the file of the network that continues the surroundings, or %NULL
+ * @folder: where the files of the networks are that draw something new, or %NULL
  *
- * Continues the surroundings of the hole into it, so that nobody can tell what
- * was there.
+ * Continues the surroundings of the hole into it, or draws something that fits
+ * there, so that nobody can tell what was there. Needs one of @model and
+ * @folder.
  *
  * Returns: (transfer full): gives a #GimpPhotoFill
  **/
@@ -744,11 +913,12 @@ gimp_photo_filler_fill_async (GeglBuffer  *photo,
                               GeglBuffer  *mask,
                               gint         mask_x,
                               gint         mask_y,
-                              const gchar *model)
+                              const gchar *model,
+                              const gchar *folder)
 {
   g_return_val_if_fail (GEGL_IS_BUFFER (photo), NULL);
   g_return_val_if_fail (GEGL_IS_BUFFER (mask), NULL);
-  g_return_val_if_fail (model != NULL, NULL);
+  g_return_val_if_fail (model != NULL || folder != NULL, NULL);
   g_return_val_if_fail (gimp_photo_filler_is_supported (), NULL);
 
 #ifdef HAVE_ONNXRUNTIME
@@ -761,7 +931,10 @@ gimp_photo_filler_fill_async (GeglBuffer  *photo,
   job->mask_x  = mask_x;
   job->mask_y  = mask_y;
   job->model   = g_strdup (model);
+  job->folder  = g_strdup (folder);
   job->options = std::make_shared<Ort::RunOptions> ();
+
+  job->progress = std::make_shared<gint> (0);
 
   async = gimp_parallel_run_async_independent_full (
     0,
@@ -769,6 +942,13 @@ gimp_photo_filler_fill_async (GeglBuffer  *photo,
     {
       fill_in_thread (async, *job);
     });
+
+  g_object_set_data_full (G_OBJECT (async), PROGRESS_KEY,
+                          new std::shared_ptr<gint> (job->progress),
+                          [] (gpointer data)
+                          {
+                            delete (std::shared_ptr<gint> *) data;
+                          });
 
   g_signal_connect_data (async, "cancel",
                          G_CALLBACK (stop_network),
@@ -783,6 +963,26 @@ gimp_photo_filler_fill_async (GeglBuffer  *photo,
 #else
   return NULL;
 #endif
+}
+
+/**
+ * gimp_photo_filler_get_progress:
+ * @async: what gimp_photo_filler_fill_async() returned
+ *
+ * Returns: 0.0 to 1.0. Only known when something new is drawn.
+ **/
+gdouble
+gimp_photo_filler_get_progress (GimpAsync *async)
+{
+#ifdef HAVE_ONNXRUNTIME
+  auto progress = (std::shared_ptr<gint> *) g_object_get_data (G_OBJECT (async),
+                                                               PROGRESS_KEY);
+
+  if (progress)
+    return g_atomic_int_get (progress->get ()) / 1000.0;
+#endif
+
+  return 0.0;
 }
 
 void

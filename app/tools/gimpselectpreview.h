@@ -26,6 +26,8 @@
 
 #pragma once
 
+#include "core/gimpobjectfinder.h"
+
 
 typedef struct _GimpSelectPreview GimpSelectPreview;
 
@@ -51,5 +53,5 @@ void                gimp_select_preview_find          (GimpSelectPreview     *pr
                                                        const GimpVector2     *points,
                                                        gint                   n_points,
                                                        gdouble                stroke_width,
-                                                       gboolean               whole_object);
+                                                       GimpObjectExtent       wanted);
 void                gimp_select_preview_cancel        (GimpSelectPreview     *preview);

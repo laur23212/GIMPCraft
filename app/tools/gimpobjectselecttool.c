@@ -53,7 +53,8 @@ enum
 {
   PROP_0,
   PROP_OPERATION,
-  PROP_BEST_QUALITY
+  PROP_BEST_QUALITY,
+  PROP_SIMPLE
 };
 
 typedef GimpPaintSelectOptions      GimpObjectSelectOptions;
@@ -106,6 +107,14 @@ gimp_object_select_options_class_init (GimpObjectSelectOptionsClass *klass)
                               "a minute"),
                             FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
+
+  /*  not saved, the next start may be without Easy Mode  */
+  g_object_class_install_property (object_class, PROP_SIMPLE,
+                                   g_param_spec_int ("simple", NULL, NULL,
+                                                     GIMP_PAINT_SELECT_SIMPLE_OFF,
+                                                     GIMP_PAINT_SELECT_SIMPLE_PEOPLE,
+                                                     GIMP_PAINT_SELECT_SIMPLE_OFF,
+                                                     GIMP_PARAM_READWRITE));
 }
 
 static void
@@ -131,6 +140,10 @@ gimp_object_select_options_set_property (GObject      *object,
       options->best_quality = g_value_get_boolean (value);
       break;
 
+    case PROP_SIMPLE:
+      options->simple = g_value_get_int (value);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -153,6 +166,10 @@ gimp_object_select_options_get_property (GObject    *object,
 
     case PROP_BEST_QUALITY:
       g_value_set_boolean (value, options->best_quality);
+      break;
+
+    case PROP_SIMPLE:
+      g_value_set_int (value, options->simple);
       break;
 
     default:

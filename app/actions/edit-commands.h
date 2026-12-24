@@ -67,6 +67,9 @@ void   edit_named_paste_cmd_callback        (GimpAction *action,
 void   edit_remove_object_cmd_callback      (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);
+void   edit_reimagine_object_cmd_callback   (GimpAction *action,
+                                             GVariant   *value,
+                                             gpointer    data);
 void   edit_clear_cmd_callback              (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);

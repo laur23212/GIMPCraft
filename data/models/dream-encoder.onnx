@@ -1,0 +1,2859 @@
+pytorch2.16.0:µï
+
+N
+vae.encoder.conv_in.weight/halfvae.encoder.conv_in.weight"Cast*	
+to†
+J
+vae.encoder.conv_in.bias/halfvae.encoder.conv_in.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.0.norm1.weight/half0vae.encoder.down_blocks.0.resnets.0.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.0.norm1.bias/half.vae.encoder.down_blocks.0.resnets.0.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.0.conv1.weight/half0vae.encoder.down_blocks.0.resnets.0.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.0.conv1.bias/half.vae.encoder.down_blocks.0.resnets.0.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.0.norm2.weight/half0vae.encoder.down_blocks.0.resnets.0.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.0.norm2.bias/half.vae.encoder.down_blocks.0.resnets.0.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.0.conv2.weight/half0vae.encoder.down_blocks.0.resnets.0.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.0.conv2.bias/half.vae.encoder.down_blocks.0.resnets.0.conv2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.1.norm1.weight/half0vae.encoder.down_blocks.0.resnets.1.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.1.norm1.bias/half.vae.encoder.down_blocks.0.resnets.1.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.1.conv1.weight/half0vae.encoder.down_blocks.0.resnets.1.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.1.conv1.bias/half.vae.encoder.down_blocks.0.resnets.1.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.1.norm2.weight/half0vae.encoder.down_blocks.0.resnets.1.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.1.norm2.bias/half.vae.encoder.down_blocks.0.resnets.1.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.0.resnets.1.conv2.weight/half0vae.encoder.down_blocks.0.resnets.1.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.0.resnets.1.conv2.bias/half.vae.encoder.down_blocks.0.resnets.1.conv2.bias"Cast*	
+to†
+Ç
+9vae.encoder.down_blocks.0.downsamplers.0.conv.weight/half4vae.encoder.down_blocks.0.downsamplers.0.conv.weight"Cast*	
+to†
+~
+7vae.encoder.down_blocks.0.downsamplers.0.conv.bias/half2vae.encoder.down_blocks.0.downsamplers.0.conv.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.0.norm1.weight/half0vae.encoder.down_blocks.1.resnets.0.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.0.norm1.bias/half.vae.encoder.down_blocks.1.resnets.0.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.0.conv1.weight/half0vae.encoder.down_blocks.1.resnets.0.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.0.conv1.bias/half.vae.encoder.down_blocks.1.resnets.0.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.0.norm2.weight/half0vae.encoder.down_blocks.1.resnets.0.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.0.norm2.bias/half.vae.encoder.down_blocks.1.resnets.0.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.0.conv2.weight/half0vae.encoder.down_blocks.1.resnets.0.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.0.conv2.bias/half.vae.encoder.down_blocks.1.resnets.0.conv2.bias"Cast*	
+to†
+ä
+=vae.encoder.down_blocks.1.resnets.0.conv_shortcut.weight/half8vae.encoder.down_blocks.1.resnets.0.conv_shortcut.weight"Cast*	
+to†
+Ü
+;vae.encoder.down_blocks.1.resnets.0.conv_shortcut.bias/half6vae.encoder.down_blocks.1.resnets.0.conv_shortcut.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.1.norm1.weight/half0vae.encoder.down_blocks.1.resnets.1.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.1.norm1.bias/half.vae.encoder.down_blocks.1.resnets.1.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.1.conv1.weight/half0vae.encoder.down_blocks.1.resnets.1.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.1.conv1.bias/half.vae.encoder.down_blocks.1.resnets.1.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.1.norm2.weight/half0vae.encoder.down_blocks.1.resnets.1.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.1.norm2.bias/half.vae.encoder.down_blocks.1.resnets.1.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.1.resnets.1.conv2.weight/half0vae.encoder.down_blocks.1.resnets.1.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.1.resnets.1.conv2.bias/half.vae.encoder.down_blocks.1.resnets.1.conv2.bias"Cast*	
+to†
+Ç
+9vae.encoder.down_blocks.1.downsamplers.0.conv.weight/half4vae.encoder.down_blocks.1.downsamplers.0.conv.weight"Cast*	
+to†
+~
+7vae.encoder.down_blocks.1.downsamplers.0.conv.bias/half2vae.encoder.down_blocks.1.downsamplers.0.conv.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.0.norm1.weight/half0vae.encoder.down_blocks.2.resnets.0.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.0.norm1.bias/half.vae.encoder.down_blocks.2.resnets.0.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.0.conv1.weight/half0vae.encoder.down_blocks.2.resnets.0.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.0.conv1.bias/half.vae.encoder.down_blocks.2.resnets.0.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.0.norm2.weight/half0vae.encoder.down_blocks.2.resnets.0.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.0.norm2.bias/half.vae.encoder.down_blocks.2.resnets.0.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.0.conv2.weight/half0vae.encoder.down_blocks.2.resnets.0.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.0.conv2.bias/half.vae.encoder.down_blocks.2.resnets.0.conv2.bias"Cast*	
+to†
+ä
+=vae.encoder.down_blocks.2.resnets.0.conv_shortcut.weight/half8vae.encoder.down_blocks.2.resnets.0.conv_shortcut.weight"Cast*	
+to†
+Ü
+;vae.encoder.down_blocks.2.resnets.0.conv_shortcut.bias/half6vae.encoder.down_blocks.2.resnets.0.conv_shortcut.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.1.norm1.weight/half0vae.encoder.down_blocks.2.resnets.1.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.1.norm1.bias/half.vae.encoder.down_blocks.2.resnets.1.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.1.conv1.weight/half0vae.encoder.down_blocks.2.resnets.1.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.1.conv1.bias/half.vae.encoder.down_blocks.2.resnets.1.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.1.norm2.weight/half0vae.encoder.down_blocks.2.resnets.1.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.1.norm2.bias/half.vae.encoder.down_blocks.2.resnets.1.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.2.resnets.1.conv2.weight/half0vae.encoder.down_blocks.2.resnets.1.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.2.resnets.1.conv2.bias/half.vae.encoder.down_blocks.2.resnets.1.conv2.bias"Cast*	
+to†
+Ç
+9vae.encoder.down_blocks.2.downsamplers.0.conv.weight/half4vae.encoder.down_blocks.2.downsamplers.0.conv.weight"Cast*	
+to†
+~
+7vae.encoder.down_blocks.2.downsamplers.0.conv.bias/half2vae.encoder.down_blocks.2.downsamplers.0.conv.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.0.norm1.weight/half0vae.encoder.down_blocks.3.resnets.0.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.0.norm1.bias/half.vae.encoder.down_blocks.3.resnets.0.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.0.conv1.weight/half0vae.encoder.down_blocks.3.resnets.0.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.0.conv1.bias/half.vae.encoder.down_blocks.3.resnets.0.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.0.norm2.weight/half0vae.encoder.down_blocks.3.resnets.0.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.0.norm2.bias/half.vae.encoder.down_blocks.3.resnets.0.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.0.conv2.weight/half0vae.encoder.down_blocks.3.resnets.0.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.0.conv2.bias/half.vae.encoder.down_blocks.3.resnets.0.conv2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.1.norm1.weight/half0vae.encoder.down_blocks.3.resnets.1.norm1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.1.norm1.bias/half.vae.encoder.down_blocks.3.resnets.1.norm1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.1.conv1.weight/half0vae.encoder.down_blocks.3.resnets.1.conv1.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.1.conv1.bias/half.vae.encoder.down_blocks.3.resnets.1.conv1.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.1.norm2.weight/half0vae.encoder.down_blocks.3.resnets.1.norm2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.1.norm2.bias/half.vae.encoder.down_blocks.3.resnets.1.norm2.bias"Cast*	
+to†
+z
+5vae.encoder.down_blocks.3.resnets.1.conv2.weight/half0vae.encoder.down_blocks.3.resnets.1.conv2.weight"Cast*	
+to†
+v
+3vae.encoder.down_blocks.3.resnets.1.conv2.bias/half.vae.encoder.down_blocks.3.resnets.1.conv2.bias"Cast*	
+to†
+Ç
+9vae.encoder.mid_block.attentions.0.group_norm.weight/half4vae.encoder.mid_block.attentions.0.group_norm.weight"Cast*	
+to†
+~
+7vae.encoder.mid_block.attentions.0.group_norm.bias/half2vae.encoder.mid_block.attentions.0.group_norm.bias"Cast*	
+to†
+v
+3vae.encoder.mid_block.attentions.0.to_q.weight/half.vae.encoder.mid_block.attentions.0.to_q.weight"Cast*	
+to†
+r
+1vae.encoder.mid_block.attentions.0.to_q.bias/half,vae.encoder.mid_block.attentions.0.to_q.bias"Cast*	
+to†
+v
+3vae.encoder.mid_block.attentions.0.to_k.weight/half.vae.encoder.mid_block.attentions.0.to_k.weight"Cast*	
+to†
+r
+1vae.encoder.mid_block.attentions.0.to_k.bias/half,vae.encoder.mid_block.attentions.0.to_k.bias"Cast*	
+to†
+v
+3vae.encoder.mid_block.attentions.0.to_v.weight/half.vae.encoder.mid_block.attentions.0.to_v.weight"Cast*	
+to†
+r
+1vae.encoder.mid_block.attentions.0.to_v.bias/half,vae.encoder.mid_block.attentions.0.to_v.bias"Cast*	
+to†
+~
+7vae.encoder.mid_block.attentions.0.to_out.0.weight/half2vae.encoder.mid_block.attentions.0.to_out.0.weight"Cast*	
+to†
+z
+5vae.encoder.mid_block.attentions.0.to_out.0.bias/half0vae.encoder.mid_block.attentions.0.to_out.0.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.0.norm1.weight/half,vae.encoder.mid_block.resnets.0.norm1.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.0.norm1.bias/half*vae.encoder.mid_block.resnets.0.norm1.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.0.conv1.weight/half,vae.encoder.mid_block.resnets.0.conv1.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.0.conv1.bias/half*vae.encoder.mid_block.resnets.0.conv1.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.0.norm2.weight/half,vae.encoder.mid_block.resnets.0.norm2.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.0.norm2.bias/half*vae.encoder.mid_block.resnets.0.norm2.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.0.conv2.weight/half,vae.encoder.mid_block.resnets.0.conv2.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.0.conv2.bias/half*vae.encoder.mid_block.resnets.0.conv2.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.1.norm1.weight/half,vae.encoder.mid_block.resnets.1.norm1.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.1.norm1.bias/half*vae.encoder.mid_block.resnets.1.norm1.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.1.conv1.weight/half,vae.encoder.mid_block.resnets.1.conv1.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.1.conv1.bias/half*vae.encoder.mid_block.resnets.1.conv1.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.1.norm2.weight/half,vae.encoder.mid_block.resnets.1.norm2.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.1.norm2.bias/half*vae.encoder.mid_block.resnets.1.norm2.bias"Cast*	
+to†
+r
+1vae.encoder.mid_block.resnets.1.conv2.weight/half,vae.encoder.mid_block.resnets.1.conv2.weight"Cast*	
+to†
+n
+/vae.encoder.mid_block.resnets.1.conv2.bias/half*vae.encoder.mid_block.resnets.1.conv2.bias"Cast*	
+to†
+Z
+%vae.encoder.conv_norm_out.weight/half vae.encoder.conv_norm_out.weight"Cast*	
+to†
+V
+#vae.encoder.conv_norm_out.bias/halfvae.encoder.conv_norm_out.bias"Cast*	
+to†
+P
+ vae.encoder.conv_out.weight/halfvae.encoder.conv_out.weight"Cast*	
+to†
+L
+vae.encoder.conv_out.bias/halfvae.encoder.conv_out.bias"Cast*	
+to†
+D
+vae.quant_conv.weight/halfvae.quant_conv.weight"Cast*	
+to†
+@
+vae.quant_conv.bias/halfvae.quant_conv.bias"Cast*	
+to†
+c"/encoder/conv_in/Constant_output_0/encoder/conv_in/Constant"Constant*
+value*J       †
+ÿ
+input
+vae.encoder.conv_in.weight
+vae.encoder.conv_in.bias/encoder/conv_in/Conv_output_0/encoder/conv_in/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.0/resnets.0/norm1/Constant_output_0//encoder/down_blocks.0/resnets.0/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+ﬁ
+/encoder/conv_in/Conv_output_0
+8/encoder/down_blocks.0/resnets.0/norm1/Constant_output_07/encoder/down_blocks.0/resnets.0/norm1/Reshape_output_0./encoder/down_blocks.0/resnets.0/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.0/resnets.0/norm1/Constant_1_output_01/encoder/down_blocks.0/resnets.0/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.0/resnets.0/norm1/Constant_2_output_01/encoder/down_blocks.0/resnets.0/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.0/resnets.0/norm1/Reshape_output_0
+:/encoder/down_blocks.0/resnets.0/norm1/Constant_1_output_0
+:/encoder/down_blocks.0/resnets.0/norm1/Constant_2_output_0E/encoder/down_blocks.0/resnets.0/norm1/InstanceNormalization_output_0</encoder/down_blocks.0/resnets.0/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+å
+/encoder/conv_in/Conv_output_05/encoder/down_blocks.0/resnets.0/norm1/Shape_output_0,/encoder/down_blocks.0/resnets.0/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.0/resnets.0/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.0/resnets.0/norm1/Shape_output_09/encoder/down_blocks.0/resnets.0/norm1/Reshape_1_output_00/encoder/down_blocks.0/resnets.0/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.0/resnets.0/norm1/Constant_3_output_01/encoder/down_blocks.0/resnets.0/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.0.resnets.0.norm1.weight
+:/encoder/down_blocks.0/resnets.0/norm1/Constant_3_output_09/encoder/down_blocks.0/resnets.0/norm1/Unsqueeze_output_00/encoder/down_blocks.0/resnets.0/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.0/resnets.0/norm1/Reshape_1_output_0
+9/encoder/down_blocks.0/resnets.0/norm1/Unsqueeze_output_03/encoder/down_blocks.0/resnets.0/norm1/Mul_output_0*/encoder/down_blocks.0/resnets.0/norm1/Mul"Mul
+ù:/encoder/down_blocks.0/resnets.0/norm1/Constant_4_output_01/encoder/down_blocks.0/resnets.0/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.0.resnets.0.norm1.bias
+:/encoder/down_blocks.0/resnets.0/norm1/Constant_4_output_0;/encoder/down_blocks.0/resnets.0/norm1/Unsqueeze_1_output_02/encoder/down_blocks.0/resnets.0/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.0/resnets.0/norm1/Mul_output_0
+;/encoder/down_blocks.0/resnets.0/norm1/Unsqueeze_1_output_03/encoder/down_blocks.0/resnets.0/norm1/Add_output_0*/encoder/down_blocks.0/resnets.0/norm1/Add"Add
+µ
+3/encoder/down_blocks.0/resnets.0/norm1/Add_output_0>/encoder/down_blocks.0/resnets.0/nonlinearity/Sigmoid_output_05/encoder/down_blocks.0/resnets.0/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.0/resnets.0/norm1/Add_output_0
+>/encoder/down_blocks.0/resnets.0/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.0/resnets.0/nonlinearity/Mul_output_01/encoder/down_blocks.0/resnets.0/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.0/resnets.0/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.0.resnets.0.conv1.weight
+.vae.encoder.down_blocks.0.resnets.0.conv1.bias4/encoder/down_blocks.0/resnets.0/conv1/Conv_output_0+/encoder/down_blocks.0/resnets.0/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.0/resnets.0/norm2/Constant_output_0//encoder/down_blocks.0/resnets.0/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.0/resnets.0/conv1/Conv_output_0
+8/encoder/down_blocks.0/resnets.0/norm2/Constant_output_07/encoder/down_blocks.0/resnets.0/norm2/Reshape_output_0./encoder/down_blocks.0/resnets.0/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.0/resnets.0/norm2/Constant_1_output_01/encoder/down_blocks.0/resnets.0/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.0/resnets.0/norm2/Constant_2_output_01/encoder/down_blocks.0/resnets.0/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.0/resnets.0/norm2/Reshape_output_0
+:/encoder/down_blocks.0/resnets.0/norm2/Constant_1_output_0
+:/encoder/down_blocks.0/resnets.0/norm2/Constant_2_output_0E/encoder/down_blocks.0/resnets.0/norm2/InstanceNormalization_output_0</encoder/down_blocks.0/resnets.0/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.0/resnets.0/conv1/Conv_output_05/encoder/down_blocks.0/resnets.0/norm2/Shape_output_0,/encoder/down_blocks.0/resnets.0/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.0/resnets.0/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.0/resnets.0/norm2/Shape_output_09/encoder/down_blocks.0/resnets.0/norm2/Reshape_1_output_00/encoder/down_blocks.0/resnets.0/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.0/resnets.0/norm2/Constant_3_output_01/encoder/down_blocks.0/resnets.0/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.0.resnets.0.norm2.weight
+:/encoder/down_blocks.0/resnets.0/norm2/Constant_3_output_09/encoder/down_blocks.0/resnets.0/norm2/Unsqueeze_output_00/encoder/down_blocks.0/resnets.0/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.0/resnets.0/norm2/Reshape_1_output_0
+9/encoder/down_blocks.0/resnets.0/norm2/Unsqueeze_output_03/encoder/down_blocks.0/resnets.0/norm2/Mul_output_0*/encoder/down_blocks.0/resnets.0/norm2/Mul"Mul
+ù:/encoder/down_blocks.0/resnets.0/norm2/Constant_4_output_01/encoder/down_blocks.0/resnets.0/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.0.resnets.0.norm2.bias
+:/encoder/down_blocks.0/resnets.0/norm2/Constant_4_output_0;/encoder/down_blocks.0/resnets.0/norm2/Unsqueeze_1_output_02/encoder/down_blocks.0/resnets.0/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.0/resnets.0/norm2/Mul_output_0
+;/encoder/down_blocks.0/resnets.0/norm2/Unsqueeze_1_output_03/encoder/down_blocks.0/resnets.0/norm2/Add_output_0*/encoder/down_blocks.0/resnets.0/norm2/Add"Add
+π
+3/encoder/down_blocks.0/resnets.0/norm2/Add_output_0@/encoder/down_blocks.0/resnets.0/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.0/resnets.0/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.0/resnets.0/norm2/Add_output_0
+@/encoder/down_blocks.0/resnets.0/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.0/resnets.0/nonlinearity_1/Mul_output_03/encoder/down_blocks.0/resnets.0/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.0/resnets.0/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.0.resnets.0.conv2.weight
+.vae.encoder.down_blocks.0.resnets.0.conv2.bias4/encoder/down_blocks.0/resnets.0/conv2/Conv_output_0+/encoder/down_blocks.0/resnets.0/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+∞
+/encoder/conv_in/Conv_output_0
+4/encoder/down_blocks.0/resnets.0/conv2/Conv_output_0-/encoder/down_blocks.0/resnets.0/Add_output_0$/encoder/down_blocks.0/resnets.0/Add"Add
+2/encoder/down_blocks.0/resnets.0/Constant_output_0)/encoder/down_blocks.0/resnets.0/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.0/resnets.0/Add_output_0
+2/encoder/down_blocks.0/resnets.0/Constant_output_0-/encoder/down_blocks.0/resnets.0/Div_output_0$/encoder/down_blocks.0/resnets.0/Div"Div
+°8/encoder/down_blocks.0/resnets.1/norm1/Constant_output_0//encoder/down_blocks.0/resnets.1/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ì
+-/encoder/down_blocks.0/resnets.0/Div_output_0
+8/encoder/down_blocks.0/resnets.1/norm1/Constant_output_07/encoder/down_blocks.0/resnets.1/norm1/Reshape_output_0./encoder/down_blocks.0/resnets.1/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.0/resnets.1/norm1/Constant_1_output_01/encoder/down_blocks.0/resnets.1/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.0/resnets.1/norm1/Constant_2_output_01/encoder/down_blocks.0/resnets.1/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.0/resnets.1/norm1/Reshape_output_0
+:/encoder/down_blocks.0/resnets.1/norm1/Constant_1_output_0
+:/encoder/down_blocks.0/resnets.1/norm1/Constant_2_output_0E/encoder/down_blocks.0/resnets.1/norm1/InstanceNormalization_output_0</encoder/down_blocks.0/resnets.1/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+õ
+-/encoder/down_blocks.0/resnets.0/Div_output_05/encoder/down_blocks.0/resnets.1/norm1/Shape_output_0,/encoder/down_blocks.0/resnets.1/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.0/resnets.1/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.0/resnets.1/norm1/Shape_output_09/encoder/down_blocks.0/resnets.1/norm1/Reshape_1_output_00/encoder/down_blocks.0/resnets.1/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.0/resnets.1/norm1/Constant_3_output_01/encoder/down_blocks.0/resnets.1/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.0.resnets.1.norm1.weight
+:/encoder/down_blocks.0/resnets.1/norm1/Constant_3_output_09/encoder/down_blocks.0/resnets.1/norm1/Unsqueeze_output_00/encoder/down_blocks.0/resnets.1/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.0/resnets.1/norm1/Reshape_1_output_0
+9/encoder/down_blocks.0/resnets.1/norm1/Unsqueeze_output_03/encoder/down_blocks.0/resnets.1/norm1/Mul_output_0*/encoder/down_blocks.0/resnets.1/norm1/Mul"Mul
+ù:/encoder/down_blocks.0/resnets.1/norm1/Constant_4_output_01/encoder/down_blocks.0/resnets.1/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.0.resnets.1.norm1.bias
+:/encoder/down_blocks.0/resnets.1/norm1/Constant_4_output_0;/encoder/down_blocks.0/resnets.1/norm1/Unsqueeze_1_output_02/encoder/down_blocks.0/resnets.1/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.0/resnets.1/norm1/Mul_output_0
+;/encoder/down_blocks.0/resnets.1/norm1/Unsqueeze_1_output_03/encoder/down_blocks.0/resnets.1/norm1/Add_output_0*/encoder/down_blocks.0/resnets.1/norm1/Add"Add
+µ
+3/encoder/down_blocks.0/resnets.1/norm1/Add_output_0>/encoder/down_blocks.0/resnets.1/nonlinearity/Sigmoid_output_05/encoder/down_blocks.0/resnets.1/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.0/resnets.1/norm1/Add_output_0
+>/encoder/down_blocks.0/resnets.1/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.0/resnets.1/nonlinearity/Mul_output_01/encoder/down_blocks.0/resnets.1/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.0/resnets.1/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.0.resnets.1.conv1.weight
+.vae.encoder.down_blocks.0.resnets.1.conv1.bias4/encoder/down_blocks.0/resnets.1/conv1/Conv_output_0+/encoder/down_blocks.0/resnets.1/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.0/resnets.1/norm2/Constant_output_0//encoder/down_blocks.0/resnets.1/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.0/resnets.1/conv1/Conv_output_0
+8/encoder/down_blocks.0/resnets.1/norm2/Constant_output_07/encoder/down_blocks.0/resnets.1/norm2/Reshape_output_0./encoder/down_blocks.0/resnets.1/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.0/resnets.1/norm2/Constant_1_output_01/encoder/down_blocks.0/resnets.1/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.0/resnets.1/norm2/Constant_2_output_01/encoder/down_blocks.0/resnets.1/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.0/resnets.1/norm2/Reshape_output_0
+:/encoder/down_blocks.0/resnets.1/norm2/Constant_1_output_0
+:/encoder/down_blocks.0/resnets.1/norm2/Constant_2_output_0E/encoder/down_blocks.0/resnets.1/norm2/InstanceNormalization_output_0</encoder/down_blocks.0/resnets.1/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.0/resnets.1/conv1/Conv_output_05/encoder/down_blocks.0/resnets.1/norm2/Shape_output_0,/encoder/down_blocks.0/resnets.1/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.0/resnets.1/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.0/resnets.1/norm2/Shape_output_09/encoder/down_blocks.0/resnets.1/norm2/Reshape_1_output_00/encoder/down_blocks.0/resnets.1/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.0/resnets.1/norm2/Constant_3_output_01/encoder/down_blocks.0/resnets.1/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.0.resnets.1.norm2.weight
+:/encoder/down_blocks.0/resnets.1/norm2/Constant_3_output_09/encoder/down_blocks.0/resnets.1/norm2/Unsqueeze_output_00/encoder/down_blocks.0/resnets.1/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.0/resnets.1/norm2/Reshape_1_output_0
+9/encoder/down_blocks.0/resnets.1/norm2/Unsqueeze_output_03/encoder/down_blocks.0/resnets.1/norm2/Mul_output_0*/encoder/down_blocks.0/resnets.1/norm2/Mul"Mul
+ù:/encoder/down_blocks.0/resnets.1/norm2/Constant_4_output_01/encoder/down_blocks.0/resnets.1/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.0.resnets.1.norm2.bias
+:/encoder/down_blocks.0/resnets.1/norm2/Constant_4_output_0;/encoder/down_blocks.0/resnets.1/norm2/Unsqueeze_1_output_02/encoder/down_blocks.0/resnets.1/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.0/resnets.1/norm2/Mul_output_0
+;/encoder/down_blocks.0/resnets.1/norm2/Unsqueeze_1_output_03/encoder/down_blocks.0/resnets.1/norm2/Add_output_0*/encoder/down_blocks.0/resnets.1/norm2/Add"Add
+π
+3/encoder/down_blocks.0/resnets.1/norm2/Add_output_0@/encoder/down_blocks.0/resnets.1/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.0/resnets.1/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.0/resnets.1/norm2/Add_output_0
+@/encoder/down_blocks.0/resnets.1/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.0/resnets.1/nonlinearity_1/Mul_output_03/encoder/down_blocks.0/resnets.1/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.0/resnets.1/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.0.resnets.1.conv2.weight
+.vae.encoder.down_blocks.0.resnets.1.conv2.bias4/encoder/down_blocks.0/resnets.1/conv2/Conv_output_0+/encoder/down_blocks.0/resnets.1/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ø
+-/encoder/down_blocks.0/resnets.0/Div_output_0
+4/encoder/down_blocks.0/resnets.1/conv2/Conv_output_0-/encoder/down_blocks.0/resnets.1/Add_output_0$/encoder/down_blocks.0/resnets.1/Add"Add
+2/encoder/down_blocks.0/resnets.1/Constant_output_0)/encoder/down_blocks.0/resnets.1/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.0/resnets.1/Add_output_0
+2/encoder/down_blocks.0/resnets.1/Constant_output_0-/encoder/down_blocks.0/resnets.1/Div_output_0$/encoder/down_blocks.0/resnets.1/Div"Div
+]onnx::Shape_321Constant_294"Constant*2
+value*&J                               †
+è7/encoder/down_blocks.0/downsamplers.0/Constant_output_0./encoder/down_blocks.0/downsamplers.0/Constant"Constant*
+value*J        †
+{
+onnx::Shape_3214/encoder/down_blocks.0/downsamplers.0/Shape_output_0+/encoder/down_blocks.0/downsamplers.0/Shape"Shape
+È
+4/encoder/down_blocks.0/downsamplers.0/Shape_output_0
+7/encoder/down_blocks.0/downsamplers.0/Constant_output_05/encoder/down_blocks.0/downsamplers.0/Gather_output_0,/encoder/down_blocks.0/downsamplers.0/Gather"Gather*
+axis †
+ë9/encoder/down_blocks.0/downsamplers.0/Constant_1_output_00/encoder/down_blocks.0/downsamplers.0/Constant_1"Constant*
+value*J       †
+ë9/encoder/down_blocks.0/downsamplers.0/Constant_2_output_00/encoder/down_blocks.0/downsamplers.0/Constant_2"Constant*
+value*J       †
+⁄
+9/encoder/down_blocks.0/downsamplers.0/Constant_1_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_2_output_02/encoder/down_blocks.0/downsamplers.0/Mul_output_0)/encoder/down_blocks.0/downsamplers.0/Mul"Mul
+œ
+2/encoder/down_blocks.0/downsamplers.0/Mul_output_0
+5/encoder/down_blocks.0/downsamplers.0/Gather_output_02/encoder/down_blocks.0/downsamplers.0/Sub_output_0)/encoder/down_blocks.0/downsamplers.0/Sub"Sub
+É
+onnx::Shape_3213/encoder/down_blocks.0/downsamplers.0/Cast_output_0*/encoder/down_blocks.0/downsamplers.0/Cast"Cast*	
+to†
+ÿ
+2/encoder/down_blocks.0/downsamplers.0/Sub_output_0>/encoder/down_blocks.0/downsamplers.0/ConstantOfShape_output_05/encoder/down_blocks.0/downsamplers.0/ConstantOfShape"ConstantOfShape*
+value*J        †
+Ô
+3/encoder/down_blocks.0/downsamplers.0/Cast_output_0
+>/encoder/down_blocks.0/downsamplers.0/ConstantOfShape_output_05/encoder/down_blocks.0/downsamplers.0/Concat_output_0,/encoder/down_blocks.0/downsamplers.0/Concat"Concat*
+axis †
+õ9/encoder/down_blocks.0/downsamplers.0/Constant_3_output_00/encoder/down_blocks.0/downsamplers.0/Constant_3"Constant*"
+value*Jˇˇˇˇˇˇˇˇ       †
+Ù
+5/encoder/down_blocks.0/downsamplers.0/Concat_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_3_output_06/encoder/down_blocks.0/downsamplers.0/Reshape_output_0-/encoder/down_blocks.0/downsamplers.0/Reshape"Reshape*
+	allowzero †
+ì9/encoder/down_blocks.0/downsamplers.0/Constant_4_output_00/encoder/down_blocks.0/downsamplers.0/Constant_4"Constant*
+value*J        †
+ì9/encoder/down_blocks.0/downsamplers.0/Constant_5_output_00/encoder/down_blocks.0/downsamplers.0/Constant_5"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+ì9/encoder/down_blocks.0/downsamplers.0/Constant_6_output_00/encoder/down_blocks.0/downsamplers.0/Constant_6"Constant*
+value*J      Ä†
+ì9/encoder/down_blocks.0/downsamplers.0/Constant_7_output_00/encoder/down_blocks.0/downsamplers.0/Constant_7"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+é
+6/encoder/down_blocks.0/downsamplers.0/Reshape_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_5_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_6_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_4_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_7_output_04/encoder/down_blocks.0/downsamplers.0/Slice_output_0+/encoder/down_blocks.0/downsamplers.0/Slice"Slice
+ª
+4/encoder/down_blocks.0/downsamplers.0/Slice_output_08/encoder/down_blocks.0/downsamplers.0/Transpose_output_0//encoder/down_blocks.0/downsamplers.0/Transpose"	Transpose*
+perm@@ †
+ì9/encoder/down_blocks.0/downsamplers.0/Constant_8_output_00/encoder/down_blocks.0/downsamplers.0/Constant_8"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+˚
+8/encoder/down_blocks.0/downsamplers.0/Transpose_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_8_output_08/encoder/down_blocks.0/downsamplers.0/Reshape_1_output_0//encoder/down_blocks.0/downsamplers.0/Reshape_1"Reshape*
+	allowzero †
+∞
+8/encoder/down_blocks.0/downsamplers.0/Reshape_1_output_05/encoder/down_blocks.0/downsamplers.0/Cast_1_output_0,/encoder/down_blocks.0/downsamplers.0/Cast_1"Cast*	
+to†
+ç9/encoder/down_blocks.0/downsamplers.0/Constant_9_output_00/encoder/down_blocks.0/downsamplers.0/Constant_9"Constant*
+value*J    †
+ö
+-/encoder/down_blocks.0/resnets.1/Div_output_0
+5/encoder/down_blocks.0/downsamplers.0/Cast_1_output_0
+9/encoder/down_blocks.0/downsamplers.0/Constant_9_output_02/encoder/down_blocks.0/downsamplers.0/Pad_output_0)/encoder/down_blocks.0/downsamplers.0/Pad"Pad*
+mode"constant†
+Ì
+2/encoder/down_blocks.0/downsamplers.0/Pad_output_0
+4vae.encoder.down_blocks.0.downsamplers.0.conv.weight
+2vae.encoder.down_blocks.0.downsamplers.0.conv.bias8/encoder/down_blocks.0/downsamplers.0/conv/Conv_output_0//encoder/down_blocks.0/downsamplers.0/conv/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@ @ @ @ †*
+strides@@†
+°8/encoder/down_blocks.1/resnets.0/norm1/Constant_output_0//encoder/down_blocks.1/resnets.0/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+¯
+8/encoder/down_blocks.0/downsamplers.0/conv/Conv_output_0
+8/encoder/down_blocks.1/resnets.0/norm1/Constant_output_07/encoder/down_blocks.1/resnets.0/norm1/Reshape_output_0./encoder/down_blocks.1/resnets.0/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.1/resnets.0/norm1/Constant_1_output_01/encoder/down_blocks.1/resnets.0/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.1/resnets.0/norm1/Constant_2_output_01/encoder/down_blocks.1/resnets.0/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.1/resnets.0/norm1/Reshape_output_0
+:/encoder/down_blocks.1/resnets.0/norm1/Constant_1_output_0
+:/encoder/down_blocks.1/resnets.0/norm1/Constant_2_output_0E/encoder/down_blocks.1/resnets.0/norm1/InstanceNormalization_output_0</encoder/down_blocks.1/resnets.0/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¶
+8/encoder/down_blocks.0/downsamplers.0/conv/Conv_output_05/encoder/down_blocks.1/resnets.0/norm1/Shape_output_0,/encoder/down_blocks.1/resnets.0/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.1/resnets.0/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.1/resnets.0/norm1/Shape_output_09/encoder/down_blocks.1/resnets.0/norm1/Reshape_1_output_00/encoder/down_blocks.1/resnets.0/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.1/resnets.0/norm1/Constant_3_output_01/encoder/down_blocks.1/resnets.0/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.1.resnets.0.norm1.weight
+:/encoder/down_blocks.1/resnets.0/norm1/Constant_3_output_09/encoder/down_blocks.1/resnets.0/norm1/Unsqueeze_output_00/encoder/down_blocks.1/resnets.0/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.1/resnets.0/norm1/Reshape_1_output_0
+9/encoder/down_blocks.1/resnets.0/norm1/Unsqueeze_output_03/encoder/down_blocks.1/resnets.0/norm1/Mul_output_0*/encoder/down_blocks.1/resnets.0/norm1/Mul"Mul
+ù:/encoder/down_blocks.1/resnets.0/norm1/Constant_4_output_01/encoder/down_blocks.1/resnets.0/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.1.resnets.0.norm1.bias
+:/encoder/down_blocks.1/resnets.0/norm1/Constant_4_output_0;/encoder/down_blocks.1/resnets.0/norm1/Unsqueeze_1_output_02/encoder/down_blocks.1/resnets.0/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.1/resnets.0/norm1/Mul_output_0
+;/encoder/down_blocks.1/resnets.0/norm1/Unsqueeze_1_output_03/encoder/down_blocks.1/resnets.0/norm1/Add_output_0*/encoder/down_blocks.1/resnets.0/norm1/Add"Add
+µ
+3/encoder/down_blocks.1/resnets.0/norm1/Add_output_0>/encoder/down_blocks.1/resnets.0/nonlinearity/Sigmoid_output_05/encoder/down_blocks.1/resnets.0/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.1/resnets.0/norm1/Add_output_0
+>/encoder/down_blocks.1/resnets.0/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.1/resnets.0/nonlinearity/Mul_output_01/encoder/down_blocks.1/resnets.0/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.1/resnets.0/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.1.resnets.0.conv1.weight
+.vae.encoder.down_blocks.1.resnets.0.conv1.bias4/encoder/down_blocks.1/resnets.0/conv1/Conv_output_0+/encoder/down_blocks.1/resnets.0/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.1/resnets.0/norm2/Constant_output_0//encoder/down_blocks.1/resnets.0/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.1/resnets.0/conv1/Conv_output_0
+8/encoder/down_blocks.1/resnets.0/norm2/Constant_output_07/encoder/down_blocks.1/resnets.0/norm2/Reshape_output_0./encoder/down_blocks.1/resnets.0/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.1/resnets.0/norm2/Constant_1_output_01/encoder/down_blocks.1/resnets.0/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.1/resnets.0/norm2/Constant_2_output_01/encoder/down_blocks.1/resnets.0/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.1/resnets.0/norm2/Reshape_output_0
+:/encoder/down_blocks.1/resnets.0/norm2/Constant_1_output_0
+:/encoder/down_blocks.1/resnets.0/norm2/Constant_2_output_0E/encoder/down_blocks.1/resnets.0/norm2/InstanceNormalization_output_0</encoder/down_blocks.1/resnets.0/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.1/resnets.0/conv1/Conv_output_05/encoder/down_blocks.1/resnets.0/norm2/Shape_output_0,/encoder/down_blocks.1/resnets.0/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.1/resnets.0/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.1/resnets.0/norm2/Shape_output_09/encoder/down_blocks.1/resnets.0/norm2/Reshape_1_output_00/encoder/down_blocks.1/resnets.0/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.1/resnets.0/norm2/Constant_3_output_01/encoder/down_blocks.1/resnets.0/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.1.resnets.0.norm2.weight
+:/encoder/down_blocks.1/resnets.0/norm2/Constant_3_output_09/encoder/down_blocks.1/resnets.0/norm2/Unsqueeze_output_00/encoder/down_blocks.1/resnets.0/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.1/resnets.0/norm2/Reshape_1_output_0
+9/encoder/down_blocks.1/resnets.0/norm2/Unsqueeze_output_03/encoder/down_blocks.1/resnets.0/norm2/Mul_output_0*/encoder/down_blocks.1/resnets.0/norm2/Mul"Mul
+ù:/encoder/down_blocks.1/resnets.0/norm2/Constant_4_output_01/encoder/down_blocks.1/resnets.0/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.1.resnets.0.norm2.bias
+:/encoder/down_blocks.1/resnets.0/norm2/Constant_4_output_0;/encoder/down_blocks.1/resnets.0/norm2/Unsqueeze_1_output_02/encoder/down_blocks.1/resnets.0/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.1/resnets.0/norm2/Mul_output_0
+;/encoder/down_blocks.1/resnets.0/norm2/Unsqueeze_1_output_03/encoder/down_blocks.1/resnets.0/norm2/Add_output_0*/encoder/down_blocks.1/resnets.0/norm2/Add"Add
+π
+3/encoder/down_blocks.1/resnets.0/norm2/Add_output_0@/encoder/down_blocks.1/resnets.0/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.1/resnets.0/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.1/resnets.0/norm2/Add_output_0
+@/encoder/down_blocks.1/resnets.0/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.1/resnets.0/nonlinearity_1/Mul_output_03/encoder/down_blocks.1/resnets.0/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.1/resnets.0/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.1.resnets.0.conv2.weight
+.vae.encoder.down_blocks.1.resnets.0.conv2.bias4/encoder/down_blocks.1/resnets.0/conv2/Conv_output_0+/encoder/down_blocks.1/resnets.0/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+É
+8/encoder/down_blocks.0/downsamplers.0/conv/Conv_output_0
+8vae.encoder.down_blocks.1.resnets.0.conv_shortcut.weight
+6vae.encoder.down_blocks.1.resnets.0.conv_shortcut.bias</encoder/down_blocks.1/resnets.0/conv_shortcut/Conv_output_03/encoder/down_blocks.1/resnets.0/conv_shortcut/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@ @ @ @ †*
+strides@@†
+Œ
+</encoder/down_blocks.1/resnets.0/conv_shortcut/Conv_output_0
+4/encoder/down_blocks.1/resnets.0/conv2/Conv_output_0-/encoder/down_blocks.1/resnets.0/Add_output_0$/encoder/down_blocks.1/resnets.0/Add"Add
+2/encoder/down_blocks.1/resnets.0/Constant_output_0)/encoder/down_blocks.1/resnets.0/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.1/resnets.0/Add_output_0
+2/encoder/down_blocks.1/resnets.0/Constant_output_0-/encoder/down_blocks.1/resnets.0/Div_output_0$/encoder/down_blocks.1/resnets.0/Div"Div
+°8/encoder/down_blocks.1/resnets.1/norm1/Constant_output_0//encoder/down_blocks.1/resnets.1/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ì
+-/encoder/down_blocks.1/resnets.0/Div_output_0
+8/encoder/down_blocks.1/resnets.1/norm1/Constant_output_07/encoder/down_blocks.1/resnets.1/norm1/Reshape_output_0./encoder/down_blocks.1/resnets.1/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.1/resnets.1/norm1/Constant_1_output_01/encoder/down_blocks.1/resnets.1/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.1/resnets.1/norm1/Constant_2_output_01/encoder/down_blocks.1/resnets.1/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.1/resnets.1/norm1/Reshape_output_0
+:/encoder/down_blocks.1/resnets.1/norm1/Constant_1_output_0
+:/encoder/down_blocks.1/resnets.1/norm1/Constant_2_output_0E/encoder/down_blocks.1/resnets.1/norm1/InstanceNormalization_output_0</encoder/down_blocks.1/resnets.1/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+õ
+-/encoder/down_blocks.1/resnets.0/Div_output_05/encoder/down_blocks.1/resnets.1/norm1/Shape_output_0,/encoder/down_blocks.1/resnets.1/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.1/resnets.1/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.1/resnets.1/norm1/Shape_output_09/encoder/down_blocks.1/resnets.1/norm1/Reshape_1_output_00/encoder/down_blocks.1/resnets.1/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.1/resnets.1/norm1/Constant_3_output_01/encoder/down_blocks.1/resnets.1/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.1.resnets.1.norm1.weight
+:/encoder/down_blocks.1/resnets.1/norm1/Constant_3_output_09/encoder/down_blocks.1/resnets.1/norm1/Unsqueeze_output_00/encoder/down_blocks.1/resnets.1/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.1/resnets.1/norm1/Reshape_1_output_0
+9/encoder/down_blocks.1/resnets.1/norm1/Unsqueeze_output_03/encoder/down_blocks.1/resnets.1/norm1/Mul_output_0*/encoder/down_blocks.1/resnets.1/norm1/Mul"Mul
+ù:/encoder/down_blocks.1/resnets.1/norm1/Constant_4_output_01/encoder/down_blocks.1/resnets.1/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.1.resnets.1.norm1.bias
+:/encoder/down_blocks.1/resnets.1/norm1/Constant_4_output_0;/encoder/down_blocks.1/resnets.1/norm1/Unsqueeze_1_output_02/encoder/down_blocks.1/resnets.1/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.1/resnets.1/norm1/Mul_output_0
+;/encoder/down_blocks.1/resnets.1/norm1/Unsqueeze_1_output_03/encoder/down_blocks.1/resnets.1/norm1/Add_output_0*/encoder/down_blocks.1/resnets.1/norm1/Add"Add
+µ
+3/encoder/down_blocks.1/resnets.1/norm1/Add_output_0>/encoder/down_blocks.1/resnets.1/nonlinearity/Sigmoid_output_05/encoder/down_blocks.1/resnets.1/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.1/resnets.1/norm1/Add_output_0
+>/encoder/down_blocks.1/resnets.1/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.1/resnets.1/nonlinearity/Mul_output_01/encoder/down_blocks.1/resnets.1/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.1/resnets.1/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.1.resnets.1.conv1.weight
+.vae.encoder.down_blocks.1.resnets.1.conv1.bias4/encoder/down_blocks.1/resnets.1/conv1/Conv_output_0+/encoder/down_blocks.1/resnets.1/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.1/resnets.1/norm2/Constant_output_0//encoder/down_blocks.1/resnets.1/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.1/resnets.1/conv1/Conv_output_0
+8/encoder/down_blocks.1/resnets.1/norm2/Constant_output_07/encoder/down_blocks.1/resnets.1/norm2/Reshape_output_0./encoder/down_blocks.1/resnets.1/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.1/resnets.1/norm2/Constant_1_output_01/encoder/down_blocks.1/resnets.1/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.1/resnets.1/norm2/Constant_2_output_01/encoder/down_blocks.1/resnets.1/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.1/resnets.1/norm2/Reshape_output_0
+:/encoder/down_blocks.1/resnets.1/norm2/Constant_1_output_0
+:/encoder/down_blocks.1/resnets.1/norm2/Constant_2_output_0E/encoder/down_blocks.1/resnets.1/norm2/InstanceNormalization_output_0</encoder/down_blocks.1/resnets.1/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.1/resnets.1/conv1/Conv_output_05/encoder/down_blocks.1/resnets.1/norm2/Shape_output_0,/encoder/down_blocks.1/resnets.1/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.1/resnets.1/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.1/resnets.1/norm2/Shape_output_09/encoder/down_blocks.1/resnets.1/norm2/Reshape_1_output_00/encoder/down_blocks.1/resnets.1/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.1/resnets.1/norm2/Constant_3_output_01/encoder/down_blocks.1/resnets.1/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.1.resnets.1.norm2.weight
+:/encoder/down_blocks.1/resnets.1/norm2/Constant_3_output_09/encoder/down_blocks.1/resnets.1/norm2/Unsqueeze_output_00/encoder/down_blocks.1/resnets.1/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.1/resnets.1/norm2/Reshape_1_output_0
+9/encoder/down_blocks.1/resnets.1/norm2/Unsqueeze_output_03/encoder/down_blocks.1/resnets.1/norm2/Mul_output_0*/encoder/down_blocks.1/resnets.1/norm2/Mul"Mul
+ù:/encoder/down_blocks.1/resnets.1/norm2/Constant_4_output_01/encoder/down_blocks.1/resnets.1/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.1.resnets.1.norm2.bias
+:/encoder/down_blocks.1/resnets.1/norm2/Constant_4_output_0;/encoder/down_blocks.1/resnets.1/norm2/Unsqueeze_1_output_02/encoder/down_blocks.1/resnets.1/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.1/resnets.1/norm2/Mul_output_0
+;/encoder/down_blocks.1/resnets.1/norm2/Unsqueeze_1_output_03/encoder/down_blocks.1/resnets.1/norm2/Add_output_0*/encoder/down_blocks.1/resnets.1/norm2/Add"Add
+π
+3/encoder/down_blocks.1/resnets.1/norm2/Add_output_0@/encoder/down_blocks.1/resnets.1/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.1/resnets.1/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.1/resnets.1/norm2/Add_output_0
+@/encoder/down_blocks.1/resnets.1/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.1/resnets.1/nonlinearity_1/Mul_output_03/encoder/down_blocks.1/resnets.1/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.1/resnets.1/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.1.resnets.1.conv2.weight
+.vae.encoder.down_blocks.1.resnets.1.conv2.bias4/encoder/down_blocks.1/resnets.1/conv2/Conv_output_0+/encoder/down_blocks.1/resnets.1/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ø
+-/encoder/down_blocks.1/resnets.0/Div_output_0
+4/encoder/down_blocks.1/resnets.1/conv2/Conv_output_0-/encoder/down_blocks.1/resnets.1/Add_output_0$/encoder/down_blocks.1/resnets.1/Add"Add
+2/encoder/down_blocks.1/resnets.1/Constant_output_0)/encoder/down_blocks.1/resnets.1/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.1/resnets.1/Add_output_0
+2/encoder/down_blocks.1/resnets.1/Constant_output_0-/encoder/down_blocks.1/resnets.1/Div_output_0$/encoder/down_blocks.1/resnets.1/Div"Div
+è7/encoder/down_blocks.1/downsamplers.0/Constant_output_0./encoder/down_blocks.1/downsamplers.0/Constant"Constant*
+value*J        †
+{
+onnx::Shape_3214/encoder/down_blocks.1/downsamplers.0/Shape_output_0+/encoder/down_blocks.1/downsamplers.0/Shape"Shape
+È
+4/encoder/down_blocks.1/downsamplers.0/Shape_output_0
+7/encoder/down_blocks.1/downsamplers.0/Constant_output_05/encoder/down_blocks.1/downsamplers.0/Gather_output_0,/encoder/down_blocks.1/downsamplers.0/Gather"Gather*
+axis †
+ë9/encoder/down_blocks.1/downsamplers.0/Constant_1_output_00/encoder/down_blocks.1/downsamplers.0/Constant_1"Constant*
+value*J       †
+ë9/encoder/down_blocks.1/downsamplers.0/Constant_2_output_00/encoder/down_blocks.1/downsamplers.0/Constant_2"Constant*
+value*J       †
+⁄
+9/encoder/down_blocks.1/downsamplers.0/Constant_1_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_2_output_02/encoder/down_blocks.1/downsamplers.0/Mul_output_0)/encoder/down_blocks.1/downsamplers.0/Mul"Mul
+œ
+2/encoder/down_blocks.1/downsamplers.0/Mul_output_0
+5/encoder/down_blocks.1/downsamplers.0/Gather_output_02/encoder/down_blocks.1/downsamplers.0/Sub_output_0)/encoder/down_blocks.1/downsamplers.0/Sub"Sub
+É
+onnx::Shape_3213/encoder/down_blocks.1/downsamplers.0/Cast_output_0*/encoder/down_blocks.1/downsamplers.0/Cast"Cast*	
+to†
+ÿ
+2/encoder/down_blocks.1/downsamplers.0/Sub_output_0>/encoder/down_blocks.1/downsamplers.0/ConstantOfShape_output_05/encoder/down_blocks.1/downsamplers.0/ConstantOfShape"ConstantOfShape*
+value*J        †
+Ô
+3/encoder/down_blocks.1/downsamplers.0/Cast_output_0
+>/encoder/down_blocks.1/downsamplers.0/ConstantOfShape_output_05/encoder/down_blocks.1/downsamplers.0/Concat_output_0,/encoder/down_blocks.1/downsamplers.0/Concat"Concat*
+axis †
+õ9/encoder/down_blocks.1/downsamplers.0/Constant_3_output_00/encoder/down_blocks.1/downsamplers.0/Constant_3"Constant*"
+value*Jˇˇˇˇˇˇˇˇ       †
+Ù
+5/encoder/down_blocks.1/downsamplers.0/Concat_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_3_output_06/encoder/down_blocks.1/downsamplers.0/Reshape_output_0-/encoder/down_blocks.1/downsamplers.0/Reshape"Reshape*
+	allowzero †
+ì9/encoder/down_blocks.1/downsamplers.0/Constant_4_output_00/encoder/down_blocks.1/downsamplers.0/Constant_4"Constant*
+value*J        †
+ì9/encoder/down_blocks.1/downsamplers.0/Constant_5_output_00/encoder/down_blocks.1/downsamplers.0/Constant_5"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+ì9/encoder/down_blocks.1/downsamplers.0/Constant_6_output_00/encoder/down_blocks.1/downsamplers.0/Constant_6"Constant*
+value*J      Ä†
+ì9/encoder/down_blocks.1/downsamplers.0/Constant_7_output_00/encoder/down_blocks.1/downsamplers.0/Constant_7"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+é
+6/encoder/down_blocks.1/downsamplers.0/Reshape_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_5_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_6_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_4_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_7_output_04/encoder/down_blocks.1/downsamplers.0/Slice_output_0+/encoder/down_blocks.1/downsamplers.0/Slice"Slice
+ª
+4/encoder/down_blocks.1/downsamplers.0/Slice_output_08/encoder/down_blocks.1/downsamplers.0/Transpose_output_0//encoder/down_blocks.1/downsamplers.0/Transpose"	Transpose*
+perm@@ †
+ì9/encoder/down_blocks.1/downsamplers.0/Constant_8_output_00/encoder/down_blocks.1/downsamplers.0/Constant_8"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+˚
+8/encoder/down_blocks.1/downsamplers.0/Transpose_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_8_output_08/encoder/down_blocks.1/downsamplers.0/Reshape_1_output_0//encoder/down_blocks.1/downsamplers.0/Reshape_1"Reshape*
+	allowzero †
+∞
+8/encoder/down_blocks.1/downsamplers.0/Reshape_1_output_05/encoder/down_blocks.1/downsamplers.0/Cast_1_output_0,/encoder/down_blocks.1/downsamplers.0/Cast_1"Cast*	
+to†
+ç9/encoder/down_blocks.1/downsamplers.0/Constant_9_output_00/encoder/down_blocks.1/downsamplers.0/Constant_9"Constant*
+value*J    †
+ö
+-/encoder/down_blocks.1/resnets.1/Div_output_0
+5/encoder/down_blocks.1/downsamplers.0/Cast_1_output_0
+9/encoder/down_blocks.1/downsamplers.0/Constant_9_output_02/encoder/down_blocks.1/downsamplers.0/Pad_output_0)/encoder/down_blocks.1/downsamplers.0/Pad"Pad*
+mode"constant†
+Ì
+2/encoder/down_blocks.1/downsamplers.0/Pad_output_0
+4vae.encoder.down_blocks.1.downsamplers.0.conv.weight
+2vae.encoder.down_blocks.1.downsamplers.0.conv.bias8/encoder/down_blocks.1/downsamplers.0/conv/Conv_output_0//encoder/down_blocks.1/downsamplers.0/conv/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@ @ @ @ †*
+strides@@†
+°8/encoder/down_blocks.2/resnets.0/norm1/Constant_output_0//encoder/down_blocks.2/resnets.0/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+¯
+8/encoder/down_blocks.1/downsamplers.0/conv/Conv_output_0
+8/encoder/down_blocks.2/resnets.0/norm1/Constant_output_07/encoder/down_blocks.2/resnets.0/norm1/Reshape_output_0./encoder/down_blocks.2/resnets.0/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.2/resnets.0/norm1/Constant_1_output_01/encoder/down_blocks.2/resnets.0/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.2/resnets.0/norm1/Constant_2_output_01/encoder/down_blocks.2/resnets.0/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.2/resnets.0/norm1/Reshape_output_0
+:/encoder/down_blocks.2/resnets.0/norm1/Constant_1_output_0
+:/encoder/down_blocks.2/resnets.0/norm1/Constant_2_output_0E/encoder/down_blocks.2/resnets.0/norm1/InstanceNormalization_output_0</encoder/down_blocks.2/resnets.0/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¶
+8/encoder/down_blocks.1/downsamplers.0/conv/Conv_output_05/encoder/down_blocks.2/resnets.0/norm1/Shape_output_0,/encoder/down_blocks.2/resnets.0/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.2/resnets.0/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.2/resnets.0/norm1/Shape_output_09/encoder/down_blocks.2/resnets.0/norm1/Reshape_1_output_00/encoder/down_blocks.2/resnets.0/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.2/resnets.0/norm1/Constant_3_output_01/encoder/down_blocks.2/resnets.0/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.2.resnets.0.norm1.weight
+:/encoder/down_blocks.2/resnets.0/norm1/Constant_3_output_09/encoder/down_blocks.2/resnets.0/norm1/Unsqueeze_output_00/encoder/down_blocks.2/resnets.0/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.2/resnets.0/norm1/Reshape_1_output_0
+9/encoder/down_blocks.2/resnets.0/norm1/Unsqueeze_output_03/encoder/down_blocks.2/resnets.0/norm1/Mul_output_0*/encoder/down_blocks.2/resnets.0/norm1/Mul"Mul
+ù:/encoder/down_blocks.2/resnets.0/norm1/Constant_4_output_01/encoder/down_blocks.2/resnets.0/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.2.resnets.0.norm1.bias
+:/encoder/down_blocks.2/resnets.0/norm1/Constant_4_output_0;/encoder/down_blocks.2/resnets.0/norm1/Unsqueeze_1_output_02/encoder/down_blocks.2/resnets.0/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.2/resnets.0/norm1/Mul_output_0
+;/encoder/down_blocks.2/resnets.0/norm1/Unsqueeze_1_output_03/encoder/down_blocks.2/resnets.0/norm1/Add_output_0*/encoder/down_blocks.2/resnets.0/norm1/Add"Add
+µ
+3/encoder/down_blocks.2/resnets.0/norm1/Add_output_0>/encoder/down_blocks.2/resnets.0/nonlinearity/Sigmoid_output_05/encoder/down_blocks.2/resnets.0/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.2/resnets.0/norm1/Add_output_0
+>/encoder/down_blocks.2/resnets.0/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.2/resnets.0/nonlinearity/Mul_output_01/encoder/down_blocks.2/resnets.0/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.2/resnets.0/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.2.resnets.0.conv1.weight
+.vae.encoder.down_blocks.2.resnets.0.conv1.bias4/encoder/down_blocks.2/resnets.0/conv1/Conv_output_0+/encoder/down_blocks.2/resnets.0/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.2/resnets.0/norm2/Constant_output_0//encoder/down_blocks.2/resnets.0/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.2/resnets.0/conv1/Conv_output_0
+8/encoder/down_blocks.2/resnets.0/norm2/Constant_output_07/encoder/down_blocks.2/resnets.0/norm2/Reshape_output_0./encoder/down_blocks.2/resnets.0/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.2/resnets.0/norm2/Constant_1_output_01/encoder/down_blocks.2/resnets.0/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.2/resnets.0/norm2/Constant_2_output_01/encoder/down_blocks.2/resnets.0/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.2/resnets.0/norm2/Reshape_output_0
+:/encoder/down_blocks.2/resnets.0/norm2/Constant_1_output_0
+:/encoder/down_blocks.2/resnets.0/norm2/Constant_2_output_0E/encoder/down_blocks.2/resnets.0/norm2/InstanceNormalization_output_0</encoder/down_blocks.2/resnets.0/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.2/resnets.0/conv1/Conv_output_05/encoder/down_blocks.2/resnets.0/norm2/Shape_output_0,/encoder/down_blocks.2/resnets.0/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.2/resnets.0/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.2/resnets.0/norm2/Shape_output_09/encoder/down_blocks.2/resnets.0/norm2/Reshape_1_output_00/encoder/down_blocks.2/resnets.0/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.2/resnets.0/norm2/Constant_3_output_01/encoder/down_blocks.2/resnets.0/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.2.resnets.0.norm2.weight
+:/encoder/down_blocks.2/resnets.0/norm2/Constant_3_output_09/encoder/down_blocks.2/resnets.0/norm2/Unsqueeze_output_00/encoder/down_blocks.2/resnets.0/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.2/resnets.0/norm2/Reshape_1_output_0
+9/encoder/down_blocks.2/resnets.0/norm2/Unsqueeze_output_03/encoder/down_blocks.2/resnets.0/norm2/Mul_output_0*/encoder/down_blocks.2/resnets.0/norm2/Mul"Mul
+ù:/encoder/down_blocks.2/resnets.0/norm2/Constant_4_output_01/encoder/down_blocks.2/resnets.0/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.2.resnets.0.norm2.bias
+:/encoder/down_blocks.2/resnets.0/norm2/Constant_4_output_0;/encoder/down_blocks.2/resnets.0/norm2/Unsqueeze_1_output_02/encoder/down_blocks.2/resnets.0/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.2/resnets.0/norm2/Mul_output_0
+;/encoder/down_blocks.2/resnets.0/norm2/Unsqueeze_1_output_03/encoder/down_blocks.2/resnets.0/norm2/Add_output_0*/encoder/down_blocks.2/resnets.0/norm2/Add"Add
+π
+3/encoder/down_blocks.2/resnets.0/norm2/Add_output_0@/encoder/down_blocks.2/resnets.0/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.2/resnets.0/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.2/resnets.0/norm2/Add_output_0
+@/encoder/down_blocks.2/resnets.0/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.2/resnets.0/nonlinearity_1/Mul_output_03/encoder/down_blocks.2/resnets.0/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.2/resnets.0/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.2.resnets.0.conv2.weight
+.vae.encoder.down_blocks.2.resnets.0.conv2.bias4/encoder/down_blocks.2/resnets.0/conv2/Conv_output_0+/encoder/down_blocks.2/resnets.0/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+É
+8/encoder/down_blocks.1/downsamplers.0/conv/Conv_output_0
+8vae.encoder.down_blocks.2.resnets.0.conv_shortcut.weight
+6vae.encoder.down_blocks.2.resnets.0.conv_shortcut.bias</encoder/down_blocks.2/resnets.0/conv_shortcut/Conv_output_03/encoder/down_blocks.2/resnets.0/conv_shortcut/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@ @ @ @ †*
+strides@@†
+Œ
+</encoder/down_blocks.2/resnets.0/conv_shortcut/Conv_output_0
+4/encoder/down_blocks.2/resnets.0/conv2/Conv_output_0-/encoder/down_blocks.2/resnets.0/Add_output_0$/encoder/down_blocks.2/resnets.0/Add"Add
+2/encoder/down_blocks.2/resnets.0/Constant_output_0)/encoder/down_blocks.2/resnets.0/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.2/resnets.0/Add_output_0
+2/encoder/down_blocks.2/resnets.0/Constant_output_0-/encoder/down_blocks.2/resnets.0/Div_output_0$/encoder/down_blocks.2/resnets.0/Div"Div
+°8/encoder/down_blocks.2/resnets.1/norm1/Constant_output_0//encoder/down_blocks.2/resnets.1/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ì
+-/encoder/down_blocks.2/resnets.0/Div_output_0
+8/encoder/down_blocks.2/resnets.1/norm1/Constant_output_07/encoder/down_blocks.2/resnets.1/norm1/Reshape_output_0./encoder/down_blocks.2/resnets.1/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.2/resnets.1/norm1/Constant_1_output_01/encoder/down_blocks.2/resnets.1/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.2/resnets.1/norm1/Constant_2_output_01/encoder/down_blocks.2/resnets.1/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.2/resnets.1/norm1/Reshape_output_0
+:/encoder/down_blocks.2/resnets.1/norm1/Constant_1_output_0
+:/encoder/down_blocks.2/resnets.1/norm1/Constant_2_output_0E/encoder/down_blocks.2/resnets.1/norm1/InstanceNormalization_output_0</encoder/down_blocks.2/resnets.1/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+õ
+-/encoder/down_blocks.2/resnets.0/Div_output_05/encoder/down_blocks.2/resnets.1/norm1/Shape_output_0,/encoder/down_blocks.2/resnets.1/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.2/resnets.1/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.2/resnets.1/norm1/Shape_output_09/encoder/down_blocks.2/resnets.1/norm1/Reshape_1_output_00/encoder/down_blocks.2/resnets.1/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.2/resnets.1/norm1/Constant_3_output_01/encoder/down_blocks.2/resnets.1/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.2.resnets.1.norm1.weight
+:/encoder/down_blocks.2/resnets.1/norm1/Constant_3_output_09/encoder/down_blocks.2/resnets.1/norm1/Unsqueeze_output_00/encoder/down_blocks.2/resnets.1/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.2/resnets.1/norm1/Reshape_1_output_0
+9/encoder/down_blocks.2/resnets.1/norm1/Unsqueeze_output_03/encoder/down_blocks.2/resnets.1/norm1/Mul_output_0*/encoder/down_blocks.2/resnets.1/norm1/Mul"Mul
+ù:/encoder/down_blocks.2/resnets.1/norm1/Constant_4_output_01/encoder/down_blocks.2/resnets.1/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.2.resnets.1.norm1.bias
+:/encoder/down_blocks.2/resnets.1/norm1/Constant_4_output_0;/encoder/down_blocks.2/resnets.1/norm1/Unsqueeze_1_output_02/encoder/down_blocks.2/resnets.1/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.2/resnets.1/norm1/Mul_output_0
+;/encoder/down_blocks.2/resnets.1/norm1/Unsqueeze_1_output_03/encoder/down_blocks.2/resnets.1/norm1/Add_output_0*/encoder/down_blocks.2/resnets.1/norm1/Add"Add
+µ
+3/encoder/down_blocks.2/resnets.1/norm1/Add_output_0>/encoder/down_blocks.2/resnets.1/nonlinearity/Sigmoid_output_05/encoder/down_blocks.2/resnets.1/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.2/resnets.1/norm1/Add_output_0
+>/encoder/down_blocks.2/resnets.1/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.2/resnets.1/nonlinearity/Mul_output_01/encoder/down_blocks.2/resnets.1/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.2/resnets.1/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.2.resnets.1.conv1.weight
+.vae.encoder.down_blocks.2.resnets.1.conv1.bias4/encoder/down_blocks.2/resnets.1/conv1/Conv_output_0+/encoder/down_blocks.2/resnets.1/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.2/resnets.1/norm2/Constant_output_0//encoder/down_blocks.2/resnets.1/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.2/resnets.1/conv1/Conv_output_0
+8/encoder/down_blocks.2/resnets.1/norm2/Constant_output_07/encoder/down_blocks.2/resnets.1/norm2/Reshape_output_0./encoder/down_blocks.2/resnets.1/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.2/resnets.1/norm2/Constant_1_output_01/encoder/down_blocks.2/resnets.1/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.2/resnets.1/norm2/Constant_2_output_01/encoder/down_blocks.2/resnets.1/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.2/resnets.1/norm2/Reshape_output_0
+:/encoder/down_blocks.2/resnets.1/norm2/Constant_1_output_0
+:/encoder/down_blocks.2/resnets.1/norm2/Constant_2_output_0E/encoder/down_blocks.2/resnets.1/norm2/InstanceNormalization_output_0</encoder/down_blocks.2/resnets.1/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.2/resnets.1/conv1/Conv_output_05/encoder/down_blocks.2/resnets.1/norm2/Shape_output_0,/encoder/down_blocks.2/resnets.1/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.2/resnets.1/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.2/resnets.1/norm2/Shape_output_09/encoder/down_blocks.2/resnets.1/norm2/Reshape_1_output_00/encoder/down_blocks.2/resnets.1/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.2/resnets.1/norm2/Constant_3_output_01/encoder/down_blocks.2/resnets.1/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.2.resnets.1.norm2.weight
+:/encoder/down_blocks.2/resnets.1/norm2/Constant_3_output_09/encoder/down_blocks.2/resnets.1/norm2/Unsqueeze_output_00/encoder/down_blocks.2/resnets.1/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.2/resnets.1/norm2/Reshape_1_output_0
+9/encoder/down_blocks.2/resnets.1/norm2/Unsqueeze_output_03/encoder/down_blocks.2/resnets.1/norm2/Mul_output_0*/encoder/down_blocks.2/resnets.1/norm2/Mul"Mul
+ù:/encoder/down_blocks.2/resnets.1/norm2/Constant_4_output_01/encoder/down_blocks.2/resnets.1/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.2.resnets.1.norm2.bias
+:/encoder/down_blocks.2/resnets.1/norm2/Constant_4_output_0;/encoder/down_blocks.2/resnets.1/norm2/Unsqueeze_1_output_02/encoder/down_blocks.2/resnets.1/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.2/resnets.1/norm2/Mul_output_0
+;/encoder/down_blocks.2/resnets.1/norm2/Unsqueeze_1_output_03/encoder/down_blocks.2/resnets.1/norm2/Add_output_0*/encoder/down_blocks.2/resnets.1/norm2/Add"Add
+π
+3/encoder/down_blocks.2/resnets.1/norm2/Add_output_0@/encoder/down_blocks.2/resnets.1/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.2/resnets.1/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.2/resnets.1/norm2/Add_output_0
+@/encoder/down_blocks.2/resnets.1/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.2/resnets.1/nonlinearity_1/Mul_output_03/encoder/down_blocks.2/resnets.1/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.2/resnets.1/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.2.resnets.1.conv2.weight
+.vae.encoder.down_blocks.2.resnets.1.conv2.bias4/encoder/down_blocks.2/resnets.1/conv2/Conv_output_0+/encoder/down_blocks.2/resnets.1/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ø
+-/encoder/down_blocks.2/resnets.0/Div_output_0
+4/encoder/down_blocks.2/resnets.1/conv2/Conv_output_0-/encoder/down_blocks.2/resnets.1/Add_output_0$/encoder/down_blocks.2/resnets.1/Add"Add
+2/encoder/down_blocks.2/resnets.1/Constant_output_0)/encoder/down_blocks.2/resnets.1/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.2/resnets.1/Add_output_0
+2/encoder/down_blocks.2/resnets.1/Constant_output_0-/encoder/down_blocks.2/resnets.1/Div_output_0$/encoder/down_blocks.2/resnets.1/Div"Div
+è7/encoder/down_blocks.2/downsamplers.0/Constant_output_0./encoder/down_blocks.2/downsamplers.0/Constant"Constant*
+value*J        †
+{
+onnx::Shape_3214/encoder/down_blocks.2/downsamplers.0/Shape_output_0+/encoder/down_blocks.2/downsamplers.0/Shape"Shape
+È
+4/encoder/down_blocks.2/downsamplers.0/Shape_output_0
+7/encoder/down_blocks.2/downsamplers.0/Constant_output_05/encoder/down_blocks.2/downsamplers.0/Gather_output_0,/encoder/down_blocks.2/downsamplers.0/Gather"Gather*
+axis †
+ë9/encoder/down_blocks.2/downsamplers.0/Constant_1_output_00/encoder/down_blocks.2/downsamplers.0/Constant_1"Constant*
+value*J       †
+ë9/encoder/down_blocks.2/downsamplers.0/Constant_2_output_00/encoder/down_blocks.2/downsamplers.0/Constant_2"Constant*
+value*J       †
+⁄
+9/encoder/down_blocks.2/downsamplers.0/Constant_1_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_2_output_02/encoder/down_blocks.2/downsamplers.0/Mul_output_0)/encoder/down_blocks.2/downsamplers.0/Mul"Mul
+œ
+2/encoder/down_blocks.2/downsamplers.0/Mul_output_0
+5/encoder/down_blocks.2/downsamplers.0/Gather_output_02/encoder/down_blocks.2/downsamplers.0/Sub_output_0)/encoder/down_blocks.2/downsamplers.0/Sub"Sub
+É
+onnx::Shape_3213/encoder/down_blocks.2/downsamplers.0/Cast_output_0*/encoder/down_blocks.2/downsamplers.0/Cast"Cast*	
+to†
+ÿ
+2/encoder/down_blocks.2/downsamplers.0/Sub_output_0>/encoder/down_blocks.2/downsamplers.0/ConstantOfShape_output_05/encoder/down_blocks.2/downsamplers.0/ConstantOfShape"ConstantOfShape*
+value*J        †
+Ô
+3/encoder/down_blocks.2/downsamplers.0/Cast_output_0
+>/encoder/down_blocks.2/downsamplers.0/ConstantOfShape_output_05/encoder/down_blocks.2/downsamplers.0/Concat_output_0,/encoder/down_blocks.2/downsamplers.0/Concat"Concat*
+axis †
+õ9/encoder/down_blocks.2/downsamplers.0/Constant_3_output_00/encoder/down_blocks.2/downsamplers.0/Constant_3"Constant*"
+value*Jˇˇˇˇˇˇˇˇ       †
+Ù
+5/encoder/down_blocks.2/downsamplers.0/Concat_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_3_output_06/encoder/down_blocks.2/downsamplers.0/Reshape_output_0-/encoder/down_blocks.2/downsamplers.0/Reshape"Reshape*
+	allowzero †
+ì9/encoder/down_blocks.2/downsamplers.0/Constant_4_output_00/encoder/down_blocks.2/downsamplers.0/Constant_4"Constant*
+value*J        †
+ì9/encoder/down_blocks.2/downsamplers.0/Constant_5_output_00/encoder/down_blocks.2/downsamplers.0/Constant_5"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+ì9/encoder/down_blocks.2/downsamplers.0/Constant_6_output_00/encoder/down_blocks.2/downsamplers.0/Constant_6"Constant*
+value*J      Ä†
+ì9/encoder/down_blocks.2/downsamplers.0/Constant_7_output_00/encoder/down_blocks.2/downsamplers.0/Constant_7"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+é
+6/encoder/down_blocks.2/downsamplers.0/Reshape_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_5_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_6_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_4_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_7_output_04/encoder/down_blocks.2/downsamplers.0/Slice_output_0+/encoder/down_blocks.2/downsamplers.0/Slice"Slice
+ª
+4/encoder/down_blocks.2/downsamplers.0/Slice_output_08/encoder/down_blocks.2/downsamplers.0/Transpose_output_0//encoder/down_blocks.2/downsamplers.0/Transpose"	Transpose*
+perm@@ †
+ì9/encoder/down_blocks.2/downsamplers.0/Constant_8_output_00/encoder/down_blocks.2/downsamplers.0/Constant_8"Constant*
+value*Jˇˇˇˇˇˇˇˇ†
+˚
+8/encoder/down_blocks.2/downsamplers.0/Transpose_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_8_output_08/encoder/down_blocks.2/downsamplers.0/Reshape_1_output_0//encoder/down_blocks.2/downsamplers.0/Reshape_1"Reshape*
+	allowzero †
+∞
+8/encoder/down_blocks.2/downsamplers.0/Reshape_1_output_05/encoder/down_blocks.2/downsamplers.0/Cast_1_output_0,/encoder/down_blocks.2/downsamplers.0/Cast_1"Cast*	
+to†
+ç9/encoder/down_blocks.2/downsamplers.0/Constant_9_output_00/encoder/down_blocks.2/downsamplers.0/Constant_9"Constant*
+value*J    †
+ö
+-/encoder/down_blocks.2/resnets.1/Div_output_0
+5/encoder/down_blocks.2/downsamplers.0/Cast_1_output_0
+9/encoder/down_blocks.2/downsamplers.0/Constant_9_output_02/encoder/down_blocks.2/downsamplers.0/Pad_output_0)/encoder/down_blocks.2/downsamplers.0/Pad"Pad*
+mode"constant†
+Ì
+2/encoder/down_blocks.2/downsamplers.0/Pad_output_0
+4vae.encoder.down_blocks.2.downsamplers.0.conv.weight
+2vae.encoder.down_blocks.2.downsamplers.0.conv.bias8/encoder/down_blocks.2/downsamplers.0/conv/Conv_output_0//encoder/down_blocks.2/downsamplers.0/conv/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@ @ @ @ †*
+strides@@†
+°8/encoder/down_blocks.3/resnets.0/norm1/Constant_output_0//encoder/down_blocks.3/resnets.0/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+¯
+8/encoder/down_blocks.2/downsamplers.0/conv/Conv_output_0
+8/encoder/down_blocks.3/resnets.0/norm1/Constant_output_07/encoder/down_blocks.3/resnets.0/norm1/Reshape_output_0./encoder/down_blocks.3/resnets.0/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.3/resnets.0/norm1/Constant_1_output_01/encoder/down_blocks.3/resnets.0/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.3/resnets.0/norm1/Constant_2_output_01/encoder/down_blocks.3/resnets.0/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.3/resnets.0/norm1/Reshape_output_0
+:/encoder/down_blocks.3/resnets.0/norm1/Constant_1_output_0
+:/encoder/down_blocks.3/resnets.0/norm1/Constant_2_output_0E/encoder/down_blocks.3/resnets.0/norm1/InstanceNormalization_output_0</encoder/down_blocks.3/resnets.0/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¶
+8/encoder/down_blocks.2/downsamplers.0/conv/Conv_output_05/encoder/down_blocks.3/resnets.0/norm1/Shape_output_0,/encoder/down_blocks.3/resnets.0/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.3/resnets.0/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.3/resnets.0/norm1/Shape_output_09/encoder/down_blocks.3/resnets.0/norm1/Reshape_1_output_00/encoder/down_blocks.3/resnets.0/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.3/resnets.0/norm1/Constant_3_output_01/encoder/down_blocks.3/resnets.0/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.3.resnets.0.norm1.weight
+:/encoder/down_blocks.3/resnets.0/norm1/Constant_3_output_09/encoder/down_blocks.3/resnets.0/norm1/Unsqueeze_output_00/encoder/down_blocks.3/resnets.0/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.3/resnets.0/norm1/Reshape_1_output_0
+9/encoder/down_blocks.3/resnets.0/norm1/Unsqueeze_output_03/encoder/down_blocks.3/resnets.0/norm1/Mul_output_0*/encoder/down_blocks.3/resnets.0/norm1/Mul"Mul
+ù:/encoder/down_blocks.3/resnets.0/norm1/Constant_4_output_01/encoder/down_blocks.3/resnets.0/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.3.resnets.0.norm1.bias
+:/encoder/down_blocks.3/resnets.0/norm1/Constant_4_output_0;/encoder/down_blocks.3/resnets.0/norm1/Unsqueeze_1_output_02/encoder/down_blocks.3/resnets.0/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.3/resnets.0/norm1/Mul_output_0
+;/encoder/down_blocks.3/resnets.0/norm1/Unsqueeze_1_output_03/encoder/down_blocks.3/resnets.0/norm1/Add_output_0*/encoder/down_blocks.3/resnets.0/norm1/Add"Add
+µ
+3/encoder/down_blocks.3/resnets.0/norm1/Add_output_0>/encoder/down_blocks.3/resnets.0/nonlinearity/Sigmoid_output_05/encoder/down_blocks.3/resnets.0/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.3/resnets.0/norm1/Add_output_0
+>/encoder/down_blocks.3/resnets.0/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.3/resnets.0/nonlinearity/Mul_output_01/encoder/down_blocks.3/resnets.0/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.3/resnets.0/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.3.resnets.0.conv1.weight
+.vae.encoder.down_blocks.3.resnets.0.conv1.bias4/encoder/down_blocks.3/resnets.0/conv1/Conv_output_0+/encoder/down_blocks.3/resnets.0/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.3/resnets.0/norm2/Constant_output_0//encoder/down_blocks.3/resnets.0/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.3/resnets.0/conv1/Conv_output_0
+8/encoder/down_blocks.3/resnets.0/norm2/Constant_output_07/encoder/down_blocks.3/resnets.0/norm2/Reshape_output_0./encoder/down_blocks.3/resnets.0/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.3/resnets.0/norm2/Constant_1_output_01/encoder/down_blocks.3/resnets.0/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.3/resnets.0/norm2/Constant_2_output_01/encoder/down_blocks.3/resnets.0/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.3/resnets.0/norm2/Reshape_output_0
+:/encoder/down_blocks.3/resnets.0/norm2/Constant_1_output_0
+:/encoder/down_blocks.3/resnets.0/norm2/Constant_2_output_0E/encoder/down_blocks.3/resnets.0/norm2/InstanceNormalization_output_0</encoder/down_blocks.3/resnets.0/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.3/resnets.0/conv1/Conv_output_05/encoder/down_blocks.3/resnets.0/norm2/Shape_output_0,/encoder/down_blocks.3/resnets.0/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.3/resnets.0/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.3/resnets.0/norm2/Shape_output_09/encoder/down_blocks.3/resnets.0/norm2/Reshape_1_output_00/encoder/down_blocks.3/resnets.0/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.3/resnets.0/norm2/Constant_3_output_01/encoder/down_blocks.3/resnets.0/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.3.resnets.0.norm2.weight
+:/encoder/down_blocks.3/resnets.0/norm2/Constant_3_output_09/encoder/down_blocks.3/resnets.0/norm2/Unsqueeze_output_00/encoder/down_blocks.3/resnets.0/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.3/resnets.0/norm2/Reshape_1_output_0
+9/encoder/down_blocks.3/resnets.0/norm2/Unsqueeze_output_03/encoder/down_blocks.3/resnets.0/norm2/Mul_output_0*/encoder/down_blocks.3/resnets.0/norm2/Mul"Mul
+ù:/encoder/down_blocks.3/resnets.0/norm2/Constant_4_output_01/encoder/down_blocks.3/resnets.0/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.3.resnets.0.norm2.bias
+:/encoder/down_blocks.3/resnets.0/norm2/Constant_4_output_0;/encoder/down_blocks.3/resnets.0/norm2/Unsqueeze_1_output_02/encoder/down_blocks.3/resnets.0/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.3/resnets.0/norm2/Mul_output_0
+;/encoder/down_blocks.3/resnets.0/norm2/Unsqueeze_1_output_03/encoder/down_blocks.3/resnets.0/norm2/Add_output_0*/encoder/down_blocks.3/resnets.0/norm2/Add"Add
+π
+3/encoder/down_blocks.3/resnets.0/norm2/Add_output_0@/encoder/down_blocks.3/resnets.0/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.3/resnets.0/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.3/resnets.0/norm2/Add_output_0
+@/encoder/down_blocks.3/resnets.0/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.3/resnets.0/nonlinearity_1/Mul_output_03/encoder/down_blocks.3/resnets.0/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.3/resnets.0/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.3.resnets.0.conv2.weight
+.vae.encoder.down_blocks.3.resnets.0.conv2.bias4/encoder/down_blocks.3/resnets.0/conv2/Conv_output_0+/encoder/down_blocks.3/resnets.0/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ 
+8/encoder/down_blocks.2/downsamplers.0/conv/Conv_output_0
+4/encoder/down_blocks.3/resnets.0/conv2/Conv_output_0-/encoder/down_blocks.3/resnets.0/Add_output_0$/encoder/down_blocks.3/resnets.0/Add"Add
+2/encoder/down_blocks.3/resnets.0/Constant_output_0)/encoder/down_blocks.3/resnets.0/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.3/resnets.0/Add_output_0
+2/encoder/down_blocks.3/resnets.0/Constant_output_0-/encoder/down_blocks.3/resnets.0/Div_output_0$/encoder/down_blocks.3/resnets.0/Div"Div
+°8/encoder/down_blocks.3/resnets.1/norm1/Constant_output_0//encoder/down_blocks.3/resnets.1/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ì
+-/encoder/down_blocks.3/resnets.0/Div_output_0
+8/encoder/down_blocks.3/resnets.1/norm1/Constant_output_07/encoder/down_blocks.3/resnets.1/norm1/Reshape_output_0./encoder/down_blocks.3/resnets.1/norm1/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.3/resnets.1/norm1/Constant_1_output_01/encoder/down_blocks.3/resnets.1/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.3/resnets.1/norm1/Constant_2_output_01/encoder/down_blocks.3/resnets.1/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.3/resnets.1/norm1/Reshape_output_0
+:/encoder/down_blocks.3/resnets.1/norm1/Constant_1_output_0
+:/encoder/down_blocks.3/resnets.1/norm1/Constant_2_output_0E/encoder/down_blocks.3/resnets.1/norm1/InstanceNormalization_output_0</encoder/down_blocks.3/resnets.1/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+õ
+-/encoder/down_blocks.3/resnets.0/Div_output_05/encoder/down_blocks.3/resnets.1/norm1/Shape_output_0,/encoder/down_blocks.3/resnets.1/norm1/Shape"Shape
+Ü
+E/encoder/down_blocks.3/resnets.1/norm1/InstanceNormalization_output_0
+5/encoder/down_blocks.3/resnets.1/norm1/Shape_output_09/encoder/down_blocks.3/resnets.1/norm1/Reshape_1_output_00/encoder/down_blocks.3/resnets.1/norm1/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.3/resnets.1/norm1/Constant_3_output_01/encoder/down_blocks.3/resnets.1/norm1/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.3.resnets.1.norm1.weight
+:/encoder/down_blocks.3/resnets.1/norm1/Constant_3_output_09/encoder/down_blocks.3/resnets.1/norm1/Unsqueeze_output_00/encoder/down_blocks.3/resnets.1/norm1/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.3/resnets.1/norm1/Reshape_1_output_0
+9/encoder/down_blocks.3/resnets.1/norm1/Unsqueeze_output_03/encoder/down_blocks.3/resnets.1/norm1/Mul_output_0*/encoder/down_blocks.3/resnets.1/norm1/Mul"Mul
+ù:/encoder/down_blocks.3/resnets.1/norm1/Constant_4_output_01/encoder/down_blocks.3/resnets.1/norm1/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.3.resnets.1.norm1.bias
+:/encoder/down_blocks.3/resnets.1/norm1/Constant_4_output_0;/encoder/down_blocks.3/resnets.1/norm1/Unsqueeze_1_output_02/encoder/down_blocks.3/resnets.1/norm1/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.3/resnets.1/norm1/Mul_output_0
+;/encoder/down_blocks.3/resnets.1/norm1/Unsqueeze_1_output_03/encoder/down_blocks.3/resnets.1/norm1/Add_output_0*/encoder/down_blocks.3/resnets.1/norm1/Add"Add
+µ
+3/encoder/down_blocks.3/resnets.1/norm1/Add_output_0>/encoder/down_blocks.3/resnets.1/nonlinearity/Sigmoid_output_05/encoder/down_blocks.3/resnets.1/nonlinearity/Sigmoid"Sigmoid
+È
+3/encoder/down_blocks.3/resnets.1/norm1/Add_output_0
+>/encoder/down_blocks.3/resnets.1/nonlinearity/Sigmoid_output_0:/encoder/down_blocks.3/resnets.1/nonlinearity/Mul_output_01/encoder/down_blocks.3/resnets.1/nonlinearity/Mul"Mul
+Â
+:/encoder/down_blocks.3/resnets.1/nonlinearity/Mul_output_0
+0vae.encoder.down_blocks.3.resnets.1.conv1.weight
+.vae.encoder.down_blocks.3.resnets.1.conv1.bias4/encoder/down_blocks.3/resnets.1/conv1/Conv_output_0+/encoder/down_blocks.3/resnets.1/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+°8/encoder/down_blocks.3/resnets.1/norm2/Constant_output_0//encoder/down_blocks.3/resnets.1/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+Ù
+4/encoder/down_blocks.3/resnets.1/conv1/Conv_output_0
+8/encoder/down_blocks.3/resnets.1/norm2/Constant_output_07/encoder/down_blocks.3/resnets.1/norm2/Reshape_output_0./encoder/down_blocks.3/resnets.1/norm2/Reshape"Reshape*
+	allowzero †
+ê:/encoder/down_blocks.3/resnets.1/norm2/Constant_1_output_01/encoder/down_blocks.3/resnets.1/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ê:/encoder/down_blocks.3/resnets.1/norm2/Constant_2_output_01/encoder/down_blocks.3/resnets.1/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+‡
+7/encoder/down_blocks.3/resnets.1/norm2/Reshape_output_0
+:/encoder/down_blocks.3/resnets.1/norm2/Constant_1_output_0
+:/encoder/down_blocks.3/resnets.1/norm2/Constant_2_output_0E/encoder/down_blocks.3/resnets.1/norm2/InstanceNormalization_output_0</encoder/down_blocks.3/resnets.1/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¢
+4/encoder/down_blocks.3/resnets.1/conv1/Conv_output_05/encoder/down_blocks.3/resnets.1/norm2/Shape_output_0,/encoder/down_blocks.3/resnets.1/norm2/Shape"Shape
+Ü
+E/encoder/down_blocks.3/resnets.1/norm2/InstanceNormalization_output_0
+5/encoder/down_blocks.3/resnets.1/norm2/Shape_output_09/encoder/down_blocks.3/resnets.1/norm2/Reshape_1_output_00/encoder/down_blocks.3/resnets.1/norm2/Reshape_1"Reshape*
+	allowzero †
+ù:/encoder/down_blocks.3/resnets.1/norm2/Constant_3_output_01/encoder/down_blocks.3/resnets.1/norm2/Constant_3"Constant*"
+value*J              †
+Ê
+0vae.encoder.down_blocks.3.resnets.1.norm2.weight
+:/encoder/down_blocks.3/resnets.1/norm2/Constant_3_output_09/encoder/down_blocks.3/resnets.1/norm2/Unsqueeze_output_00/encoder/down_blocks.3/resnets.1/norm2/Unsqueeze"	Unsqueeze
+‹
+9/encoder/down_blocks.3/resnets.1/norm2/Reshape_1_output_0
+9/encoder/down_blocks.3/resnets.1/norm2/Unsqueeze_output_03/encoder/down_blocks.3/resnets.1/norm2/Mul_output_0*/encoder/down_blocks.3/resnets.1/norm2/Mul"Mul
+ù:/encoder/down_blocks.3/resnets.1/norm2/Constant_4_output_01/encoder/down_blocks.3/resnets.1/norm2/Constant_4"Constant*"
+value*J              †
+Ë
+.vae.encoder.down_blocks.3.resnets.1.norm2.bias
+:/encoder/down_blocks.3/resnets.1/norm2/Constant_4_output_0;/encoder/down_blocks.3/resnets.1/norm2/Unsqueeze_1_output_02/encoder/down_blocks.3/resnets.1/norm2/Unsqueeze_1"	Unsqueeze
+ÿ
+3/encoder/down_blocks.3/resnets.1/norm2/Mul_output_0
+;/encoder/down_blocks.3/resnets.1/norm2/Unsqueeze_1_output_03/encoder/down_blocks.3/resnets.1/norm2/Add_output_0*/encoder/down_blocks.3/resnets.1/norm2/Add"Add
+π
+3/encoder/down_blocks.3/resnets.1/norm2/Add_output_0@/encoder/down_blocks.3/resnets.1/nonlinearity_1/Sigmoid_output_07/encoder/down_blocks.3/resnets.1/nonlinearity_1/Sigmoid"Sigmoid
+Ô
+3/encoder/down_blocks.3/resnets.1/norm2/Add_output_0
+@/encoder/down_blocks.3/resnets.1/nonlinearity_1/Sigmoid_output_0</encoder/down_blocks.3/resnets.1/nonlinearity_1/Mul_output_03/encoder/down_blocks.3/resnets.1/nonlinearity_1/Mul"Mul
+Á
+</encoder/down_blocks.3/resnets.1/nonlinearity_1/Mul_output_0
+0vae.encoder.down_blocks.3.resnets.1.conv2.weight
+.vae.encoder.down_blocks.3.resnets.1.conv2.bias4/encoder/down_blocks.3/resnets.1/conv2/Conv_output_0+/encoder/down_blocks.3/resnets.1/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ø
+-/encoder/down_blocks.3/resnets.0/Div_output_0
+4/encoder/down_blocks.3/resnets.1/conv2/Conv_output_0-/encoder/down_blocks.3/resnets.1/Add_output_0$/encoder/down_blocks.3/resnets.1/Add"Add
+2/encoder/down_blocks.3/resnets.1/Constant_output_0)/encoder/down_blocks.3/resnets.1/Constant"Constant*
+value*J  Ä?†
+Ω
+-/encoder/down_blocks.3/resnets.1/Add_output_0
+2/encoder/down_blocks.3/resnets.1/Constant_output_0-/encoder/down_blocks.3/resnets.1/Div_output_0$/encoder/down_blocks.3/resnets.1/Div"Div
+ô4/encoder/mid_block/resnets.0/norm1/Constant_output_0+/encoder/mid_block/resnets.0/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+·
+-/encoder/down_blocks.3/resnets.1/Div_output_0
+4/encoder/mid_block/resnets.0/norm1/Constant_output_03/encoder/mid_block/resnets.0/norm1/Reshape_output_0*/encoder/mid_block/resnets.0/norm1/Reshape"Reshape*
+	allowzero †
+à6/encoder/mid_block/resnets.0/norm1/Constant_1_output_0-/encoder/mid_block/resnets.0/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+à6/encoder/mid_block/resnets.0/norm1/Constant_2_output_0-/encoder/mid_block/resnets.0/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+Ã
+3/encoder/mid_block/resnets.0/norm1/Reshape_output_0
+6/encoder/mid_block/resnets.0/norm1/Constant_1_output_0
+6/encoder/mid_block/resnets.0/norm1/Constant_2_output_0A/encoder/mid_block/resnets.0/norm1/InstanceNormalization_output_08/encoder/mid_block/resnets.0/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+ì
+-/encoder/down_blocks.3/resnets.1/Div_output_01/encoder/mid_block/resnets.0/norm1/Shape_output_0(/encoder/mid_block/resnets.0/norm1/Shape"Shape
+ˆ
+A/encoder/mid_block/resnets.0/norm1/InstanceNormalization_output_0
+1/encoder/mid_block/resnets.0/norm1/Shape_output_05/encoder/mid_block/resnets.0/norm1/Reshape_1_output_0,/encoder/mid_block/resnets.0/norm1/Reshape_1"Reshape*
+	allowzero †
+ï6/encoder/mid_block/resnets.0/norm1/Constant_3_output_0-/encoder/mid_block/resnets.0/norm1/Constant_3"Constant*"
+value*J              †
+÷
+,vae.encoder.mid_block.resnets.0.norm1.weight
+6/encoder/mid_block/resnets.0/norm1/Constant_3_output_05/encoder/mid_block/resnets.0/norm1/Unsqueeze_output_0,/encoder/mid_block/resnets.0/norm1/Unsqueeze"	Unsqueeze
+Ã
+5/encoder/mid_block/resnets.0/norm1/Reshape_1_output_0
+5/encoder/mid_block/resnets.0/norm1/Unsqueeze_output_0//encoder/mid_block/resnets.0/norm1/Mul_output_0&/encoder/mid_block/resnets.0/norm1/Mul"Mul
+ï6/encoder/mid_block/resnets.0/norm1/Constant_4_output_0-/encoder/mid_block/resnets.0/norm1/Constant_4"Constant*"
+value*J              †
+ÿ
+*vae.encoder.mid_block.resnets.0.norm1.bias
+6/encoder/mid_block/resnets.0/norm1/Constant_4_output_07/encoder/mid_block/resnets.0/norm1/Unsqueeze_1_output_0./encoder/mid_block/resnets.0/norm1/Unsqueeze_1"	Unsqueeze
+»
+//encoder/mid_block/resnets.0/norm1/Mul_output_0
+7/encoder/mid_block/resnets.0/norm1/Unsqueeze_1_output_0//encoder/mid_block/resnets.0/norm1/Add_output_0&/encoder/mid_block/resnets.0/norm1/Add"Add
+©
+//encoder/mid_block/resnets.0/norm1/Add_output_0:/encoder/mid_block/resnets.0/nonlinearity/Sigmoid_output_01/encoder/mid_block/resnets.0/nonlinearity/Sigmoid"Sigmoid
+Ÿ
+//encoder/mid_block/resnets.0/norm1/Add_output_0
+:/encoder/mid_block/resnets.0/nonlinearity/Sigmoid_output_06/encoder/mid_block/resnets.0/nonlinearity/Mul_output_0-/encoder/mid_block/resnets.0/nonlinearity/Mul"Mul
+—
+6/encoder/mid_block/resnets.0/nonlinearity/Mul_output_0
+,vae.encoder.mid_block.resnets.0.conv1.weight
+*vae.encoder.mid_block.resnets.0.conv1.bias0/encoder/mid_block/resnets.0/conv1/Conv_output_0'/encoder/mid_block/resnets.0/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ô4/encoder/mid_block/resnets.0/norm2/Constant_output_0+/encoder/mid_block/resnets.0/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+‰
+0/encoder/mid_block/resnets.0/conv1/Conv_output_0
+4/encoder/mid_block/resnets.0/norm2/Constant_output_03/encoder/mid_block/resnets.0/norm2/Reshape_output_0*/encoder/mid_block/resnets.0/norm2/Reshape"Reshape*
+	allowzero †
+à6/encoder/mid_block/resnets.0/norm2/Constant_1_output_0-/encoder/mid_block/resnets.0/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+à6/encoder/mid_block/resnets.0/norm2/Constant_2_output_0-/encoder/mid_block/resnets.0/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+Ã
+3/encoder/mid_block/resnets.0/norm2/Reshape_output_0
+6/encoder/mid_block/resnets.0/norm2/Constant_1_output_0
+6/encoder/mid_block/resnets.0/norm2/Constant_2_output_0A/encoder/mid_block/resnets.0/norm2/InstanceNormalization_output_08/encoder/mid_block/resnets.0/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+ñ
+0/encoder/mid_block/resnets.0/conv1/Conv_output_01/encoder/mid_block/resnets.0/norm2/Shape_output_0(/encoder/mid_block/resnets.0/norm2/Shape"Shape
+ˆ
+A/encoder/mid_block/resnets.0/norm2/InstanceNormalization_output_0
+1/encoder/mid_block/resnets.0/norm2/Shape_output_05/encoder/mid_block/resnets.0/norm2/Reshape_1_output_0,/encoder/mid_block/resnets.0/norm2/Reshape_1"Reshape*
+	allowzero †
+ï6/encoder/mid_block/resnets.0/norm2/Constant_3_output_0-/encoder/mid_block/resnets.0/norm2/Constant_3"Constant*"
+value*J              †
+÷
+,vae.encoder.mid_block.resnets.0.norm2.weight
+6/encoder/mid_block/resnets.0/norm2/Constant_3_output_05/encoder/mid_block/resnets.0/norm2/Unsqueeze_output_0,/encoder/mid_block/resnets.0/norm2/Unsqueeze"	Unsqueeze
+Ã
+5/encoder/mid_block/resnets.0/norm2/Reshape_1_output_0
+5/encoder/mid_block/resnets.0/norm2/Unsqueeze_output_0//encoder/mid_block/resnets.0/norm2/Mul_output_0&/encoder/mid_block/resnets.0/norm2/Mul"Mul
+ï6/encoder/mid_block/resnets.0/norm2/Constant_4_output_0-/encoder/mid_block/resnets.0/norm2/Constant_4"Constant*"
+value*J              †
+ÿ
+*vae.encoder.mid_block.resnets.0.norm2.bias
+6/encoder/mid_block/resnets.0/norm2/Constant_4_output_07/encoder/mid_block/resnets.0/norm2/Unsqueeze_1_output_0./encoder/mid_block/resnets.0/norm2/Unsqueeze_1"	Unsqueeze
+»
+//encoder/mid_block/resnets.0/norm2/Mul_output_0
+7/encoder/mid_block/resnets.0/norm2/Unsqueeze_1_output_0//encoder/mid_block/resnets.0/norm2/Add_output_0&/encoder/mid_block/resnets.0/norm2/Add"Add
+≠
+//encoder/mid_block/resnets.0/norm2/Add_output_0</encoder/mid_block/resnets.0/nonlinearity_1/Sigmoid_output_03/encoder/mid_block/resnets.0/nonlinearity_1/Sigmoid"Sigmoid
+ﬂ
+//encoder/mid_block/resnets.0/norm2/Add_output_0
+</encoder/mid_block/resnets.0/nonlinearity_1/Sigmoid_output_08/encoder/mid_block/resnets.0/nonlinearity_1/Mul_output_0//encoder/mid_block/resnets.0/nonlinearity_1/Mul"Mul
+”
+8/encoder/mid_block/resnets.0/nonlinearity_1/Mul_output_0
+,vae.encoder.mid_block.resnets.0.conv2.weight
+*vae.encoder.mid_block.resnets.0.conv2.bias0/encoder/mid_block/resnets.0/conv2/Conv_output_0'/encoder/mid_block/resnets.0/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+≥
+-/encoder/down_blocks.3/resnets.1/Div_output_0
+0/encoder/mid_block/resnets.0/conv2/Conv_output_0)/encoder/mid_block/resnets.0/Add_output_0 /encoder/mid_block/resnets.0/Add"Add
+w./encoder/mid_block/resnets.0/Constant_output_0%/encoder/mid_block/resnets.0/Constant"Constant*
+value*J  Ä?†
+≠
+)/encoder/mid_block/resnets.0/Add_output_0
+./encoder/mid_block/resnets.0/Constant_output_0)/encoder/mid_block/resnets.0/Div_output_0 /encoder/mid_block/resnets.0/Div"Div
+Å1/encoder/mid_block/attentions.0/Constant_output_0(/encoder/mid_block/attentions.0/Constant"Constant*
+value*J        †
+â
+)/encoder/mid_block/resnets.0/Div_output_0./encoder/mid_block/attentions.0/Shape_output_0%/encoder/mid_block/attentions.0/Shape"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_1_output_0*/encoder/mid_block/attentions.0/Constant_1"Constant*
+value*J        †
+”
+./encoder/mid_block/attentions.0/Shape_output_0
+3/encoder/mid_block/attentions.0/Constant_1_output_0//encoder/mid_block/attentions.0/Gather_output_0&/encoder/mid_block/attentions.0/Gather"Gather*
+axis †
+ç
+)/encoder/mid_block/resnets.0/Div_output_00/encoder/mid_block/attentions.0/Shape_1_output_0'/encoder/mid_block/attentions.0/Shape_1"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_2_output_0*/encoder/mid_block/attentions.0/Constant_2"Constant*
+value*J       †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_1_output_0
+3/encoder/mid_block/attentions.0/Constant_2_output_01/encoder/mid_block/attentions.0/Gather_1_output_0(/encoder/mid_block/attentions.0/Gather_1"Gather*
+axis †
+ç
+)/encoder/mid_block/resnets.0/Div_output_00/encoder/mid_block/attentions.0/Shape_2_output_0'/encoder/mid_block/attentions.0/Shape_2"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_3_output_0*/encoder/mid_block/attentions.0/Constant_3"Constant*
+value*J       †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_2_output_0
+3/encoder/mid_block/attentions.0/Constant_3_output_01/encoder/mid_block/attentions.0/Gather_2_output_0(/encoder/mid_block/attentions.0/Gather_2"Gather*
+axis †
+ç
+)/encoder/mid_block/resnets.0/Div_output_00/encoder/mid_block/attentions.0/Shape_3_output_0'/encoder/mid_block/attentions.0/Shape_3"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_4_output_0*/encoder/mid_block/attentions.0/Constant_4"Constant*
+value*J       †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_3_output_0
+3/encoder/mid_block/attentions.0/Constant_4_output_01/encoder/mid_block/attentions.0/Gather_3_output_0(/encoder/mid_block/attentions.0/Gather_3"Gather*
+axis †
+æ
+1/encoder/mid_block/attentions.0/Gather_2_output_0
+1/encoder/mid_block/attentions.0/Gather_3_output_0,/encoder/mid_block/attentions.0/Mul_output_0#/encoder/mid_block/attentions.0/Mul"Mul
+Ionnx::Unsqueeze_655Constant_628"Constant*
+value*J        †
+∞
+//encoder/mid_block/attentions.0/Gather_output_0
+onnx::Unsqueeze_6552/encoder/mid_block/attentions.0/Unsqueeze_output_0)/encoder/mid_block/attentions.0/Unsqueeze"	Unsqueeze
+Ionnx::Unsqueeze_657Constant_630"Constant*
+value*J        †
+∂
+1/encoder/mid_block/attentions.0/Gather_1_output_0
+onnx::Unsqueeze_6574/encoder/mid_block/attentions.0/Unsqueeze_1_output_0+/encoder/mid_block/attentions.0/Unsqueeze_1"	Unsqueeze
+Ionnx::Unsqueeze_659Constant_632"Constant*
+value*J        †
+±
+,/encoder/mid_block/attentions.0/Mul_output_0
+onnx::Unsqueeze_6594/encoder/mid_block/attentions.0/Unsqueeze_2_output_0+/encoder/mid_block/attentions.0/Unsqueeze_2"	Unsqueeze
+é
+2/encoder/mid_block/attentions.0/Unsqueeze_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_1_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_2_output_0//encoder/mid_block/attentions.0/Concat_output_0&/encoder/mid_block/attentions.0/Concat"Concat*
+axis †
+“
+)/encoder/mid_block/resnets.0/Div_output_0
+//encoder/mid_block/attentions.0/Concat_output_00/encoder/mid_block/attentions.0/Reshape_output_0'/encoder/mid_block/attentions.0/Reshape"Reshape*
+	allowzero †
+≠
+0/encoder/mid_block/attentions.0/Reshape_output_02/encoder/mid_block/attentions.0/Transpose_output_0)/encoder/mid_block/attentions.0/Transpose"	Transpose*
+perm@ @@†
+ñ
+2/encoder/mid_block/attentions.0/Transpose_output_00/encoder/mid_block/attentions.0/Shape_4_output_0'/encoder/mid_block/attentions.0/Shape_4"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_5_output_0*/encoder/mid_block/attentions.0/Constant_5"Constant*
+value*J        †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_4_output_0
+3/encoder/mid_block/attentions.0/Constant_5_output_01/encoder/mid_block/attentions.0/Gather_4_output_0(/encoder/mid_block/attentions.0/Gather_4"Gather*
+axis †
+©</encoder/mid_block/attentions.0/group_norm/Constant_output_03/encoder/mid_block/attentions.0/group_norm/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+¸
+0/encoder/mid_block/attentions.0/Reshape_output_0
+</encoder/mid_block/attentions.0/group_norm/Constant_output_0;/encoder/mid_block/attentions.0/group_norm/Reshape_output_02/encoder/mid_block/attentions.0/group_norm/Reshape"Reshape*
+	allowzero †
+ò>/encoder/mid_block/attentions.0/group_norm/Constant_1_output_05/encoder/mid_block/attentions.0/group_norm/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+ò>/encoder/mid_block/attentions.0/group_norm/Constant_2_output_05/encoder/mid_block/attentions.0/group_norm/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+Ù
+;/encoder/mid_block/attentions.0/group_norm/Reshape_output_0
+>/encoder/mid_block/attentions.0/group_norm/Constant_1_output_0
+>/encoder/mid_block/attentions.0/group_norm/Constant_2_output_0I/encoder/mid_block/attentions.0/group_norm/InstanceNormalization_output_0@/encoder/mid_block/attentions.0/group_norm/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+¶
+0/encoder/mid_block/attentions.0/Reshape_output_09/encoder/mid_block/attentions.0/group_norm/Shape_output_00/encoder/mid_block/attentions.0/group_norm/Shape"Shape
+ñ
+I/encoder/mid_block/attentions.0/group_norm/InstanceNormalization_output_0
+9/encoder/mid_block/attentions.0/group_norm/Shape_output_0=/encoder/mid_block/attentions.0/group_norm/Reshape_1_output_04/encoder/mid_block/attentions.0/group_norm/Reshape_1"Reshape*
+	allowzero †
+ù>/encoder/mid_block/attentions.0/group_norm/Constant_3_output_05/encoder/mid_block/attentions.0/group_norm/Constant_3"Constant*
+value*J       †
+ˆ
+4vae.encoder.mid_block.attentions.0.group_norm.weight
+>/encoder/mid_block/attentions.0/group_norm/Constant_3_output_0=/encoder/mid_block/attentions.0/group_norm/Unsqueeze_output_04/encoder/mid_block/attentions.0/group_norm/Unsqueeze"	Unsqueeze
+Ï
+=/encoder/mid_block/attentions.0/group_norm/Reshape_1_output_0
+=/encoder/mid_block/attentions.0/group_norm/Unsqueeze_output_07/encoder/mid_block/attentions.0/group_norm/Mul_output_0./encoder/mid_block/attentions.0/group_norm/Mul"Mul
+ù>/encoder/mid_block/attentions.0/group_norm/Constant_4_output_05/encoder/mid_block/attentions.0/group_norm/Constant_4"Constant*
+value*J       †
+¯
+2vae.encoder.mid_block.attentions.0.group_norm.bias
+>/encoder/mid_block/attentions.0/group_norm/Constant_4_output_0?/encoder/mid_block/attentions.0/group_norm/Unsqueeze_1_output_06/encoder/mid_block/attentions.0/group_norm/Unsqueeze_1"	Unsqueeze
+Ë
+7/encoder/mid_block/attentions.0/group_norm/Mul_output_0
+?/encoder/mid_block/attentions.0/group_norm/Unsqueeze_1_output_07/encoder/mid_block/attentions.0/group_norm/Add_output_0./encoder/mid_block/attentions.0/group_norm/Add"Add
+∏
+7/encoder/mid_block/attentions.0/group_norm/Add_output_04/encoder/mid_block/attentions.0/Transpose_1_output_0+/encoder/mid_block/attentions.0/Transpose_1"	Transpose*
+perm@ @@†
+≥
+.vae.encoder.mid_block.attentions.0.to_q.weight7/encoder/mid_block/attentions.0/to_q/Transpose_output_0./encoder/mid_block/attentions.0/to_q/Transpose"	Transpose*
+perm@@ †
+⁄
+4/encoder/mid_block/attentions.0/Transpose_1_output_0
+7/encoder/mid_block/attentions.0/to_q/Transpose_output_04/encoder/mid_block/attentions.0/to_q/MatMul_output_0+/encoder/mid_block/attentions.0/to_q/MatMul"MatMul
+∆
+,vae.encoder.mid_block.attentions.0.to_q.bias
+4/encoder/mid_block/attentions.0/to_q/MatMul_output_01/encoder/mid_block/attentions.0/to_q/Add_output_0(/encoder/mid_block/attentions.0/to_q/Add"Add
+≥
+.vae.encoder.mid_block.attentions.0.to_k.weight7/encoder/mid_block/attentions.0/to_k/Transpose_output_0./encoder/mid_block/attentions.0/to_k/Transpose"	Transpose*
+perm@@ †
+⁄
+4/encoder/mid_block/attentions.0/Transpose_1_output_0
+7/encoder/mid_block/attentions.0/to_k/Transpose_output_04/encoder/mid_block/attentions.0/to_k/MatMul_output_0+/encoder/mid_block/attentions.0/to_k/MatMul"MatMul
+∆
+,vae.encoder.mid_block.attentions.0.to_k.bias
+4/encoder/mid_block/attentions.0/to_k/MatMul_output_01/encoder/mid_block/attentions.0/to_k/Add_output_0(/encoder/mid_block/attentions.0/to_k/Add"Add
+≥
+.vae.encoder.mid_block.attentions.0.to_v.weight7/encoder/mid_block/attentions.0/to_v/Transpose_output_0./encoder/mid_block/attentions.0/to_v/Transpose"	Transpose*
+perm@@ †
+⁄
+4/encoder/mid_block/attentions.0/Transpose_1_output_0
+7/encoder/mid_block/attentions.0/to_v/Transpose_output_04/encoder/mid_block/attentions.0/to_v/MatMul_output_0+/encoder/mid_block/attentions.0/to_v/MatMul"MatMul
+∆
+,vae.encoder.mid_block.attentions.0.to_v.bias
+4/encoder/mid_block/attentions.0/to_v/MatMul_output_01/encoder/mid_block/attentions.0/to_v/Add_output_0(/encoder/mid_block/attentions.0/to_v/Add"Add
+ï
+1/encoder/mid_block/attentions.0/to_q/Add_output_00/encoder/mid_block/attentions.0/Shape_5_output_0'/encoder/mid_block/attentions.0/Shape_5"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_6_output_0*/encoder/mid_block/attentions.0/Constant_6"Constant*
+value*J        †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_5_output_0
+3/encoder/mid_block/attentions.0/Constant_6_output_01/encoder/mid_block/attentions.0/Gather_5_output_0(/encoder/mid_block/attentions.0/Gather_5"Gather*
+axis †
+ï
+1/encoder/mid_block/attentions.0/to_q/Add_output_00/encoder/mid_block/attentions.0/Shape_6_output_0'/encoder/mid_block/attentions.0/Shape_6"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_7_output_0*/encoder/mid_block/attentions.0/Constant_7"Constant*
+value*J       †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_6_output_0
+3/encoder/mid_block/attentions.0/Constant_7_output_01/encoder/mid_block/attentions.0/Gather_6_output_0(/encoder/mid_block/attentions.0/Gather_6"Gather*
+axis †
+ï
+1/encoder/mid_block/attentions.0/to_q/Add_output_00/encoder/mid_block/attentions.0/Shape_7_output_0'/encoder/mid_block/attentions.0/Shape_7"Shape
+Ö3/encoder/mid_block/attentions.0/Constant_8_output_0*/encoder/mid_block/attentions.0/Constant_8"Constant*
+value*J       †
+Ÿ
+0/encoder/mid_block/attentions.0/Shape_7_output_0
+3/encoder/mid_block/attentions.0/Constant_8_output_01/encoder/mid_block/attentions.0/Gather_7_output_0(/encoder/mid_block/attentions.0/Gather_7"Gather*
+axis †
+Ö3/encoder/mid_block/attentions.0/Constant_9_output_0*/encoder/mid_block/attentions.0/Constant_9"Constant*
+value*J       †
+¿
+1/encoder/mid_block/attentions.0/Gather_7_output_0
+3/encoder/mid_block/attentions.0/Constant_9_output_0,/encoder/mid_block/attentions.0/Div_output_0#/encoder/mid_block/attentions.0/Div"Div
+î
+,/encoder/mid_block/attentions.0/Div_output_0-/encoder/mid_block/attentions.0/Cast_output_0$/encoder/mid_block/attentions.0/Cast"Cast*	
+to†
+ô
+-/encoder/mid_block/attentions.0/Cast_output_0//encoder/mid_block/attentions.0/Cast_1_output_0&/encoder/mid_block/attentions.0/Cast_1"Cast*	
+to†
+Ionnx::Unsqueeze_703Constant_676"Constant*
+value*J        †
+∂
+1/encoder/mid_block/attentions.0/Gather_5_output_0
+onnx::Unsqueeze_7034/encoder/mid_block/attentions.0/Unsqueeze_3_output_0+/encoder/mid_block/attentions.0/Unsqueeze_3"	Unsqueeze
+Ionnx::Unsqueeze_705Constant_678"Constant*
+value*J        †
+∂
+1/encoder/mid_block/attentions.0/Gather_6_output_0
+onnx::Unsqueeze_7054/encoder/mid_block/attentions.0/Unsqueeze_4_output_0+/encoder/mid_block/attentions.0/Unsqueeze_4"	Unsqueeze
+Ionnx::Unsqueeze_707Constant_680"Constant*
+value*J        †
+ß
+"/encoder/conv_in/Constant_output_0
+onnx::Unsqueeze_7074/encoder/mid_block/attentions.0/Unsqueeze_5_output_0+/encoder/mid_block/attentions.0/Unsqueeze_5"	Unsqueeze
+Ionnx::Unsqueeze_709Constant_682"Constant*
+value*J        †
+¥
+//encoder/mid_block/attentions.0/Cast_1_output_0
+onnx::Unsqueeze_7094/encoder/mid_block/attentions.0/Unsqueeze_6_output_0+/encoder/mid_block/attentions.0/Unsqueeze_6"	Unsqueeze
+ 
+4/encoder/mid_block/attentions.0/Unsqueeze_3_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_4_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_5_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_6_output_01/encoder/mid_block/attentions.0/Concat_1_output_0(/encoder/mid_block/attentions.0/Concat_1"Concat*
+axis †
+‡
+1/encoder/mid_block/attentions.0/to_q/Add_output_0
+1/encoder/mid_block/attentions.0/Concat_1_output_02/encoder/mid_block/attentions.0/Reshape_1_output_0)/encoder/mid_block/attentions.0/Reshape_1"Reshape*
+	allowzero †
+µ
+2/encoder/mid_block/attentions.0/Reshape_1_output_04/encoder/mid_block/attentions.0/Transpose_2_output_0+/encoder/mid_block/attentions.0/Transpose_2"	Transpose*
+perm@ @@@†
+Ionnx::Unsqueeze_714Constant_687"Constant*
+value*J        †
+∂
+1/encoder/mid_block/attentions.0/Gather_5_output_0
+onnx::Unsqueeze_7144/encoder/mid_block/attentions.0/Unsqueeze_7_output_0+/encoder/mid_block/attentions.0/Unsqueeze_7"	Unsqueeze
+Ionnx::Unsqueeze_716Constant_689"Constant*
+value*J        †
+∂
+1/encoder/mid_block/attentions.0/Gather_6_output_0
+onnx::Unsqueeze_7164/encoder/mid_block/attentions.0/Unsqueeze_8_output_0+/encoder/mid_block/attentions.0/Unsqueeze_8"	Unsqueeze
+Ionnx::Unsqueeze_718Constant_691"Constant*
+value*J        †
+¥
+//encoder/mid_block/attentions.0/Cast_1_output_0
+onnx::Unsqueeze_7184/encoder/mid_block/attentions.0/Unsqueeze_9_output_0+/encoder/mid_block/attentions.0/Unsqueeze_9"	Unsqueeze
+î
+4/encoder/mid_block/attentions.0/Unsqueeze_7_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_8_output_0
+4/encoder/mid_block/attentions.0/Unsqueeze_9_output_01/encoder/mid_block/attentions.0/Concat_2_output_0(/encoder/mid_block/attentions.0/Concat_2"Concat*
+axis †
+„
+4/encoder/mid_block/attentions.0/Transpose_2_output_0
+1/encoder/mid_block/attentions.0/Concat_2_output_02/encoder/mid_block/attentions.0/Reshape_2_output_0)/encoder/mid_block/attentions.0/Reshape_2"Reshape*
+	allowzero †
+ï
+1/encoder/mid_block/attentions.0/to_k/Add_output_00/encoder/mid_block/attentions.0/Shape_8_output_0'/encoder/mid_block/attentions.0/Shape_8"Shape
+á4/encoder/mid_block/attentions.0/Constant_10_output_0+/encoder/mid_block/attentions.0/Constant_10"Constant*
+value*J        †
+⁄
+0/encoder/mid_block/attentions.0/Shape_8_output_0
+4/encoder/mid_block/attentions.0/Constant_10_output_01/encoder/mid_block/attentions.0/Gather_8_output_0(/encoder/mid_block/attentions.0/Gather_8"Gather*
+axis †
+ï
+1/encoder/mid_block/attentions.0/to_k/Add_output_00/encoder/mid_block/attentions.0/Shape_9_output_0'/encoder/mid_block/attentions.0/Shape_9"Shape
+á4/encoder/mid_block/attentions.0/Constant_11_output_0+/encoder/mid_block/attentions.0/Constant_11"Constant*
+value*J       †
+⁄
+0/encoder/mid_block/attentions.0/Shape_9_output_0
+4/encoder/mid_block/attentions.0/Constant_11_output_01/encoder/mid_block/attentions.0/Gather_9_output_0(/encoder/mid_block/attentions.0/Gather_9"Gather*
+axis †
+ó
+1/encoder/mid_block/attentions.0/to_k/Add_output_01/encoder/mid_block/attentions.0/Shape_10_output_0(/encoder/mid_block/attentions.0/Shape_10"Shape
+á4/encoder/mid_block/attentions.0/Constant_12_output_0+/encoder/mid_block/attentions.0/Constant_12"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_10_output_0
+4/encoder/mid_block/attentions.0/Constant_12_output_02/encoder/mid_block/attentions.0/Gather_10_output_0)/encoder/mid_block/attentions.0/Gather_10"Gather*
+axis †
+á4/encoder/mid_block/attentions.0/Constant_13_output_0+/encoder/mid_block/attentions.0/Constant_13"Constant*
+value*J       †
+∆
+2/encoder/mid_block/attentions.0/Gather_10_output_0
+4/encoder/mid_block/attentions.0/Constant_13_output_0./encoder/mid_block/attentions.0/Div_1_output_0%/encoder/mid_block/attentions.0/Div_1"Div
+ö
+./encoder/mid_block/attentions.0/Div_1_output_0//encoder/mid_block/attentions.0/Cast_2_output_0&/encoder/mid_block/attentions.0/Cast_2"Cast*	
+to†
+õ
+//encoder/mid_block/attentions.0/Cast_2_output_0//encoder/mid_block/attentions.0/Cast_3_output_0&/encoder/mid_block/attentions.0/Cast_3"Cast*	
+to†
+Ionnx::Unsqueeze_735Constant_708"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_8_output_0
+onnx::Unsqueeze_7355/encoder/mid_block/attentions.0/Unsqueeze_10_output_0,/encoder/mid_block/attentions.0/Unsqueeze_10"	Unsqueeze
+Ionnx::Unsqueeze_737Constant_710"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_9_output_0
+onnx::Unsqueeze_7375/encoder/mid_block/attentions.0/Unsqueeze_11_output_0,/encoder/mid_block/attentions.0/Unsqueeze_11"	Unsqueeze
+Ionnx::Unsqueeze_739Constant_712"Constant*
+value*J        †
+©
+"/encoder/conv_in/Constant_output_0
+onnx::Unsqueeze_7395/encoder/mid_block/attentions.0/Unsqueeze_12_output_0,/encoder/mid_block/attentions.0/Unsqueeze_12"	Unsqueeze
+Ionnx::Unsqueeze_741Constant_714"Constant*
+value*J        †
+∂
+//encoder/mid_block/attentions.0/Cast_3_output_0
+onnx::Unsqueeze_7415/encoder/mid_block/attentions.0/Unsqueeze_13_output_0,/encoder/mid_block/attentions.0/Unsqueeze_13"	Unsqueeze
+Œ
+5/encoder/mid_block/attentions.0/Unsqueeze_10_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_11_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_12_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_13_output_01/encoder/mid_block/attentions.0/Concat_3_output_0(/encoder/mid_block/attentions.0/Concat_3"Concat*
+axis †
+‡
+1/encoder/mid_block/attentions.0/to_k/Add_output_0
+1/encoder/mid_block/attentions.0/Concat_3_output_02/encoder/mid_block/attentions.0/Reshape_3_output_0)/encoder/mid_block/attentions.0/Reshape_3"Reshape*
+	allowzero †
+µ
+2/encoder/mid_block/attentions.0/Reshape_3_output_04/encoder/mid_block/attentions.0/Transpose_3_output_0+/encoder/mid_block/attentions.0/Transpose_3"	Transpose*
+perm@ @@@†
+Ionnx::Unsqueeze_746Constant_719"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_8_output_0
+onnx::Unsqueeze_7465/encoder/mid_block/attentions.0/Unsqueeze_14_output_0,/encoder/mid_block/attentions.0/Unsqueeze_14"	Unsqueeze
+Ionnx::Unsqueeze_748Constant_721"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_9_output_0
+onnx::Unsqueeze_7485/encoder/mid_block/attentions.0/Unsqueeze_15_output_0,/encoder/mid_block/attentions.0/Unsqueeze_15"	Unsqueeze
+Ionnx::Unsqueeze_750Constant_723"Constant*
+value*J        †
+∂
+//encoder/mid_block/attentions.0/Cast_3_output_0
+onnx::Unsqueeze_7505/encoder/mid_block/attentions.0/Unsqueeze_16_output_0,/encoder/mid_block/attentions.0/Unsqueeze_16"	Unsqueeze
+ó
+5/encoder/mid_block/attentions.0/Unsqueeze_14_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_15_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_16_output_01/encoder/mid_block/attentions.0/Concat_4_output_0(/encoder/mid_block/attentions.0/Concat_4"Concat*
+axis †
+„
+4/encoder/mid_block/attentions.0/Transpose_3_output_0
+1/encoder/mid_block/attentions.0/Concat_4_output_02/encoder/mid_block/attentions.0/Reshape_4_output_0)/encoder/mid_block/attentions.0/Reshape_4"Reshape*
+	allowzero †
+ó
+1/encoder/mid_block/attentions.0/to_v/Add_output_01/encoder/mid_block/attentions.0/Shape_11_output_0(/encoder/mid_block/attentions.0/Shape_11"Shape
+á4/encoder/mid_block/attentions.0/Constant_14_output_0+/encoder/mid_block/attentions.0/Constant_14"Constant*
+value*J        †
+›
+1/encoder/mid_block/attentions.0/Shape_11_output_0
+4/encoder/mid_block/attentions.0/Constant_14_output_02/encoder/mid_block/attentions.0/Gather_11_output_0)/encoder/mid_block/attentions.0/Gather_11"Gather*
+axis †
+ó
+1/encoder/mid_block/attentions.0/to_v/Add_output_01/encoder/mid_block/attentions.0/Shape_12_output_0(/encoder/mid_block/attentions.0/Shape_12"Shape
+á4/encoder/mid_block/attentions.0/Constant_15_output_0+/encoder/mid_block/attentions.0/Constant_15"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_12_output_0
+4/encoder/mid_block/attentions.0/Constant_15_output_02/encoder/mid_block/attentions.0/Gather_12_output_0)/encoder/mid_block/attentions.0/Gather_12"Gather*
+axis †
+ó
+1/encoder/mid_block/attentions.0/to_v/Add_output_01/encoder/mid_block/attentions.0/Shape_13_output_0(/encoder/mid_block/attentions.0/Shape_13"Shape
+á4/encoder/mid_block/attentions.0/Constant_16_output_0+/encoder/mid_block/attentions.0/Constant_16"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_13_output_0
+4/encoder/mid_block/attentions.0/Constant_16_output_02/encoder/mid_block/attentions.0/Gather_13_output_0)/encoder/mid_block/attentions.0/Gather_13"Gather*
+axis †
+á4/encoder/mid_block/attentions.0/Constant_17_output_0+/encoder/mid_block/attentions.0/Constant_17"Constant*
+value*J       †
+∆
+2/encoder/mid_block/attentions.0/Gather_13_output_0
+4/encoder/mid_block/attentions.0/Constant_17_output_0./encoder/mid_block/attentions.0/Div_2_output_0%/encoder/mid_block/attentions.0/Div_2"Div
+ö
+./encoder/mid_block/attentions.0/Div_2_output_0//encoder/mid_block/attentions.0/Cast_4_output_0&/encoder/mid_block/attentions.0/Cast_4"Cast*	
+to†
+õ
+//encoder/mid_block/attentions.0/Cast_4_output_0//encoder/mid_block/attentions.0/Cast_5_output_0&/encoder/mid_block/attentions.0/Cast_5"Cast*	
+to†
+Ionnx::Unsqueeze_767Constant_740"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_11_output_0
+onnx::Unsqueeze_7675/encoder/mid_block/attentions.0/Unsqueeze_17_output_0,/encoder/mid_block/attentions.0/Unsqueeze_17"	Unsqueeze
+Ionnx::Unsqueeze_769Constant_742"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_12_output_0
+onnx::Unsqueeze_7695/encoder/mid_block/attentions.0/Unsqueeze_18_output_0,/encoder/mid_block/attentions.0/Unsqueeze_18"	Unsqueeze
+Ionnx::Unsqueeze_771Constant_744"Constant*
+value*J        †
+©
+"/encoder/conv_in/Constant_output_0
+onnx::Unsqueeze_7715/encoder/mid_block/attentions.0/Unsqueeze_19_output_0,/encoder/mid_block/attentions.0/Unsqueeze_19"	Unsqueeze
+Ionnx::Unsqueeze_773Constant_746"Constant*
+value*J        †
+∂
+//encoder/mid_block/attentions.0/Cast_5_output_0
+onnx::Unsqueeze_7735/encoder/mid_block/attentions.0/Unsqueeze_20_output_0,/encoder/mid_block/attentions.0/Unsqueeze_20"	Unsqueeze
+Œ
+5/encoder/mid_block/attentions.0/Unsqueeze_17_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_18_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_19_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_20_output_01/encoder/mid_block/attentions.0/Concat_5_output_0(/encoder/mid_block/attentions.0/Concat_5"Concat*
+axis †
+‡
+1/encoder/mid_block/attentions.0/to_v/Add_output_0
+1/encoder/mid_block/attentions.0/Concat_5_output_02/encoder/mid_block/attentions.0/Reshape_5_output_0)/encoder/mid_block/attentions.0/Reshape_5"Reshape*
+	allowzero †
+µ
+2/encoder/mid_block/attentions.0/Reshape_5_output_04/encoder/mid_block/attentions.0/Transpose_4_output_0+/encoder/mid_block/attentions.0/Transpose_4"	Transpose*
+perm@ @@@†
+Ionnx::Unsqueeze_778Constant_751"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_11_output_0
+onnx::Unsqueeze_7785/encoder/mid_block/attentions.0/Unsqueeze_21_output_0,/encoder/mid_block/attentions.0/Unsqueeze_21"	Unsqueeze
+Ionnx::Unsqueeze_780Constant_753"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_12_output_0
+onnx::Unsqueeze_7805/encoder/mid_block/attentions.0/Unsqueeze_22_output_0,/encoder/mid_block/attentions.0/Unsqueeze_22"	Unsqueeze
+Ionnx::Unsqueeze_782Constant_755"Constant*
+value*J        †
+∂
+//encoder/mid_block/attentions.0/Cast_5_output_0
+onnx::Unsqueeze_7825/encoder/mid_block/attentions.0/Unsqueeze_23_output_0,/encoder/mid_block/attentions.0/Unsqueeze_23"	Unsqueeze
+ó
+5/encoder/mid_block/attentions.0/Unsqueeze_21_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_22_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_23_output_01/encoder/mid_block/attentions.0/Concat_6_output_0(/encoder/mid_block/attentions.0/Concat_6"Concat*
+axis †
+„
+4/encoder/mid_block/attentions.0/Transpose_4_output_0
+1/encoder/mid_block/attentions.0/Concat_6_output_02/encoder/mid_block/attentions.0/Reshape_6_output_0)/encoder/mid_block/attentions.0/Reshape_6"Reshape*
+	allowzero †
+ò
+2/encoder/mid_block/attentions.0/Reshape_2_output_01/encoder/mid_block/attentions.0/Shape_14_output_0(/encoder/mid_block/attentions.0/Shape_14"Shape
+á4/encoder/mid_block/attentions.0/Constant_18_output_0+/encoder/mid_block/attentions.0/Constant_18"Constant*
+value*J        †
+›
+1/encoder/mid_block/attentions.0/Shape_14_output_0
+4/encoder/mid_block/attentions.0/Constant_18_output_02/encoder/mid_block/attentions.0/Gather_14_output_0)/encoder/mid_block/attentions.0/Gather_14"Gather*
+axis †
+ò
+2/encoder/mid_block/attentions.0/Reshape_2_output_01/encoder/mid_block/attentions.0/Shape_15_output_0(/encoder/mid_block/attentions.0/Shape_15"Shape
+á4/encoder/mid_block/attentions.0/Constant_19_output_0+/encoder/mid_block/attentions.0/Constant_19"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_15_output_0
+4/encoder/mid_block/attentions.0/Constant_19_output_02/encoder/mid_block/attentions.0/Gather_15_output_0)/encoder/mid_block/attentions.0/Gather_15"Gather*
+axis †
+ò
+2/encoder/mid_block/attentions.0/Reshape_4_output_01/encoder/mid_block/attentions.0/Shape_16_output_0(/encoder/mid_block/attentions.0/Shape_16"Shape
+á4/encoder/mid_block/attentions.0/Constant_20_output_0+/encoder/mid_block/attentions.0/Constant_20"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_16_output_0
+4/encoder/mid_block/attentions.0/Constant_20_output_02/encoder/mid_block/attentions.0/Gather_16_output_0)/encoder/mid_block/attentions.0/Gather_16"Gather*
+axis †
+Ionnx::Unsqueeze_795Constant_768"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_14_output_0
+onnx::Unsqueeze_7955/encoder/mid_block/attentions.0/Unsqueeze_24_output_0,/encoder/mid_block/attentions.0/Unsqueeze_24"	Unsqueeze
+Ionnx::Unsqueeze_797Constant_770"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_15_output_0
+onnx::Unsqueeze_7975/encoder/mid_block/attentions.0/Unsqueeze_25_output_0,/encoder/mid_block/attentions.0/Unsqueeze_25"	Unsqueeze
+Ionnx::Unsqueeze_799Constant_772"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_16_output_0
+onnx::Unsqueeze_7995/encoder/mid_block/attentions.0/Unsqueeze_26_output_0,/encoder/mid_block/attentions.0/Unsqueeze_26"	Unsqueeze
+ó
+5/encoder/mid_block/attentions.0/Unsqueeze_24_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_25_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_26_output_01/encoder/mid_block/attentions.0/Concat_7_output_0(/encoder/mid_block/attentions.0/Concat_7"Concat*
+axis †
+«
+1/encoder/mid_block/attentions.0/Concat_7_output_08/encoder/mid_block/attentions.0/ConstantOfShape_output_0//encoder/mid_block/attentions.0/ConstantOfShape"ConstantOfShape*
+value*
+J    †
+≥
+2/encoder/mid_block/attentions.0/Reshape_4_output_04/encoder/mid_block/attentions.0/Transpose_5_output_0+/encoder/mid_block/attentions.0/Transpose_5"	Transpose*
+perm@ @@†
+á4/encoder/mid_block/attentions.0/Constant_21_output_0+/encoder/mid_block/attentions.0/Constant_21"Constant*
+value*JÕ;fû†¶?†
+À
+2/encoder/mid_block/attentions.0/Reshape_2_output_0
+4/encoder/mid_block/attentions.0/Transpose_5_output_0//encoder/mid_block/attentions.0/MatMul_output_0&/encoder/mid_block/attentions.0/MatMul"MatMul
+†
+4/encoder/mid_block/attentions.0/Constant_21_output_0//encoder/mid_block/attentions.0/Cast_6_output_0&/encoder/mid_block/attentions.0/Cast_6"Cast*	
+to†
+æ
+//encoder/mid_block/attentions.0/MatMul_output_0
+//encoder/mid_block/attentions.0/Cast_6_output_0./encoder/mid_block/attentions.0/Mul_1_output_0%/encoder/mid_block/attentions.0/Mul_1"Mul
+ù
+1/encoder/mid_block/attentions.0/Constant_output_0//encoder/mid_block/attentions.0/Cast_7_output_0&/encoder/mid_block/attentions.0/Cast_7"Cast*	
+to†
+«
+8/encoder/mid_block/attentions.0/ConstantOfShape_output_0
+//encoder/mid_block/attentions.0/Cast_7_output_0./encoder/mid_block/attentions.0/Mul_2_output_0%/encoder/mid_block/attentions.0/Mul_2"Mul
+∏
+./encoder/mid_block/attentions.0/Mul_1_output_0
+./encoder/mid_block/attentions.0/Mul_2_output_0,/encoder/mid_block/attentions.0/Add_output_0#/encoder/mid_block/attentions.0/Add"Add
+ò
+,/encoder/mid_block/attentions.0/Add_output_0//encoder/mid_block/attentions.0/Cast_8_output_0&/encoder/mid_block/attentions.0/Cast_8"Cast*	
+to†
+´
+//encoder/mid_block/attentions.0/Cast_8_output_00/encoder/mid_block/attentions.0/Softmax_output_0'/encoder/mid_block/attentions.0/Softmax"Softmax*
+axisˇˇˇˇˇˇˇˇˇ†
+ú
+0/encoder/mid_block/attentions.0/Softmax_output_0//encoder/mid_block/attentions.0/Cast_9_output_0&/encoder/mid_block/attentions.0/Cast_9"Cast*	
+to†
+ 
+//encoder/mid_block/attentions.0/Cast_9_output_0
+2/encoder/mid_block/attentions.0/Reshape_6_output_01/encoder/mid_block/attentions.0/MatMul_1_output_0(/encoder/mid_block/attentions.0/MatMul_1"MatMul
+ó
+1/encoder/mid_block/attentions.0/MatMul_1_output_01/encoder/mid_block/attentions.0/Shape_17_output_0(/encoder/mid_block/attentions.0/Shape_17"Shape
+á4/encoder/mid_block/attentions.0/Constant_22_output_0+/encoder/mid_block/attentions.0/Constant_22"Constant*
+value*J        †
+›
+1/encoder/mid_block/attentions.0/Shape_17_output_0
+4/encoder/mid_block/attentions.0/Constant_22_output_02/encoder/mid_block/attentions.0/Gather_17_output_0)/encoder/mid_block/attentions.0/Gather_17"Gather*
+axis †
+ó
+1/encoder/mid_block/attentions.0/MatMul_1_output_01/encoder/mid_block/attentions.0/Shape_18_output_0(/encoder/mid_block/attentions.0/Shape_18"Shape
+á4/encoder/mid_block/attentions.0/Constant_23_output_0+/encoder/mid_block/attentions.0/Constant_23"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_18_output_0
+4/encoder/mid_block/attentions.0/Constant_23_output_02/encoder/mid_block/attentions.0/Gather_18_output_0)/encoder/mid_block/attentions.0/Gather_18"Gather*
+axis †
+ó
+1/encoder/mid_block/attentions.0/MatMul_1_output_01/encoder/mid_block/attentions.0/Shape_19_output_0(/encoder/mid_block/attentions.0/Shape_19"Shape
+á4/encoder/mid_block/attentions.0/Constant_24_output_0+/encoder/mid_block/attentions.0/Constant_24"Constant*
+value*J       †
+›
+1/encoder/mid_block/attentions.0/Shape_19_output_0
+4/encoder/mid_block/attentions.0/Constant_24_output_02/encoder/mid_block/attentions.0/Gather_19_output_0)/encoder/mid_block/attentions.0/Gather_19"Gather*
+axis †
+á4/encoder/mid_block/attentions.0/Constant_25_output_0+/encoder/mid_block/attentions.0/Constant_25"Constant*
+value*J       †
+∆
+2/encoder/mid_block/attentions.0/Gather_17_output_0
+4/encoder/mid_block/attentions.0/Constant_25_output_0./encoder/mid_block/attentions.0/Div_3_output_0%/encoder/mid_block/attentions.0/Div_3"Div
+ú
+./encoder/mid_block/attentions.0/Div_3_output_00/encoder/mid_block/attentions.0/Cast_10_output_0'/encoder/mid_block/attentions.0/Cast_10"Cast*	
+to†
+û
+0/encoder/mid_block/attentions.0/Cast_10_output_00/encoder/mid_block/attentions.0/Cast_11_output_0'/encoder/mid_block/attentions.0/Cast_11"Cast*	
+to†
+Ionnx::Unsqueeze_828Constant_801"Constant*
+value*J        †
+∑
+0/encoder/mid_block/attentions.0/Cast_11_output_0
+onnx::Unsqueeze_8285/encoder/mid_block/attentions.0/Unsqueeze_27_output_0,/encoder/mid_block/attentions.0/Unsqueeze_27"	Unsqueeze
+Ionnx::Unsqueeze_830Constant_803"Constant*
+value*J        †
+©
+"/encoder/conv_in/Constant_output_0
+onnx::Unsqueeze_8305/encoder/mid_block/attentions.0/Unsqueeze_28_output_0,/encoder/mid_block/attentions.0/Unsqueeze_28"	Unsqueeze
+Ionnx::Unsqueeze_832Constant_805"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_18_output_0
+onnx::Unsqueeze_8325/encoder/mid_block/attentions.0/Unsqueeze_29_output_0,/encoder/mid_block/attentions.0/Unsqueeze_29"	Unsqueeze
+Ionnx::Unsqueeze_834Constant_807"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_19_output_0
+onnx::Unsqueeze_8345/encoder/mid_block/attentions.0/Unsqueeze_30_output_0,/encoder/mid_block/attentions.0/Unsqueeze_30"	Unsqueeze
+Œ
+5/encoder/mid_block/attentions.0/Unsqueeze_27_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_28_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_29_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_30_output_01/encoder/mid_block/attentions.0/Concat_8_output_0(/encoder/mid_block/attentions.0/Concat_8"Concat*
+axis †
+‡
+1/encoder/mid_block/attentions.0/MatMul_1_output_0
+1/encoder/mid_block/attentions.0/Concat_8_output_02/encoder/mid_block/attentions.0/Reshape_7_output_0)/encoder/mid_block/attentions.0/Reshape_7"Reshape*
+	allowzero †
+µ
+2/encoder/mid_block/attentions.0/Reshape_7_output_04/encoder/mid_block/attentions.0/Transpose_6_output_0+/encoder/mid_block/attentions.0/Transpose_6"	Transpose*
+perm@ @@@†
+Ionnx::Unsqueeze_839Constant_812"Constant*
+value*J        †
+∑
+0/encoder/mid_block/attentions.0/Cast_11_output_0
+onnx::Unsqueeze_8395/encoder/mid_block/attentions.0/Unsqueeze_31_output_0,/encoder/mid_block/attentions.0/Unsqueeze_31"	Unsqueeze
+Ionnx::Unsqueeze_841Constant_814"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_18_output_0
+onnx::Unsqueeze_8415/encoder/mid_block/attentions.0/Unsqueeze_32_output_0,/encoder/mid_block/attentions.0/Unsqueeze_32"	Unsqueeze
+Ionnx::Unsqueeze_843Constant_816"Constant*
+value*J        †
+π
+2/encoder/mid_block/attentions.0/Gather_19_output_0
+onnx::Unsqueeze_8435/encoder/mid_block/attentions.0/Unsqueeze_33_output_0,/encoder/mid_block/attentions.0/Unsqueeze_33"	Unsqueeze
+ó
+5/encoder/mid_block/attentions.0/Unsqueeze_31_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_32_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_33_output_01/encoder/mid_block/attentions.0/Concat_9_output_0(/encoder/mid_block/attentions.0/Concat_9"Concat*
+axis †
+„
+4/encoder/mid_block/attentions.0/Transpose_6_output_0
+1/encoder/mid_block/attentions.0/Concat_9_output_02/encoder/mid_block/attentions.0/Reshape_8_output_0)/encoder/mid_block/attentions.0/Reshape_8"Reshape*
+	allowzero †
+ø
+2vae.encoder.mid_block.attentions.0.to_out.0.weight;/encoder/mid_block/attentions.0/to_out.0/Transpose_output_02/encoder/mid_block/attentions.0/to_out.0/Transpose"	Transpose*
+perm@@ †
+‰
+2/encoder/mid_block/attentions.0/Reshape_8_output_0
+;/encoder/mid_block/attentions.0/to_out.0/Transpose_output_08/encoder/mid_block/attentions.0/to_out.0/MatMul_output_0//encoder/mid_block/attentions.0/to_out.0/MatMul"MatMul
+÷
+0vae.encoder.mid_block.attentions.0.to_out.0.bias
+8/encoder/mid_block/attentions.0/to_out.0/MatMul_output_05/encoder/mid_block/attentions.0/to_out.0/Add_output_0,/encoder/mid_block/attentions.0/to_out.0/Add"Add
+∂
+5/encoder/mid_block/attentions.0/to_out.0/Add_output_04/encoder/mid_block/attentions.0/Transpose_7_output_0+/encoder/mid_block/attentions.0/Transpose_7"	Transpose*
+perm@ @@†
+Ionnx::Unsqueeze_851Constant_824"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_4_output_0
+onnx::Unsqueeze_8515/encoder/mid_block/attentions.0/Unsqueeze_34_output_0,/encoder/mid_block/attentions.0/Unsqueeze_34"	Unsqueeze
+Ionnx::Unsqueeze_853Constant_826"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_1_output_0
+onnx::Unsqueeze_8535/encoder/mid_block/attentions.0/Unsqueeze_35_output_0,/encoder/mid_block/attentions.0/Unsqueeze_35"	Unsqueeze
+Ionnx::Unsqueeze_855Constant_828"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_2_output_0
+onnx::Unsqueeze_8555/encoder/mid_block/attentions.0/Unsqueeze_36_output_0,/encoder/mid_block/attentions.0/Unsqueeze_36"	Unsqueeze
+Ionnx::Unsqueeze_857Constant_830"Constant*
+value*J        †
+∏
+1/encoder/mid_block/attentions.0/Gather_3_output_0
+onnx::Unsqueeze_8575/encoder/mid_block/attentions.0/Unsqueeze_37_output_0,/encoder/mid_block/attentions.0/Unsqueeze_37"	Unsqueeze
+–
+5/encoder/mid_block/attentions.0/Unsqueeze_34_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_35_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_36_output_0
+5/encoder/mid_block/attentions.0/Unsqueeze_37_output_02/encoder/mid_block/attentions.0/Concat_10_output_0)/encoder/mid_block/attentions.0/Concat_10"Concat*
+axis †
+‰
+4/encoder/mid_block/attentions.0/Transpose_7_output_0
+2/encoder/mid_block/attentions.0/Concat_10_output_02/encoder/mid_block/attentions.0/Reshape_9_output_0)/encoder/mid_block/attentions.0/Reshape_9"Reshape*
+	allowzero †
+ª
+2/encoder/mid_block/attentions.0/Reshape_9_output_0
+)/encoder/mid_block/resnets.0/Div_output_0./encoder/mid_block/attentions.0/Add_1_output_0%/encoder/mid_block/attentions.0/Add_1"Add
+É4/encoder/mid_block/attentions.0/Constant_26_output_0+/encoder/mid_block/attentions.0/Constant_26"Constant*
+value*J  Ä?†
+¬
+./encoder/mid_block/attentions.0/Add_1_output_0
+4/encoder/mid_block/attentions.0/Constant_26_output_0./encoder/mid_block/attentions.0/Div_4_output_0%/encoder/mid_block/attentions.0/Div_4"Div
+ô4/encoder/mid_block/resnets.1/norm1/Constant_output_0+/encoder/mid_block/resnets.1/norm1/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+‚
+./encoder/mid_block/attentions.0/Div_4_output_0
+4/encoder/mid_block/resnets.1/norm1/Constant_output_03/encoder/mid_block/resnets.1/norm1/Reshape_output_0*/encoder/mid_block/resnets.1/norm1/Reshape"Reshape*
+	allowzero †
+à6/encoder/mid_block/resnets.1/norm1/Constant_1_output_0-/encoder/mid_block/resnets.1/norm1/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+à6/encoder/mid_block/resnets.1/norm1/Constant_2_output_0-/encoder/mid_block/resnets.1/norm1/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+Ã
+3/encoder/mid_block/resnets.1/norm1/Reshape_output_0
+6/encoder/mid_block/resnets.1/norm1/Constant_1_output_0
+6/encoder/mid_block/resnets.1/norm1/Constant_2_output_0A/encoder/mid_block/resnets.1/norm1/InstanceNormalization_output_08/encoder/mid_block/resnets.1/norm1/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+î
+./encoder/mid_block/attentions.0/Div_4_output_01/encoder/mid_block/resnets.1/norm1/Shape_output_0(/encoder/mid_block/resnets.1/norm1/Shape"Shape
+ˆ
+A/encoder/mid_block/resnets.1/norm1/InstanceNormalization_output_0
+1/encoder/mid_block/resnets.1/norm1/Shape_output_05/encoder/mid_block/resnets.1/norm1/Reshape_1_output_0,/encoder/mid_block/resnets.1/norm1/Reshape_1"Reshape*
+	allowzero †
+ï6/encoder/mid_block/resnets.1/norm1/Constant_3_output_0-/encoder/mid_block/resnets.1/norm1/Constant_3"Constant*"
+value*J              †
+÷
+,vae.encoder.mid_block.resnets.1.norm1.weight
+6/encoder/mid_block/resnets.1/norm1/Constant_3_output_05/encoder/mid_block/resnets.1/norm1/Unsqueeze_output_0,/encoder/mid_block/resnets.1/norm1/Unsqueeze"	Unsqueeze
+Ã
+5/encoder/mid_block/resnets.1/norm1/Reshape_1_output_0
+5/encoder/mid_block/resnets.1/norm1/Unsqueeze_output_0//encoder/mid_block/resnets.1/norm1/Mul_output_0&/encoder/mid_block/resnets.1/norm1/Mul"Mul
+ï6/encoder/mid_block/resnets.1/norm1/Constant_4_output_0-/encoder/mid_block/resnets.1/norm1/Constant_4"Constant*"
+value*J              †
+ÿ
+*vae.encoder.mid_block.resnets.1.norm1.bias
+6/encoder/mid_block/resnets.1/norm1/Constant_4_output_07/encoder/mid_block/resnets.1/norm1/Unsqueeze_1_output_0./encoder/mid_block/resnets.1/norm1/Unsqueeze_1"	Unsqueeze
+»
+//encoder/mid_block/resnets.1/norm1/Mul_output_0
+7/encoder/mid_block/resnets.1/norm1/Unsqueeze_1_output_0//encoder/mid_block/resnets.1/norm1/Add_output_0&/encoder/mid_block/resnets.1/norm1/Add"Add
+©
+//encoder/mid_block/resnets.1/norm1/Add_output_0:/encoder/mid_block/resnets.1/nonlinearity/Sigmoid_output_01/encoder/mid_block/resnets.1/nonlinearity/Sigmoid"Sigmoid
+Ÿ
+//encoder/mid_block/resnets.1/norm1/Add_output_0
+:/encoder/mid_block/resnets.1/nonlinearity/Sigmoid_output_06/encoder/mid_block/resnets.1/nonlinearity/Mul_output_0-/encoder/mid_block/resnets.1/nonlinearity/Mul"Mul
+—
+6/encoder/mid_block/resnets.1/nonlinearity/Mul_output_0
+,vae.encoder.mid_block.resnets.1.conv1.weight
+*vae.encoder.mid_block.resnets.1.conv1.bias0/encoder/mid_block/resnets.1/conv1/Conv_output_0'/encoder/mid_block/resnets.1/conv1/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ô4/encoder/mid_block/resnets.1/norm2/Constant_output_0+/encoder/mid_block/resnets.1/norm2/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+‰
+0/encoder/mid_block/resnets.1/conv1/Conv_output_0
+4/encoder/mid_block/resnets.1/norm2/Constant_output_03/encoder/mid_block/resnets.1/norm2/Reshape_output_0*/encoder/mid_block/resnets.1/norm2/Reshape"Reshape*
+	allowzero †
+à6/encoder/mid_block/resnets.1/norm2/Constant_1_output_0-/encoder/mid_block/resnets.1/norm2/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+à6/encoder/mid_block/resnets.1/norm2/Constant_2_output_0-/encoder/mid_block/resnets.1/norm2/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+Ã
+3/encoder/mid_block/resnets.1/norm2/Reshape_output_0
+6/encoder/mid_block/resnets.1/norm2/Constant_1_output_0
+6/encoder/mid_block/resnets.1/norm2/Constant_2_output_0A/encoder/mid_block/resnets.1/norm2/InstanceNormalization_output_08/encoder/mid_block/resnets.1/norm2/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+ñ
+0/encoder/mid_block/resnets.1/conv1/Conv_output_01/encoder/mid_block/resnets.1/norm2/Shape_output_0(/encoder/mid_block/resnets.1/norm2/Shape"Shape
+ˆ
+A/encoder/mid_block/resnets.1/norm2/InstanceNormalization_output_0
+1/encoder/mid_block/resnets.1/norm2/Shape_output_05/encoder/mid_block/resnets.1/norm2/Reshape_1_output_0,/encoder/mid_block/resnets.1/norm2/Reshape_1"Reshape*
+	allowzero †
+ï6/encoder/mid_block/resnets.1/norm2/Constant_3_output_0-/encoder/mid_block/resnets.1/norm2/Constant_3"Constant*"
+value*J              †
+÷
+,vae.encoder.mid_block.resnets.1.norm2.weight
+6/encoder/mid_block/resnets.1/norm2/Constant_3_output_05/encoder/mid_block/resnets.1/norm2/Unsqueeze_output_0,/encoder/mid_block/resnets.1/norm2/Unsqueeze"	Unsqueeze
+Ã
+5/encoder/mid_block/resnets.1/norm2/Reshape_1_output_0
+5/encoder/mid_block/resnets.1/norm2/Unsqueeze_output_0//encoder/mid_block/resnets.1/norm2/Mul_output_0&/encoder/mid_block/resnets.1/norm2/Mul"Mul
+ï6/encoder/mid_block/resnets.1/norm2/Constant_4_output_0-/encoder/mid_block/resnets.1/norm2/Constant_4"Constant*"
+value*J              †
+ÿ
+*vae.encoder.mid_block.resnets.1.norm2.bias
+6/encoder/mid_block/resnets.1/norm2/Constant_4_output_07/encoder/mid_block/resnets.1/norm2/Unsqueeze_1_output_0./encoder/mid_block/resnets.1/norm2/Unsqueeze_1"	Unsqueeze
+»
+//encoder/mid_block/resnets.1/norm2/Mul_output_0
+7/encoder/mid_block/resnets.1/norm2/Unsqueeze_1_output_0//encoder/mid_block/resnets.1/norm2/Add_output_0&/encoder/mid_block/resnets.1/norm2/Add"Add
+≠
+//encoder/mid_block/resnets.1/norm2/Add_output_0</encoder/mid_block/resnets.1/nonlinearity_1/Sigmoid_output_03/encoder/mid_block/resnets.1/nonlinearity_1/Sigmoid"Sigmoid
+ﬂ
+//encoder/mid_block/resnets.1/norm2/Add_output_0
+</encoder/mid_block/resnets.1/nonlinearity_1/Sigmoid_output_08/encoder/mid_block/resnets.1/nonlinearity_1/Mul_output_0//encoder/mid_block/resnets.1/nonlinearity_1/Mul"Mul
+”
+8/encoder/mid_block/resnets.1/nonlinearity_1/Mul_output_0
+,vae.encoder.mid_block.resnets.1.conv2.weight
+*vae.encoder.mid_block.resnets.1.conv2.bias0/encoder/mid_block/resnets.1/conv2/Conv_output_0'/encoder/mid_block/resnets.1/conv2/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+¥
+./encoder/mid_block/attentions.0/Div_4_output_0
+0/encoder/mid_block/resnets.1/conv2/Conv_output_0)/encoder/mid_block/resnets.1/Add_output_0 /encoder/mid_block/resnets.1/Add"Add
+w./encoder/mid_block/resnets.1/Constant_output_0%/encoder/mid_block/resnets.1/Constant"Constant*
+value*J  Ä?†
+≠
+)/encoder/mid_block/resnets.1/Add_output_0
+./encoder/mid_block/resnets.1/Constant_output_0)/encoder/mid_block/resnets.1/Div_output_0 /encoder/mid_block/resnets.1/Div"Div
+Å(/encoder/conv_norm_out/Constant_output_0/encoder/conv_norm_out/Constant"Constant**
+value*J                ˇˇˇˇˇˇˇˇ†
+π
+)/encoder/mid_block/resnets.1/Div_output_0
+(/encoder/conv_norm_out/Constant_output_0'/encoder/conv_norm_out/Reshape_output_0/encoder/conv_norm_out/Reshape"Reshape*
+	allowzero †
+*/encoder/conv_norm_out/Constant_1_output_0!/encoder/conv_norm_out/Constant_1"Constant*î
+value*á JÄ  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?  Ä?†
+*/encoder/conv_norm_out/Constant_2_output_0!/encoder/conv_norm_out/Constant_2"Constant*î
+value*á JÄ                                                                                                                                †
+ê
+'/encoder/conv_norm_out/Reshape_output_0
+*/encoder/conv_norm_out/Constant_1_output_0
+*/encoder/conv_norm_out/Constant_2_output_05/encoder/conv_norm_out/InstanceNormalization_output_0,/encoder/conv_norm_out/InstanceNormalization"InstanceNormalization*
+epsilonΩ7Ü5†
+w
+)/encoder/mid_block/resnets.1/Div_output_0%/encoder/conv_norm_out/Shape_output_0/encoder/conv_norm_out/Shape"Shape
+∆
+5/encoder/conv_norm_out/InstanceNormalization_output_0
+%/encoder/conv_norm_out/Shape_output_0)/encoder/conv_norm_out/Reshape_1_output_0 /encoder/conv_norm_out/Reshape_1"Reshape*
+	allowzero †
+}*/encoder/conv_norm_out/Constant_3_output_0!/encoder/conv_norm_out/Constant_3"Constant*"
+value*J              †
+¶
+ vae.encoder.conv_norm_out.weight
+*/encoder/conv_norm_out/Constant_3_output_0)/encoder/conv_norm_out/Unsqueeze_output_0 /encoder/conv_norm_out/Unsqueeze"	Unsqueeze
+ú
+)/encoder/conv_norm_out/Reshape_1_output_0
+)/encoder/conv_norm_out/Unsqueeze_output_0#/encoder/conv_norm_out/Mul_output_0/encoder/conv_norm_out/Mul"Mul
+}*/encoder/conv_norm_out/Constant_4_output_0!/encoder/conv_norm_out/Constant_4"Constant*"
+value*J              †
+®
+vae.encoder.conv_norm_out.bias
+*/encoder/conv_norm_out/Constant_4_output_0+/encoder/conv_norm_out/Unsqueeze_1_output_0"/encoder/conv_norm_out/Unsqueeze_1"	Unsqueeze
+ò
+#/encoder/conv_norm_out/Mul_output_0
++/encoder/conv_norm_out/Unsqueeze_1_output_0#/encoder/conv_norm_out/Add_output_0/encoder/conv_norm_out/Add"Add
+m
+#/encoder/conv_norm_out/Add_output_0"/encoder/conv_act/Sigmoid_output_0/encoder/conv_act/Sigmoid"Sigmoid
+Ö
+#/encoder/conv_norm_out/Add_output_0
+"/encoder/conv_act/Sigmoid_output_0/encoder/conv_act/Mul_output_0/encoder/conv_act/Mul"Mul
+ı
+/encoder/conv_act/Mul_output_0
+vae.encoder.conv_out.weight
+vae.encoder.conv_out.bias/encoder/conv_out/Conv_output_0/encoder/conv_out/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@@@@†*
+strides@@†
+ﬁ
+/encoder/conv_out/Conv_output_0
+vae.quant_conv.weight
+vae.quant_conv.bias/quant_conv/Conv_output_0/quant_conv/Conv"Conv*
+	dilations@@†*
+group†*
+kernel_shape@@†*
+pads@ @ @ @ †*
+strides@@†
+C/Constant_output_0	/Constant"Constant*
+value*J       †
+I/Constant_1_output_0/Constant_1"Constant*
+value*J        †
+f
+"/encoder/conv_in/Constant_output_0
+/Constant_1_output_0/Unsqueeze_output_0
+/Unsqueeze"	Unsqueeze
+I/Constant_2_output_0/Constant_2"Constant*
+value*J        †
+y
+1/encoder/mid_block/attentions.0/Constant_output_0
+/Constant_2_output_0/Unsqueeze_1_output_0/Unsqueeze_1"	Unsqueeze
+I/Constant_3_output_0/Constant_3"Constant*
+value*J        †
+Z
+/Constant_output_0
+/Constant_3_output_0/Unsqueeze_2_output_0/Unsqueeze_2"	Unsqueeze
+I/Constant_4_output_0/Constant_4"Constant*
+value*J        †
+j
+"/encoder/conv_in/Constant_output_0
+/Constant_4_output_0/Unsqueeze_3_output_0/Unsqueeze_3"	Unsqueeze
+å
+/quant_conv/Conv_output_0
+/Unsqueeze_1_output_0
+/Unsqueeze_2_output_0
+/Unsqueeze_output_0
+/Unsqueeze_3_output_0output/Slice"Slice
+main_graph*ÑÄ
+Bvae.encoder.conv_in.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99008230j
+length6912p*{Ä
+Bvae.encoder.conv_in.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99007974j
+length256p*ìÄ
+B5vae.encoder.down_blocks.0.resnets.0.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99976694j
+length256p*ëÄ
+B3vae.encoder.down_blocks.0.resnets.0.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99976438j
+length256p*ùÄÄ
+B5vae.encoder.down_blocks.0.resnets.0.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99386358j
+length294912p*ëÄ
+B3vae.encoder.down_blocks.0.resnets.0.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99386102j
+length256p*ìÄ
+B5vae.encoder.down_blocks.0.resnets.0.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99977206j
+length256p*ëÄ
+B3vae.encoder.down_blocks.0.resnets.0.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99976950j
+length256p*ùÄÄ
+B5vae.encoder.down_blocks.0.resnets.0.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99681526j
+length294912p*ëÄ
+B3vae.encoder.down_blocks.0.resnets.0.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99681270j
+length256p*îÄ
+B5vae.encoder.down_blocks.0.resnets.1.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100568054j
+length256p*íÄ
+B3vae.encoder.down_blocks.0.resnets.1.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100567798j
+length256p*ùÄÄ
+B5vae.encoder.down_blocks.0.resnets.1.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99977718j
+length294912p*ëÄ
+B3vae.encoder.down_blocks.0.resnets.1.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99977462j
+length256p*îÄ
+B5vae.encoder.down_blocks.0.resnets.1.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100568566j
+length256p*íÄ
+B3vae.encoder.down_blocks.0.resnets.1.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100568310j
+length256p*ûÄÄ
+B5vae.encoder.down_blocks.0.resnets.1.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100272886j
+length294912p*íÄ
+B3vae.encoder.down_blocks.0.resnets.1.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100272630j
+length256p*°ÄÄ
+B9vae.encoder.down_blocks.0.downsamplers.0.conv.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99091190j
+length294912p*ïÄ
+B7vae.encoder.down_blocks.0.downsamplers.0.conv.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99090934j
+length256p*îÄ
+B5vae.encoder.down_blocks.1.resnets.0.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103585782j
+length256p*íÄ
+B3vae.encoder.down_blocks.1.resnets.0.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103585526j
+length256p*ûÄÄ
+B5vae.encoder.down_blocks.1.resnets.0.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	101749494j
+length589824p*íÄ
+B3vae.encoder.down_blocks.1.resnets.0.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	101748982j
+length512p*îÄ
+B5vae.encoder.down_blocks.1.resnets.0.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103586550j
+length512p*íÄ
+B3vae.encoder.down_blocks.1.resnets.0.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103586038j
+length512p*üÄÄ
+B5vae.encoder.down_blocks.1.resnets.0.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	102339830j
+length1179648p*íÄ
+B3vae.encoder.down_blocks.1.resnets.0.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	102339318j
+length512p*•ÄÄ
+B=vae.encoder.down_blocks.1.resnets.0.conv_shortcut.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103519990j
+length65536p*öÄ
+B;vae.encoder.down_blocks.1.resnets.0.conv_shortcut.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103519478j
+length512p*îÄ
+B5vae.encoder.down_blocks.1.resnets.1.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	105947894j
+length512p*íÄ
+B3vae.encoder.down_blocks.1.resnets.1.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	105947382j
+length512p*üÄÄ
+B5vae.encoder.down_blocks.1.resnets.1.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103587574j
+length1179648p*íÄ
+B3vae.encoder.down_blocks.1.resnets.1.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	103587062j
+length512p*îÄ
+B5vae.encoder.down_blocks.1.resnets.1.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	105948918j
+length512p*íÄ
+B3vae.encoder.down_blocks.1.resnets.1.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	105948406j
+length512p*üÄÄ
+B5vae.encoder.down_blocks.1.resnets.1.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	104767734j
+length1179648p*íÄ
+B3vae.encoder.down_blocks.1.resnets.1.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	104767222j
+length512p*£ÄÄ
+B9vae.encoder.down_blocks.1.downsamplers.0.conv.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100569334j
+length1179648p*ñÄ
+B7vae.encoder.down_blocks.1.downsamplers.0.conv.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	100568822j
+length512p*îÄ
+B5vae.encoder.down_blocks.2.resnets.0.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	118012662j
+length512p*íÄ
+B3vae.encoder.down_blocks.2.resnets.0.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	118012150j
+length512p*üÄÄ
+B5vae.encoder.down_blocks.2.resnets.0.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	110670070j
+length2359296p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.0.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	110669046j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.2.resnets.0.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	118014198j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.0.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	118013174j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.2.resnets.0.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	113030390j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.0.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	113029366j
+length1024p*¶ÄÄ
+B=vae.encoder.down_blocks.2.resnets.0.conv_shortcut.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	117750006j
+length262144p*õÄ
+B;vae.encoder.down_blocks.2.resnets.0.conv_shortcut.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	117748982j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.2.resnets.1.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	127455478j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.1.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	127454454j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.2.resnets.1.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	118016246j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.1.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	118015222j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.2.resnets.1.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	127457526j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.1.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	127456502j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.2.resnets.1.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	122735862j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.2.resnets.1.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	122734838j
+length1024p*£ÄÄ
+B9vae.encoder.down_blocks.2.downsamplers.0.conv.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	105950454j
+length4718592p*óÄ
+B7vae.encoder.down_blocks.2.downsamplers.0.conv.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	105949430j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.3.resnets.0.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	136898806j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.0.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	136897782j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.3.resnets.0.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	127459574j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.0.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	127458550j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.3.resnets.0.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	136900854j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.0.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	136899830j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.3.resnets.0.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	132179190j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.0.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	132178166j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.3.resnets.1.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146342134j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.1.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146341110j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.3.resnets.1.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	136902902j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.1.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	136901878j
+length1024p*ïÄ
+B5vae.encoder.down_blocks.3.resnets.1.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146344182j
+length1024p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.1.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146343158j
+length1024p*üÄÄ
+B5vae.encoder.down_blocks.3.resnets.1.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	141622518j
+length4718592p*ìÄ
+B3vae.encoder.down_blocks.3.resnets.1.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	141621494j
+length1024p*ôÄ
+B9vae.encoder.mid_block.attentions.0.group_norm.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146346230j
+length1024p*óÄ
+B7vae.encoder.mid_block.attentions.0.group_norm.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146345206j
+length1024p*òÄÄ
+B3vae.encoder.mid_block.attentions.0.to_q.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	147398902j
+length524288p*ëÄ
+B1vae.encoder.mid_block.attentions.0.to_q.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	147397878j
+length1024p*òÄÄ
+B3vae.encoder.mid_block.attentions.0.to_k.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146348278j
+length524288p*ëÄ
+B1vae.encoder.mid_block.attentions.0.to_k.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146347254j
+length1024p*òÄÄ
+B3vae.encoder.mid_block.attentions.0.to_v.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	147924214j
+length524288p*ëÄ
+B1vae.encoder.mid_block.attentions.0.to_v.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	147923190j
+length1024p*úÄÄ
+B7vae.encoder.mid_block.attentions.0.to_out.0.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146873590j
+length524288p*ïÄ
+B5vae.encoder.mid_block.attentions.0.to_out.0.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	146872566j
+length1024p*ëÄ
+B1vae.encoder.mid_block.resnets.0.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	157888758j
+length1024p*èÄ
+B/vae.encoder.mid_block.resnets.0.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	157887734j
+length1024p*õÄÄ
+B1vae.encoder.mid_block.resnets.0.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	148449526j
+length4718592p*èÄ
+B/vae.encoder.mid_block.resnets.0.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	148448502j
+length1024p*ëÄ
+B1vae.encoder.mid_block.resnets.0.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	157890806j
+length1024p*èÄ
+B/vae.encoder.mid_block.resnets.0.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	157889782j
+length1024p*õÄÄ
+B1vae.encoder.mid_block.resnets.0.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	153169142j
+length4718592p*èÄ
+B/vae.encoder.mid_block.resnets.0.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	153168118j
+length1024p*ëÄ
+B1vae.encoder.mid_block.resnets.1.norm1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	167332086j
+length1024p*èÄ
+B/vae.encoder.mid_block.resnets.1.norm1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	167331062j
+length1024p*õÄÄ
+B1vae.encoder.mid_block.resnets.1.conv1.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	157892854j
+length4718592p*èÄ
+B/vae.encoder.mid_block.resnets.1.conv1.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	157891830j
+length1024p*ëÄ
+B1vae.encoder.mid_block.resnets.1.norm2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	167334134j
+length1024p*èÄ
+B/vae.encoder.mid_block.resnets.1.norm2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	167333110j
+length1024p*õÄÄ
+B1vae.encoder.mid_block.resnets.1.conv2.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	162612470j
+length4718592p*èÄ
+B/vae.encoder.mid_block.resnets.1.conv2.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	162611446j
+length1024p*ÑÄ
+B%vae.encoder.conv_norm_out.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99016166j
+length1024p*ÇÄ
+B#vae.encoder.conv_norm_out.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99015142j
+length1024p*ÜÄ
+B vae.encoder.conv_out.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99017206j
+length73728p*z
+Bvae.encoder.conv_out.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset99017190j
+length16p*~
+Bvae.quant_conv.weight/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	167335214j
+length128p*u
+Bvae.quant_conv.bias/halfj0
+location$sd15-inpainting-vae-fp16.safetensorsj
+offset	167335198j
+length16pZ!
+input
+
+
+
+h
+wb5
+output+
+)%
+Sliceoutput_dim_0
+
+h2
+w2B

@@ -41,6 +41,8 @@ struct _GimpPaintSelectTool
 
   GimpChannelOps         painting_op;    /*  selection mode at start of painting. */
   gboolean               rectangle;      /*  whether a rectangle is being drawn   */
+  gboolean               simple;         /*  see GimpPaintSelectSimple            */
+  gint                   size;           /*  of the brush, in pixels of the image */
 
   GeglBuffer            *colors;         /*  where the objects are searched       */
   gint                   colors_x;

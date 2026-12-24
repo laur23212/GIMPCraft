@@ -20,11 +20,12 @@
  * exports: remove_object_start()
  * used_by: app/actions/edit-commands.c
  * related: app/core/gimpphotofiller.cc — does the work
+ *          app/core/gimpdreamfile.c — prepares what was downloaded
  *          app/dialogs/select-subject.c — works in the same way
  * rules:   the image may be changed or closed at any time while this runs
  *          never hold a reference to the display: "disconnect" would not come
- *          MODEL_URL has a revision, so that the file never changes. A new model
- *          needs another MODEL_FILE, MODEL_SIZE and MODEL_SHA256
+ *          every url has a revision, so that the file never changes. A new model
+ *          needs another name, size and sha256
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | remove people | created
  */
 
@@ -48,6 +49,7 @@
 #include "core/gimpadjustmentlayer.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpdrawable-retouch.h"
+#include "core/gimpdreamfile.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-undo.h"
@@ -70,13 +72,62 @@
 #include "gimp-intl.h"
 
 
-/*  LaMa (Apache License 2.0), as converted by OpenCV  */
-#define MODEL_URL    "https://huggingface.co/opencv/inpainting_lama/resolve/" \
-                     "aee6d22f0a13e5e35af1c9a1c3afd62841fc6f3f/"              \
-                     "inpainting_lama_2025jan.onnx"
-#define MODEL_FILE   "inpainting-lama-2025jan.onnx"
-#define MODEL_SIZE   G_GINT64_CONSTANT (92591623)
-#define MODEL_SHA256 "7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2"
+typedef struct
+{
+  const gchar *url;
+  const gchar *name;
+  gint64       size;
+  const gchar *sha256;
+} ModelFile;
+
+/*  for continuing the surroundings, which is quick  */
+static const ModelFile quick_files[] =
+{
+  /*  LaMa (Apache License 2.0), as converted by OpenCV  */
+  { "https://huggingface.co/opencv/inpainting_lama/resolve/"
+    "aee6d22f0a13e5e35af1c9a1c3afd62841fc6f3f/inpainting_lama_2025jan.onnx",
+    "inpainting-lama-2025jan.onnx",
+    G_GINT64_CONSTANT (92591623),
+    "7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2" }
+};
+
+/*  for drawing something new, see app/core/gimpphotodreamer.cc. The first and
+ *  the last become DREAM_FILE, and are deleted then.
+ */
+enum
+{
+  DREAM_MODEL,
+  DREAM_DECODER,
+  DREAM_CHANGE
+};
+
+#define DREAM_FILE      "sd15-inpainting-unet-lcm.safetensors"
+#define DREAM_FILE_SIZE G_GINT64_CONSTANT (1719154104)
+
+static const ModelFile dream_files[] =
+{
+  /*  Stable Diffusion 1.5 Inpainting (CreativeML Open RAIL-M)  */
+  { "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting/"
+    "resolve/8a4288a76071f7280aedbdb3253bdb9e9d5d84bb/unet/"
+    "diffusion_pytorch_model.fp16.safetensors",
+    "sd15-inpainting-unet-fp16.safetensors",
+    G_GINT64_CONSTANT (1719154104),
+    "24b788b4a777748377cc20364eea4ae113c8c42f4468c16bc8c02fdae5492af9" },
+
+  { "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting/"
+    "resolve/8a4288a76071f7280aedbdb3253bdb9e9d5d84bb/vae/"
+    "diffusion_pytorch_model.fp16.safetensors",
+    "sd15-inpainting-vae-fp16.safetensors",
+    G_GINT64_CONSTANT (167335342),
+    "4fbcf0ebe55a0984f5a5e00d8c4521d52359af7229bb4d81890039d2aa16dd7c" },
+
+  /*  LCM-LoRA (CreativeML Open RAIL++-M)  */
+  { "https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/resolve/"
+    "cf2fced511dbe7e26c8d1d397e728fbab875db4b/pytorch_lora_weights.safetensors",
+    "lcm-lora-sdv1-5.safetensors",
+    G_GINT64_CONSTANT (134621556),
+    "8f90d840e075ff588a58e22c6586e2ae9a6f7922996ee6649a7f01072333afe4" }
+};
 
 #define PULSE_INTERVAL 150  /* ms */
 
@@ -91,11 +142,18 @@ typedef struct
   gint            offset_x;
   gint            offset_y;
 
-  gchar          *model;
+  gboolean        reimagine;  /*  draw something new, which takes longer  */
+  const ModelFile *files;
+  gint            n_files;
+  gchar          *folder;     /*  where they are    */
   GtkWidget      *question;
   GCancellable   *download;
+  gint            total;      /*  of the download, in megabytes  */
+  gint64          done;       /*  bytes of files before this one, only for the
+                               *  thread which works                       */
   GimpAsync      *async;
-  gint            percent;    /*  written by the thread which works  */
+  gint            megabytes;  /*  written by the thread which works  */
+  gint            preparing;  /*  this as well                       */
 
   GimpProgress   *progress;
   guint           pulse_id;
@@ -110,11 +168,59 @@ static Job *running = NULL;
 
 
 static gchar *
-remove_object_get_model (void)
+remove_object_get_folder (void)
 {
-  /*  for all versions of GIMPCraft, it is large  */
-  return g_build_filename (g_get_user_data_dir (), "GIMPCraft", "models",
-                           MODEL_FILE, NULL);
+  /*  for all versions of GIMPCraft, they are large  */
+  return g_build_filename (g_get_user_data_dir (), "GIMPCraft", "models", NULL);
+}
+
+static gboolean
+remove_object_has (Job         *job,
+                   const gchar *name,
+                   gint64       size)
+{
+  gchar    *path = g_build_filename (job->folder, name, NULL);
+  GStatBuf  info;
+  gboolean  found;
+
+  /*  it only gets this name when all of it is there and correct  */
+  found = (g_stat (path, &info) == 0 && info.st_size == size);
+  g_free (path);
+
+  return found;
+}
+
+static gboolean
+remove_object_is_prepared (Job *job)
+{
+  return (! job->reimagine ||
+          remove_object_has (job, DREAM_FILE, DREAM_FILE_SIZE));
+}
+
+static gboolean
+remove_object_has_file (Job             *job,
+                        const ModelFile *file)
+{
+  if (file == &dream_files[DREAM_MODEL] || file == &dream_files[DREAM_CHANGE])
+    {
+      if (remove_object_is_prepared (job))
+        return TRUE;
+    }
+
+  return remove_object_has (job, file->name, file->size);
+}
+
+/*  what has to be downloaded, 0 if everything is there  */
+static gint64
+remove_object_get_missing (Job *job)
+{
+  gint64 missing = 0;
+
+  for (gint i = 0; i < job->n_files; i++)
+    if (! remove_object_has_file (job, &job->files[i]))
+      missing += job->files[i].size;
+
+  return missing;
 }
 
 static void
@@ -173,7 +279,7 @@ remove_object_free (Job *job)
   g_clear_object (&job->async);
   g_clear_object (&job->drawable);
   g_clear_object (&job->image);
-  g_free (job->model);
+  g_free (job->folder);
 
   if (running == job)
     running = NULL;
@@ -223,19 +329,31 @@ remove_object_pulse (gpointer data)
 {
   Job *job = data;
 
-  if (job->async)
+  if (job->async && job->reimagine)
     {
+      gimp_progress_set_value (job->progress,
+                               gimp_photo_filler_get_progress (job->async));
+    }
+  else if (job->async)
+    {
+      gimp_progress_pulse (job->progress);
+    }
+  else if (g_atomic_int_get (&job->preparing))
+    {
+      gimp_progress_set_text (job->progress,
+                              _("Getting it ready, this is needed only once"));
       gimp_progress_pulse (job->progress);
     }
   else
     {
-      gint percent = g_atomic_int_get (&job->percent);
+      gint megabytes = g_atomic_int_get (&job->megabytes);
 
-      gimp_progress_set_value (job->progress, percent / 100.0);
+      gimp_progress_set_value (job->progress,
+                               (gdouble) megabytes / job->total);
       gimp_progress_set_text (job->progress,
                               _("Downloading what is needed to remove "
-                                "people (%d%% of %d MB)"),
-                              percent, (gint) (MODEL_SIZE / 1000000));
+                                "people (%d of %d MB)"),
+                              megabytes, job->total);
     }
 
   return G_SOURCE_CONTINUE;
@@ -337,6 +455,8 @@ remove_object_found (GimpAsync *async,
 static void
 remove_object_find (Job *job)
 {
+  gchar *model;
+
   /*  the download took a while  */
   if (! gimp_item_is_attached (GIMP_ITEM (job->drawable)))
     {
@@ -349,13 +469,22 @@ remove_object_find (Job *job)
   gimp_item_get_offset (GIMP_ITEM (job->drawable),
                         &job->offset_x, &job->offset_y);
 
+  model = g_build_filename (job->folder, quick_files[0].name, NULL);
+
   job->async = gimp_photo_filler_fill_async (
     gimp_drawable_get_buffer (job->drawable),
     gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_mask (job->image))),
     job->offset_x, job->offset_y,
-    job->model);
+    job->reimagine ? NULL : model,
+    job->reimagine ? job->folder : NULL);
 
-  remove_object_start_progress (job, _("Removing it from the photo"));
+  g_free (model);
+
+  remove_object_start_progress (job,
+                                job->reimagine ?
+                                _("Drawing what could be behind it, this can "
+                                  "take a minute or two") :
+                                _("Removing it from the photo"));
 
   gimp_async_add_callback (job->async, remove_object_found, job);
 }
@@ -372,11 +501,40 @@ remove_object_download_progress (gint64         start,
 {
   Job *job = user_data;
 
-  g_atomic_int_set (&job->percent,
-                    (gint) CLAMP ((start + (gint64) length) * 100 / MODEL_SIZE,
-                                  0, 100));
+  g_atomic_int_set (&job->megabytes,
+                    (gint) CLAMP ((job->done + start + (gint64) length) / 1000000,
+                                  0, job->total));
 
   return TRUE;
+}
+
+static gboolean
+remove_object_prepare (Job           *job,
+                       GCancellable  *cancellable,
+                       GError       **error)
+{
+  gchar    *model  = g_build_filename (job->folder,
+                                       dream_files[DREAM_MODEL].name, NULL);
+  gchar    *change = g_build_filename (job->folder,
+                                       dream_files[DREAM_CHANGE].name, NULL);
+  gchar    *result = g_build_filename (job->folder, DREAM_FILE, NULL);
+  gboolean  success;
+
+  g_atomic_int_set (&job->preparing, TRUE);
+
+  success = gimp_dream_file_merge (model, change, result, cancellable, error);
+
+  if (success)
+    {
+      g_unlink (model);
+      g_unlink (change);
+    }
+
+  g_free (model);
+  g_free (change);
+  g_free (result);
+
+  return success;
 }
 
 static void
@@ -388,12 +546,39 @@ remove_object_download_thread (GTask        *task,
   Job    *job   = task_data;
   GError *error = NULL;
 
-  if (gimp_updater_fetch_file (MODEL_URL, job->model, MODEL_SHA256, MODEL_SIZE,
-                               remove_object_download_progress, job,
-                               cancellable, &error))
-    g_task_return_boolean (task, TRUE);
-  else
-    g_task_return_error (task, error);
+  for (gint i = 0; i < job->n_files; i++)
+    {
+      const ModelFile *file = &job->files[i];
+      gchar           *path;
+      gboolean         success;
+
+      if (remove_object_has_file (job, file))
+        continue;
+
+      path    = g_build_filename (job->folder, file->name, NULL);
+      success = gimp_updater_fetch_file (file->url, path,
+                                         file->sha256, file->size,
+                                         remove_object_download_progress, job,
+                                         cancellable, &error);
+      g_free (path);
+
+      if (! success)
+        {
+          g_task_return_error (task, error);
+          return;
+        }
+
+      job->done += file->size;
+    }
+
+  if (! remove_object_is_prepared (job) &&
+      ! remove_object_prepare (job, cancellable, &error))
+    {
+      g_task_return_error (task, error);
+      return;
+    }
+
+  g_task_return_boolean (task, TRUE);
 }
 
 static void
@@ -433,12 +618,13 @@ static void
 remove_object_download (Job *job)
 {
   GTask *task;
-  gchar *folder = g_path_get_dirname (job->model);
 
-  g_mkdir_with_parents (folder, 0700);
-  g_free (folder);
+  g_mkdir_with_parents (job->folder, 0700);
 
-  job->download = g_cancellable_new ();
+  job->download  = g_cancellable_new ();
+  job->total     = MAX (1, remove_object_get_missing (job) / 1000000);
+  job->megabytes = 0;
+  job->done      = 0;
 
   remove_object_start_progress (job, _("Downloading what is needed to "
                                        "remove people"));
@@ -488,12 +674,21 @@ remove_object_ask (Job *job)
   gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
 
   gimp_message_box_set_primary_text (GIMP_MESSAGE_DIALOG (dialog)->box,
+                                     job->reimagine ?
+                                     _("Download the AI that draws what could "
+                                       "be behind it?") :
                                      _("Download what is needed to remove people?"));
   gimp_message_box_set_text (GIMP_MESSAGE_DIALOG (dialog)->box,
+                             job->reimagine ?
+                             _("It is a download of %d MB from "
+                               "huggingface.co, needed only once. Getting it "
+                               "ready takes 4 GB of free disk space, and "
+                               "drawing about 6 GB of memory. Your images stay "
+                               "on this computer.") :
                              _("It is a download of %d MB from "
                                "huggingface.co, needed only once. Your images "
                                "stay on this computer."),
-                             (gint) (MODEL_SIZE / 1000000));
+                             (gint) (remove_object_get_missing (job) / 1000000));
 
   /*  it is destroyed together with the window of the image  */
   g_set_weak_pointer (&job->question, dialog);
@@ -509,20 +704,21 @@ remove_object_ask (Job *job)
 
 /**
  * remove_object_start:
- * @display: the display of the image
+ * @display:   the display of the image
+ * @reimagine: draw something new, instead of continuing the surroundings
  *
  * Fills the selection of the image with what could have been behind it. Returns
  * immediately, the photo changes when it is done. Asks before it downloads the
  * model.
  **/
 void
-remove_object_start (GimpDisplay *display)
+remove_object_start (GimpDisplay *display,
+                     gboolean     reimagine)
 {
   GimpImage    *image;
   GimpDrawable *drawable = NULL;
   GList        *drawables;
   Job          *job;
-  GStatBuf      info;
 
   g_return_if_fail (GIMP_IS_DISPLAY (display));
 
@@ -592,14 +788,20 @@ remove_object_start (GimpDisplay *display)
   job->display  = display;
   job->image    = g_object_ref (image);
   job->drawable = g_object_ref (drawable);
-  job->model    = remove_object_get_model ();
+  job->folder   = remove_object_get_folder ();
+
+  job->reimagine = reimagine;
+  job->files     = reimagine ? dream_files : quick_files;
+  job->n_files   = (reimagine ? G_N_ELEMENTS (dream_files) :
+                                G_N_ELEMENTS (quick_files));
 
   g_signal_connect (display, "disconnect",
                     G_CALLBACK (remove_object_disconnect), job);
 
-  /*  its checksum was compared when it got this name  */
-  if (g_stat (job->model, &info) == 0 && info.st_size == MODEL_SIZE)
-    remove_object_find (job);
-  else
+  if (remove_object_get_missing (job) > 0)
     remove_object_ask (job);
+  else if (! remove_object_is_prepared (job))
+    remove_object_download (job);
+  else
+    remove_object_find (job);
 }

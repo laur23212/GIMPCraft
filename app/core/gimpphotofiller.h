@@ -20,7 +20,8 @@
  * exports: gimp_photo_filler_is_supported(), gimp_photo_filler_fill_async(),
  *          gimp_photo_fill_free()
  * used_by: app/dialogs/remove-object.c, app/tests/test-photo-filler.c
- * related: app/core/gimpinpaint.c — fills without a network, for small spots
+ * related: app/core/gimpphotodreamer.cc — draws something new
+ *          app/core/gimpinpaint.c — fills without a network, for small spots
  * rules:   takes some seconds, so it runs in a thread: cancel the GimpAsync to
  *          stop it
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | remove people | created
@@ -54,7 +55,9 @@ GimpAsync * gimp_photo_filler_fill_async   (GeglBuffer    *photo,
                                             GeglBuffer    *mask,
                                             gint           mask_x,
                                             gint           mask_y,
-                                            const gchar   *model);
+                                            const gchar   *model,
+                                            const gchar   *folder);
+gdouble     gimp_photo_filler_get_progress (GimpAsync     *async);
 
 void        gimp_photo_fill_free           (GimpPhotoFill *fill);
 

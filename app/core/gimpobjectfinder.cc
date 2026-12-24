@@ -461,9 +461,14 @@ rate_answer (Network      &network,
              const Prompt &prompt,
              const Answer &answer,
              gint          m,
+             gboolean      largest,
              FloatVector  &mask)
 {
-  static const gfloat size_bias[N_MASKS] = { -1.9f, 0.3f, 1.6f };
+  /*  A click on a shoe is found to be a shoe otherwise. On people, half of the
+   *  wrong answers for heads and feet become right with this.
+   */
+  static const gfloat size_bias[2][N_MASKS] = { { -1.9f, 0.3f, 1.6f },
+                                                { -1.9f, 0.3f, 3.0f } };
 
   const gfloat *first  = answer.mask (m);
   Prompt        again  = prompt;
@@ -498,8 +503,9 @@ rate_answer (Network      &network,
   return (1.9f  * answer.scores[m]                          +
           4.4f  * inner / MAX (outer, 1)                    +
           4.8f  * similarity (first, second.mask (best))    +
-          0.22f * logf ((gfloat) area / MASK_PIXELS + 1e-4f) +
-          size_bias[m]);
+          (largest ? 1.0f : 0.22f) *
+          logf ((gfloat) area / MASK_PIXELS + 1e-4f) +
+          size_bias[largest ? 1 : 0][m]);
 }
 
 /*  Removes islands without any of the points, and fills pinholes  */
@@ -577,7 +583,7 @@ predict_mask (Network             &network,
               const GeglRectangle *bounds,
               const gdouble       *points,
               gint                 n_points,
-              gboolean             whole_object,
+              GimpObjectExtent     wanted,
               const FloatVector   &expected)
 {
   const gdouble  to_mask = (gdouble) MASK_SIZE / INPUT_SIZE;
@@ -672,9 +678,10 @@ predict_mask (Network             &network,
           if (hits * 10 < n_seeds * 9)
             continue;
 
-          if (whole_object)
+          if (wanted != GIMP_OBJECT_PART)
             {
-              rating = rate_answer (network, look, prompt, answer, m, better);
+              rating = rate_answer (network, look, prompt, answer, m,
+                                    wanted == GIMP_OBJECT_LARGEST, better);
 
               if (! expected.empty ())
                 rating += 3.0f * similarity (mask, expected.data ());
@@ -708,10 +715,10 @@ predict_mask (Network             &network,
           const gint  half   = n_points / 2;
           FloatVector first  = predict_mask (network, look, view, NULL,
                                              points, half,
-                                             whole_object, expected);
+                                             wanted, expected);
           FloatVector second = predict_mask (network, look, view, NULL,
                                              points + 2 * half, n_points - half,
-                                             whole_object, expected);
+                                             wanted, expected);
 
           if (first.empty ())
             return second;
@@ -780,7 +787,7 @@ look_closer (Network             &network,
              const GeglRectangle *bounds,
              const gdouble       *points,
              gint                 n_points,
-             gboolean             whole_object,
+             GimpObjectExtent     wanted,
              View                &view,
              FloatVector         &mask)
 {
@@ -842,7 +849,7 @@ look_closer (Network             &network,
                      area.y + (y + 0.5) * area.height / MASK_SIZE);
 
   found = predict_mask (network, LOOK_CLOSE, close, bounds, points, n_points,
-                        whole_object, expected);
+                        wanted, expected);
 
   /*  Something else is not what the user was shown while pointing at it  */
   if (found.empty () || similarity (found.data (), expected.data ()) < 0.3f)
@@ -1339,7 +1346,7 @@ gimp_object_finder_prepare (GeglBuffer *reduced)
  * @bounds:       (nullable): a rectangle around the object
  * @points:       (nullable): x and y of points on the object
  * @n_points:     the number of points
- * @whole_object: whether to prefer whole objects to the part of them which has
+ * @wanted:       whether to prefer whole objects to the part of them which has
  *                the points
  * @smooth_edges: whether to compute the coverage of the pixels on the outline
  *
@@ -1357,7 +1364,7 @@ gimp_object_finder_find (GeglBuffer          *colors,
                          const GeglRectangle *bounds,
                          const gdouble       *points,
                          gint                 n_points,
-                         gboolean             whole_object,
+                         GimpObjectExtent     wanted,
                          gboolean             smooth_edges)
 {
   g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
@@ -1398,13 +1405,13 @@ gimp_object_finder_find (GeglBuffer          *colors,
           view.scale_y = (gdouble) INPUT_SIZE / extent->height;
 
           mask = predict_mask (*network, LOOK_WHOLE, view,
-                               bounds, points, n_points, whole_object,
+                               bounds, points, n_points, wanted,
                                FloatVector ());
 
           /*  not while the user only points at things, that must be quick  */
           if (! mask.empty () && colors != reduced)
             look_closer (*network, colors, grid ? *grid : 0.0,
-                         bounds, points, n_points, whole_object, view, mask);
+                         bounds, points, n_points, wanted, view, mask);
         }
       catch (const std::exception &e)
         {

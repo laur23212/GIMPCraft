@@ -78,9 +78,20 @@
 
 #define HOVER_DELAY 50  /* ms */
 
+/*  while painting without keys, see GimpPaintSelectSimple  */
+#define CLICK_RANGE    4.0  /* a hand that moves less, on the screen, clicks */
+#define COMPLETE_MAX   8.0  /* how much larger than the stroke what it is
+                             * completed with can be                         */
+#define BACKGROUND_MIN 0.4  /* what fills this much of the image is not what
+                             * is missing from something selected           */
+#define ADD_COLOR      "#2a8cff"
+#define SUBTRACT_COLOR "#ff3b30"
+
 
 static void      gimp_paint_select_tool_dispose                     (GObject              *object);
 
+static void      gimp_paint_select_tool_select_simple               (GimpPaintSelectTool  *ps_tool,
+                                                                     GimpDisplay          *display);
 static void      gimp_paint_select_tool_control                     (GimpTool             *tool,
                                                                      GimpToolAction        action,
                                                                      GimpDisplay          *display);
@@ -269,6 +280,34 @@ gimp_paint_select_tool_dispose (GObject *object)
   G_OBJECT_CLASS (parent_class)->dispose (object);
 }
 
+/*  The brush has the same size on the screen, however large the image is, when
+ *  there is no slider for it.
+ */
+static gint
+gimp_paint_select_tool_get_size (GimpPaintSelectTool *ps_tool,
+                                 GimpDisplay         *display)
+{
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+
+  if (options->simple && display)
+    return CLAMP (RINT (options->stroke_width /
+                        gimp_display_get_shell (display)->scale_x), 1, 6000);
+
+  return options->stroke_width;
+}
+
+static GimpObjectExtent
+gimp_paint_select_tool_get_extent (GimpPaintSelectTool *ps_tool)
+{
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+
+  if (! GIMP_PAINT_SELECT_TOOL_GET_CLASS (ps_tool)->whole_objects)
+    return GIMP_OBJECT_PART;
+
+  return (options->simple == GIMP_PAINT_SELECT_SIMPLE_PEOPLE ?
+          GIMP_OBJECT_LARGEST : GIMP_OBJECT_WHOLE);
+}
+
 static void
 gimp_paint_select_tool_button_press (GimpTool            *tool,
                                      const GimpCoords    *coords,
@@ -298,8 +337,25 @@ gimp_paint_select_tool_button_press (GimpTool            *tool,
       ps_tool->last_pos    = ps_tool->start_pos;
 
       ps_tool->painting_op = options->operation;
-      ps_tool->rectangle   = (whole_objects ||
-                              options->mode == GIMP_PAINT_SELECT_MODE_RECTANGLE);
+      ps_tool->simple      = options->simple;
+      ps_tool->rectangle   = (! ps_tool->simple &&
+                              (whole_objects ||
+                               options->mode == GIMP_PAINT_SELECT_MODE_RECTANGLE));
+
+      if (ps_tool->size != gimp_paint_select_tool_get_size (ps_tool, display))
+        {
+          ps_tool->size = gimp_paint_select_tool_get_size (ps_tool, display);
+          g_clear_object (&ps_tool->scribble);
+        }
+
+      /*  The keys are asked here too: the image does not know about one that was
+       *  pressed while something else had the focus.
+       */
+      if (ps_tool->simple)
+        ps_tool->painting_op =
+          ((options->operation == GIMP_CHANNEL_OP_SUBTRACT ||
+            (state & (gimp_get_modify_selection_mask () | GDK_MOD1_MASK))) ?
+           GIMP_CHANNEL_OP_SUBTRACT : GIMP_CHANNEL_OP_ADD);
 
       g_clear_pointer (&ps_tool->path, g_array_unref);
       ps_tool->path = g_array_new (FALSE, FALSE, sizeof (GimpVector2));
@@ -308,8 +364,13 @@ gimp_paint_select_tool_button_press (GimpTool            *tool,
       if (! ps_tool->rectangle)
         {
           gimp_paint_select_tool_paint_scribble (ps_tool, coords->x, coords->y);
-          gimp_paint_select_tool_start_preview (ps_tool,
-                                                gimp_display_get_image (display));
+
+          /*  what is painted on is what is meant  */
+          if (ps_tool->simple)
+            gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
+          else
+            gimp_paint_select_tool_start_preview (ps_tool,
+                                                  gimp_display_get_image (display));
         }
 
       gimp_tool_control_activate (tool->control);
@@ -335,7 +396,12 @@ gimp_paint_select_tool_button_release (GimpTool              *tool,
   /*  what was found so far is of no use for the whole stroke  */
   gimp_paint_select_tool_stop_preview (ps_tool);
 
-  if (release_type != GIMP_BUTTON_RELEASE_CANCEL && ps_tool->stroke)
+  if (release_type != GIMP_BUTTON_RELEASE_CANCEL && ps_tool->stroke &&
+      ps_tool->simple)
+    {
+      gimp_paint_select_tool_select_simple (ps_tool, display);
+    }
+  else if (release_type != GIMP_BUTTON_RELEASE_CANCEL && ps_tool->stroke)
     {
       gboolean click;
 
@@ -413,7 +479,8 @@ gimp_paint_select_tool_cursor_update (GimpTool         *tool,
       break;
 
     case GIMP_CHANNEL_OP_REPLACE:
-      modifier = GIMP_CURSOR_MODIFIER_NONE;
+      modifier = (options->simple ? GIMP_CURSOR_MODIFIER_PLUS :
+                                    GIMP_CURSOR_MODIFIER_NONE);
       break;
 
     case GIMP_CHANNEL_OP_INTERSECT:
@@ -553,7 +620,7 @@ gimp_paint_select_tool_find_object (GimpPaintSelectTool *ps_tool,
                                     &g_array_index (points, GimpVector2, 0).x :
                                     NULL,
                                     points->len,
-                                    GIMP_PAINT_SELECT_TOOL_GET_CLASS (ps_tool)->whole_objects,
+                                    gimp_paint_select_tool_get_extent (ps_tool),
                                     options->antialias);
   g_array_unref (points);
 
@@ -717,6 +784,141 @@ gimp_paint_select_tool_select (GimpPaintSelectTool *ps_tool,
   gimp_display_shell_unset_override_cursor (shell);
 }
 
+/*  A click adds the object there. A stroke adds what was painted on, and the
+ *  object below it as well when that is what was missing: an arm for example,
+ *  but not the whole sky behind a hat. With Ctrl, both take away exactly what
+ *  was painted on.
+ */
+static void
+gimp_paint_select_tool_select_simple (GimpPaintSelectTool *ps_tool,
+                                      GimpDisplay         *display)
+{
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+  GimpDisplayShell       *shell   = gimp_display_get_shell (display);
+  GimpImage              *image   = gimp_display_get_image (display);
+  GimpChannel            *mask    = gimp_image_get_mask (image);
+  GeglBuffer             *found   = NULL;
+  gdouble                 range   = CLICK_RANGE / shell->scale_x;
+  gboolean                click   = TRUE;
+
+  for (guint i = 0; i < ps_tool->path->len; i++)
+    {
+      GimpVector2 point = g_array_index (ps_tool->path, GimpVector2, i);
+
+      if (hypot (point.x - ps_tool->start_pos.x,
+                 point.y - ps_tool->start_pos.y) > range)
+        click = FALSE;
+    }
+
+  if (click)
+    g_array_set_size (ps_tool->path, 1);
+
+  if (ps_tool->painting_op == GIMP_CHANNEL_OP_ADD)
+    {
+      GeglBuffer         *selection;
+      GeglBufferIterator *iter;
+      GeglRectangle       extent;
+      GeglRectangle       selection_rect;
+      gboolean            empty   = gimp_channel_is_empty (mask);
+      gdouble             painted = 0.0;
+      gdouble             inside  = 0.0;
+      gdouble             added   = 0.0;
+      gboolean            use;
+
+      selection = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+
+      gimp_display_shell_set_override_cursor (shell, (GimpCursorType) GDK_WATCH);
+
+      /*  without what is selected already  */
+      found = gimp_paint_select_tool_find_object (ps_tool, selection, NULL);
+
+      if (found && click && options->best_quality)
+        {
+          gimp_paint_select_tool_select_best (ps_tool, display, found);
+          return;
+        }
+
+      if (found)
+        {
+          extent            = *gegl_buffer_get_extent (found);
+          selection_rect    = extent;
+          selection_rect.x += ps_tool->colors_x;
+          selection_rect.y += ps_tool->colors_y;
+
+          iter = gegl_buffer_iterator_new (found, &extent, 0,
+                                           babl_format ("Y float"),
+                                           GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 3);
+          gegl_buffer_iterator_add (iter, ps_tool->stroke, &extent, 0,
+                                    babl_format ("Y float"),
+                                    GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+          gegl_buffer_iterator_add (iter, selection, &selection_rect, 0,
+                                    babl_format ("Y float"),
+                                    GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+
+          while (gegl_buffer_iterator_next (iter))
+            {
+              const gfloat *object   = iter->items[0].data;
+              const gfloat *stroke   = iter->items[1].data;
+              const gfloat *selected = iter->items[2].data;
+
+              for (gint i = 0; i < iter->length; i++)
+                {
+                  painted += stroke[i];
+                  added   += object[i];
+                  inside  += stroke[i] * MIN (1.0f, object[i] + selected[i]);
+                }
+            }
+
+          if (click)
+            use = (added > painted / 4.0 &&
+                   (empty ||
+                    added < BACKGROUND_MIN * extent.width * extent.height));
+          else
+            use = (inside > painted / 2.0 &&
+                   (empty || added < COMPLETE_MAX * painted));
+
+          if (! use)
+            {
+              g_clear_object (&found);
+            }
+          else if (! click)
+            {
+              iter = gegl_buffer_iterator_new (found, &extent, 0,
+                                               babl_format ("Y float"),
+                                               GEGL_ACCESS_READWRITE,
+                                               GEGL_ABYSS_NONE, 2);
+              gegl_buffer_iterator_add (iter, ps_tool->stroke, &extent, 0,
+                                        babl_format ("Y float"),
+                                        GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+
+              while (gegl_buffer_iterator_next (iter))
+                {
+                  gfloat       *object = iter->items[0].data;
+                  const gfloat *stroke = iter->items[1].data;
+
+                  for (gint i = 0; i < iter->length; i++)
+                    object[i] = MAX (object[i], stroke[i]);
+                }
+            }
+        }
+
+      gimp_display_shell_unset_override_cursor (shell);
+    }
+
+  gimp_channel_select_buffer (mask,
+                              GIMP_TOOL (ps_tool)->tool_info->label,
+                              found ? found : ps_tool->stroke,
+                              ps_tool->colors_x,
+                              ps_tool->colors_y,
+                              ps_tool->painting_op,
+                              FALSE,
+                              0,
+                              0);
+  gimp_image_flush (image);
+
+  g_clear_object (&found);
+}
+
 static gboolean
 gimp_paint_select_tool_key_press (GimpTool    *tool,
                                   GdkEventKey *kevent,
@@ -812,14 +1014,13 @@ gimp_paint_select_tool_motion (GimpTool         *tool,
 
   if (! ps_tool->rectangle)
     {
-      GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (tool);
       gdouble                 dx      = coords->x - ps_tool->last_pos.x;
       gdouble                 dy      = coords->y - ps_tool->last_pos.y;
       gint                    steps;
       gint                    i;
 
       /*  leave no gaps, however fast the pointer moves  */
-      steps = ceil (hypot (dx, dy) / MAX (options->stroke_width / 4.0, 1.0));
+      steps = ceil (hypot (dx, dy) / MAX (ps_tool->size / 4.0, 1.0));
 
       for (i = 1; i <= steps; i++)
         gimp_paint_select_tool_paint_scribble (ps_tool,
@@ -834,7 +1035,8 @@ gimp_paint_select_tool_motion (GimpTool         *tool,
 
           g_array_append_val (ps_tool->path, point);
 
-          gimp_paint_select_tool_request_preview (ps_tool);
+          if (! ps_tool->simple)
+            gimp_paint_select_tool_request_preview (ps_tool);
         }
     }
 
@@ -911,7 +1113,9 @@ gimp_paint_select_tool_draw (GimpDrawTool *draw_tool)
 {
   GimpPaintSelectTool    *paint_select = GIMP_PAINT_SELECT_TOOL (draw_tool);
   GimpPaintSelectOptions *options      = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (paint_select);
-  gint                    size         = options->stroke_width;
+  gint                    size;
+
+  size = gimp_paint_select_tool_get_size (paint_select, draw_tool->display);
 
   if (paint_select->rectangle)
     {
@@ -927,8 +1131,9 @@ gimp_paint_select_tool_draw (GimpDrawTool *draw_tool)
       return;
     }
 
-  if (options->mode == GIMP_PAINT_SELECT_MODE_RECTANGLE ||
-      GIMP_PAINT_SELECT_TOOL_GET_CLASS (paint_select)->whole_objects)
+  if (! options->simple &&
+      (options->mode == GIMP_PAINT_SELECT_MODE_RECTANGLE ||
+       GIMP_PAINT_SELECT_TOOL_GET_CLASS (paint_select)->whole_objects))
     return;
 
   /*  what will be selected when the button is released  */
@@ -964,6 +1169,7 @@ gimp_paint_select_tool_options_notify (GimpTool         *tool,
   GimpPaintSelectTool *ps_tool = GIMP_PAINT_SELECT_TOOL (tool);
 
   if (! strcmp (pspec->name, "stroke-width") ||
+      ! strcmp (pspec->name, "simple")       ||
       ! strcmp (pspec->name, "mode"))
     {
       /* This triggers a redraw of the tool pointer, especially useful
@@ -1020,10 +1226,9 @@ gimp_paint_select_tool_halt (GimpPaintSelectTool *ps_tool)
 static void
 gimp_paint_select_tool_init_scribble (GimpPaintSelectTool *ps_tool)
 {
-  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
   GimpScanConvert        *scan_convert;
   GimpVector2             points[2];
-  gint                    size   = options->stroke_width;
+  gint                    size   = ps_tool->size;
   gdouble                 radius = size / 2.0;
   GeglRectangle           square = { 0, 0, size, size };
 
@@ -1050,11 +1255,10 @@ gimp_paint_select_tool_paint_scribble (GimpPaintSelectTool *ps_tool,
                                        gdouble              x,
                                        gdouble              y)
 {
-  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
   GeglBufferIterator     *iter;
   GeglRectangle           area;
   GeglRectangle           scribble_area;
-  gint                    size    = options->stroke_width;
+  gint                    size = ps_tool->size;
 
   if (! ps_tool->scribble)
     gimp_paint_select_tool_init_scribble (ps_tool);
@@ -1109,7 +1313,15 @@ gimp_paint_select_tool_toggle_scribbles_visibility (GimpPaintSelectTool *ps_tool
   if (! tool->display)
     return;
 
-  if (options->show_scribbles && ps_tool->stroke)
+  if (ps_tool->simple && ps_tool->stroke)
+    gimp_paint_select_tool_show_mask (ps_tool, tool->display,
+                                      ps_tool->stroke, 1.0,
+                                      ps_tool->colors_x,
+                                      ps_tool->colors_y,
+                                      ps_tool->painting_op ==
+                                      GIMP_CHANNEL_OP_SUBTRACT ?
+                                      SUBTRACT_COLOR : ADD_COLOR, 0.5);
+  else if (options->show_scribbles && ps_tool->stroke)
     gimp_paint_select_tool_show_mask (ps_tool, tool->display,
                                       ps_tool->stroke, 1.0,
                                       ps_tool->colors_x,
@@ -1320,7 +1532,7 @@ gimp_paint_select_tool_request_preview (GimpPaintSelectTool *ps_tool)
 
   gimp_select_preview_find (ps_tool->preview, points, ps_tool->path->len,
                             options->stroke_width * ps_tool->reduced_scale,
-                            FALSE);
+                            GIMP_OBJECT_PART);
   g_free (points);
 }
 
@@ -1370,6 +1582,35 @@ gimp_paint_select_tool_same_mask (GeglBuffer *a,
   return same;
 }
 
+/*  A click would not add this, see gimp_paint_select_tool_select_simple()  */
+static gboolean
+gimp_paint_select_tool_is_background (GimpPaintSelectTool *ps_tool,
+                                      GeglBuffer          *mask)
+{
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+  GimpImage              *image   = gimp_display_get_image (ps_tool->hover_display);
+  GeglBufferIterator     *iter;
+  gdouble                 area    = 0.0;
+
+  if (! options->simple || ! image ||
+      gimp_channel_is_empty (gimp_image_get_mask (image)))
+    return FALSE;
+
+  iter = gegl_buffer_iterator_new (mask, NULL, 0, babl_format ("Y float"),
+                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 1);
+
+  while (gegl_buffer_iterator_next (iter))
+    {
+      const gfloat *pixels = iter->items[0].data;
+
+      for (gint i = 0; i < iter->length; i++)
+        area += pixels[i];
+    }
+
+  return area >= (BACKGROUND_MIN *
+                  gegl_buffer_get_width (mask) * gegl_buffer_get_height (mask));
+}
+
 /*  A search is done. gimp_select_preview_cancel() was not called since then, so
  *  this is still wanted.
  */
@@ -1404,7 +1645,8 @@ gimp_paint_select_tool_preview_found (GeglBuffer *mask,
     {
       /*  something else, like Refine Edge, shows a preview: don't replace it  */
     }
-  else if (! mask || ! ps_tool->hover_display)
+  else if (! mask || ! ps_tool->hover_display ||
+           gimp_paint_select_tool_is_background (ps_tool, mask))
     {
       gimp_paint_select_tool_hide_mask (ps_tool);
     }
@@ -1415,7 +1657,7 @@ gimp_paint_select_tool_preview_found (GeglBuffer *mask,
                                         mask, ps_tool->reduced_scale,
                                         ps_tool->reduced_x,
                                         ps_tool->reduced_y,
-                                        "#2a8cff", 0.45);
+                                        ADD_COLOR, 0.45);
     }
 }
 
@@ -1477,6 +1719,14 @@ gimp_paint_select_tool_hover (gpointer data)
        gimp_display_get_shell (display)->mask != ps_tool->shown_mask))
     return G_SOURCE_REMOVE;
 
+  /*  only the circle is taken away  */
+  if (options->simple && options->operation == GIMP_CHANNEL_OP_SUBTRACT)
+    {
+      gimp_select_preview_cancel (ps_tool->preview);
+      gimp_paint_select_tool_hide_mask (ps_tool);
+      return G_SOURCE_REMOVE;
+    }
+
   point.x = (ps_tool->hover_pos.x - ps_tool->reduced_x) * ps_tool->reduced_scale;
   point.y = (ps_tool->hover_pos.y - ps_tool->reduced_y) * ps_tool->reduced_scale;
 
@@ -1490,7 +1740,8 @@ gimp_paint_select_tool_hover (gpointer data)
 
   gimp_select_preview_set_selection (ps_tool->preview, NULL,
                                      GIMP_CHANNEL_OP_REPLACE);
-  gimp_select_preview_find (ps_tool->preview, &point, 1, 0.0, TRUE);
+  gimp_select_preview_find (ps_tool->preview, &point, 1, 0.0,
+                            gimp_paint_select_tool_get_extent (ps_tool));
 
   return G_SOURCE_REMOVE;
 }

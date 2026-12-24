@@ -36,6 +36,15 @@ G_BEGIN_DECLS
 #define GIMP_OBJECT_FINDER_SIZE 1024
 
 
+/*  A click on a sleeve can mean each of these  */
+typedef enum
+{
+  GIMP_OBJECT_PART,     /*  the smallest thing that was pointed at           */
+  GIMP_OBJECT_WHOLE,    /*  what looks most like an object                   */
+  GIMP_OBJECT_LARGEST   /*  a person with clothes, shoes and what they hold  */
+} GimpObjectExtent;
+
+
 gboolean     gimp_object_finder_is_available (void);
 GeglBuffer * gimp_object_finder_reduce  (GeglBuffer          *colors);
 gboolean     gimp_object_finder_prepare (GeglBuffer          *reduced);
@@ -44,7 +53,7 @@ GeglBuffer * gimp_object_finder_find    (GeglBuffer          *colors,
                                          const GeglRectangle *bounds,
                                          const gdouble       *points,
                                          gint                 n_points,
-                                         gboolean             whole_object,
+                                         GimpObjectExtent     extent,
                                          gboolean             smooth_edges);
 
 

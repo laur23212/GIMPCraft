@@ -62,7 +62,7 @@ typedef struct
   GimpVector2       *points;      /*  NULL to only prepare the image  */
   gint               n_points;
   gdouble            stroke_width;
-  gboolean           whole_object;
+  GimpObjectExtent   wanted;
 } Job;
 
 struct _GimpSelectPreview
@@ -182,12 +182,12 @@ gimp_select_preview_run (GimpAsync *async,
 
   mask = gimp_object_finder_find (job->reduced, job->reduced, NULL,
                                   &job->points->x, job->n_points,
-                                  job->whole_object, FALSE);
+                                  job->wanted, FALSE);
 
   /*  Colors alone find something for every stroke, but nothing that is worth
    *  to be shown while only pointing.
    */
-  if (! mask && ! job->whole_object)
+  if (! mask && job->wanted == GIMP_OBJECT_PART)
     {
       GeglBuffer *stroke   = paint_stroke (job);
       GeglBuffer *selected = NULL;
@@ -416,7 +416,7 @@ gimp_select_preview_find (GimpSelectPreview *preview,
                           const GimpVector2 *points,
                           gint               n_points,
                           gdouble            stroke_width,
-                          gboolean           whole_object)
+                          GimpObjectExtent   wanted)
 {
   Job *job;
 
@@ -429,7 +429,7 @@ gimp_select_preview_find (GimpSelectPreview *preview,
   job->points       = g_memdup2 (points, n_points * sizeof (GimpVector2));
   job->n_points     = n_points;
   job->stroke_width = stroke_width;
-  job->whole_object = whole_object;
+  job->wanted       = wanted;
 
   gimp_select_preview_start (preview, job);
 }

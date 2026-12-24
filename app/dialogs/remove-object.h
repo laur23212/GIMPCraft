@@ -25,4 +25,5 @@
 #pragma once
 
 
-void   remove_object_start (GimpDisplay *display);
+void   remove_object_start (GimpDisplay *display,
+                            gboolean     reimagine);

@@ -574,7 +574,18 @@ edit_remove_object_cmd_callback (GimpAction *action,
   GimpDisplay *display;
   return_if_no_display (display, data);
 
-  remove_object_start (display);
+  remove_object_start (display, FALSE);
+}
+
+void
+edit_reimagine_object_cmd_callback (GimpAction *action,
+                                    GVariant   *value,
+                                    gpointer    data)
+{
+  GimpDisplay *display;
+  return_if_no_display (display, data);
+
+  remove_object_start (display, TRUE);
 }
 
 void

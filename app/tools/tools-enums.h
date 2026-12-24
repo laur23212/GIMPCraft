@@ -202,6 +202,17 @@ typedef enum /*< skip >*/
   GIMP_TRANSLATE_MODE_FLOATING_SEL
 } GimpTranslateMode;
 
+/*  Only of Object Selection, and only set by Easy Mode: nobody has to hold a
+ *  key. A click adds an object, painting adds what is painted on, and both take
+ *  away with Ctrl.
+ */
+typedef enum /*< skip >*/
+{
+  GIMP_PAINT_SELECT_SIMPLE_OFF,
+  GIMP_PAINT_SELECT_SIMPLE_THINGS,
+  GIMP_PAINT_SELECT_SIMPLE_PEOPLE   /*  prefers all of somebody to a part  */
+} GimpPaintSelectSimple;
+
 /*  Motion event report modes  */
 typedef enum /*< skip >*/
 {

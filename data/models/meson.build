@@ -2,6 +2,9 @@
 # README.md
 if onnxruntime.found()
   install_data(
+    'dream-decoder.onnx',
+    'dream-encoder.onnx',
+    'dream-unet.onnx',
     'face-detector.onnx',
     'face-mesh.onnx',
     'object-decoder.onnx',

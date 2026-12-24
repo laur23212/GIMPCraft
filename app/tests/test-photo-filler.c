@@ -28,6 +28,7 @@
 #include <math.h>
 
 #include <gegl.h>
+#include <glib/gstdio.h>
 #include <gtk/gtk.h>
 
 #include "widgets/widgets-types.h"
@@ -43,6 +44,7 @@
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer-new.h"
 #include "core/gimpimage-new.h"
+#include "core/gimpdreamfile.h"
 #include "core/gimpphotofiller.h"
 #include "core/gimpwaitable.h"
 
@@ -94,8 +96,9 @@ new_photo (gint         x,
 }
 
 static GimpAsync *
-start (GeglBuffer *photo,
-       GeglBuffer *mask)
+start (GeglBuffer  *photo,
+       GeglBuffer  *mask,
+       const gchar *folder)
 {
   GimpAsync *async;
   gchar     *model;
@@ -111,7 +114,7 @@ start (GeglBuffer *photo,
   async = gimp_photo_filler_fill_async (photo, mask,
                                         30 - gegl_buffer_get_x (photo),
                                         20 - gegl_buffer_get_y (photo),
-                                        model);
+                                        folder ? NULL : model, folder);
   g_free (model);
 
   return async;
@@ -145,7 +148,7 @@ fill (void)
       const GimpPhotoFill *result;
 
       new_photo (offset, - offset, &photo, &mask);
-      async = start (photo, mask);
+      async = start (photo, mask, NULL);
 
       if (async)
         {
@@ -211,7 +214,7 @@ nothing (void)
       gegl_buffer_set_color (mask, NULL, color);
       g_object_unref (color);
 
-      async = start (photo, mask);
+      async = start (photo, mask, NULL);
 
       if (async)
         {
@@ -236,12 +239,111 @@ canceled (void)
   GimpAsync  *async;
 
   new_photo (0, 0, &photo, &mask);
-  async = start (photo, mask);
+  async = start (photo, mask, NULL);
 
   if (async)
     {
       gimp_cancelable_cancel (GIMP_CANCELABLE (async));
       gimp_waitable_wait (GIMP_WAITABLE (async));
+      g_object_unref (async);
+    }
+
+  g_object_unref (photo);
+  g_object_unref (mask);
+}
+
+static void
+write_tensors (const gchar   *path,
+               const gchar   *header,
+               const guint16 *numbers,
+               gsize          n)
+{
+  GString *text   = g_string_new (NULL);
+  guint64  length = GUINT64_TO_LE (strlen (header));
+
+  g_string_append_len (text, (const gchar *) &length, 8);
+  g_string_append (text, header);
+  g_string_append_len (text, (const gchar *) numbers, n * 2);
+
+  g_assert_true (g_file_set_contents (path, text->str, text->len, NULL));
+  g_string_free (text, TRUE);
+}
+
+/*  2 x 3 numbers, and a change that is a product  */
+static void
+merge (void)
+{
+  /*  "half" numbers  */
+  enum { ZERO = 0, HALF = 0x3800, ONE = 0x3c00, TWO = 0x4000, THREE = 0x4200,
+         FOUR = 0x4400, FIVE = 0x4500, SIX = 0x4600, SEVEN = 0x4700 };
+
+  const guint16  model[]    = { ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN };
+  const guint16  change[]   = { HALF, ONE, TWO, TWO, ZERO, ZERO };
+  /*  1 + 1, 2, 3 and 4 + 2, 5, 6, then turned  */
+  const guint16  expected[] = { TWO, SIX, TWO, FIVE, THREE, SIX, SEVEN };
+  const gchar   *header     =
+    "{\"a.b.weight\":{\"dtype\":\"F16\",\"shape\":[2,3],\"data_offsets\":[0,12]},"
+    "\"a.b.bias\":{\"dtype\":\"F16\",\"shape\":[1],\"data_offsets\":[12,14]}}";
+  gchar         *folder     = g_dir_make_tmp ("gimp-dream-XXXXXX", NULL);
+  gchar         *from       = g_build_filename (folder, "model", NULL);
+  gchar         *by         = g_build_filename (folder, "change", NULL);
+  gchar         *to         = g_build_filename (folder, "result", NULL);
+  gchar         *data;
+  gsize          size;
+  GError        *error      = NULL;
+
+  write_tensors (from, header, model, 7);
+  write_tensors (by,
+    "{\"lora_unet_a_b.alpha\":{\"dtype\":\"F16\",\"shape\":[],\"data_offsets\":[0,2]},"
+    "\"lora_unet_a_b.lora_up.weight\":{\"dtype\":\"F16\",\"shape\":[2,1],\"data_offsets\":[2,6]},"
+    "\"lora_unet_a_b.lora_down.weight\":{\"dtype\":\"F16\",\"shape\":[1,3],\"data_offsets\":[6,12]}}",
+    change, 6);
+
+  g_assert_true (gimp_dream_file_merge (from, by, to, NULL, &error));
+  g_assert_no_error (error);
+  g_assert_true (g_file_get_contents (to, &data, &size, NULL));
+  g_assert_cmpuint (size, ==, 8 + strlen (header) + sizeof (expected));
+  g_assert_cmpmem (data + size - sizeof (expected), sizeof (expected),
+                   expected, sizeof (expected));
+  g_free (data);
+  g_unlink (to);
+
+  /*  files that do not belong together  */
+  g_assert_false (gimp_dream_file_merge (from, from, to, NULL, &error));
+  g_assert_nonnull (error);
+  g_clear_error (&error);
+  g_assert_false (g_file_test (to, G_FILE_TEST_EXISTS));
+
+  g_unlink (from);
+  g_unlink (by);
+  g_rmdir (folder);
+  g_free (from);
+  g_free (by);
+  g_free (to);
+  g_free (folder);
+}
+
+/*  The large files are not there, or only a part of them: that is an answer, and
+ *  not a crash
+ */
+static void
+no_files (void)
+{
+  GeglBuffer *photo;
+  GeglBuffer *mask;
+  GimpAsync  *async;
+
+  new_photo (0, 0, &photo, &mask);
+  async = start (photo, mask, g_get_tmp_dir ());
+
+  if (async)
+    {
+      const GimpPhotoFill *result;
+
+      gimp_waitable_wait (GIMP_WAITABLE (async));
+      result = gimp_async_get_result (async);
+      g_assert_cmpint (result->status, ==, GIMP_PHOTO_FILL_FAILED);
+      g_assert_nonnull (result->message);
       g_object_unref (async);
     }
 
@@ -265,6 +367,8 @@ main (int    argc,
   g_test_add_func ("/gimp-photo-filler/fill",     fill);
   g_test_add_func ("/gimp-photo-filler/nothing",  nothing);
   g_test_add_func ("/gimp-photo-filler/canceled", canceled);
+  g_test_add_func ("/gimp-photo-filler/no-files", no_files);
+  g_test_add_func ("/gimp-photo-filler/merge", merge);
 
   result = g_test_run ();
 

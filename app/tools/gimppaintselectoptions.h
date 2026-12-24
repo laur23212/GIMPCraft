@@ -42,6 +42,7 @@ struct _GimpPaintSelectOptions
   gboolean               antialias;
   gboolean               show_scribbles;
   gboolean               best_quality;  /*  only of Object Selection  */
+  gint                   simple;        /*  GimpPaintSelectSimple     */
 };
 
 struct _GimpPaintSelectOptionsClass

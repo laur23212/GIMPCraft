@@ -36,3 +36,19 @@ What removes people from photos is also downloaded on first use, by
 `app/dialogs/remove-object.c`: [LaMa](https://github.com/advimman/lama), Copyright
 Samsung Research, under the Apache License 2.0, as
 [converted by OpenCV](https://huggingface.co/opencv/inpainting_lama).
+
+The AI that draws something new in their place needs three more files, which are
+also downloaded on first use:
+
+- [Stable Diffusion 1.5 Inpainting](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting),
+  the `unet` and the `vae`, under the CreativeML Open RAIL-M license. It allows
+  every use but the harmful ones it lists.
+- [LCM-LoRA](https://huggingface.co/latent-consistency/lcm-lora-sdv1-5) for it, under
+  the CreativeML Open RAIL++-M license.
+
+`dream-unet.onnx`, `dream-encoder.onnx` and `dream-decoder.onnx` describe how these
+numbers are used and where in the downloaded files each of them is, but do not
+contain them. GIMPCraft joins the `unet` and the LoRA into one file after the
+download, because that takes a third of the memory. `tools/make-dream-models.py` makes them. The description of the
+picture that is wanted ("an empty background") is in `dream-unet.onnx`, as what
+the text encoder of Stable Diffusion made of it.

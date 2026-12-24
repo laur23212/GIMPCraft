@@ -243,8 +243,9 @@ static const Job cut_out_jobs[] =
   { JOB_HEADING, NULL, NULL, N_("Or choose something yourself") },
   { JOB_TOOL, "gimp-object-select-tool", "gimp-tool-object-select",
     N_("Click on a thing"), N_("A person, a car, a flower"),
-    N_("Point at something. When it turns blue, click. Hold Shift to add more, "
-       "Ctrl to take something away.") },
+    N_("Point at something. When it turns blue, click. Click or paint on more "
+       "to add it. To take something away, hold Ctrl and paint over it."),
+    "simple", GIMP_PAINT_SELECT_SIMPLE_THINGS },
   { JOB_TOOL, "gimp-paint-select-tool", "gimp-tool-paint-select",
     N_("Paint over it"), N_("The edges are found for you"),
     N_("Paint roughly over what you want. Paint again to add more.") },
@@ -323,8 +324,9 @@ static const Job retouch_jobs[] =
 {
   { JOB_REMOVE_PERSON, "gimp-object-select-tool", "gimp-tool-object-select",
     N_("Remove a person"), N_("Also from group photos, and large things"),
-    N_("Point at the person and click. Hold Shift to add more, for example a "
-       "shadow. Then:"), NULL, 1 },
+    N_("Click on the person. Is something missing, like a shadow? Hold the "
+       "mouse button and paint over it. Too much? Hold Ctrl and paint over "
+       "that. Then:"), "simple", GIMP_PAINT_SELECT_SIMPLE_PEOPLE },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
     N_("Remove something small"), N_("Wires, litter, what is left over"),
     N_("Paint over it completely, then let go.") },
@@ -1035,29 +1037,66 @@ easy_panel_color_clicked (GeglColor *color,
   gimp_context_set_foreground (panel->context, color);
 }
 
-/*  Below the card, while the tool is used  */
 static GtkWidget *
-easy_panel_add_remove_button (EasyPanel *panel,
-                              GtkWidget *card)
+easy_panel_add_action_button (EasyPanel   *panel,
+                              GtkWidget   *box,
+                              const gchar *action_name,
+                              const gchar *text,
+                              const gchar *tooltip)
 {
-  GimpAction *action = easy_find_action (panel->gimp, "edit-remove-object");
-  GtkWidget  *vbox   = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget  *button = gtk_button_new_with_label (_("Remove it"));
+  GimpAction *action = easy_find_action (panel->gimp, action_name);
+  GtkWidget  *button = gtk_button_new_with_label (text);
 
+  gtk_widget_set_tooltip_text (button, tooltip);
   gtk_widget_set_focus_on_click (button, FALSE);
-  gtk_style_context_add_class (gtk_widget_get_style_context (button),
-                               "suggested-action");
   g_signal_connect_swapped (button, "clicked",
                             G_CALLBACK (gimp_action_activate),
                             action);
   g_object_bind_property (action, "sensitive",
                           button, "sensitive",
                           G_BINDING_SYNC_CREATE);
-  g_object_set_data (G_OBJECT (card), "extra", button);
+  gtk_box_pack_start (GTK_BOX (box), button, TRUE, TRUE, 0);
+  gtk_widget_show (button);
 
-  gtk_box_pack_start (GTK_BOX (vbox), card,   FALSE, FALSE, 0);
-  gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 4);
-  gtk_widget_set_no_show_all (button, TRUE);
+  return button;
+}
+
+/*  Below the card, while the tool is used  */
+static GtkWidget *
+easy_panel_add_remove_buttons (EasyPanel *panel,
+                               GtkWidget *card)
+{
+  GtkWidget *vbox  = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *extra = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  GtkWidget *hbox  = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  GtkWidget *button;
+
+  button = easy_panel_add_action_button (panel, extra, "edit-reimagine-object",
+                                         _("Remove with AI"),
+                                         _("Draws what could be behind it. Best "
+                                           "for people and large things, takes a "
+                                           "minute or two."));
+  gtk_style_context_add_class (gtk_widget_get_style_context (button),
+                               "suggested-action");
+
+  gtk_box_pack_start (GTK_BOX (extra), hbox, FALSE, FALSE, 0);
+  gtk_widget_show (hbox);
+
+  easy_panel_add_action_button (panel, hbox, "edit-remove-object",
+                                _("Remove quickly"),
+                                _("Continues the surroundings. Quicker, and "
+                               "good for simple backgrounds."));
+
+  /*  every click adds, so there has to be a way back  */
+  easy_panel_add_action_button (panel, hbox, "select-none",
+                                _("Start over"),
+                                _("Choose something else"));
+
+  g_object_set_data (G_OBJECT (card), "extra", extra);
+
+  gtk_box_pack_start (GTK_BOX (vbox), card,  FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (vbox), extra, FALSE, FALSE, 4);
+  gtk_widget_set_no_show_all (extra, TRUE);
 
   return vbox;
 }
@@ -1214,7 +1253,7 @@ easy_panel_add_page (EasyPanel  *panel,
         case JOB_REMOVE_PERSON:
           widget = easy_panel_add_card (panel, job);
           if (widget)
-            widget = easy_panel_add_remove_button (panel, widget);
+            widget = easy_panel_add_remove_buttons (panel, widget);
           break;
 
         case JOB_LANGUAGE:
@@ -1336,6 +1375,15 @@ static void
 easy_panel_destroy (GtkWidget *box,
                     EasyPanel *panel)
 {
+  GimpToolInfo *tool_info = gimp_get_tool_info (panel->gimp,
+                                                "gimp-object-select-tool");
+
+  /*  the usual keys, for who knows them  */
+  if (tool_info)
+    g_object_set (tool_info->tool_options,
+                  "simple", GIMP_PAINT_SELECT_SIMPLE_OFF,
+                  NULL);
+
   easy_panel_cut_out_stop (panel);
   easy_panel_set_live (panel, NULL);
   easy_panel_set_quiet (panel, NULL);

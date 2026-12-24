@@ -115,6 +115,7 @@
         </submenu>
         <item><attribute name="action">app.edit-clear</attribute></item>
         <item><attribute name="action">app.edit-remove-object</attribute></item>
+        <item><attribute name="action">app.edit-reimagine-object</attribute></item>
       </section>
       <section>
         <attribute name="section-name" translatable="no">Stroke</attribute>
