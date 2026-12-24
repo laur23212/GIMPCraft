@@ -241,11 +241,11 @@ msgstr "Aliniază toate straturile vizibile ale imaginii"
 
 #: plug-ins/common/align-layers.c:183
 msgid "Align visible layers"
-msgstr ""
+msgstr "Aliniază straturile vizibile"
 
 #: plug-ins/common/align-layers.c:191
 msgid "_Horizontal style"
-msgstr ""
+msgstr "Stil _orizontal"
 
 #: plug-ins/common/align-layers.c:193 plug-ins/common/align-layers.c:215
 #: plug-ins/common/file-ps.c:431 plug-ins/common/file-ps.c:440
@@ -283,7 +283,7 @@ msgstr "Acroșare la grilă"
 
 #: plug-ins/common/align-layers.c:203
 msgid "Hori_zontal base"
-msgstr ""
+msgstr "Baza ori_zontală"
 
 # apare în dropdown la dialogul de aliniere straturi
 #: plug-ins/common/align-layers.c:205
@@ -303,7 +303,7 @@ msgstr "Marginea din dreapta"
 
 #: plug-ins/common/align-layers.c:213
 msgid "_Vertical style"
-msgstr ""
+msgstr "Stil _vertical"
 
 # apare în dropdown la dialogul de aliniere straturi
 #: plug-ins/common/align-layers.c:217
@@ -317,7 +317,7 @@ msgstr "Umplere (de jos în sus)"
 
 #: plug-ins/common/align-layers.c:225
 msgid "Ver_tical base"
-msgstr ""
+msgstr "Baza ver_ticală"
 
 # apare în dropdown la dialogul de aliniere straturi
 #: plug-ins/common/align-layers.c:227
@@ -342,11 +342,11 @@ msgstr "Grilă"
 
 #: plug-ins/common/align-layers.c:242
 msgid "Ignore the _bottom layer even if visible"
-msgstr ""
+msgstr "Ignoră _stratul de jos chiar dacă este vizibil"
 
 #: plug-ins/common/align-layers.c:243
 msgid "Ignore the bottom layer even if visible"
-msgstr ""
+msgstr "Ignoră stratul de jos chiar dacă este vizibil"
 
 #: plug-ins/common/align-layers.c:249
 msgid "_Use the (invisible) bottom layer as the base"
@@ -354,7 +354,7 @@ msgstr "Folosește ca bază strat_ul (invizibil) de jos"
 
 #: plug-ins/common/align-layers.c:250
 msgid "Use the (invisible) bottom layer as the base"
-msgstr ""
+msgstr "Folosește ca bază stratul de jos (invizibil)"
 
 #: plug-ins/common/align-layers.c:299
 #, c-format
@@ -2404,23 +2404,23 @@ msgstr "Elimină zgomotul granular din imagine"
 msgid ""
 "This plug-in selectively performs a median or adaptive box filter on an "
 "image."
-msgstr ""
+msgstr "Acest plugin aplică selectiv pe imagine un filtru median sau un filtru adaptiv de tip casetă."
 
 #: plug-ins/common/despeckle.c:187
 msgid "R_adius"
-msgstr ""
+msgstr "R_ază"
 
 #: plug-ins/common/despeckle.c:188
 msgid "Filter box radius"
-msgstr ""
+msgstr "Raza casetei filtrului"
 
 #: plug-ins/common/despeckle.c:193
 msgid "_Filter Type"
-msgstr ""
+msgstr "Tip de _filtru"
 
 #: plug-ins/common/despeckle.c:194
 msgid "Filter type"
-msgstr ""
+msgstr "Tip de filtru"
 
 #: plug-ins/common/despeckle.c:195
 msgid "Median"
@@ -2433,27 +2433,27 @@ msgstr "Adaptiv"
 
 #: plug-ins/common/despeckle.c:197
 msgid "Recursive-Median"
-msgstr ""
+msgstr "Median recursiv"
 
 #: plug-ins/common/despeckle.c:198
 msgid "Recursive-Adaptive"
-msgstr ""
+msgstr "Adaptiv recursiv"
 
 #: plug-ins/common/despeckle.c:204
 msgid "_Black level"
-msgstr ""
+msgstr "Nivel de _negru"
 
 #: plug-ins/common/despeckle.c:205
 msgid "Black level"
-msgstr ""
+msgstr "Nivel de negru"
 
 #: plug-ins/common/despeckle.c:210
 msgid "_White level"
-msgstr ""
+msgstr "Nivel de _alb"
 
 #: plug-ins/common/despeckle.c:211
 msgid "White level"
-msgstr ""
+msgstr "Nivel de alb"
 
 #: plug-ins/common/despeckle.c:358 plug-ins/common/file-pcx.c:702
 #: plug-ins/file-bmp/bmp-load.c:800
@@ -2945,7 +2945,7 @@ msgstr "GIF"
 
 #: plug-ins/common/file-gif-export.c:160
 msgid "exports files in GIF file format"
-msgstr ""
+msgstr "exportă fișiere în formatul GIF"
 
 #: plug-ins/common/file-gif-export.c:163
 #, no-c-format
@@ -2963,39 +2963,39 @@ msgstr "Î_ntrețesut"
 
 #: plug-ins/common/file-gif-export.c:193
 msgid "Try to export as interlaced"
-msgstr ""
+msgstr "Încearcă exportul ca imagine întrețesută"
 
 #: plug-ins/common/file-gif-export.c:198
 msgid "Loop _Forever"
-msgstr ""
+msgstr "Repetă la _nesfârșit"
 
 #: plug-ins/common/file-gif-export.c:199
 msgid "(animated gif) Loop infinitely"
-msgstr ""
+msgstr "(GIF animat) Repetă la nesfârșit"
 
 #: plug-ins/common/file-gif-export.c:204
 msgid "_Number of repeats"
-msgstr ""
+msgstr "_Număr de repetări"
 
 #: plug-ins/common/file-gif-export.c:205
 msgid "(animated gif) Number of repeats (Ignored if 'loop' is TRUE)"
-msgstr ""
+msgstr "(GIF animat) Numărul de repetări (ignorat dacă „loop” este TRUE)"
 
 #: plug-ins/common/file-gif-export.c:211
 msgid "_Delay between frames when unspecified"
-msgstr ""
+msgstr "Întâr_zierea dintre cadre, când nu este specificată"
 
 #: plug-ins/common/file-gif-export.c:212
 msgid "(animated gif) Default delay between frames in milliseconds"
-msgstr ""
+msgstr "(GIF animat) Întârzierea implicită dintre cadre, în milisecunde"
 
 #: plug-ins/common/file-gif-export.c:218
 msgid "Frame disposal _when unspecified"
-msgstr ""
+msgstr "Înlocuirea cadrului, _când nu este specificată"
 
 #: plug-ins/common/file-gif-export.c:219
 msgid "(animated gif) Default disposal type"
-msgstr ""
+msgstr "(GIF animat) Tipul implicit de înlocuire a cadrelor"
 
 #: plug-ins/common/file-gif-export.c:220
 msgid "I don't care"
@@ -3003,11 +3003,11 @@ msgstr "Nu-mi pasă"
 
 #: plug-ins/common/file-gif-export.c:228
 msgid "_As animation"
-msgstr ""
+msgstr "C_a animație"
 
 #: plug-ins/common/file-gif-export.c:229
 msgid "Export GIF as animation?"
-msgstr ""
+msgstr "Exportă GIF-ul ca animație?"
 
 #: plug-ins/common/file-gif-export.c:234
 msgid "_Use delay entered above for all frames"
@@ -3015,31 +3015,31 @@ msgstr "Folosește întârzierea introd_usă deasupra pentru toate cadrele"
 
 #: plug-ins/common/file-gif-export.c:235
 msgid "(animated gif) Use specified delay for all frames"
-msgstr ""
+msgstr "(GIF animat) Folosește întârzierea specificată pentru toate cadrele"
 
 #: plug-ins/common/file-gif-export.c:240
 msgid "Use dis_posal entered above for all frames"
-msgstr ""
+msgstr "Folosește înlocuirea de mai sus _pentru toate cadrele"
 
 #: plug-ins/common/file-gif-export.c:242
 msgid "(animated gif) Use specified disposal for all frames"
-msgstr ""
+msgstr "(GIF animat) Folosește înlocuirea specificată pentru toate cadrele"
 
 #: plug-ins/common/file-gif-export.c:247
 msgid "Sa_ve comment"
-msgstr ""
+msgstr "Sal_vează comentariul"
 
 #: plug-ins/common/file-gif-export.c:248
 msgid "Save the image comment in the GIF file"
-msgstr ""
+msgstr "Salvează comentariul imaginii în fișierul GIF"
 
 #: plug-ins/common/file-gif-export.c:253
 msgid "Commen_t"
-msgstr ""
+msgstr "Comen_tariu"
 
 #: plug-ins/common/file-gif-export.c:254
 msgid "Image comment"
-msgstr ""
+msgstr "Comentariul imaginii"
 
 #: plug-ins/common/file-gif-export.c:545
 msgid "Couldn't simply reduce colors further. Exporting as opaque."
@@ -3059,7 +3059,7 @@ msgstr ""
 msgid ""
 "Unable to export '%s'.  Please convert your image to 8 bit integer "
 "precision, as the GIF file format does not support higher precisions."
-msgstr ""
+msgstr "Nu se poate exporta „%s”.  Convertiți imaginea la precizie de 8 biți întregi, deoarece formatul GIF nu suportă precizii mai mari."
 
 #: plug-ins/common/file-gif-export.c:816
 msgid ""
@@ -3109,7 +3109,7 @@ msgstr ""
 msgid ""
 "The GIF format only supports 8 bit integer precision.\n"
 "Your image will be converted on export, which may change the pixel values."
-msgstr ""
+msgstr "Formatul GIF suportă doar precizia de 8 biți întregi.\nImaginea va fi convertită la export, ceea ce poate schimba valorile pixelilor."
 
 #: plug-ins/common/file-gif-export.c:1347 plug-ins/common/file-mng.c:1645
 msgid "milliseconds"
@@ -3117,72 +3117,72 @@ msgstr "milisecunde"
 
 #: plug-ins/common/file-gif-export.c:1382
 msgid "Animated GIF"
-msgstr ""
+msgstr "GIF animat"
 
 #: plug-ins/common/file-gif-export.c:1389
 msgid ""
 "You can only export as animation when the image has more than one layer.\n"
 "The image you are trying to export only has one layer."
-msgstr ""
+msgstr "Se poate exporta ca animație doar când imaginea are mai mult de un strat.\nImaginea pe care încercați să o exportați are un singur strat."
 
 #: plug-ins/common/file-gif-load.c:247
 msgid "Jeff's Image Format"
-msgstr ""
+msgstr "Jeff's Image Format"
 
 #: plug-ins/common/file-gif-load.c:488
 msgid "GIF magic code"
-msgstr ""
+msgstr "Codul magic GIF"
 
 #: plug-ins/common/file-gif-load.c:498
 #, c-format
 msgid "This is not a GIF file: incorrect magic code"
-msgstr ""
+msgstr "Acesta nu este un fișier GIF: cod magic incorect"
 
 #: plug-ins/common/file-gif-load.c:507
 #, c-format
 msgid "Incorrect GIF version: not '87a' or '89a'"
-msgstr ""
+msgstr "Versiune GIF incorectă: nici „87a”, nici „89a”"
 
 #: plug-ins/common/file-gif-load.c:517
 #, c-format
 msgid "This is not a Jeff's Image Format file: incorrect magic code"
-msgstr ""
+msgstr "Acesta nu este un fișier Jeff's Image Format: cod magic incorect"
 
 #: plug-ins/common/file-gif-load.c:526
 msgid "screen descriptor"
-msgstr ""
+msgstr "descriptorul ecranului"
 
 #: plug-ins/common/file-gif-load.c:544
 msgid "global colormap"
-msgstr ""
+msgstr "paleta de culori globală"
 
 #: plug-ins/common/file-gif-load.c:556 plug-ins/common/file-gif-load.c:1191
 #: plug-ins/common/file-gif-load.c:1546 plug-ins/common/file-gif-load.c:1556
 #: plug-ins/common/file-gif-load.c:1579
 msgid "image data"
-msgstr ""
+msgstr "datele imaginii"
 
 #: plug-ins/common/file-gif-load.c:573
 msgid "extension data"
-msgstr ""
+msgstr "datele extensiei"
 
 #: plug-ins/common/file-gif-load.c:593
 msgid "frame info"
-msgstr ""
+msgstr "informațiile cadrului"
 
 #: plug-ins/common/file-gif-load.c:606
 msgid "local colormap"
-msgstr ""
+msgstr "paleta de culori locală"
 
 #: plug-ins/common/file-gif-load.c:651 plug-ins/common/file-iff.c:425
 msgid ""
 "Non-square pixels. Image might look squashed if Dot for Dot mode is enabled."
-msgstr ""
+msgstr "Pixelii nu sunt pătrați. Imaginea ar putea părea turtită dacă modul „Punct cu punct” este activat."
 
 #: plug-ins/common/file-gif-load.c:707 plug-ins/common/file-gif-load.c:712
 #, c-format
 msgid "Error reading %s. %s"
-msgstr ""
+msgstr "Eroare la citirea %s. %s"
 
 #: plug-ins/common/file-gif-load.c:708 plug-ins/common/file-gif-load.c:713
 #: plug-ins/common/file-gif-load.c:873 plug-ins/common/file-gif-load.c:881
@@ -3191,56 +3191,56 @@ msgstr ""
 #: plug-ins/common/file-gif-load.c:1177 plug-ins/common/file-gif-load.c:1181
 #: plug-ins/common/file-gif-load.c:1327
 msgid "Image may be corrupt!"
-msgstr ""
+msgstr "Imaginea poate fi coruptă!"
 
 #: plug-ins/common/file-gif-load.c:873
 msgid "Error reading data size"
-msgstr ""
+msgstr "Eroare la citirea dimensiunii datelor"
 
 #: plug-ins/common/file-gif-load.c:881
 msgid "Error reading data"
-msgstr ""
+msgstr "Eroare la citirea datelor"
 
 #: plug-ins/common/file-gif-load.c:912
 msgid "Not enough compressed data"
-msgstr ""
+msgstr "Nu există destule date comprimate"
 
 #: plug-ins/common/file-gif-load.c:966
 msgid "Value out of range for code size"
-msgstr ""
+msgstr "Valoare în afara intervalului pentru dimensiunea codului"
 
 #: plug-ins/common/file-gif-load.c:1055
 msgid "Invalid code, expecting end of data marker"
-msgstr ""
+msgstr "Cod nevalid, se aștepta marcajul de sfârșit al datelor"
 
 #: plug-ins/common/file-gif-load.c:1075
 msgid "Unexpected extra data"
-msgstr ""
+msgstr "Date suplimentare neașteptate"
 
 #: plug-ins/common/file-gif-load.c:1094
 msgid "Invalid table entry"
-msgstr ""
+msgstr "Intrare nevalidă în tabel"
 
 #: plug-ins/common/file-gif-load.c:1094 plug-ins/common/file-gif-load.c:1100
 msgid "Image is corrupt!"
-msgstr ""
+msgstr "Imaginea este coruptă!"
 
 #: plug-ins/common/file-gif-load.c:1100
 msgid "Circular table entry"
-msgstr ""
+msgstr "Intrare circulară în tabel"
 
 #: plug-ins/common/file-gif-load.c:1176
 #, c-format
 msgid "%s. %s"
-msgstr ""
+msgstr "%s. %s"
 
 #: plug-ins/common/file-gif-load.c:1177 plug-ins/common/file-gif-load.c:1181
 msgid "Invalid frame dimensions"
-msgstr ""
+msgstr "Dimensiuni nevalide ale cadrului"
 
 #: plug-ins/common/file-gif-load.c:1198
 msgid "compressed image data"
-msgstr ""
+msgstr "datele comprimate ale imaginii"
 
 #: plug-ins/common/file-gif-load.c:1231
 #, c-format
@@ -3274,18 +3274,18 @@ msgstr ""
 #: plug-ins/common/file-gif-load.c:1326
 #, c-format
 msgid "Unknown composite type %d. %s"
-msgstr ""
+msgstr "Tip de compunere necunoscut %d. %s"
 
 #: plug-ins/common/file-gif-load.c:1369
 #, c-format
 msgid ""
 "Can't handle non-alpha RGB frames.\n"
 "Please file a bug report at https://gitlab.gnome.org/GNOME/gimp/issues"
-msgstr ""
+msgstr "Nu se pot gestiona cadrele RGB fără alfa.\nRaportați problema la https://gitlab.gnome.org/GNOME/gimp/issues"
 
 #: plug-ins/common/file-gif-load.c:1498
 msgid "Too much compressed data, ignoring extra..."
-msgstr ""
+msgstr "Prea multe date comprimate, se ignoră surplusul..."
 
 #: plug-ins/common/file-gih.c:119
 msgid "Incremental"
@@ -3450,43 +3450,43 @@ msgstr "Salvează imaginea în format HEIF (High Efficiency Image File Format)."
 #: plug-ins/common/file-heif.c:555 plug-ins/common/file-jp2.c:334
 #: plug-ins/common/file-jp2.c:422 plug-ins/file-jpeg/jpeg.c:210
 msgid "_Quality"
-msgstr ""
+msgstr "_Calitate"
 
 #: plug-ins/common/file-heif.c:290 plug-ins/common/file-heif.c:411
 #: plug-ins/common/file-heif.c:556
 msgid "Quality factor (0 = worst, 100 = best)"
-msgstr ""
+msgstr "Factor de calitate (0 = cea mai slabă, 100 = cea mai bună)"
 
 #: plug-ins/common/file-heif.c:295 plug-ins/common/file-heif.c:416
 #: plug-ins/common/file-heif.c:561 plug-ins/common/file-jpegxl.c:193
 #: plug-ins/file-webp/file-webp.c:191
 msgid "L_ossless"
-msgstr ""
+msgstr "_Fără pierderi"
 
 #: plug-ins/common/file-heif.c:296 plug-ins/common/file-heif.c:417
 #: plug-ins/common/file-heif.c:562 plug-ins/common/file-jpegxl.c:194
 msgid "Use lossless compression"
-msgstr ""
+msgstr "Folosește comprimarea fără pierderi"
 
 #: plug-ins/common/file-heif.c:301 plug-ins/common/file-heif.c:422
 #: plug-ins/common/file-heif.c:567
 msgid "Save color prof_ile"
-msgstr ""
+msgstr "Salvează profilul de c_uloare"
 
 #: plug-ins/common/file-heif.c:302 plug-ins/common/file-heif.c:423
 #: plug-ins/common/file-heif.c:568
 msgid "Save the image's color profile"
-msgstr ""
+msgstr "Salvează profilul de culoare al imaginii"
 
 #: plug-ins/common/file-heif.c:307 plug-ins/common/file-heif.c:428
 #: plug-ins/common/file-heif.c:573 plug-ins/common/file-jpegxl.c:205
 msgid "_Bit depth"
-msgstr ""
+msgstr "Adâncime de _biți"
 
 #: plug-ins/common/file-heif.c:308 plug-ins/common/file-heif.c:429
 #: plug-ins/common/file-heif.c:574 plug-ins/common/file-jpegxl.c:206
 msgid "Bit depth of exported image"
-msgstr ""
+msgstr "Adâncimea de biți a imaginii exportate"
 
 #: plug-ins/common/file-heif.c:313 plug-ins/common/file-heif.c:434
 #: plug-ins/common/file-heif.c:579 plug-ins/common/file-png.c:395
@@ -3496,17 +3496,17 @@ msgstr "Format de _pixel"
 #: plug-ins/common/file-heif.c:314 plug-ins/common/file-heif.c:435
 #: plug-ins/common/file-heif.c:580
 msgid "Format of color sub-sampling"
-msgstr ""
+msgstr "Formatul subeșantionării culorilor"
 
 #: plug-ins/common/file-heif.c:316 plug-ins/common/file-heif.c:437
 #: plug-ins/common/file-heif.c:581
 msgid "YUV444"
-msgstr ""
+msgstr "YUV444"
 
 #: plug-ins/common/file-heif.c:317 plug-ins/common/file-heif.c:438
 #: plug-ins/common/file-heif.c:582
 msgid "YUV420"
-msgstr ""
+msgstr "YUV420"
 
 #: plug-ins/common/file-heif.c:323 plug-ins/common/file-heif.c:444
 msgid "Enco_der speed"
@@ -3550,15 +3550,15 @@ msgstr "Comută salvarea datelor XMP"
 
 #: plug-ins/common/file-heif.c:350 plug-ins/common/file-heif.c:382
 msgid "HEIF/AVIF"
-msgstr ""
+msgstr "HEIF/AVIF"
 
 #: plug-ins/common/file-heif.c:353
 msgid "Loads AVIF images"
-msgstr ""
+msgstr "Încarcă imagini AVIF"
 
 #: plug-ins/common/file-heif.c:354
 msgid "Load image stored in AV1 Image File Format (AVIF)"
-msgstr ""
+msgstr "Încarcă o imagine stocată în formatul AV1 Image File Format (AVIF)"
 
 #: plug-ins/common/file-heif.c:387
 msgid "Exports AVIF images"
@@ -3570,35 +3570,35 @@ msgstr "Salvează imaginea în format de fișier AV1 (AVIF)"
 
 #: plug-ins/common/file-heif.c:471
 msgid "JPEG 2000 encapsulated in HEIF"
-msgstr ""
+msgstr "JPEG 2000 încapsulat în HEIF"
 
 #: plug-ins/common/file-heif.c:474
 msgid "Loads HEJ2 images"
-msgstr ""
+msgstr "Încarcă imagini HEJ2"
 
 #: plug-ins/common/file-heif.c:475
 msgid "Load JPEG 2000 image encapsulated in HEIF (HEJ2)"
-msgstr ""
+msgstr "Încarcă o imagine JPEG 2000 încapsulată în HEIF (HEJ2)"
 
 #: plug-ins/common/file-heif.c:498
 msgid "AVC-encoded image encapsulated in HEIF"
-msgstr ""
+msgstr "Imagine codificată AVC încapsulată în HEIF"
 
 #: plug-ins/common/file-heif.c:501
 msgid "Loads AVCI images"
-msgstr ""
+msgstr "Încarcă imagini AVCI"
 
 #: plug-ins/common/file-heif.c:502
 msgid "Load AVCI image - H.264 image encapsulated in HEIF"
-msgstr ""
+msgstr "Încarcă o imagine AVCI - imagine H.264 încapsulată în HEIF"
 
 #: plug-ins/common/file-heif.c:534
 msgid "Exports HEJ2 images"
-msgstr ""
+msgstr "Exportă imagini HEJ2"
 
 #: plug-ins/common/file-heif.c:535
 msgid "Save JPEG 2000 image encapsulated in HEIF (HEJ2)"
-msgstr ""
+msgstr "Salvează o imagine JPEG 2000 încapsulată în HEIF (HEJ2)"
 
 #: plug-ins/common/file-heif.c:1089 plug-ins/common/file-heif.c:1122
 #: plug-ins/common/file-heif.c:1163 plug-ins/common/file-heif.c:1225
@@ -4509,18 +4509,18 @@ msgstr "Portable Document Format"
 
 #: plug-ins/common/file-pdf-export.c:324 plug-ins/common/file-pdf-export.c:410
 msgid "Save files in PDF format"
-msgstr ""
+msgstr "Salvează fișiere în formatul PDF"
 
 #: plug-ins/common/file-pdf-export.c:325 plug-ins/common/file-pdf-export.c:411
 msgid ""
 "Saves files in Adobe's Portable Document Format. PDF is designed to be "
 "easily processed by a variety of different platforms, and is a distant "
 "cousin of PostScript."
-msgstr ""
+msgstr "Salvează fișiere în Portable Document Format de la Adobe. PDF este conceput să fie ușor de procesat pe platforme diferite și este o rudă îndepărtată a PostScript."
 
 #: plug-ins/common/file-pdf-export.c:337 plug-ins/common/file-pdf-load.c:214
 msgid "PDF"
-msgstr ""
+msgstr "PDF"
 
 #: plug-ins/common/file-pdf-export.c:347 plug-ins/common/file-pdf-export.c:437
 msgid "Convert _bitmaps to vector graphics where possible"
@@ -4528,57 +4528,57 @@ msgstr "Convertește _bitmapurile în grafică vectorială acolo unde este posib
 
 #: plug-ins/common/file-pdf-export.c:348 plug-ins/common/file-pdf-export.c:438
 msgid "Convert bitmaps to vector graphics where possible"
-msgstr ""
+msgstr "Convertește imaginile bitmap în grafică vectorială unde este posibil"
 
 #: plug-ins/common/file-pdf-export.c:353 plug-ins/common/file-pdf-export.c:443
 msgid "O_mit hidden layers and layers with zero opacity"
-msgstr ""
+msgstr "O_mite straturile ascunse și straturile cu opacitate zero"
 
 #: plug-ins/common/file-pdf-export.c:354 plug-ins/common/file-pdf-export.c:444
 msgid "Non-visible layers will not be exported"
-msgstr ""
+msgstr "Straturile invizibile nu vor fi exportate"
 
 #: plug-ins/common/file-pdf-export.c:359 plug-ins/common/file-pdf-export.c:449
 msgid "_Apply layer masks"
-msgstr ""
+msgstr "_Aplică măștile de strat"
 
 #: plug-ins/common/file-pdf-export.c:360 plug-ins/common/file-pdf-export.c:450
 msgid ""
 "Apply layer masks before saving (Keeping the mask will not change the "
 "output, only the PDF structure)"
-msgstr ""
+msgstr "Aplică măștile de strat înainte de salvare (păstrarea măștii nu schimbă rezultatul, ci doar structura PDF-ului)"
 
 #: plug-ins/common/file-pdf-export.c:366
 msgid "La_yers as pages"
-msgstr ""
+msgstr "S_traturi ca pagini"
 
 #: plug-ins/common/file-pdf-export.c:367
 msgid "Layers as pages (bottom layers first)."
-msgstr ""
+msgstr "Straturi ca pagini (straturile de jos primele)."
 
 #: plug-ins/common/file-pdf-export.c:372
 msgid "Re_verse order"
-msgstr ""
+msgstr "Ordine in_versă"
 
 #: plug-ins/common/file-pdf-export.c:373
 msgid "Reverse the pages order (top layers first)."
-msgstr ""
+msgstr "Inversează ordinea paginilor (straturile de sus primele)."
 
 #: plug-ins/common/file-pdf-export.c:378
 msgid "Roo_t layers only"
-msgstr ""
+msgstr "Doar straturile _rădăcină"
 
 #: plug-ins/common/file-pdf-export.c:379
 msgid "Only the root layers are considered pages"
-msgstr ""
+msgstr "Doar straturile rădăcină sunt considerate pagini"
 
 #: plug-ins/common/file-pdf-export.c:384
 msgid "Convert te_xt layers to image"
-msgstr ""
+msgstr "Convertește straturile de te_xt în imagine"
 
 #: plug-ins/common/file-pdf-export.c:385
 msgid "Convert text layers to raster graphics"
-msgstr ""
+msgstr "Convertește straturile de text în grafică raster"
 
 #: plug-ins/common/file-pdf-export.c:390 plug-ins/common/file-pdf-export.c:456
 msgid "_Fill transparent areas with background color"
@@ -4587,7 +4587,7 @@ msgstr "Umple zonele transparente cu culoarea de _fundal"
 #: plug-ins/common/file-pdf-export.c:391 plug-ins/common/file-pdf-export.c:457
 msgid ""
 "Fill transparent areas with background color if layer has an alpha channel"
-msgstr ""
+msgstr "Umple zonele transparente cu culoarea de fundal dacă stratul are canal alfa"
 
 #: plug-ins/common/file-pdf-export.c:404
 msgid "_Create multipage PDF..."
@@ -4595,11 +4595,11 @@ msgstr "_Creează un PDF multipagină..."
 
 #: plug-ins/common/file-pdf-export.c:463
 msgid "Save to"
-msgstr ""
+msgstr "Salvează în"
 
 #: plug-ins/common/file-pdf-export.c:464
 msgid "The URI of the file to save to"
-msgstr ""
+msgstr "URI-ul fișierului în care se salvează"
 
 # hm ? sau doar în citire ?
 #: plug-ins/common/file-pdf-export.c:691
@@ -4621,11 +4621,11 @@ msgid ""
 "The following fonts cannot be found: %s.\n"
 "It is recommended to convert your text layers to image or to install the "
 "missing fonts before exporting, otherwise your design may not look right."
-msgstr ""
+msgstr "Următoarele fonturi nu pot fi găsite: %s.\nSe recomandă să convertiți straturile de text în imagine sau să instalați fonturile lipsă înainte de export, altfel rezultatul ar putea să nu arate corect."
 
 #: plug-ins/common/file-pdf-export.c:1054
 msgid "Export Image as Multi-Page PDF"
-msgstr ""
+msgstr "Exportă imaginea ca PDF cu mai multe pagini"
 
 #: plug-ins/common/file-pdf-export.c:1055
 #: plug-ins/metadata/metadata-editor.c:5604
@@ -4673,11 +4673,11 @@ msgstr ""
 
 #: plug-ins/common/file-pdf-load.c:226
 msgid "PDF password"
-msgstr ""
+msgstr "Parola PDF"
 
 #: plug-ins/common/file-pdf-load.c:227
 msgid "The password to decrypt the encrypted PDF file"
-msgstr ""
+msgstr "Parola pentru decriptarea fișierului PDF criptat"
 
 #: plug-ins/common/file-pdf-load.c:232
 msgid "Load in re_verse order"
@@ -4709,7 +4709,7 @@ msgstr "Folosește _antialias"
 
 #: plug-ins/common/file-pdf-load.c:270
 msgid "Render texts with anti-aliasing"
-msgstr ""
+msgstr "Randează textele cu antialiasing"
 
 #: plug-ins/common/file-pdf-load.c:275
 msgid "_Fill transparent areas with white"
@@ -4717,7 +4717,7 @@ msgstr "Umple zonele transparente cu _alb"
 
 #: plug-ins/common/file-pdf-load.c:276
 msgid "Render all pages as opaque by filling the background in white"
-msgstr ""
+msgstr "Randează toate paginile ca opace, umplând fundalul cu alb"
 
 #. TRANSLATORS: first argument is file name,
 #. * second is out-of-range page number,
@@ -4788,7 +4788,7 @@ msgstr "Imagine PNG"
 
 #: plug-ins/common/file-png.c:290
 msgid "APNG image"
-msgstr ""
+msgstr "Imagine APNG"
 
 #: plug-ins/common/file-png.c:331
 msgid "PNG"
@@ -4939,18 +4939,18 @@ msgstr ""
 #: plug-ins/common/file-png.c:1376
 #, c-format
 msgid "Importing APNG frames from '%s'"
-msgstr ""
+msgstr "Se importă cadrele APNG din „%s”"
 
 #: plug-ins/common/file-png.c:1396 plug-ins/common/file-png.c:1430
 #: plug-ins/common/file-png.c:1454
 #, c-format
 msgid "Could not read APNG frames. They will be discarded."
-msgstr ""
+msgstr "Nu s-au putut citi cadrele APNG. Vor fi abandonate."
 
 #: plug-ins/common/file-png.c:1545
 #, c-format
 msgid "Invalid APNG: Image data appeared before actTL chunk."
-msgstr ""
+msgstr "APNG nevalid: datele imaginii au apărut înaintea blocului actTL."
 
 #: plug-ins/common/file-png.c:1629
 msgid "Apply PNG Offset"
@@ -7443,49 +7443,49 @@ msgstr "Trimite imaginea prin e-mail"
 
 #: plug-ins/common/mail.c:193
 msgid "Sendmail is used to send emails and must be properly configured."
-msgstr ""
+msgstr "Pentru trimiterea e-mailurilor se folosește Sendmail, care trebuie configurat corect."
 
 #: plug-ins/common/mail.c:196
 msgid ""
 "The preferred email composer is used to send emails and must be properly "
 "configured."
-msgstr ""
+msgstr "Pentru trimiterea e-mailurilor se folosește programul de e-mail preferat, care trebuie configurat corect."
 
 #: plug-ins/common/mail.c:209
 msgid "File_name"
-msgstr ""
+msgstr "_Nume de fișier"
 
 #: plug-ins/common/mail.c:210
 msgid "The name of the file to save the image in"
-msgstr ""
+msgstr "Numele fișierului în care se salvează imaginea"
 
 #: plug-ins/common/mail.c:215
 msgid "_To"
-msgstr ""
+msgstr "_Către"
 
 #: plug-ins/common/mail.c:216
 msgid "The email address to send to"
-msgstr ""
+msgstr "Adresa de e-mail la care se trimite"
 
 #: plug-ins/common/mail.c:221
 msgid "_From"
-msgstr ""
+msgstr "_De la"
 
 #: plug-ins/common/mail.c:222
 msgid "The email address for the From: field"
-msgstr ""
+msgstr "Adresa de e-mail pentru câmpul De la:"
 
 #: plug-ins/common/mail.c:227
 msgid "Su_bject"
-msgstr ""
+msgstr "Su_biect"
 
 #: plug-ins/common/mail.c:228
 msgid "The subject"
-msgstr ""
+msgstr "Subiectul"
 
 #: plug-ins/common/mail.c:234
 msgid "The comment"
-msgstr ""
+msgstr "Comentariul"
 
 #: plug-ins/common/mail.c:535
 msgid "Send by Email"
@@ -7493,7 +7493,7 @@ msgstr "Trimite prin e-mail"
 
 #: plug-ins/common/mail.c:539
 msgid "Send"
-msgstr ""
+msgstr "Trimite"
 
 #: plug-ins/common/mail.c:675
 msgid "some sort of error with the file extension or lack thereof"
@@ -8927,27 +8927,27 @@ msgstr "Creează o imagine a unei pagini web"
 
 #: plug-ins/common/web-page.c:139
 msgid "Enter location (_URI)"
-msgstr ""
+msgstr "Introduceți locația (_URI)"
 
 #: plug-ins/common/web-page.c:140
 msgid "URL of the webpage to screenshot"
-msgstr ""
+msgstr "URL-ul paginii web de capturat"
 
 #: plug-ins/common/web-page.c:145
 msgid "_Width (pixels)"
-msgstr ""
+msgstr "_Lățime (pixeli)"
 
 #: plug-ins/common/web-page.c:146
 msgid "The width of the screenshot (in pixels)"
-msgstr ""
+msgstr "Lățimea capturii de ecran (în pixeli)"
 
 #: plug-ins/common/web-page.c:151
 msgid "_Font size"
-msgstr ""
+msgstr "Dimensiunea _fontului"
 
 #: plug-ins/common/web-page.c:152
 msgid "The font size to use in the page (in pt)"
-msgstr ""
+msgstr "Dimensiunea fontului folosit în pagină (în pt)"
 
 # titlu pe bară
 #: plug-ins/common/web-page.c:214
@@ -10097,23 +10097,23 @@ msgstr "Imagine JPEG"
 
 #: plug-ins/file-jpeg/jpeg.c:138 plug-ins/file-jpeg/jpeg.c:139
 msgid "Loads files in the JPEG file format"
-msgstr ""
+msgstr "Încarcă fișiere în formatul JPEG"
 
 #: plug-ins/file-jpeg/jpeg.c:163
 msgid "Loads a thumbnail from a JPEG image"
-msgstr ""
+msgstr "Încarcă o miniatură dintr-o imagine JPEG"
 
 #: plug-ins/file-jpeg/jpeg.c:164
 msgid "Loads a thumbnail from a JPEG image, if one exists"
-msgstr ""
+msgstr "Încarcă o miniatură dintr-o imagine JPEG, dacă există"
 
 #: plug-ins/file-jpeg/jpeg.c:185
 msgid "Exports files in the JPEG file format"
-msgstr ""
+msgstr "Exportă fișiere în formatul JPEG"
 
 #: plug-ins/file-jpeg/jpeg.c:186
 msgid "Exports files in the lossy, widely supported JPEG format"
-msgstr ""
+msgstr "Exportă fișiere în formatul JPEG, cu pierderi și larg suportat"
 
 #: plug-ins/file-jpeg/jpeg.c:195 plug-ins/file-tiff/file-tiff.c:251
 msgid "JPEG"
@@ -10121,19 +10121,19 @@ msgstr "JPEG"
 
 #: plug-ins/file-jpeg/jpeg.c:216
 msgid "S_moothing"
-msgstr ""
+msgstr "N_etezire"
 
 #: plug-ins/file-jpeg/jpeg.c:217
 msgid "Smoothing factor for exported image"
-msgstr ""
+msgstr "Factorul de netezire pentru imaginea exportată"
 
 #: plug-ins/file-jpeg/jpeg.c:222
 msgid "Optimi_ze"
-msgstr ""
+msgstr "Optimi_zează"
 
 #: plug-ins/file-jpeg/jpeg.c:223
 msgid "Use optimized tables during Huffman coding"
-msgstr ""
+msgstr "Folosește tabele optimizate la codarea Huffman"
 
 #: plug-ins/file-jpeg/jpeg.c:228
 msgid "_Progressive"
@@ -10141,23 +10141,23 @@ msgstr "Pro_gresiv"
 
 #: plug-ins/file-jpeg/jpeg.c:229
 msgid "Create progressive JPEG images"
-msgstr ""
+msgstr "Creează imagini JPEG progresive"
 
 #: plug-ins/file-jpeg/jpeg.c:234
 msgid "Export as CM_YK"
-msgstr ""
+msgstr "Exportă ca CM_YK"
 
 #: plug-ins/file-jpeg/jpeg.c:235
 msgid "Create a CMYK JPEG image using the soft-proofing color profile"
-msgstr ""
+msgstr "Creează o imagine JPEG CMYK folosind profilul de culoare pentru simularea de tipărire (soft-proofing)"
 
 #: plug-ins/file-jpeg/jpeg.c:240
 msgid "Su_bsampling"
-msgstr ""
+msgstr "Su_beșantionare"
 
 #: plug-ins/file-jpeg/jpeg.c:241
 msgid "Sub-sampling type"
-msgstr ""
+msgstr "Tipul de subeșantionare"
 
 #: plug-ins/file-jpeg/jpeg.c:242
 msgid "4:4:4 (best quality)"
@@ -10165,11 +10165,11 @@ msgstr "4:4:4 (cea mai bună calitate)"
 
 #: plug-ins/file-jpeg/jpeg.c:243
 msgid "4:2:2 (chroma halved horizontally)"
-msgstr ""
+msgstr "4:2:2 (crominanță înjumătățită orizontal)"
 
 #: plug-ins/file-jpeg/jpeg.c:244
 msgid "4:4:0 (chroma halved vertically)"
-msgstr ""
+msgstr "4:4:0 (crominanță înjumătățită vertical)"
 
 #: plug-ins/file-jpeg/jpeg.c:245
 msgid "4:2:0 (chroma quartered)"
@@ -10177,29 +10177,29 @@ msgstr "4:2:0 (crominanța pe sfert)"
 
 #: plug-ins/file-jpeg/jpeg.c:250
 msgid "Baseline"
-msgstr ""
+msgstr "Baseline"
 
 #: plug-ins/file-jpeg/jpeg.c:251
 msgid ""
 "Force creation of a baseline JPEG (non-baseline JPEGs can't be read by all "
 "decoders)"
-msgstr ""
+msgstr "Forțează crearea unui JPEG baseline (celelalte nu pot fi citite de toate decodoarele)"
 
 #: plug-ins/file-jpeg/jpeg.c:257
 msgid "Inter_val (MCU rows):"
-msgstr ""
+msgstr "Inter_val (rânduri MCU):"
 
 #: plug-ins/file-jpeg/jpeg.c:258
 msgid "Interval of restart markers (in MCU rows, 0 = no restart markers)"
-msgstr ""
+msgstr "Intervalul marcajelor de repornire (în rânduri MCU, 0 = fără marcaje de repornire)"
 
 #: plug-ins/file-jpeg/jpeg.c:264
 msgid "_DCT method"
-msgstr ""
+msgstr "Metoda _DCT"
 
 #: plug-ins/file-jpeg/jpeg.c:265
 msgid "DCT method to use"
-msgstr ""
+msgstr "Metoda DCT folosită"
 
 #: plug-ins/file-jpeg/jpeg.c:266
 msgid "Fast Integer"
@@ -10234,11 +10234,11 @@ msgstr "_Previzualizează în fereastra imaginii"
 
 #: plug-ins/file-jpeg/jpeg.c:299
 msgid "Creates a temporary layer with an export preview"
-msgstr ""
+msgstr "Creează un strat temporar cu o previzualizare a exportului"
 
 #: plug-ins/file-jpeg/jpeg.c:303
 msgid "Use _arithmetic coding"
-msgstr ""
+msgstr "Folosește codarea _aritmetică"
 
 #: plug-ins/file-jpeg/jpeg.c:304
 msgid "Older software may have trouble opening arithmetic-coded images"
@@ -10248,7 +10248,7 @@ msgstr ""
 
 #: plug-ins/file-jpeg/jpeg.c:309
 msgid "Use restart mar_kers"
-msgstr ""
+msgstr "Folosește marcaje de _repornire"
 
 #: plug-ins/file-psd/psd-export.c:536
 msgid "Error: Can't convert GIMP base imagetype to PSD mode"
@@ -10479,7 +10479,7 @@ msgstr "Imagine Photoshop"
 
 #: plug-ins/file-psd/psd.c:139 plug-ins/file-psd/psd.c:168
 msgid "Loads images from the Photoshop PSD and PSB file formats"
-msgstr ""
+msgstr "Încarcă imagini din formatele de fișier Photoshop PSD și PSB"
 
 #: plug-ins/file-psd/psd.c:141
 msgid ""
@@ -10502,98 +10502,98 @@ msgstr ""
 
 #: plug-ins/file-psd/psd.c:197
 msgid "Loads thumbnails from the Photoshop PSD file format"
-msgstr ""
+msgstr "Încarcă miniaturi din formatul de fișier Photoshop PSD"
 
 #: plug-ins/file-psd/psd.c:199
 msgid ""
 "This plug-in loads thumbnail images from Adobe Photoshop (TM) native PSD "
 "format files."
-msgstr ""
+msgstr "Acest plugin încarcă miniaturi din fișiere în formatul nativ PSD al Adobe Photoshop (TM)."
 
 #: plug-ins/file-psd/psd.c:224
 msgid "Saves files in the Photoshop (TM) PSD file format"
-msgstr ""
+msgstr "Salvează fișiere în formatul Photoshop (TM) PSD"
 
 #: plug-ins/file-psd/psd.c:226
 msgid ""
 "This plug-in saves files of Adobe Photoshop (TM) native PSD format. These "
 "files may be of any image type supported by GIMP, with or without layers, "
 "layer masks, aux channels and guides."
-msgstr ""
+msgstr "Acest plugin salvează fișiere în formatul nativ PSD al Adobe Photoshop (TM). Fișierele pot fi de orice tip de imagine suportat de GIMP, cu sau fără straturi, măști de strat, canale auxiliare și ghidaje."
 
 #: plug-ins/file-psd/psd.c:240 plug-ins/file-psd/psd.c:242
 msgid "Photoshop Large image"
-msgstr ""
+msgstr "Imagine mare Photoshop"
 
 #: plug-ins/file-psd/psd.c:245
 msgid "Saves files in the Photoshop (TM) Large PSB file format"
-msgstr ""
+msgstr "Salvează fișiere în formatul Photoshop (TM) Large PSB"
 
 #: plug-ins/file-psd/psd.c:247
 msgid ""
 "This plug-in saves files of Adobe Photoshop (TM) Large native PSB format. "
 "These files may be of any image type supported by GIMP, with or without "
 "layers, layer masks, aux channels and guides."
-msgstr ""
+msgstr "Acest plugin salvează fișiere în formatul nativ PSB, pentru imagini mari, al Adobe Photoshop (TM). Fișierele pot fi de orice tip de imagine suportat de GIMP, cu sau fără straturi, măști de strat, canale auxiliare și ghidaje."
 
 #: plug-ins/file-psd/psd.c:275
 msgid "Assign a Clipping _Path"
-msgstr ""
+msgstr "Atribuie un _traseu de decupare"
 
 #: plug-ins/file-psd/psd.c:276
 msgid "Select a path to be the clipping path"
-msgstr ""
+msgstr "Selectează un traseu care să fie traseul de decupare"
 
 #: plug-ins/file-psd/psd.c:282
 msgid "Clipping Path _Name"
-msgstr ""
+msgstr "_Numele traseului de decupare"
 
 #: plug-ins/file-psd/psd.c:283
 msgid ""
 "Clipping path name\n"
 "(ignored if no clipping path)"
-msgstr ""
+msgstr "Numele traseului de decupare\n(ignorat dacă nu există un traseu de decupare)"
 
 #: plug-ins/file-psd/psd.c:289
 msgid "Path _Flatness"
-msgstr ""
+msgstr "_Finețea traseului"
 
 #: plug-ins/file-psd/psd.c:290
 msgid ""
 "Clipping path flatness in device pixels\n"
 "(ignored if no clipping path)"
-msgstr ""
+msgstr "Finețea traseului de decupare, în pixeli ai dispozitivului\n(ignorată dacă nu există un traseu de decupare)"
 
 #: plug-ins/file-psd/psd.c:296
 msgid "Export as _CMYK"
-msgstr ""
+msgstr "Exportă ca _CMYK"
 
 #: plug-ins/file-psd/psd.c:297
 msgid "Export a CMYK PSD image using the soft-proofing color profile"
-msgstr ""
+msgstr "Exportă o imagine PSD CMYK folosind profilul de culoare pentru simularea de tipărire (soft-proofing)"
 
 #: plug-ins/file-psd/psd.c:302
 msgid "Export as _Duotone"
-msgstr ""
+msgstr "Exportă ca _Duotone"
 
 #: plug-ins/file-psd/psd.c:303
 msgid ""
 "Export as a Duotone PSD file if Duotone color space information was attached "
 "to the image when originally imported."
-msgstr ""
+msgstr "Exportă ca fișier PSD Duotone dacă imaginea avea atașate informații despre spațiul de culoare Duotone când a fost importată."
 
 #: plug-ins/file-psd/psd.c:407
 msgid "Import PSD"
-msgstr ""
+msgstr "Importă PSD"
 
 #: plug-ins/file-psd/psd.c:558
 msgid "Import PSD metadata"
-msgstr ""
+msgstr "Importă metadatele PSD"
 
 #: plug-ins/file-psd/psd.c:562
 msgid ""
 "Metadata fill layers are not supported and will show up as empty layers."
-msgstr ""
+msgstr "Straturile de umplere din metadate nu sunt suportate și vor apărea ca straturi goale."
 
 #: plug-ins/file-raw/file-darktable.c:280
 msgid "Load thumbnail from a raw image via darktable"
@@ -10784,17 +10784,17 @@ msgstr "Nu s-a putut deschide „%s” pentru scriere."
 
 #: plug-ins/file-tiff/file-tiff.c:164 plug-ins/file-tiff/file-tiff.c:210
 msgid "TIFF or BigTIFF image"
-msgstr ""
+msgstr "Imagine TIFF sau BigTIFF"
 
 #: plug-ins/file-tiff/file-tiff.c:167
 msgid "Loads files of the TIFF and BigTIFF file formats"
-msgstr ""
+msgstr "Încarcă fișiere în formatele TIFF și BigTIFF"
 
 #: plug-ins/file-tiff/file-tiff.c:168
 msgid ""
 "Loads files of the Tag Image File Format (TIFF) and its 64-bit offsets "
 "variant (BigTIFF)"
-msgstr ""
+msgstr "Încarcă fișiere în Tag Image File Format (TIFF) și în varianta sa cu decalaje pe 64 de biți (BigTIFF)"
 
 #: plug-ins/file-tiff/file-tiff.c:199
 msgid "_Keep empty space around imported layers"
@@ -10802,13 +10802,13 @@ msgstr "_Păstrează un spațiu gol în jurul straturilor importate"
 
 #: plug-ins/file-tiff/file-tiff.c:213
 msgid "Exports files in the TIFF or BigTIFF file formats"
-msgstr ""
+msgstr "Exportă fișiere în formatele TIFF sau BigTIFF"
 
 #: plug-ins/file-tiff/file-tiff.c:214
 msgid ""
 "Exports files in the Tag Image File Format (TIFF) or its 64-bit offsets "
 "variant (BigTIFF) able to support much bigger file sizes"
-msgstr ""
+msgstr "Exportă fișiere în Tag Image File Format (TIFF) sau în varianta sa cu decalaje pe 64 de biți (BigTIFF), care suportă fișiere mult mai mari"
 
 #: plug-ins/file-tiff/file-tiff.c:226
 msgid "TIFF"
@@ -10822,11 +10822,11 @@ msgstr "Exportă în varianta de format de fișier _BigTIFF"
 msgid ""
 "The BigTIFF variant file format uses 64-bit offsets, hence supporting over "
 "4GiB files and bigger"
-msgstr ""
+msgstr "Varianta BigTIFF folosește decalaje pe 64 de biți, deci suportă fișiere de peste 4 GiB"
 
 #: plug-ins/file-tiff/file-tiff.c:245
 msgid "Co_mpression"
-msgstr ""
+msgstr "Co_mprimare"
 
 #: plug-ins/file-tiff/file-tiff.c:246
 msgid "Compression type"
@@ -10834,49 +10834,49 @@ msgstr "Tip de comprimare"
 
 #: plug-ins/file-tiff/file-tiff.c:248
 msgid "LZW"
-msgstr ""
+msgstr "LZW"
 
 #: plug-ins/file-tiff/file-tiff.c:249
 msgid "Pack Bits"
-msgstr ""
+msgstr "Pack Bits"
 
 #: plug-ins/file-tiff/file-tiff.c:250
 msgid "Deflate"
-msgstr ""
+msgstr "Deflate"
 
 #: plug-ins/file-tiff/file-tiff.c:252
 msgid "CCITT Group 3 fax"
-msgstr ""
+msgstr "Fax CCITT grupul 3"
 
 #: plug-ins/file-tiff/file-tiff.c:253
 msgid "CCITT Group 4 fax"
-msgstr ""
+msgstr "Fax CCITT grupul 4"
 
 #: plug-ins/file-tiff/file-tiff.c:259
 msgid ""
 "Keep the color data masked by an alpha channel intact (do not store "
 "premultiplied components)"
-msgstr ""
+msgstr "Păstrează intacte datele de culoare mascate de un canal alfa (nu salvează componente premultiplicate)"
 
 #: plug-ins/file-tiff/file-tiff.c:266
 msgid "Create a CMYK TIFF image using the soft-proofing color profile"
-msgstr ""
+msgstr "Creează o imagine TIFF CMYK folosind profilul de culoare pentru simularea de tipărire (soft-proofing)"
 
 #: plug-ins/file-tiff/file-tiff.c:271
 msgid "Save La_yers"
-msgstr ""
+msgstr "Salvează s_traturile"
 
 #: plug-ins/file-tiff/file-tiff.c:272
 msgid "Save Layers"
-msgstr ""
+msgstr "Salvează straturile"
 
 #: plug-ins/file-tiff/file-tiff.c:277
 msgid "Crop L_ayers"
-msgstr ""
+msgstr "Decupează st_raturile"
 
 #: plug-ins/file-tiff/file-tiff.c:278
 msgid "Crop Layers"
-msgstr ""
+msgstr "Decupează straturile"
 
 #: plug-ins/file-tiff/file-tiff.c:283
 msgid "Save _GeoTIFF data"
@@ -10884,12 +10884,12 @@ msgstr "Salvează ca date _GeoTIFF"
 
 #: plug-ins/file-tiff/file-tiff.c:284
 msgid "Save GeoTIFF data"
-msgstr ""
+msgstr "Salvează datele GeoTIFF"
 
 #: plug-ins/file-tiff/file-tiff.c:423
 #, c-format
 msgid "\"Save layers\" option not set while trying to export multiple layers."
-msgstr ""
+msgstr "Opțiunea „Salvează straturile” nu este activată, deși încercați să exportați mai multe straturi."
 
 #: plug-ins/file-tiff/file-tiff-export.c:651
 msgid ""
@@ -11188,7 +11188,7 @@ msgstr "Imagine WebP"
 
 #: plug-ins/file-webp/file-webp.c:158 plug-ins/file-webp/file-webp.c:159
 msgid "Saves files in the WebP image format"
-msgstr ""
+msgstr "Salvează fișiere în formatul de imagine WebP"
 
 #: plug-ins/file-webp/file-webp.c:168
 msgid "WebP"
@@ -11196,27 +11196,27 @@ msgstr "WebP"
 
 #: plug-ins/file-webp/file-webp.c:178
 msgid "Source _type"
-msgstr ""
+msgstr "_Tip de sursă"
 
 #: plug-ins/file-webp/file-webp.c:179
 msgid "WebP encoder preset"
-msgstr ""
+msgstr "Presetarea codorului WebP"
 
 #: plug-ins/file-webp/file-webp.c:181
 msgid "Picture"
-msgstr ""
+msgstr "Imagine"
 
 #: plug-ins/file-webp/file-webp.c:182
 msgid "Photo"
-msgstr ""
+msgstr "Fotografie"
 
 #: plug-ins/file-webp/file-webp.c:183
 msgid "Drawing"
-msgstr ""
+msgstr "Desen"
 
 #: plug-ins/file-webp/file-webp.c:184
 msgid "Icon"
-msgstr ""
+msgstr "Pictogramă"
 
 #: plug-ins/file-webp/file-webp.c:185
 msgid "Text"
@@ -11224,34 +11224,34 @@ msgstr "Text"
 
 #: plug-ins/file-webp/file-webp.c:192
 msgid "Use lossless encoding"
-msgstr ""
+msgstr "Folosește codarea fără pierderi"
 
 #: plug-ins/file-webp/file-webp.c:197
 msgid "Image _quality"
-msgstr ""
+msgstr "Calitatea _imaginii"
 
 #: plug-ins/file-webp/file-webp.c:198
 msgid "Quality of the image"
-msgstr ""
+msgstr "Calitatea imaginii"
 
 #: plug-ins/file-webp/file-webp.c:203
 msgid "Alpha q_uality"
-msgstr ""
+msgstr "Calitatea canalului al_fa"
 
 #: plug-ins/file-webp/file-webp.c:204
 msgid "Quality of the image's alpha channel"
-msgstr ""
+msgstr "Calitatea canalului alfa al imaginii"
 
 #: plug-ins/file-webp/file-webp.c:209
 msgid "Use Sharp YU_V"
-msgstr ""
+msgstr "Folosește Sharp YU_V"
 
 #. TRANSLATORS: \xe2\x86\x92 is a Unicode
 #. * "Rightward Arrow" in UTF-8 encoding.
 #.
 #: plug-ins/file-webp/file-webp.c:213
 msgid "Use sharper (but slower) RGB→YUV conversion"
-msgstr ""
+msgstr "Folosește o conversie RGB→YUV mai clară (dar mai lentă)"
 
 #: plug-ins/file-webp/file-webp.c:218
 msgid "Loop _forever"
@@ -11259,7 +11259,7 @@ msgstr "Buclă la nes_fârșit"
 
 #: plug-ins/file-webp/file-webp.c:219
 msgid "Loop animation infinitely"
-msgstr ""
+msgstr "Repetă animația la nesfârșit"
 
 #: plug-ins/file-webp/file-webp.c:224
 msgid "_Minimize output size (slower)"
@@ -11267,41 +11267,41 @@ msgstr "_Minimizează dimensiunea de ieșire (mai lent)"
 
 #: plug-ins/file-webp/file-webp.c:225
 msgid "Minimize output file size"
-msgstr ""
+msgstr "Micșorează cât mai mult fișierul rezultat"
 
 #: plug-ins/file-webp/file-webp.c:230
 msgid "Max distance between _key-frames"
-msgstr ""
+msgstr "Distanța maximă dintre cadrele-_cheie"
 
 #: plug-ins/file-webp/file-webp.c:231
 msgid "Maximum distance between keyframes"
-msgstr ""
+msgstr "Distanța maximă dintre cadrele-cheie"
 
 #: plug-ins/file-webp/file-webp.c:236
 msgid "_Default delay between frames"
-msgstr ""
+msgstr "Întârzierea _implicită dintre cadre"
 
 #: plug-ins/file-webp/file-webp.c:237
 msgid ""
 "Default delay (in milliseconds) to use when timestamps for frames are not "
 "available or forced."
-msgstr ""
+msgstr "Întârzierea implicită (în milisecunde), folosită când momentele cadrelor nu sunt disponibile sau când este forțată."
 
 #: plug-ins/file-webp/file-webp.c:243
 msgid "Use default dela_y for all frames"
-msgstr ""
+msgstr "Folosește întârzierea im_plicită pentru toate cadrele"
 
 #: plug-ins/file-webp/file-webp.c:244
 msgid "Force default delay on all frames"
-msgstr ""
+msgstr "Forțează întârzierea implicită pentru toate cadrele"
 
 #: plug-ins/file-webp/file-webp.c:249
 msgid "Save a_nimation"
-msgstr ""
+msgstr "Salvează a_nimația"
 
 #: plug-ins/file-webp/file-webp.c:250
 msgid "Use layers for animation"
-msgstr ""
+msgstr "Folosește straturile pentru animație"
 
 # hm ?
 #: plug-ins/file-webp/file-webp-dialog.c:48
@@ -15301,7 +15301,7 @@ msgstr "Descriere"
 
 #: plug-ins/metadata/metadata-editor.c:492
 msgid "Description Writer"
-msgstr ""
+msgstr "Autorul descrierii"
 
 #: plug-ins/metadata/metadata-editor.c:493
 msgid "Rating"
@@ -15343,7 +15343,7 @@ msgstr "Stat / Provincie"
 
 #: plug-ins/metadata/metadata-editor.c:507
 msgid "Postal Code"
-msgstr ""
+msgstr "Cod poștal"
 
 #: plug-ins/metadata/metadata-editor.c:508
 #: plug-ins/metadata/metadata-editor.c:522
@@ -15358,7 +15358,7 @@ msgstr "Telefon"
 
 #: plug-ins/metadata/metadata-editor.c:511
 msgid "E-mail(s)"
-msgstr ""
+msgstr "E-mail(uri)"
 
 #: plug-ins/metadata/metadata-editor.c:512
 msgid "Website(s)"
@@ -15401,7 +15401,7 @@ msgstr "Cod IPTC de subiect"
 
 #: plug-ins/metadata/metadata-editor.c:529
 msgid "Job Identifier"
-msgstr ""
+msgstr "Identificatorul lucrării"
 
 #: plug-ins/metadata/metadata-editor.c:530
 msgid "Instructions"
@@ -15439,7 +15439,7 @@ msgstr "Organizație prezentată"
 
 #: plug-ins/metadata/metadata-editor.c:550
 msgid "Organization Code"
-msgstr ""
+msgstr "Codul organizației"
 
 #: plug-ins/metadata/metadata-editor.c:552
 msgid "Event"
@@ -15684,12 +15684,12 @@ msgstr "Editează metadatele (EXIF, IPTC, XMP)"
 
 #: plug-ins/metadata/metadata-editor.c:773
 msgid "Parent's window handle"
-msgstr ""
+msgstr "Identificatorul ferestrei părinte"
 
 #: plug-ins/metadata/metadata-editor.c:774
 msgid ""
 "The opaque handle of the window to set this plug-in's dialog transient to"
-msgstr ""
+msgstr "Identificatorul opac al ferestrei față de care dialogul acestui plugin este tranzitoriu"
 
 #: plug-ins/metadata/metadata-editor.c:1178
 #, c-format
@@ -15736,7 +15736,7 @@ msgstr "Exportă metadatele"
 
 #: plug-ins/metadata/metadata-editor.c:1684
 msgid "Choose Date"
-msgstr ""
+msgstr "Alegeți data"
 
 #: plug-ins/metadata/metadata-editor.c:1688
 msgid "Set Date"
@@ -15781,7 +15781,7 @@ msgstr "Neevaluat"
 #: plug-ins/metadata/metadata-editor.c:4674
 #, c-format
 msgid "Failed to set metadata tag %s: %s"
-msgstr ""
+msgstr "Nu s-a putut stabili eticheta de metadate %s: %s"
 
 # titlu pe bară
 #: plug-ins/metadata/metadata-editor.c:5565
@@ -15820,39 +15820,39 @@ msgstr "Digitizat dintr-un material tipărit pe mediu netransparent"
 
 #: plug-ins/metadata/metadata-tags.c:192
 msgid "Original media with minor human edits"
-msgstr ""
+msgstr "Material original cu mici modificări făcute de om"
 
 #: plug-ins/metadata/metadata-tags.c:193
 msgid "Composite of captured elements"
-msgstr ""
+msgstr "Compunere din elemente capturate"
 
 #: plug-ins/metadata/metadata-tags.c:194
 msgid "Algorithmically-enhanced media"
-msgstr ""
+msgstr "Material îmbunătățit prin algoritmi"
 
 #: plug-ins/metadata/metadata-tags.c:195
 msgid "Data-driven media"
-msgstr ""
+msgstr "Material generat din date"
 
 #: plug-ins/metadata/metadata-tags.c:196
 msgid "Digital art"
-msgstr ""
+msgstr "Artă digitală"
 
 #: plug-ins/metadata/metadata-tags.c:197
 msgid "Virtual recording"
-msgstr ""
+msgstr "Înregistrare virtuală"
 
 #: plug-ins/metadata/metadata-tags.c:198
 msgid "Composite including synthetic elements"
-msgstr ""
+msgstr "Compunere care include elemente sintetice"
 
 #: plug-ins/metadata/metadata-tags.c:199
 msgid "Trained algorithmic media"
-msgstr ""
+msgstr "Material creat de un model antrenat"
 
 #: plug-ins/metadata/metadata-tags.c:200
 msgid "Pure algorithmic media"
-msgstr ""
+msgstr "Material pur algoritmic"
 
 # hm ?
 #: plug-ins/metadata/metadata-tags.c:201
@@ -16219,23 +16219,23 @@ msgstr "Creează o imagine dintr-o zonă a ecranului"
 
 #: plug-ins/screenshot/screenshot.c:166
 msgid "Shoot _area"
-msgstr ""
+msgstr "_Zona capturată"
 
 #: plug-ins/screenshot/screenshot.c:167
 msgid "The shoot type"
-msgstr ""
+msgstr "Tipul capturii"
 
 #: plug-ins/screenshot/screenshot.c:168
 msgid "Take a screenshot of a single window"
-msgstr ""
+msgstr "Capturează o singură fereastră"
 
 #: plug-ins/screenshot/screenshot.c:169
 msgid "Take a screenshot of the entire screen"
-msgstr ""
+msgstr "Capturează tot ecranul"
 
 #: plug-ins/screenshot/screenshot.c:171
 msgid "Select a region to grab"
-msgstr ""
+msgstr "Selectează o regiune de capturat"
 
 #: plug-ins/screenshot/screenshot.c:202
 msgid "Include _mouse pointer"
@@ -16243,7 +16243,7 @@ msgstr "Include indicatorul de _maus"
 
 #: plug-ins/screenshot/screenshot.c:203
 msgid "Your pointing device's cursor will be part of the image"
-msgstr ""
+msgstr "Cursorul dispozitivului de indicare va face parte din imagine"
 
 #: plug-ins/screenshot/screenshot.c:211
 msgid "Include window _decoration"
@@ -16251,43 +16251,43 @@ msgstr "Include _decorațiunile ferestrei"
 
 #: plug-ins/screenshot/screenshot.c:212
 msgid "Title bar, window borders and shadow will be part of the image"
-msgstr ""
+msgstr "Bara de titlu, marginile ferestrei și umbra vor face parte din imagine"
 
 #: plug-ins/screenshot/screenshot.c:221
 msgid "Selection d_elay"
-msgstr ""
+msgstr "Întârzierea s_elecției"
 
 #: plug-ins/screenshot/screenshot.c:222
 msgid "Delay before selection of the window or the region"
-msgstr ""
+msgstr "Întârzierea înainte de selectarea ferestrei sau a regiunii"
 
 #: plug-ins/screenshot/screenshot.c:226
 msgid "Screenshot dela_y"
-msgstr ""
+msgstr "Întârzierea capt_urii"
 
 #: plug-ins/screenshot/screenshot.c:227
 msgid "Delay before snapping the screenshot"
-msgstr ""
+msgstr "Întârzierea înainte de realizarea capturii de ecran"
 
 #: plug-ins/screenshot/screenshot.c:231
 msgid "Color _Profile"
-msgstr ""
+msgstr "_Profil de culoare"
 
 #: plug-ins/screenshot/screenshot.c:233
 msgid "Tag image with monitor profile"
-msgstr ""
+msgstr "Marchează imaginea cu profilul monitorului"
 
 #: plug-ins/screenshot/screenshot.c:234
 msgid "Convert image with sRGB"
-msgstr ""
+msgstr "Convertește imaginea la sRGB"
 
 #: plug-ins/screenshot/screenshot.c:272
 msgid "GDK initialization failed."
-msgstr ""
+msgstr "Inițializarea GDK a eșuat."
 
 #: plug-ins/screenshot/screenshot.c:310
 msgid "No screenshot backends available."
-msgstr ""
+msgstr "Nu este disponibilă nicio metodă de captură a ecranului."
 
 #: plug-ins/screenshot/screenshot.c:515
 #: plug-ins/screenshot/screenshot-x11.c:444

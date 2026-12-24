@@ -3513,27 +3513,27 @@ msgstr "Corectează balansul de alb în mod automat"
 #: app/actions/drawable-actions.c:60
 msgctxt "drawable-action"
 msgid "Toggle Drawables _Visibility"
-msgstr ""
+msgstr "Comută _vizibilitatea obiectelor grafice"
 
 #: app/actions/drawable-actions.c:66
 msgctxt "drawable-action"
 msgid "L_ock Pixels of Drawables"
-msgstr ""
+msgstr "B_lochează pixelii obiectelor grafice"
 
 #: app/actions/drawable-actions.c:68
 msgctxt "drawable-action"
 msgid "Keep the pixels on selected drawables from being modified"
-msgstr ""
+msgstr "Împiedică modificarea pixelilor din obiectele grafice selectate"
 
 #: app/actions/drawable-actions.c:74
 msgctxt "drawable-action"
 msgid "L_ock Position of Drawables"
-msgstr ""
+msgstr "B_lochează poziția obiectelor grafice"
 
 #: app/actions/drawable-actions.c:76
 msgctxt "drawable-action"
 msgid "Keep the position on selected drawables from being modified"
-msgstr ""
+msgstr "Împiedică modificarea poziției obiectelor grafice selectate"
 
 #: app/actions/drawable-actions.c:85
 msgctxt "drawable-action"
@@ -3928,7 +3928,7 @@ msgstr "Lipeș_te ca date flotante la locul lor"
 msgctxt "edit-action"
 msgid ""
 "Paste the content of the clipboard as Floating Data at its original position"
-msgstr ""
+msgstr "Lipește conținutul clipboard-ului ca date flotante, în poziția inițială"
 
 #: app/actions/edit-actions.c:213
 msgctxt "edit-action"
@@ -4052,7 +4052,7 @@ msgstr "Canalul alfa al unui strat selectat este blocat."
 #: app/actions/edit-commands.c:691
 msgid ""
 "Pasted as new layer because the target is not a single layer or layer mask."
-msgstr ""
+msgstr "S-a lipit ca strat nou, deoarece ținta nu este un singur strat sau o singură mască de strat."
 
 #: app/actions/edit-commands.c:698
 msgid "Pasted as new layer because the target is a layer group."
@@ -4064,7 +4064,7 @@ msgstr "Lipit ca strat nou deoarece pixelii țintă sunt blocați."
 
 #: app/actions/edit-commands.c:751
 msgid "There are no selected layers or channels to cut from."
-msgstr ""
+msgstr "Nu există straturi sau canale selectate din care să se taie."
 
 #: app/actions/edit-commands.c:756 app/actions/edit-commands.c:789
 #: app/actions/edit-commands.c:814
@@ -4073,7 +4073,7 @@ msgstr "(Buffer nedenumit)"
 
 #: app/actions/edit-commands.c:784
 msgid "There are no selected layers or channels to copy from."
-msgstr ""
+msgstr "Nu există straturi sau canale selectate din care să se copieze."
 
 #: app/actions/error-console-actions.c:40
 msgctxt "error-console-action"
@@ -4198,12 +4198,12 @@ msgstr "Deschide un fișier de imagine ca straturi"
 #: app/actions/file-actions.c:86
 msgctxt "file-action"
 msgid "Op_en as Link Layer..."
-msgstr ""
+msgstr "D_eschide ca strat legat..."
 
 #: app/actions/file-actions.c:87
 msgctxt "file-action"
 msgid "Open an image file as Link layer"
-msgstr ""
+msgstr "Deschide un fișier imagine ca strat legat"
 
 # hm ? sau locație ?
 #: app/actions/file-actions.c:92
@@ -4388,7 +4388,7 @@ msgstr "Deschide imaginea ca straturi"
 
 #: app/actions/file-commands.c:165
 msgid "Open Image as Link Layer"
-msgstr ""
+msgstr "Deschide imaginea ca strat legat"
 
 #: app/actions/file-commands.c:330
 msgid "No changes need to be saved"
@@ -4714,7 +4714,7 @@ msgstr "Neclaritate gaussiană _selectivă..."
 #: app/actions/filters-actions.c:342
 msgctxt "filters-action"
 msgid "_GEGL Graph..."
-msgstr ""
+msgstr "Graf _GEGL..."
 
 #: app/actions/filters-actions.c:347
 msgctxt "filters-action"
@@ -6240,19 +6240,19 @@ msgstr "Șterge această imagine"
 
 #: app/actions/items-commands.c:156 app/widgets/gimpitemtreeview.c:565
 msgid "Lock content"
-msgstr ""
+msgstr "Blochează conținutul"
 
 #: app/actions/items-commands.c:158 app/widgets/gimpitemtreeview.c:566
 msgid "Unlock content"
-msgstr ""
+msgstr "Deblochează conținutul"
 
 #: app/actions/items-commands.c:203 app/widgets/gimpitemtreeview.c:579
 msgid "Lock position"
-msgstr ""
+msgstr "Blochează poziția"
 
 #: app/actions/items-commands.c:205 app/widgets/gimpitemtreeview.c:580
 msgid "Unlock position"
-msgstr ""
+msgstr "Deblochează poziția"
 
 #: app/actions/items-commands.c:276
 msgid "There are no selected items to fill."
@@ -6260,11 +6260,11 @@ msgstr "Nu există elemente selectate de umplut."
 
 #: app/actions/items-commands.c:313
 msgid "There are no selected layers or channels to fill."
-msgstr ""
+msgstr "Nu există straturi sau canale selectate de umplut."
 
 #: app/actions/items-commands.c:358 app/actions/items-commands.c:396
 msgid "There are no selected layers or channels to stroke to."
-msgstr ""
+msgstr "Nu există straturi sau canale selectate de conturat."
 
 #: app/actions/layers-actions.c:55
 msgctxt "layers-action"
@@ -6289,12 +6289,12 @@ msgstr "Editează conținutul acestui strat de text pe canava"
 #: app/actions/layers-actions.c:67
 msgctxt "layers-action"
 msgid "Path Tool"
-msgstr ""
+msgstr "Instrument de trasee"
 
 #: app/actions/layers-actions.c:68
 msgctxt "layers-action"
 msgid "Activate the path tool on this vector layer's path"
-msgstr ""
+msgstr "Activează instrumentul de trasee pe traseul acestui strat vectorial"
 
 #: app/actions/layers-actions.c:73
 msgctxt "layers-action"
@@ -6471,22 +6471,22 @@ msgstr "Îmbină toate straturile într-unul singur și elimină transparența"
 #: app/actions/layers-actions.c:186
 msgctxt "layers-action"
 msgid "_Discard Link Information"
-msgstr ""
+msgstr "Aban_donează informațiile de legătură"
 
 #: app/actions/layers-actions.c:187
 msgctxt "layers-action"
 msgid "Turn this link layer into a normal layer"
-msgstr ""
+msgstr "Transformă acest strat legat într-un strat normal"
 
 #: app/actions/layers-actions.c:192
 msgctxt "layers-action"
 msgid "_Monitor Linked Image"
-msgstr ""
+msgstr "_Monitorizează imaginea legată"
 
 #: app/actions/layers-actions.c:193
 msgctxt "layers-action"
 msgid "Discard any transformation and monitor the linked file again"
-msgstr ""
+msgstr "Renunță la orice transformare și monitorizează din nou fișierul legat"
 
 #: app/actions/layers-actions.c:198
 msgctxt "layers-action"
@@ -6521,22 +6521,22 @@ msgstr "Deformează textul acestui strat de-a lungul traseului curent"
 #: app/actions/layers-actions.c:216
 msgctxt "layers-action"
 msgid "Fill / Stroke..."
-msgstr ""
+msgstr "Umplere / contur..."
 
 #: app/actions/layers-actions.c:217
 msgctxt "layers-action"
 msgid "Edit the fill and stroke of this vector layer"
-msgstr ""
+msgstr "Editează umplerea și conturul acestui strat vectorial"
 
 #: app/actions/layers-actions.c:222
 msgctxt "layers-action"
 msgid "Discard Vector Information"
-msgstr ""
+msgstr "Abandonează informațiile vectoriale"
 
 #: app/actions/layers-actions.c:223
 msgctxt "layers-action"
 msgid "Turn this vector layer into a normal layer"
-msgstr ""
+msgstr "Transformă acest strat vectorial într-un strat normal"
 
 #: app/actions/layers-actions.c:228
 msgctxt "layers-action"
@@ -6588,19 +6588,19 @@ msgctxt "layers-action"
 msgid ""
 "Crop the layers to the extents of their content (remove empty borders from "
 "the layer)"
-msgstr ""
+msgstr "Decupează straturile la dimensiunea conținutului (elimină marginile goale ale stratului)"
 
 #: app/actions/layers-actions.c:258 app/actions/layers-actions.c:268
 msgctxt "layers-action"
 msgid "Add La_yer Masks..."
-msgstr ""
+msgstr "Adaugă mă_ști de strat..."
 
 #: app/actions/layers-actions.c:260 app/actions/layers-actions.c:270
 msgctxt "layers-action"
 msgid ""
 "Add masks to selected layers that allows non-destructive editing of "
 "transparency"
-msgstr ""
+msgstr "Adaugă straturilor selectate măști care permit editarea nedistructivă a transparenței"
 
 #: app/actions/layers-actions.c:275
 msgctxt "layers-action"
@@ -6610,7 +6610,7 @@ msgstr "_Adaugă o mască de strat cu ultimele valori folosite"
 #: app/actions/layers-actions.c:277
 msgctxt "layers-action"
 msgid "Add mask to selected layers with last used values"
-msgstr ""
+msgstr "Adaugă mască straturilor selectate, cu ultimele valori folosite"
 
 #: app/actions/layers-actions.c:282
 msgctxt "layers-action"
@@ -6645,12 +6645,12 @@ msgstr "Lucrează pe masca de strat"
 #: app/actions/layers-actions.c:304
 msgctxt "layers-action"
 msgid "S_how Layer Masks"
-msgstr ""
+msgstr "A_rată măștile de strat"
 
 #: app/actions/layers-actions.c:310
 msgctxt "layers-action"
 msgid "_Disable Layer Masks"
-msgstr ""
+msgstr "_Dezactivează măștile de strat"
 
 #: app/actions/layers-actions.c:311
 msgctxt "layers-action"
@@ -6900,47 +6900,47 @@ msgstr "Ș_terge măștile de strat"
 #: app/actions/layers-actions.c:497
 msgctxt "layers-action"
 msgid "Remove layer masks and their effect"
-msgstr ""
+msgstr "Elimină măștile de strat și efectul lor"
 
 #: app/actions/layers-actions.c:505
 msgctxt "layers-action"
 msgid "_Masks to Selection"
-msgstr ""
+msgstr "_Măști în selecție"
 
 #: app/actions/layers-actions.c:506
 msgctxt "layers-action"
 msgid "Replace the selection with the layer masks"
-msgstr ""
+msgstr "Înlocuiește selecția cu măștile de strat"
 
 #: app/actions/layers-actions.c:511
 msgctxt "layers-action"
 msgid "_Add Masks to Selection"
-msgstr ""
+msgstr "_Adaugă măștile la selecție"
 
 #: app/actions/layers-actions.c:512
 msgctxt "layers-action"
 msgid "Add the layer masks to the current selection"
-msgstr ""
+msgstr "Adaugă măștile de strat la selecția curentă"
 
 #: app/actions/layers-actions.c:517
 msgctxt "layers-action"
 msgid "_Subtract Masks from Selection"
-msgstr ""
+msgstr "_Scade măștile din selecție"
 
 #: app/actions/layers-actions.c:518
 msgctxt "layers-action"
 msgid "Subtract the layer masks from the current selection"
-msgstr ""
+msgstr "Scade măștile de strat din selecția curentă"
 
 #: app/actions/layers-actions.c:523
 msgctxt "layers-action"
 msgid "_Intersect Masks with Selection"
-msgstr ""
+msgstr "_Intersectează măștile cu selecția"
 
 #: app/actions/layers-actions.c:524
 msgctxt "layers-action"
 msgid "Intersect the layer masks with the current selection"
-msgstr ""
+msgstr "Intersectează măștile de strat cu selecția curentă"
 
 #: app/actions/layers-actions.c:532
 msgctxt "layers-action"
@@ -6955,7 +6955,7 @@ msgstr "Înlocuiește selecția cu canalul alfa al stratului"
 #: app/actions/layers-actions.c:539
 msgctxt "layers-action"
 msgid "A_dd Alpha to Selection"
-msgstr ""
+msgstr "A_daugă alfa la selecție"
 
 #: app/actions/layers-actions.c:541
 msgctxt "layers-action"
@@ -6965,7 +6965,7 @@ msgstr "Adaugă canalul alfa al stratului la selecția curentă"
 #: app/actions/layers-actions.c:546
 msgctxt "layers-action"
 msgid "_Subtract Alpha from Selection"
-msgstr ""
+msgstr "_Scade alfa din selecție"
 
 #: app/actions/layers-actions.c:548
 msgctxt "layers-action"
@@ -6975,7 +6975,7 @@ msgstr "Scade canalul alfa al stratului din selecția curentă"
 #: app/actions/layers-actions.c:553
 msgctxt "layers-action"
 msgid "_Intersect Alpha with Selection"
-msgstr ""
+msgstr "_Intersectează alfa cu selecția"
 
 #: app/actions/layers-actions.c:555
 msgctxt "layers-action"
@@ -7012,7 +7012,7 @@ msgctxt "layers-action"
 msgid ""
 "Select the layers above each currently selected layer. Layers will not be "
 "selected outside their current group level."
-msgstr ""
+msgstr "Selectează straturile aflate deasupra fiecărui strat selectat. Nu se selectează straturi din afara grupului curent."
 
 #: app/actions/layers-actions.c:583
 msgctxt "layers-action"
@@ -7024,7 +7024,7 @@ msgctxt "layers-action"
 msgid ""
 "Select the layers below each currently selected layer. Layers will not be "
 "selected outside their current group level."
-msgstr ""
+msgstr "Selectează straturile aflate sub fiecare strat selectat. Nu se selectează straturi din afara grupului curent."
 
 #: app/actions/layers-actions.c:591
 msgctxt "layers-action"
@@ -7209,11 +7209,11 @@ msgstr "Eliminare %d straturi"
 
 #: app/actions/layers-commands.c:1118
 msgid "Discard Links"
-msgstr ""
+msgstr "Abandonează legăturile"
 
 #: app/actions/layers-commands.c:1136
 msgid "Monitor Links"
-msgstr ""
+msgstr "Monitorizează legăturile"
 
 #: app/actions/layers-commands.c:1154 app/text/gimptextlayer.c:600
 msgid "Discard Text Information"
@@ -7343,27 +7343,27 @@ msgstr "Stabilește opacitatea straturilor"
 
 #: app/actions/layers-commands.c:2123
 msgid "Set layers' blend space"
-msgstr ""
+msgstr "Stabilește spațiul de amestec al straturilor"
 
 #: app/actions/layers-commands.c:2177
 msgid "Set layers' composite space"
-msgstr ""
+msgstr "Stabilește spațiul de compunere al straturilor"
 
 #: app/actions/layers-commands.c:2231
 msgid "Set layers' composite mode"
-msgstr ""
+msgstr "Stabilește modul de compunere al straturilor"
 
 #: app/actions/layers-commands.c:2316
 msgid "Lock alpha channels"
-msgstr ""
+msgstr "Blochează canalele alfa"
 
 #: app/actions/layers-commands.c:2316
 msgid "Unlock alpha channels"
-msgstr ""
+msgstr "Deblochează canalele alfa"
 
 #: app/actions/layers-commands.c:2720
 msgid "Fill / Stroke"
-msgstr ""
+msgstr "Umplere / contur"
 
 #: app/actions/mypaint-brushes-actions.c:43
 msgctxt "mypaint-brushes-action"
@@ -7743,7 +7743,7 @@ msgstr "Pictează în lungul traseelor cu ultimele valori"
 #: app/actions/paths-actions.c:135
 msgctxt "paths-action"
 msgid "Co_py Paths"
-msgstr ""
+msgstr "Co_piază traseele"
 
 #: app/actions/paths-actions.c:140
 msgctxt "paths-action"
@@ -7753,7 +7753,7 @@ msgstr "_Lipește traseul"
 #: app/actions/paths-actions.c:145
 msgctxt "paths-action"
 msgid "E_xport Paths..."
-msgstr ""
+msgstr "E_xportă traseele..."
 
 #: app/actions/paths-actions.c:150
 msgctxt "paths-action"
@@ -7763,7 +7763,7 @@ msgstr "I_mportă un traseu..."
 #: app/actions/paths-actions.c:155
 msgctxt "paths-action"
 msgid "Path to Vector Layer"
-msgstr ""
+msgstr "Traseu în strat vectorial"
 
 #: app/actions/paths-actions.c:163
 msgctxt "paths-action"
@@ -8040,7 +8040,7 @@ msgstr "Elimină trasee"
 
 #: app/actions/paths-commands.c:497
 msgid "Paths attached to vector layers weren't deleted"
-msgstr ""
+msgstr "Traseele atașate la straturi vectoriale nu au fost șterse"
 
 #: app/actions/paths-commands.c:559
 msgid "Paths to selection"
@@ -8362,7 +8362,7 @@ msgstr "Umple conturul selecției"
 #: app/actions/select-actions.c:123
 msgctxt "select-action"
 msgid "_Fill Selection Outline with last values"
-msgstr ""
+msgstr "_Umple conturul selecției cu ultimele valori"
 
 #: app/actions/select-actions.c:124
 msgctxt "select-action"
@@ -8382,7 +8382,7 @@ msgstr "Pictează în lungul conturului selecției"
 #: app/actions/select-actions.c:135
 msgctxt "select-action"
 msgid "_Stroke Selection with last values"
-msgstr ""
+msgstr "_Conturează selecția cu ultimele valori"
 
 #: app/actions/select-actions.c:136
 msgctxt "select-action"
@@ -8748,7 +8748,7 @@ msgstr "Vertical, de la stânga la dreapta (orientare pe verticală)"
 #: app/actions/text-tool-commands.c:218
 #, c-format
 msgid "Text along path failed: %s"
-msgstr ""
+msgstr "Textul de-a lungul traseului a eșuat: %s"
 
 #: app/actions/tool-options-actions.c:58
 msgctxt "tool-options-action"
@@ -8791,27 +8791,27 @@ msgstr ""
 #: app/actions/tool-path-actions.c:45
 msgctxt "tool-path-action"
 msgid "_Delete Anchor"
-msgstr ""
+msgstr "Ș_terge ancora"
 
 #: app/actions/tool-path-actions.c:49
 msgctxt "tool-path-action"
 msgid "Shift S_tart"
-msgstr ""
+msgstr "Mută în_ceputul"
 
 #: app/actions/tool-path-actions.c:54
 msgctxt "tool-path-action"
 msgid "_Insert Anchor"
-msgstr ""
+msgstr "_Inserează o ancoră"
 
 #: app/actions/tool-path-actions.c:58
 msgctxt "tool-path-action"
 msgid "Delete _Segment"
-msgstr ""
+msgstr "Șterge _segmentul"
 
 #: app/actions/tool-path-actions.c:62
 msgctxt "tool-path-action"
 msgid "_Reverse Stroke"
-msgstr ""
+msgstr "In_versează conturul"
 
 #: app/actions/tool-preset-editor-actions.c:44
 msgctxt "tool-preset-editor-action"
@@ -10317,7 +10317,7 @@ msgstr "_OK"
 msgid ""
 "Experimental multi-display stuff!\n"
 "Click OK and have fun crashing GIMP..."
-msgstr ""
+msgstr "Funcție experimentală pentru mai multe afișaje!\nApăsați OK și distrați-vă blocând GIMP..."
 
 #: app/actions/window-commands.c:92
 msgid "Please enter the name of the new display:"
@@ -10326,7 +10326,7 @@ msgstr "Introduceți numele noului afișor:"
 #: app/actions/window-commands.c:118
 #, c-format
 msgid "Can't open display '%s'. Please try another one:"
-msgstr ""
+msgstr "Nu se poate deschide afișajul „%s”. Încercați altul:"
 
 #: app/actions/windows-actions.c:103
 msgctxt "windows-action"
@@ -10678,7 +10678,7 @@ msgstr "Culori întunecate"
 #: app/config/config-enums.c:407
 msgctxt "theme-scheme"
 msgid "System Colors"
-msgstr ""
+msgstr "Culorile sistemului"
 
 #: app/config/gimpconfig-file.c:84
 #, c-format
@@ -10714,7 +10714,7 @@ msgstr ""
 
 #: app/config/gimpcoreconfig.c:829 app/dialogs/preferences-dialog.c:1915
 msgid "Pattern syntax for searching and selecting items:"
-msgstr ""
+msgstr "Sintaxa modelelor pentru căutarea și selectarea elementelor:"
 
 #: app/config/gimpdialogconfig.c:318 app/core/gimplayer.c:408
 msgid "Layer"
@@ -10988,11 +10988,11 @@ msgstr "Exportă profilul de culoare al imaginii în mod implicit."
 
 #: app/config/gimprc-blurbs.h:237
 msgid "Export the image's comment by default."
-msgstr ""
+msgstr "Exportă comentariul imaginii în mod implicit."
 
 #: app/config/gimprc-blurbs.h:240 app/dialogs/preferences-dialog.c:1566
 msgid "Export the image's thumbnail by default"
-msgstr ""
+msgstr "Exportă miniatura imaginii în mod implicit"
 
 #. Translators: tooltip for configuration option (checkbox).
 #. * It determines how file export plug-ins handle Exif by default.
@@ -11024,7 +11024,7 @@ msgid ""
 "minimum necessary metadata changes are made, without changing modification "
 "date, synchronizing tags, or updating the software and change history "
 "metadata."
-msgstr ""
+msgstr "Când este activat, metadatele se adaugă și se actualizează automat. Când este dezactivat, se fac doar modificările strict necesare, fără a schimba data modificării, fără a sincroniza etichetele și fără a actualiza programul și istoricul modificărilor."
 
 #: app/config/gimprc-blurbs.h:270
 msgid "Try generating debug data for bug reporting when appropriate."
@@ -11034,7 +11034,7 @@ msgstr ""
 
 #: app/config/gimprc-blurbs.h:273
 msgid "Sets the preferred pen and touch input API."
-msgstr ""
+msgstr "Stabilește API-ul preferat pentru stilou și atingere."
 
 #: app/config/gimprc-blurbs.h:276
 msgid ""
@@ -11048,7 +11048,7 @@ msgstr ""
 msgid ""
 "Whether to zoom based on distance moved or time spent moving, when zooming "
 "via dragging the mouse."
-msgstr ""
+msgstr "Dacă zoomul prin tragerea mausului depinde de distanța parcursă sau de durata mișcării."
 
 #: app/config/gimprc-blurbs.h:284
 msgid ""
@@ -11074,7 +11074,7 @@ msgstr ""
 
 #: app/config/gimprc-blurbs.h:301
 msgid "The version of GIMP config files."
-msgstr ""
+msgstr "Versiunea fișierelor de configurare GIMP."
 
 #: app/config/gimprc-blurbs.h:304
 msgid "How many recently opened image filenames to keep on the File menu."
@@ -11108,7 +11108,7 @@ msgstr ""
 
 #: app/config/gimprc-blurbs.h:321
 msgid "How to handle \"Orientation\" metadata when opening a file."
-msgstr ""
+msgstr "Ce se face cu metadatele „Orientation” la deschiderea unui fișier."
 
 #: app/config/gimprc-blurbs.h:330
 msgid ""
@@ -11293,7 +11293,7 @@ msgid ""
 "When enabled, the pointer will be shown over the image while using a paint "
 "tool. If both the brush outline and pointer are disabled, the position will "
 "be indicated as unobtrusively as possibly."
-msgstr ""
+msgstr "Când este activat, indicatorul se vede deasupra imaginii în timp ce folosiți un instrument de pictură. Dacă atât conturul penelului, cât și indicatorul sunt dezactivate, poziția este marcată cât mai discret posibil."
 
 #: app/config/gimprc-blurbs.h:453
 msgid ""
@@ -11429,7 +11429,7 @@ msgstr "Activează instrumentul Selecție de pictură."
 
 #: app/config/gimprc-blurbs.h:523
 msgid "Use the new GtkListBox widget for simple lists."
-msgstr ""
+msgstr "Folosește noul widget GtkListBox pentru listele simple."
 
 #: app/config/gimprc-blurbs.h:526
 msgid "What to do when the space bar is pressed in the image window."
@@ -11519,7 +11519,7 @@ msgstr ""
 
 #: app/config/gimprc-blurbs.h:584
 msgid "Tweak font size of the graphical interface."
-msgstr ""
+msgstr "Ajustează dimensiunea fontului din interfața grafică."
 
 #: app/config/gimprc-blurbs.h:587
 msgid ""
@@ -11620,7 +11620,7 @@ msgstr ""
 
 #: app/config/gimprc-blurbs.h:630
 msgid "Sets how items are searched and selected from a textual pattern."
-msgstr ""
+msgstr "Stabilește cum se caută și se selectează elementele după un model text."
 
 #: app/config/gimprc-blurbs.h:633
 msgid "Sets the default layer name for the 'New Layer' dialog."
@@ -11708,7 +11708,7 @@ msgstr ""
 msgid ""
 "Sets the default 'Export the selected paths' state for the 'Export Path' "
 "dialog."
-msgstr ""
+msgstr "Stabilește starea implicită a opțiunii „Exportă traseele selectate” din dialogul „Exportă traseul”."
 
 #: app/config/gimprc-blurbs.h:687
 msgid "Sets the default folder path for the 'Import Path' dialog."
@@ -11838,13 +11838,13 @@ msgstr "Arată mascota GIMP în partea de sus a trusei de instrumente."
 msgid ""
 "The first color to use in the transparency checkerboard, when Transparency "
 "Type is set to Custom colors."
-msgstr ""
+msgstr "Prima culoare din tabla de șah pentru transparență, când tipul de transparență este „Culori personalizate”."
 
 #: app/config/gimprc-blurbs.h:761
 msgid ""
 "The second color to use in the transparency checkerboard, when Transparency "
 "Type is set to Custom colors."
-msgstr ""
+msgstr "A doua culoare din tabla de șah pentru transparență, când tipul de transparență este „Culori personalizate”."
 
 #: app/config/gimprc-blurbs.h:765
 msgid "Sets the manner in which transparency is displayed in images."
@@ -11899,7 +11899,7 @@ msgstr ""
 
 #: app/config/gimprc-blurbs.h:801
 msgid "There's a tradeoff between speed and quality of the zoomed-out display."
-msgstr ""
+msgstr "Este un compromis între viteza și calitatea afișării micșorate."
 
 #: app/config/gimprc-blurbs.h:808
 msgid "When enabled, a search of actions will also return inactive actions."
@@ -11991,17 +11991,17 @@ msgstr "Distribuie vertical cu goluri verticale uniforme"
 #: app/core/core-enums.c:101
 msgctxt "bucket-fill-mode"
 msgid "FG color fill"
-msgstr ""
+msgstr "Umplere cu culoarea de prim-plan"
 
 #: app/core/core-enums.c:102
 msgctxt "bucket-fill-mode"
 msgid "BG color fill"
-msgstr ""
+msgstr "Umplere cu culoarea de fundal"
 
 #: app/core/core-enums.c:103
 msgctxt "bucket-fill-mode"
 msgid "Pattern fill"
-msgstr ""
+msgstr "Umplere cu model"
 
 #: app/core/core-enums.c:132
 msgctxt "channel-border-style"
@@ -12087,7 +12087,7 @@ msgstr "Convertește în profilul de culoare sRGB sau în tonuri de gri încorpo
 #: app/core/core-enums.c:212
 msgctxt "color-profile-policy"
 msgid "Convert to preferred RGB or grayscale profile (defaulting to built-in)"
-msgstr ""
+msgstr "Convertește la profilul RGB sau în tonuri de gri preferat (implicit, cel încorporat)"
 
 #: app/core/core-enums.c:306
 msgctxt "convert-dither-type"
@@ -12447,27 +12447,27 @@ msgstr "CRITIC"
 #: app/core/core-enums.c:955
 msgctxt "metadata-rotation-policy"
 msgid "Ask what to do"
-msgstr ""
+msgstr "Întreabă ce să facă"
 
 #: app/core/core-enums.c:956
 msgctxt "metadata-rotation-policy"
 msgid "Discard metadata without rotating"
-msgstr ""
+msgstr "Abandonează metadatele fără rotire"
 
 #: app/core/core-enums.c:957
 msgctxt "metadata-rotation-policy"
 msgid "Rotate the image then discard metadata"
-msgstr ""
+msgstr "Rotește imaginea, apoi abandonează metadatele"
 
 #: app/core/core-enums.c:1030
 msgctxt "win32-pointer-input-api"
 msgid "Wintab"
-msgstr ""
+msgstr "Wintab"
 
 #: app/core/core-enums.c:1031
 msgctxt "win32-pointer-input-api"
 msgid "Windows Ink"
-msgstr ""
+msgstr "Windows Ink"
 
 #: app/core/core-enums.c:1060
 msgctxt "thumbnail-size"
@@ -12487,17 +12487,17 @@ msgstr "Mare (256x256)"
 #: app/core/core-enums.c:1091
 msgctxt "trc-type"
 msgid "Linear"
-msgstr ""
+msgstr "Liniar"
 
 #: app/core/core-enums.c:1092
 msgctxt "trc-type"
 msgid "Non-Linear"
-msgstr ""
+msgstr "Neliniar"
 
 #: app/core/core-enums.c:1093
 msgctxt "trc-type"
 msgid "Perceptual"
-msgstr ""
+msgstr "Perceptiv"
 
 #: app/core/core-enums.c:1300
 msgctxt "undo-type"
@@ -12608,7 +12608,7 @@ msgstr "Vizibilitate element"
 #: app/core/core-enums.c:1321
 msgctxt "undo-type"
 msgid "Lock/Unlock contents"
-msgstr ""
+msgstr "Blochează/deblochează conținutul"
 
 #: app/core/core-enums.c:1322 app/core/core-enums.c:1369
 msgctxt "undo-type"
@@ -12618,7 +12618,7 @@ msgstr "Blocare / Deblocare poziție"
 #: app/core/core-enums.c:1323 app/core/core-enums.c:1370
 msgctxt "undo-type"
 msgid "Lock/Unlock visibility"
-msgstr ""
+msgstr "Blochează/deblochează vizibilitatea"
 
 #: app/core/core-enums.c:1324
 msgctxt "undo-type"
@@ -12648,7 +12648,7 @@ msgstr "Adăugare strat"
 #: app/core/core-enums.c:1329
 msgctxt "undo-type"
 msgid "Add alpha channel"
-msgstr ""
+msgstr "Adaugă canal alfa"
 
 #: app/core/core-enums.c:1330 app/core/core-enums.c:1389
 msgctxt "undo-type"
@@ -12663,27 +12663,27 @@ msgstr "Aplicare măști de strat"
 #: app/core/core-enums.c:1332
 msgctxt "undo-type"
 msgid "Remove alpha channel"
-msgstr ""
+msgstr "Elimină canalul alfa"
 
 #: app/core/core-enums.c:1333
 msgctxt "undo-type"
 msgid "Lock/Unlock alpha channels"
-msgstr ""
+msgstr "Blochează/deblochează canalele alfa"
 
 #: app/core/core-enums.c:1334
 msgctxt "undo-type"
 msgid "Set layers opacity"
-msgstr ""
+msgstr "Stabilește opacitatea straturilor"
 
 #: app/core/core-enums.c:1335
 msgctxt "undo-type"
 msgid "Set layers mode"
-msgstr ""
+msgstr "Stabilește modul straturilor"
 
 #: app/core/core-enums.c:1336
 msgctxt "undo-type"
 msgid "Add channels"
-msgstr ""
+msgstr "Adaugă canale"
 
 #: app/core/core-enums.c:1337 app/core/core-enums.c:1399
 msgctxt "undo-type"
@@ -12778,12 +12778,12 @@ msgstr "Modificare paletă indexată"
 #: app/core/core-enums.c:1356
 msgctxt "undo-type"
 msgid "Hide/Unhide color profile"
-msgstr ""
+msgstr "Ascunde/arată profilul de culoare"
 
 #: app/core/core-enums.c:1361
 msgctxt "undo-type"
 msgid "Layer/Channel format"
-msgstr ""
+msgstr "Format de strat/canal"
 
 #: app/core/core-enums.c:1364
 msgctxt "undo-type"
@@ -12828,7 +12828,7 @@ msgstr "Blocare sau deblocare canal alfa"
 #: app/core/core-enums.c:1376
 msgctxt "undo-type"
 msgid "Link layer"
-msgstr ""
+msgstr "Strat legat"
 
 #: app/core/core-enums.c:1377
 msgctxt "undo-type"
@@ -12883,12 +12883,12 @@ msgstr "Convertire de strat de text"
 #: app/core/core-enums.c:1387
 msgctxt "undo-type"
 msgid "Vector layer"
-msgstr ""
+msgstr "Strat vectorial"
 
 #: app/core/core-enums.c:1388
 msgctxt "undo-type"
 msgid "Vector layer modification"
-msgstr ""
+msgstr "Modificare strat vectorial"
 
 #: app/core/core-enums.c:1390
 msgctxt "undo-type"
@@ -12948,7 +12948,7 @@ msgstr "Selectare prim-plan"
 #: app/core/core-enums.c:1406
 msgctxt "undo-type"
 msgid "Add effect"
-msgstr ""
+msgstr "Adaugă efect"
 
 #: app/core/core-enums.c:1407
 msgctxt "undo-type"
@@ -12963,7 +12963,7 @@ msgstr "Rearanjare efect"
 #: app/core/core-enums.c:1409
 msgctxt "undo-type"
 msgid "Effect modification"
-msgstr ""
+msgstr "Modificare efect"
 
 #: app/core/core-enums.c:1410
 msgctxt "undo-type"
@@ -13039,17 +13039,17 @@ msgstr "Vizualizează ca grilă"
 #: app/core/core-enums.c:1511
 msgctxt "select-method"
 msgid "Selection by basic text search"
-msgstr ""
+msgstr "Selecție prin căutare simplă de text"
 
 #: app/core/core-enums.c:1512
 msgctxt "select-method"
 msgid "Selection by regular expression search"
-msgstr ""
+msgstr "Selecție prin expresie regulată"
 
 #: app/core/core-enums.c:1513
 msgctxt "select-method"
 msgid "Selection by glob pattern search"
-msgstr ""
+msgstr "Selecție prin model glob"
 
 #. initialize babl fishes
 #: app/core/gimp.c:544 app/core/gimp.c:570
@@ -13077,34 +13077,34 @@ msgstr "Module"
 
 #: app/core/gimp-batch.c:69
 msgid "No batch interpreters are available. Batch mode disabled."
-msgstr ""
+msgstr "Nu este disponibil niciun interpretor de comenzi. Modul batch este dezactivat."
 
 #: app/core/gimp-batch.c:86
 #, c-format
 msgid "No batch interpreter specified, using '%s'.\n"
-msgstr ""
+msgstr "Nu s-a specificat niciun interpretor batch, se folosește „%s”.\n"
 
 #: app/core/gimp-batch.c:93
 msgid "No batch interpreter specified."
-msgstr ""
+msgstr "Nu s-a specificat niciun interpretor batch."
 
 #: app/core/gimp-batch.c:94 app/core/gimp-batch.c:132
 msgid "Available interpreters are:"
-msgstr ""
+msgstr "Interpretoarele disponibile sunt:"
 
 #: app/core/gimp-batch.c:112 app/core/gimp-batch.c:150
 msgid "Specify one of these interpreters as --batch-interpreter option."
-msgstr ""
+msgstr "Specificați unul dintre aceste interpretoare cu opțiunea --batch-interpreter."
 
 #. EX_UNAVAILABLE - service unavailable (sysexits.h)
 #: app/core/gimp-batch.c:128
 #, c-format
 msgid "The procedure '%s' is not a valid batch interpreter."
-msgstr ""
+msgstr "Procedura „%s” nu este un interpretor batch valid."
 
 #: app/core/gimp-batch.c:131
 msgid "Batch mode disabled."
-msgstr ""
+msgstr "Modul batch este dezactivat."
 
 #. EX_UNAVAILABLE - service unavailable (sysexits.h)
 #: app/core/gimp-batch.c:184
@@ -13140,9 +13140,9 @@ msgstr "Actualizare memorie cache de etichete"
 #, c-format
 msgid "Cut Layer"
 msgid_plural "Cut %d Layers"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Taie stratul"
+msgstr[1] "Taie %d straturi"
+msgstr[2] "Taie %d de straturi"
 
 #: app/core/gimp-edit.c:211
 msgid "Cannot cut because multiple channels are selected."
@@ -13173,44 +13173,44 @@ msgstr "Buffer global"
 msgid ""
 "Invalid AppStream metadata: failed to find default screenshot for extension "
 "\"%s\""
-msgstr ""
+msgstr "Metadate AppStream nevalide: nu s-a găsit captura de ecran implicită pentru extensia „%s”"
 
 #: app/core/gimpextension.c:310
 #, c-format
 msgid "Invalid AppStream metadata: Error loading image: \"%s\""
-msgstr ""
+msgstr "Metadate AppStream nevalide: eroare la încărcarea imaginii: „%s”"
 
 #: app/core/gimpextension.c:437
 #, c-format
 msgid "Extension AppData must be of type \"addon\", found \"%s\" instead."
-msgstr ""
+msgstr "AppData al extensiei trebuie să fie de tipul „addon”, dar s-a găsit „%s”."
 
 #: app/core/gimpextension.c:453
 #, c-format
 msgid "Extension AppData must extend \"org.gimp.GIMP\"."
-msgstr ""
+msgstr "AppData al extensiei trebuie să extindă „org.gimp.GIMP”."
 
 #: app/core/gimpextension.c:467
 #, c-format
 msgid "Extension AppData id (\"%s\") and directory (\"%s\") must be the same."
-msgstr ""
+msgstr "ID-ul AppData al extensiei („%s”) și directorul („%s”) trebuie să fie identice."
 
 #: app/core/gimpextension.c:495
 #, c-format
 msgid "Extension AppData must advertise a version in a <release> tag."
-msgstr ""
+msgstr "AppData al extensiei trebuie să anunțe o versiune într-o etichetă <release>."
 
 #: app/core/gimpextension.c:521
 #, c-format
 msgid "Unsupported <relation> \"%s\" (type %s)."
-msgstr ""
+msgstr "<relation> „%s” (tip %s) nu este suportat."
 
 #: app/core/gimpextension.c:536
 #, c-format
 msgid ""
 "<requires><id>org.gimp.GIMP</id></requires> for version comparison is "
 "mandatory."
-msgstr ""
+msgstr "<requires><id>org.gimp.GIMP</id></requires> este obligatoriu pentru compararea versiunilor."
 
 #: app/core/gimpextension.c:836
 #, c-format
@@ -13365,22 +13365,22 @@ msgstr "Nu sunt disponibile modele pentru această operație."
 #, c-format
 msgid ""
 "Fatal parse error in Photoshop resource file: RLE compressed data is corrupt."
-msgstr ""
+msgstr "Eroare fatală de analiză în fișierul de resurse Photoshop: datele comprimate RLE sunt corupte."
 
 #: app/core/gimp-utils.c:1741
 #, c-format
 msgid "This parser does not support imbricated lists."
-msgstr ""
+msgstr "Acest analizor nu suportă liste imbricate."
 
 #: app/core/gimp-utils.c:1764
 #, c-format
 msgid "<li> must be inside <ol> or <ul> tags."
-msgstr ""
+msgstr "<li> trebuie să fie în interiorul etichetelor <ol> sau <ul>."
 
 #: app/core/gimp-utils.c:1769
 #, c-format
 msgid "Unknown tag <%s>."
-msgstr ""
+msgstr "Etichetă necunoscută <%s>."
 
 #: app/core/gimpbrush-load.c:159
 #, c-format
@@ -13993,7 +13993,7 @@ msgstr "Rasterizare filtre"
 
 #: app/core/gimpdrawable-filters.c:356
 msgid "Merge filter"
-msgstr ""
+msgstr "Îmbină filtrul"
 
 #: app/core/gimpdrawable-gradient.c:125 app/core/gimpdrawable-gradient.c:137
 #: app/tools/gimpgradienttool.c:1105
@@ -14039,19 +14039,19 @@ msgstr "Transformare"
 msgid ""
 "GEGL operation '%s' has been called with a non-existent argument name '%s' "
 "(#%d)."
-msgstr ""
+msgstr "Operația GEGL „%s” a fost apelată cu un argument inexistent, „%s” (#%d)."
 
 #: app/core/gimpdrawablefilter.c:1023
 #, c-format
 msgid ""
 "GEGL operation '%s' has been called with a wrong value type for argument '%s' "
 "(#%d). Expected %s, got %s."
-msgstr ""
+msgstr "Operația GEGL „%s” a fost apelată cu un tip de valoare greșit pentru argumentul „%s” (#%d). Se aștepta %s, s-a primit %s."
 
 #: app/core/gimpdrawablefilter.c:1098
 #, c-format
 msgid "GEGL operation '%s' has been called with an invalid aux input name '%s'."
-msgstr ""
+msgstr "Operația GEGL „%s” a fost apelată cu un nume de intrare auxiliară nevalid, „%s”."
 
 #: app/core/gimpdrawablefiltermask.c:111
 #, c-format
@@ -14119,7 +14119,7 @@ msgstr "Umplere cu culoarea de fundal"
 #: app/core/gimpfilloptions.c:408
 msgctxt "undo-type"
 msgid "Fill with Middle Gray (CIELAB) Color"
-msgstr ""
+msgstr "Umple cu gri mediu (CIELAB)"
 
 #: app/core/gimpfilloptions.c:414
 msgctxt "undo-type"
@@ -14318,22 +14318,22 @@ msgstr "Măștile din grupurile de straturi au fost adăugate în %s"
 #: app/core/gimpimage.c:2964
 #, c-format
 msgid "Position locks on layer groups were added in %s"
-msgstr ""
+msgstr "Blocarea poziției pentru grupurile de straturi a fost adăugată în %s"
 
 #: app/core/gimpimage.c:2971
 #, c-format
 msgid "Alpha channel locks on layer groups were added in %s"
-msgstr ""
+msgstr "Blocarea canalului alfa pentru grupurile de straturi a fost adăugată în %s"
 
 #: app/core/gimpimage.c:2979 app/core/gimpimage.c:3046
 #, c-format
 msgid "Visibility locks were added in %s"
-msgstr ""
+msgstr "Blocarea vizibilității a fost adăugată în %s"
 
 #: app/core/gimpimage.c:2990
 #, c-format
 msgid "Format of font information in text layer was changed in %s"
-msgstr ""
+msgstr "Formatul informațiilor de font din straturile de text a fost schimbat în %s"
 
 #: app/core/gimpimage.c:2998
 #, c-format
@@ -14348,27 +14348,27 @@ msgstr "Un spațiu nou de amestec perceptiv a fost adăugat în %s"
 #: app/core/gimpimage.c:3024
 #, c-format
 msgid "Vector layers were added in %s"
-msgstr ""
+msgstr "Straturile vectoriale au fost adăugate în %s"
 
 #: app/core/gimpimage.c:3032
 #, c-format
 msgid "Link layers were added in %s"
-msgstr ""
+msgstr "Straturile legate au fost adăugate în %s"
 
 #: app/core/gimpimage.c:3055
 #, c-format
 msgid "Multiple path selection was added in %s"
-msgstr ""
+msgstr "Selecția mai multor trasee a fost adăugată în %s"
 
 #: app/core/gimpimage.c:3067
 #, c-format
 msgid "Storing color tags in path was added in %s"
-msgstr ""
+msgstr "Salvarea etichetelor de culoare în trasee a fost adăugată în %s"
 
 #: app/core/gimpimage.c:3074
 #, c-format
 msgid "Storing locks in path was added in %s"
-msgstr ""
+msgstr "Salvarea blocărilor în trasee a fost adăugată în %s"
 
 #: app/core/gimpimage.c:3088
 #, c-format
@@ -14378,7 +14378,7 @@ msgstr "Imaginile cu adâncime mare de culoare au fost adăugate în %s"
 #: app/core/gimpimage.c:3096
 #, c-format
 msgid "Encoding of high bit-depth images was fixed in %s"
-msgstr ""
+msgstr "Codarea imaginilor cu adâncime mare de biți a fost reparată în %s"
 
 #: app/core/gimpimage.c:3104
 #, c-format
@@ -14393,22 +14393,22 @@ msgstr "Suportul pentru imagini mai mari de 4GiB a fost adăugat în %s"
 #: app/core/gimpimage.c:3128
 #, c-format
 msgid "Multiple layer selection was added in %s"
-msgstr ""
+msgstr "Selecția mai multor straturi a fost adăugată în %s"
 
 #: app/core/gimpimage.c:3145
 #, c-format
 msgid "Off-canvas guides added in %s"
-msgstr ""
+msgstr "Ghidajele din afara canavalei au fost adăugate în %s"
 
 #: app/core/gimpimage.c:3156
 #, c-format
 msgid "Item set and pattern search in item's name were added in %s"
-msgstr ""
+msgstr "Seturile de elemente și căutarea după model în numele elementelor au fost adăugate în %s"
 
 #: app/core/gimpimage.c:3162
 #, c-format
 msgid "Multiple channel selection was added in %s"
-msgstr ""
+msgstr "Selecția mai multor canale a fost adăugată în %s"
 
 #: app/core/gimpimage.c:3282
 msgctxt "undo-type"
@@ -14480,16 +14480,16 @@ msgstr "Aranjare obiecte"
 
 #: app/core/gimpimage-color-profile.c:121
 msgid "Enable 'Use sRGB Profile'"
-msgstr ""
+msgstr "Activează „Folosește profilul sRGB”"
 
 #: app/core/gimpimage-color-profile.c:138
 msgid "Disable 'Use sRGB Profile'"
-msgstr ""
+msgstr "Dezactivează „Folosește profilul sRGB”"
 
 #: app/core/gimpimage-color-profile.c:202
 #, c-format
 msgid "ICC profile validation failed: Parasite's name is not '%s'"
-msgstr ""
+msgstr "Validarea profilului ICC a eșuat: numele parazitului nu este „%s”"
 
 #: app/core/gimpimage-color-profile.c:217
 msgid ""
@@ -14505,7 +14505,7 @@ msgstr "Validarea profilului ICC a eșuat: "
 
 #: app/core/gimpimage-color-profile.c:278
 msgid "Simulation ICC profile validation failed: "
-msgstr ""
+msgstr "Validarea profilului ICC de simulare a eșuat: "
 
 #: app/core/gimpimage-color-profile.c:548
 msgid ""
@@ -14522,11 +14522,11 @@ msgstr ""
 
 #: app/core/gimpimage-color-profile.c:617
 msgid "Assigning color profile"
-msgstr ""
+msgstr "Se atribuie profilul de culoare"
 
 #: app/core/gimpimage-color-profile.c:618
 msgid "Discarding color profile"
-msgstr ""
+msgstr "Se abandonează profilul de culoare"
 
 #: app/core/gimpimage-color-profile.c:622
 msgid "Assign color profile"
@@ -14534,7 +14534,7 @@ msgstr "Atribuie profilul de culoare"
 
 #: app/core/gimpimage-color-profile.c:623
 msgid "Discard color profile"
-msgstr ""
+msgstr "Abandonează profilul de culoare"
 
 #: app/core/gimpimage-color-profile.c:666
 #, c-format
@@ -14596,7 +14596,7 @@ msgstr "Convertire în culori indexate (etapa 3)"
 #, c-format
 msgctxt "undo-type"
 msgid "Convert Image to %s"
-msgstr ""
+msgstr "Convertește imaginea la %s"
 
 #. dithering
 #: app/core/gimpimage-convert-precision.c:198
@@ -14821,7 +14821,7 @@ msgstr "Nu s-a putut deschide miniatura „%s”: %s"
 #: app/display/gimpdisplayshell-dnd.c:380 app/tools/gimptransformtool.c:729
 #: app/widgets/gimpdrawabletreeview-filters.c:586
 msgid "A selected layer's pixels are locked."
-msgstr ""
+msgstr "Pixelii unui strat selectat sunt blocați."
 
 #: app/core/gimpitem.c:2226
 msgctxt "undo-type"
@@ -14840,7 +14840,7 @@ msgstr "Eliminare parazit din element"
 
 #: app/core/gimpitem-exclusive.c:65
 msgid "Set Item Exclusive Visibility"
-msgstr ""
+msgstr "Arată doar acest element"
 
 #: app/core/gimplayer-floating-selection.c:127
 msgctxt "undo-type"
@@ -15006,15 +15006,15 @@ msgstr "Strat la dimensiunea imaginii"
 
 #: app/core/gimplayer.c:2750
 msgid "Set layer's blend space"
-msgstr ""
+msgstr "Stabilește spațiul de amestec al stratului"
 
 #: app/core/gimplayer.c:2797
 msgid "Set layer's composite space"
-msgstr ""
+msgstr "Stabilește spațiul de compunere al stratului"
 
 #: app/core/gimplayer.c:2844
 msgid "Set layer's composite mode"
-msgstr ""
+msgstr "Stabilește modul de compunere al stratului"
 
 #: app/core/gimplayermask.c:87
 msgctxt "undo-type"
@@ -15055,7 +15055,7 @@ msgstr "Numărul maxim de pixeli extinși sub desenul din linii"
 
 #: app/core/gimplineart.c:363 app/core/gimplineart.c:364
 msgid "Whether or not we should perform the closing step"
-msgstr ""
+msgstr "Dacă se execută sau nu pasul de închidere"
 
 #: app/core/gimplineart.c:370
 msgid "Maximum curved closing length"
@@ -15083,47 +15083,47 @@ msgstr "Nu a fost stabilit niciun fișier"
 
 #: app/core/gimplinklayer.c:189 app/core/gimplinklayer.c:1077
 msgid "Link Layer"
-msgstr ""
+msgstr "Strat legat"
 
 #: app/core/gimplinklayer.c:197
 msgid "Rename Link Layer"
-msgstr ""
+msgstr "Redenumire strat legat"
 
 #: app/core/gimplinklayer.c:198
 msgid "Move Link Layer"
-msgstr ""
+msgstr "Mutare strat legat"
 
 #: app/core/gimplinklayer.c:199
 msgid "Scale Link Layer"
-msgstr ""
+msgstr "Scalare strat legat"
 
 #: app/core/gimplinklayer.c:200
 msgid "Resize Link Layer"
-msgstr ""
+msgstr "Redimensionare strat legat"
 
 #: app/core/gimplinklayer.c:201
 msgid "Flip Link Layer"
-msgstr ""
+msgstr "Întoarcere strat legat"
 
 #: app/core/gimplinklayer.c:202
 msgid "Rotate Link Layer"
-msgstr ""
+msgstr "Rotire strat legat"
 
 #: app/core/gimplinklayer.c:203 app/core/gimplinklayer.c:553
 msgid "Transform Link Layer"
-msgstr ""
+msgstr "Transformare strat legat"
 
 #: app/core/gimplinklayer.c:781
 msgid "Set layer link"
-msgstr ""
+msgstr "Stabilește legătura stratului"
 
 #: app/core/gimplinklayer.c:838
 msgid "Discard Link"
-msgstr ""
+msgstr "Abandonează legătura"
 
 #: app/core/gimplinklayer.c:855
 msgid "Monitor Link"
-msgstr ""
+msgstr "Monitorizează legătura"
 
 #: app/core/gimpmybrush-load.c:75
 #, c-format
@@ -15138,7 +15138,7 @@ msgstr "Deserializarea penelului MyPaint a eșuat."
 #: app/core/gimppalette.c:499
 msgctxt "undo-type"
 msgid "Change Colormap format restriction"
-msgstr ""
+msgstr "Schimbă restricția de format a paletei de culori"
 
 #. TRANSLATORS: the "%s" is an item title and "%u" is the number of
 #. occurrences for this item.
@@ -15285,7 +15285,7 @@ msgstr "Spațiu de culori nevalid al paletei ACB."
 
 #: app/core/gimppalette-load.c:987
 msgid "Invalid ACB name size."
-msgstr ""
+msgstr "Dimensiune nevalidă a numelui ACB."
 
 #: app/core/gimppalette-load.c:1055
 #, c-format
@@ -15314,21 +15314,21 @@ msgstr "Nume nevalid de paletă ASE."
 
 #: app/core/gimppalette-load.c:1251
 msgid "Invalid ASE block size."
-msgstr ""
+msgstr "Dimensiune nevalidă a blocului ASE."
 
 #: app/core/gimppalette-load.c:1267
 msgid "Invalid ASE name size."
-msgstr ""
+msgstr "Dimensiune nevalidă a numelui ASE."
 
 #: app/core/gimppalette-load.c:1396
 #, c-format
 msgid "Unable to read SBZ file"
-msgstr ""
+msgstr "Nu se poate citi fișierul SBZ"
 
 #: app/core/gimppalette-load.c:1460
 #, c-format
 msgid "Unable to open SBZ file"
-msgstr ""
+msgstr "Nu se poate deschide fișierul SBZ"
 
 #: app/core/gimppalettemru.c:125 app/core/gimppalettemru.c:271
 msgid "History Color"
@@ -15381,7 +15381,7 @@ msgstr "Eroare fatală de prelucrare în fișierul model: "
 
 #: app/core/gimppattern-load.c:378 app/core/gimppattern-load.c:385
 msgid "Error reading Photoshop pattern."
-msgstr ""
+msgstr "Eroare la citirea modelului Photoshop."
 
 #: app/core/gimppattern-save.c:52
 #, c-format
@@ -15486,7 +15486,7 @@ msgstr "Strat flotant"
 
 #: app/core/gimpsettings.c:71
 msgid "Preset"
-msgstr ""
+msgstr "Presetare"
 
 # hm ? ce gen ?
 #: app/core/gimpsettings.c:153
@@ -15589,7 +15589,7 @@ msgstr "Oglindă"
 
 #: app/core/gimpsymmetry-mirror.c:128
 msgid "Horizontal symmetry"
-msgstr ""
+msgstr "Simetrie orizontală"
 
 #: app/core/gimpsymmetry-mirror.c:129
 msgid "Reflect the initial stroke across a horizontal axis"
@@ -15597,7 +15597,7 @@ msgstr "Reflectă tușa inițială de-a lungul unei axe orizontale"
 
 #: app/core/gimpsymmetry-mirror.c:136
 msgid "Vertical symmetry"
-msgstr ""
+msgstr "Simetrie verticală"
 
 #: app/core/gimpsymmetry-mirror.c:137
 msgid "Reflect the initial stroke across a vertical axis"
@@ -15605,7 +15605,7 @@ msgstr "Reflectă tușa inițială de-a lungul unei axe verticale"
 
 #: app/core/gimpsymmetry-mirror.c:144
 msgid "Central symmetry"
-msgstr ""
+msgstr "Simetrie centrală"
 
 #: app/core/gimpsymmetry-mirror.c:145
 msgid "Invert the initial stroke through a point"
@@ -15720,7 +15720,7 @@ msgstr "Precizie"
 
 #: app/core/gimptemplate.c:212 app/widgets/gimphistogrameditor.c:128
 msgid "Linear/Perceptual"
-msgstr ""
+msgstr "Liniar/perceptiv"
 
 #: app/core/gimptemplate.c:221
 msgid "Color profile"
@@ -15728,15 +15728,15 @@ msgstr "Profil de culoare"
 
 #: app/core/gimptemplate.c:228
 msgid "Simulation profile"
-msgstr ""
+msgstr "Profil de simulare"
 
 #: app/core/gimptemplate.c:235
 msgid "Simulation Rendering Intent"
-msgstr ""
+msgstr "Intenție de randare pentru simulare"
 
 #: app/core/gimptemplate.c:243
 msgid "Use Black Point Compensation for Simulation"
-msgstr ""
+msgstr "Folosește compensarea punctului de negru pentru simulare"
 
 #: app/core/gimptemplate.c:250 app/tools/gimpbucketfilloptions.c:144
 msgid "Fill type"
@@ -16024,11 +16024,11 @@ msgstr "Convertiți imaginea în profilul de culoare sRGB încorporat?"
 
 #: app/dialogs/color-profile-import-dialog.c:107
 msgid "Keep the Embedded Working Space?"
-msgstr ""
+msgstr "Păstrați spațiul de lucru încorporat?"
 
 #: app/dialogs/color-profile-import-dialog.c:110
 msgid "Keep the image's color profile"
-msgstr ""
+msgstr "Păstrează profilul de culoare al imaginii"
 
 #: app/dialogs/color-profile-import-dialog.c:115
 msgid "_Keep"
@@ -16049,11 +16049,11 @@ msgstr "Profil încorporat"
 
 #: app/dialogs/color-profile-import-dialog.c:161
 msgid "Convert the image to the preferred grayscale color profile?"
-msgstr ""
+msgstr "Convertiți imaginea la profilul preferat în tonuri de gri?"
 
 #: app/dialogs/color-profile-import-dialog.c:163
 msgid "Convert the image to the preferred RGB color profile?"
-msgstr ""
+msgstr "Convertiți imaginea la profilul de culoare RGB preferat?"
 
 #: app/dialogs/color-profile-import-dialog.c:167
 msgid "Preferred Profile"
@@ -16066,7 +16066,7 @@ msgstr "Nu mă mai între_ba"
 
 #: app/dialogs/color-profile-import-dialog.c:224
 msgid "Your choice can later be edited in Preferences > Color Management"
-msgstr ""
+msgstr "Alegerea poate fi modificată mai târziu în Preferințe > Gestionarea culorilor"
 
 # titlu pe bară
 #: app/dialogs/convert-indexed-dialog.c:134
@@ -17240,7 +17240,7 @@ msgstr "Politica _profilului de culoare:"
 
 #: app/dialogs/preferences-dialog.c:1552
 msgid "Metadata _rotation policy:"
-msgstr ""
+msgstr "_Rotirea după metadate:"
 
 #. Export Policies
 #: app/dialogs/preferences-dialog.c:1556
@@ -17253,7 +17253,7 @@ msgstr "Exportă profilul de culoare al i_maginii în mod implicit"
 
 #: app/dialogs/preferences-dialog.c:1563
 msgid "Export the image's comment by default"
-msgstr ""
+msgstr "Exportă comentariul imaginii în mod implicit"
 
 #. Translators: label for
 #. * configuration option (checkbox).
@@ -17284,7 +17284,7 @@ msgstr "Exportă metadatele _IPTC în mod implicit atunci când sunt disponibile
 
 #: app/dialogs/preferences-dialog.c:1593
 msgid "Update metadata automatically"
-msgstr ""
+msgstr "Actualizează automat metadatele"
 
 #: app/dialogs/preferences-dialog.c:1596
 msgid "Metadata can contain sensitive information."
@@ -17355,7 +17355,7 @@ msgstr "_Clonă fără racord"
 
 #: app/dialogs/preferences-dialog.c:1687
 msgid "_Paint Select tool"
-msgstr ""
+msgstr "Instrumentul de selecție prin _pictare"
 
 #: app/dialogs/preferences-dialog.c:1702
 msgid "Use GtkListBox in simple lists"
@@ -17497,9 +17497,8 @@ msgstr "Dimensiune de previzualizare pentru de na_vigare:"
 
 #. Item
 #: app/dialogs/preferences-dialog.c:1912
-#, fuzzy
 msgid "Item search"
-msgstr "Căutare termen"
+msgstr "Căutare de elemente"
 
 # titlu
 #. Keyboard Shortcuts
@@ -17540,7 +17539,7 @@ msgstr "Selectați o temă"
 
 #: app/dialogs/preferences-dialog.c:2050
 msgid "Color scheme variant (if available)"
-msgstr ""
+msgstr "Varianta schemei de culori (dacă este disponibilă)"
 
 #: app/dialogs/preferences-dialog.c:2055 app/dialogs/welcome-dialog.c:671
 msgid "_Override icon sizes set by the theme"
@@ -17810,7 +17809,7 @@ msgstr "Dimensiunea stratului îmbinat:"
 
 #: app/dialogs/preferences-dialog.c:2492
 msgid "Merge within active groups only"
-msgstr ""
+msgstr "Îmbină doar în interiorul grupurilor active"
 
 #: app/dialogs/preferences-dialog.c:2495
 msgid "Discard invisible layers"
@@ -17857,7 +17856,7 @@ msgstr "Selectează dosarul pentru trasee exportarea traseelor"
 
 #: app/dialogs/preferences-dialog.c:2533
 msgid "Export the selected paths only"
-msgstr ""
+msgstr "Exportă doar traseele selectate"
 
 #. Import Path Dialog
 #: app/dialogs/preferences-dialog.c:2537
@@ -18925,7 +18924,7 @@ msgstr "_Aplică"
 
 #: app/dialogs/vector-layer-options-dialog.c:274
 msgid "Fill/Stroke Vector Layer"
-msgstr ""
+msgstr "Umplere/contur pentru stratul vectorial"
 
 #. Translators: the %s string will be the version, e.g. "3.0".
 #: app/dialogs/welcome-dialog.c:206
@@ -19256,32 +19255,32 @@ msgstr "Rotește vizualizarea în trepte de 15 grade"
 #: app/display/display-enums.c:621
 msgctxt "modifier-action"
 msgid "Pick a layer"
-msgstr ""
+msgstr "Alege un strat"
 
 #: app/display/display-enums.c:622
 msgctxt "modifier-action"
 msgid "Display the menu"
-msgstr ""
+msgstr "Afișează meniul"
 
 #: app/display/display-enums.c:623
 msgctxt "modifier-action"
 msgid "Custom action"
-msgstr ""
+msgstr "Acțiune personalizată"
 
 #: app/display/display-enums.c:624
 msgctxt "modifier-action"
 msgid "Change brush size in canvas pixels"
-msgstr ""
+msgstr "Schimbă dimensiunea penelului în pixeli de canava"
 
 #: app/display/display-enums.c:625
 msgctxt "modifier-action"
 msgid "Change brush radius' size in canvas pixels"
-msgstr ""
+msgstr "Schimbă raza penelului în pixeli de canava"
 
 #: app/display/display-enums.c:626
 msgctxt "modifier-action"
 msgid "Change tool opacity"
-msgstr ""
+msgstr "Schimbă opacitatea instrumentului"
 
 # hm ?
 # a fost: indisponibil
@@ -19512,11 +19511,11 @@ msgstr "Selecție strat"
 
 #: app/display/gimpdisplayshell-layer-select.c:276
 msgid "Layer Selection Moved Down"
-msgstr ""
+msgstr "Selecția straturilor a coborât"
 
 #: app/display/gimpdisplayshell-layer-select.c:277
 msgid "Layer Selection Moved Up"
-msgstr ""
+msgstr "Selecția straturilor a urcat"
 
 #: app/display/gimpdisplayshell-rotate-dialog.c:115
 msgid "Rotate View"
@@ -19594,7 +19593,7 @@ msgstr "pixeli"
 #: app/display/gimpmodifiersmanager.c:232
 #, c-format
 msgid "invalid value '%s' for contextual action"
-msgstr ""
+msgstr "valoare nevalidă „%s” pentru acțiunea contextuală"
 
 #: app/display/gimpstatusbar.c:430
 msgid "Cancel"
@@ -19604,23 +19603,23 @@ msgstr "Anulează"
 msgid ""
 "Toggle soft-proofing view when a soft-proofing profile is set\n"
 "Right-click to show the soft-proofing options"
-msgstr ""
+msgstr "Comută simularea de tipărire (soft-proofing) când este stabilit un profil\nClic dreapta pentru opțiunile de simulare"
 
 #: app/display/gimpstatusbar.c:498
 msgid "_Proof Colors"
-msgstr ""
+msgstr "Culori de _probă"
 
 #: app/display/gimpstatusbar.c:511 app/display/gimpstatusbar.c:2162
 msgid "Current Soft-Proofing Profile"
-msgstr ""
+msgstr "Profilul curent pentru simularea de tipărire (soft-proofing)"
 
 #: app/display/gimpstatusbar.c:525
 msgid "Soft-Proofing Profile"
-msgstr ""
+msgstr "Profil pentru simularea de tipărire (soft-proofing)"
 
 #: app/display/gimpstatusbar.c:534
 msgid "_Soft-proofing Profile: "
-msgstr ""
+msgstr "Profil pentru _simularea de tipărire (soft-proofing): "
 
 #: app/display/gimpstatusbar.c:543
 msgid "Perceptual"
@@ -19643,19 +19642,19 @@ msgstr "Colorimetric absolut"
 
 #: app/display/gimpstatusbar.c:553
 msgid "_Rendering Intent: "
-msgstr ""
+msgstr "Intenție de _randare: "
 
 #: app/display/gimpstatusbar.c:562
 msgid "Use _Black Point Compensation"
-msgstr ""
+msgstr "Folosește compensarea punctului de _negru"
 
 #: app/display/gimpstatusbar.c:581
 msgid "O_ptimize soft-proofing for: "
-msgstr ""
+msgstr "O_ptimizează simularea de tipărire pentru: "
 
 #: app/display/gimpstatusbar.c:590
 msgid "_Mark Out of Gamut Colors"
-msgstr ""
+msgstr "_Marchează culorile din afara gamei"
 
 #: app/display/gimpstatusbar.c:717
 #, c-format
@@ -19984,7 +19983,7 @@ msgstr "Șterge ancorele"
 
 #: app/display/gimptoolpath.c:2055
 msgid "Shift start"
-msgstr ""
+msgstr "Mută începutul"
 
 #: app/display/gimptoolpolygon.c:890
 msgid "Click to close shape"
@@ -20061,7 +20060,7 @@ msgstr "Deschiderea „%s” a eșuat: %s"
 #, c-format
 msgid ""
 "Only platform-native file paths are supported: '%s' cannot be opened as link."
-msgstr ""
+msgstr "Sunt suportate doar căile de fișiere locale: „%s” nu poate fi deschis ca legătură."
 
 #: app/file/file-open.c:977 app/file/file-save.c:132
 msgid "Not a regular file"
@@ -20124,44 +20123,44 @@ msgstr "Secvență nevalidă de caractere în URI"
 #: app/file-data/file-data-gex.c:147
 #, c-format
 msgid "Absolute path are forbidden in GIMP extension '%s': %s"
-msgstr ""
+msgstr "Căile absolute sunt interzise în extensia GIMP „%s”: %s"
 
 #: app/file-data/file-data-gex.c:158
 #, c-format
 msgid "File not allowed in root of GIMP extension '%s': %s"
-msgstr ""
+msgstr "Fișier nepermis în rădăcina extensiei GIMP „%s”: %s"
 
 #: app/file-data/file-data-gex.c:169
 #, c-format
 msgid "File not in GIMP extension '%s' folder id '%s': %s"
-msgstr ""
+msgstr "Fișierul nu este în dosarul „%2$s” al extensiei GIMP „%1$s”: %3$s"
 
 #: app/file-data/file-data-gex.c:268 app/file-data/file-data-gex.c:429
 #: app/file-data/file-data-gex.c:447 app/file-data/file-data-gex.c:464
 #: app/file-data/file-data-gex.c:478
 #, c-format
 msgid "Fatal error when uncompressing GIMP extension '%s': %s"
-msgstr ""
+msgstr "Eroare fatală la decomprimarea extensiei GIMP „%s”: %s"
 
 #: app/file-data/file-data-gex.c:312
 #, c-format
 msgid "GIMP extension '%s' directory (%s) different from AppStream id: %s"
-msgstr ""
+msgstr "Directorul extensiei GIMP „%s” (%s) diferă de ID-ul AppStream: %s"
 
 #: app/file-data/file-data-gex.c:326
 #, c-format
 msgid "GIMP extension '%s' requires an AppStream file: %s"
-msgstr ""
+msgstr "Extensia GIMP „%s” necesită un fișier AppStream: %s"
 
 #: app/file-data/file-data-gex.c:341 app/file-data/file-data-gex.c:488
 #, c-format
 msgid "Invalid GIMP extension '%s': %s"
-msgstr ""
+msgstr "Extensie GIMP nevalidă „%s”: %s"
 
 #: app/file-data/file-data-gex.c:456
 #, c-format
 msgid "Warning when uncompressing GIMP extension '%s': %s\n"
-msgstr ""
+msgstr "Avertisment la decomprimarea extensiei GIMP „%s”: %s\n"
 
 #: app/file-data/file-data-gih.c:292
 #, c-format
@@ -21508,7 +21507,7 @@ msgstr "Activează dinamica"
 
 #: app/paint/gimppaintoptions.c:350
 msgid "Apply dynamics curves to paint settings"
-msgstr ""
+msgstr "Aplică curbele de dinamică la opțiunile de pictură"
 
 #: app/paint/gimppaintoptions.c:357
 msgid "Distance of scattering"
@@ -21620,7 +21619,7 @@ msgstr "Stabiliți mai întâi o imagine sursă."
 
 #: app/paint/gimpsourcecore.c:158
 msgid "\"Registered\" alignment cannot paint on multiple drawables."
-msgstr ""
+msgstr "Alinierea „Înregistrat” nu poate picta pe mai multe obiecte grafice."
 
 #: app/paint/gimpsourceoptions.c:102 app/tools/gimpcloneoptions-gui.c:301
 #: app/tools/gimphealtool.c:106
@@ -21788,51 +21787,51 @@ msgstr "Importul traseelor din „%s” a eșuat: %s"
 
 #: app/path/gimpvectorlayer.c:160 app/tools/gimppathtool.c:833
 msgid "Vector Layer"
-msgstr ""
+msgstr "Strat vectorial"
 
 #: app/path/gimpvectorlayer.c:170
 msgid "Rename Vector Layer"
-msgstr ""
+msgstr "Redenumire strat vectorial"
 
 #: app/path/gimpvectorlayer.c:171
 msgid "Move Vector Layer"
-msgstr ""
+msgstr "Mutare strat vectorial"
 
 #: app/path/gimpvectorlayer.c:172
 msgid "Scale Vector Layer"
-msgstr ""
+msgstr "Scalare strat vectorial"
 
 #: app/path/gimpvectorlayer.c:173
 msgid "Resize Vector Layer"
-msgstr ""
+msgstr "Redimensionare strat vectorial"
 
 #: app/path/gimpvectorlayer.c:174
 msgid "Flip Vector Layer"
-msgstr ""
+msgstr "Întoarcere strat vectorial"
 
 #: app/path/gimpvectorlayer.c:175
 msgid "Rotate Vector Layer"
-msgstr ""
+msgstr "Rotire strat vectorial"
 
 #: app/path/gimpvectorlayer.c:176
 msgid "Transform Vector Layer"
-msgstr ""
+msgstr "Transformare strat vectorial"
 
 #: app/path/gimpvectorlayer.c:526
 msgid "Discard Vector Informations"
-msgstr ""
+msgstr "Abandonează informațiile vectoriale"
 
 #: app/path/gimpvectorlayer.c:650
 msgid "Discard Vector Information"
-msgstr ""
+msgstr "Abandonează informațiile vectoriale"
 
 #: app/path/gimpvectorlayeroptions.c:114
 msgid "Fill Style"
-msgstr ""
+msgstr "Stil de umplere"
 
 #: app/path/gimpvectorlayeroptions.c:126
 msgid "Stroke Style"
-msgstr ""
+msgstr "Stil de contur"
 
 #: app/pdb/channel-cmds.c:199
 msgid "Combine Masks"
@@ -21917,7 +21916,7 @@ msgstr "Prag"
 
 #: app/pdb/edit-cmds.c:93 app/pdb/edit-cmds.c:378 app/pdb/edit-cmds.c:461
 msgid "All specified drawables must belong to the same image."
-msgstr ""
+msgstr "Toate obiectele grafice specificate trebuie să aparțină aceleiași imagini."
 
 #: app/pdb/floating-sel-cmds.c:71
 msgid "Cannot remove this layer because it is not a floating selection."
@@ -21948,7 +21947,7 @@ msgstr "Scrierea fișierului „%s” a eșuat: %s"
 #, c-format
 msgctxt "PDB-error-message"
 msgid "%s name cannot be empty"
-msgstr ""
+msgstr "numele %s nu poate fi gol"
 
 #. TRANSLATOR: the first %s is a data label from the
 #. * PDB-error-data-label context. The second %s is a data
@@ -22127,7 +22126,7 @@ msgstr "Obiectul de traseu %d nu conține nicio tușă cu ID-ul %d"
 #: app/pdb/gimppdb-utils.c:789
 #, c-format
 msgid "Procedure name '%s' is not a canonical identifier"
-msgstr ""
+msgstr "Numele de procedură „%s” nu este un identificator canonic"
 
 #: app/pdb/gimppdb-utils.c:806
 msgctxt "PDB-error-data-label"
@@ -22353,13 +22352,13 @@ msgstr ""
 #: app/pdb/gimpprocedure.c:1085
 #, c-format
 msgid "Procedure '%s' returned an invalid UTF-8 string for argument '%s'."
-msgstr ""
+msgstr "Procedura „%s” a returnat un șir UTF-8 nevalid pentru argumentul „%s”."
 
 #: app/pdb/gimpprocedure.c:1095
 #, c-format
 msgid ""
 "Procedure '%s' has been called with an invalid UTF-8 string for argument '%s'."
-msgstr ""
+msgstr "Procedura „%s” a fost apelată cu un șir UTF-8 nevalid pentru argumentul „%s”."
 
 #: app/pdb/image-autocrop-cmds.c:102
 msgid "Autocrop image"
@@ -22407,7 +22406,7 @@ msgstr "Închide conturul traseului"
 
 #: app/pdb/path-cmds.c:401
 msgid "Reverse path stroke"
-msgstr ""
+msgstr "Inversează conturul traseului"
 
 #: app/pdb/path-cmds.c:446
 msgid "Translate path stroke"
@@ -22436,7 +22435,7 @@ msgstr "Extinde conturul traseului"
 #: app/pdb/pdb-cmds.c:1185 app/pdb/pdb-cmds.c:1227
 #, c-format
 msgid "Data label '%s' is not a canonical identifier"
-msgstr ""
+msgstr "Eticheta de date „%s” nu este un identificator canonic"
 
 #: app/pdb/resource-cmds.c:468
 #, c-format
@@ -22463,12 +22462,12 @@ msgstr "Stabilește atributul stratului de text"
 
 #: app/pdb/text-layer-cmds.c:246
 msgid "Set text layer markup"
-msgstr ""
+msgstr "Stabilește marcajul stratului de text"
 
 #: app/pdb/vector-layer-cmds.c:71 app/pdb/vector-layer-cmds.c:83
 #, c-format
 msgid "Failed to create vector layer"
-msgstr ""
+msgstr "Nu s-a putut crea stratul vectorial"
 
 #: app/plug-in/gimpenvirontable.c:329
 #, c-format
@@ -22553,7 +22552,7 @@ msgstr "Tip de fișier necunoscut"
 
 #: app/plug-in/gimppluginmanager-restore.c:213
 msgid "Loading extension plug-ins"
-msgstr ""
+msgstr "Se încarcă plugin-urile din extensii"
 
 #: app/plug-in/gimppluginmanager-restore.c:233
 msgid "Searching plug-ins"
@@ -22564,12 +22563,12 @@ msgstr "Căutare plugin-uri"
 msgid ""
 "Skipping potential plug-in '%s': plug-ins must be installed in "
 "subdirectories.\n"
-msgstr ""
+msgstr "Se omite posibilul plugin „%s”: plugin-urile trebuie instalate în subdirectoare.\n"
 
 #: app/plug-in/gimppluginmanager-restore.c:365
 #, c-format
 msgid "Skipping unknown file '%s' in plug-in directory.\n"
-msgstr ""
+msgstr "Se omite fișierul necunoscut „%s” din directorul de plugin-uri.\n"
 
 #: app/plug-in/gimppluginmanager-restore.c:412
 msgid "Resource configuration"
@@ -23056,7 +23055,7 @@ msgstr "Adăugare strat de text"
 
 #: app/text/gimptext-parasite.c:168
 msgid "Invalid markup format in text parasite"
-msgstr ""
+msgstr "Format de marcaj nevalid în parazitul de text"
 
 #: app/text/gimptext-parasite.c:192
 msgid "Empty text parasite"
@@ -23150,32 +23149,32 @@ msgstr "Fixă"
 #: app/text/text-enums.c:54
 msgctxt "text-outline"
 msgid "Filled"
-msgstr ""
+msgstr "Umplut"
 
 #: app/text/text-enums.c:55
 msgctxt "text-outline"
 msgid "Outlined"
-msgstr ""
+msgstr "Conturat"
 
 #: app/text/text-enums.c:56
 msgctxt "text-outline"
 msgid "Outlined and filled"
-msgstr ""
+msgstr "Conturat și umplut"
 
 #: app/text/text-enums.c:85
 msgctxt "text-outline-direction"
 msgid "Outer"
-msgstr ""
+msgstr "În exterior"
 
 #: app/text/text-enums.c:86
 msgctxt "text-outline-direction"
 msgid "Inner"
-msgstr ""
+msgstr "În interior"
 
 #: app/text/text-enums.c:87
 msgctxt "text-outline-direction"
 msgid "Centered"
-msgstr ""
+msgstr "Centrat"
 
 #: app/tools/gimpairbrushtool.c:70
 msgid "Airbrush Tool: Paint using a brush, with variable pressure"
@@ -23310,21 +23309,21 @@ msgstr[2] "%d de ghidaje vor fi aliniate sau distribuite"
 #: app/tools/gimpalignoptions.c:822
 #, c-format
 msgid "Reference layer: %s"
-msgstr ""
+msgstr "Strat de referință: %s"
 
 #: app/tools/gimpalignoptions.c:825
 #, c-format
 msgid "Reference channel: %s"
-msgstr ""
+msgstr "Canal de referință: %s"
 
 #: app/tools/gimpalignoptions.c:828
 #, c-format
 msgid "Reference path: %s"
-msgstr ""
+msgstr "Traseu de referință: %s"
 
 #: app/tools/gimpalignoptions.c:831
 msgid "Reference guide"
-msgstr ""
+msgstr "Ghidaj de referință"
 
 #: app/tools/gimpaligntool.c:132
 msgid "Align and Distribute"
@@ -23340,37 +23339,37 @@ msgstr "_Aliniere și distribuție"
 
 #: app/tools/gimpaligntool.c:529
 msgid "Arrange Objects"
-msgstr ""
+msgstr "Aranjează obiectele"
 
 #: app/tools/gimpaligntool.c:560
 msgid "Click on a layer, path or guide, or Click-Drag to pick a reference"
-msgstr ""
+msgstr "Dați clic pe un strat, traseu sau ghidaj ori faceți clic și trageți pentru a alege o referință"
 
 #: app/tools/gimpaligntool.c:564
 msgid "Click to pick this layer as reference"
-msgstr ""
+msgstr "Dați clic pentru a alege acest strat ca referință"
 
 #: app/tools/gimpaligntool.c:567
 msgid "Click to pick this guide as reference"
-msgstr ""
+msgstr "Dați clic pentru a alege acest ghidaj ca referință"
 
 #: app/tools/gimpaligntool.c:572
 msgid "Click to pick this path as reference"
-msgstr ""
+msgstr "Dați clic pentru a alege acest traseu ca referință"
 
 #: app/tools/gimpaligntool.c:579
 msgid ""
 "Click on a guide to add it to objects to align, click anywhere else to "
 "unselect all guides"
-msgstr ""
+msgstr "Dați clic pe un ghidaj ca să îl adăugați la obiectele de aliniat; clic oriunde altundeva deselectează toate ghidajele"
 
 #: app/tools/gimpaligntool.c:583
 msgid "Click to select this guide for alignment"
-msgstr ""
+msgstr "Dați clic pentru a selecta acest ghidaj pentru aliniere"
 
 #: app/tools/gimpaligntool.c:588
 msgid "Click to add this guide to the list of objects to align"
-msgstr ""
+msgstr "Dați clic pentru a adăuga acest ghidaj la lista de obiecte de aliniat"
 
 #: app/tools/gimpbrightnesscontrasttool.c:96
 msgid "Brightness-Contrast"
@@ -23448,39 +23447,39 @@ msgstr "Imaginea sursă pentru calculul desenului din linii"
 
 #: app/tools/gimpbucketfilloptions.c:222
 msgid "Manual closure in fill layer"
-msgstr ""
+msgstr "Închidere manuală în stratul de umplere"
 
 #: app/tools/gimpbucketfilloptions.c:223
 msgid ""
 "Consider pixels of selected layer and filled with the fill color as line art "
 "closure"
-msgstr ""
+msgstr "Consideră pixelii din stratul selectat care au culoarea de umplere drept închidere a desenului din linii"
 
 #: app/tools/gimpbucketfilloptions.c:250
 msgid "Stroke borders"
-msgstr ""
+msgstr "Conturează marginile"
 
 #: app/tools/gimpbucketfilloptions.c:251
 msgid "Stroke fill borders with last stroke options"
-msgstr ""
+msgstr "Conturează marginile umplerii cu ultimele opțiuni de contur"
 
 #: app/tools/gimpbucketfilloptions.c:257
 msgid "Stroke tool"
-msgstr ""
+msgstr "Instrument de conturare"
 
 #: app/tools/gimpbucketfilloptions.c:258
 msgid "The tool to stroke the fill borders with"
-msgstr ""
+msgstr "Instrumentul cu care se conturează marginile umplerii"
 
 #: app/tools/gimpbucketfilloptions.c:263
 msgid "Automatic closure"
-msgstr ""
+msgstr "Închidere automată"
 
 #: app/tools/gimpbucketfilloptions.c:264
 msgid ""
 "Geometric analysis of the stroke contours to close line arts by splines/"
 "segments"
-msgstr ""
+msgstr "Analiză geometrică a contururilor pentru a închide desenul din linii prin curbe/segmente"
 
 #: app/tools/gimpbucketfilloptions.c:270
 msgid "Maximum gap length"
@@ -23504,15 +23503,15 @@ msgstr "Criteriul folosit pentru determinarea similarității culorilor"
 #: app/tools/gimpbucketfilloptions.c:568
 msgid ""
 "Opaque pixels will be considered as line art instead of low luminance pixels"
-msgstr ""
+msgstr "Pixelii opaci vor fi considerați desen din linii, în locul celor cu luminanță redusă"
 
 #: app/tools/gimpbucketfilloptions.c:620
 msgid "No valid source drawable selected"
-msgstr ""
+msgstr "Nu este selectat niciun obiect grafic sursă valid"
 
 #: app/tools/gimpbucketfilloptions.c:622
 msgid "The source drawable has no alpha channel"
-msgstr ""
+msgstr "Obiectul grafic sursă nu are canal alfa"
 
 #. fill type
 #: app/tools/gimpbucketfilloptions.c:664
@@ -23541,17 +23540,17 @@ msgstr "(se calculează...)"
 
 #: app/tools/gimpbucketfilloptions.c:765
 msgid "Detect opacity rather than grayscale"
-msgstr ""
+msgstr "Detectează opacitatea în loc de tonurile de gri"
 
 #. Line Art Closure: frame label
 #: app/tools/gimpbucketfilloptions.c:775
 msgid "Line Art Closure"
-msgstr ""
+msgstr "Închiderea desenului din linii"
 
 #. Line Art Borders: frame label
 #: app/tools/gimpbucketfilloptions.c:806
 msgid "Fill borders"
-msgstr ""
+msgstr "Umple marginile"
 
 #: app/tools/gimpbucketfilltool.c:168
 msgid "Bucket Fill"
@@ -23571,7 +23570,7 @@ msgstr "Umplere cu găleata"
 
 #: app/tools/gimpbucketfilltool.c:597
 msgid "Cannot fill multiple layers. Select only one layer."
-msgstr ""
+msgstr "Nu se pot umple mai multe straturi. Selectați un singur strat."
 
 #: app/tools/gimpbucketfilltool.c:599 app/tools/gimpcagetool.c:231
 #: app/tools/gimpcurvestool.c:220 app/tools/gimpfiltertool.c:314
@@ -23650,16 +23649,16 @@ msgstr "Transformare de _cușcă"
 
 #: app/tools/gimpcagetool.c:229
 msgid "Cannot modify multiple layers. Select only one layer."
-msgstr ""
+msgstr "Nu se pot modifica mai multe straturi. Selectați un singur strat."
 
 #: app/tools/gimpcagetool.c:250 app/tools/gimppainttool.c:356
 #: app/tools/gimpwarptool.c:810
 msgid "The selected item's pixels are locked."
-msgstr ""
+msgstr "Pixelii elementului selectat sunt blocați."
 
 #: app/tools/gimpcagetool.c:260
 msgid "The active item is not visible."
-msgstr ""
+msgstr "Elementul activ nu este vizibil."
 
 # hm ? sau a desăvârși ?
 #: app/tools/gimpcagetool.c:766 app/tools/gimpwarptool.c:397
@@ -23683,34 +23682,34 @@ msgstr "Nu este selectată nicio sursă"
 #, c-format
 msgid "Source: %d item to itself"
 msgid_plural "Source: %d items to themselves"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Sursă: %d element către el însuși"
+msgstr[1] "Sursă: %d elemente către ele însele"
+msgstr[2] "Sursă: %d de elemente către ele însele"
 
 #: app/tools/gimpcloneoptions-gui.c:189
 msgid "All composited visible layers"
-msgstr ""
+msgstr "Toate straturile vizibile compuse"
 
 #: app/tools/gimpcloneoptions-gui.c:191
 #, c-format
 msgid "All composited visible layers from '%s'"
-msgstr ""
+msgstr "Toate straturile vizibile compuse din „%s”"
 
 #: app/tools/gimpcloneoptions-gui.c:197
 #, c-format
 msgid "Source: %d item"
 msgid_plural "Source: %d items"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Sursă: %d element"
+msgstr[1] "Sursă: %d elemente"
+msgstr[2] "Sursă: %d de elemente"
 
 #: app/tools/gimpcloneoptions-gui.c:202
 #, c-format
 msgid "Source: %d item from '%s'"
 msgid_plural "Source: %d items from '%s'"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Sursă: %d element din „%s”"
+msgstr[1] "Sursă: %d elemente din „%s”"
+msgstr[2] "Sursă: %d de elemente din „%s”"
 
 #: app/tools/gimpclonetool.c:64
 msgid "Clone Tool: Selectively copy from an image or pattern, using a brush"
@@ -23956,7 +23955,7 @@ msgstr "_Curbe..."
 #: app/tools/gimplevelstool.c:209 app/tools/gimpoffsettool.c:189
 #: app/tools/gimpthresholdtool.c:158
 msgid "Cannot modify multiple drawables. Select only one."
-msgstr ""
+msgstr "Nu se pot modifica mai multe obiecte grafice. Selectați doar unul."
 
 # hm ?
 #: app/tools/gimpcurvestool.c:411
@@ -24070,11 +24069,11 @@ msgstr "Mută selecția flotantă"
 
 #: app/tools/gimpeditselectiontool.c:1275 app/tools/gimpmovetool.c:293
 msgid "There are no paths to move."
-msgstr ""
+msgstr "Nu există trasee de mutat."
 
 #: app/tools/gimpeditselectiontool.c:1283
 msgid "A selected path's position is locked."
-msgstr ""
+msgstr "Poziția unui traseu selectat este blocată."
 
 #: app/tools/gimpeditselectiontool.c:1296 app/tools/gimpmovetool.c:338
 msgid "There is no layer to move."
@@ -24083,15 +24082,15 @@ msgstr "Nu există niciun strat de mutat."
 #: app/tools/gimpeditselectiontool.c:1305 app/tools/gimpeditselectiontool.c:1332
 #: app/tools/gimpmovetool.c:347
 msgid "The selected layer's position is locked."
-msgstr ""
+msgstr "Poziția stratului selectat este blocată."
 
 #: app/tools/gimpeditselectiontool.c:1321
 msgid "A selected channel's position is locked."
-msgstr ""
+msgstr "Poziția unui canal selectat este blocată."
 
 #: app/tools/gimpeditselectiontool.c:1343 app/tools/gimpmovetool.c:366
 msgid "A selected layer's position is locked."
-msgstr ""
+msgstr "Poziția unui strat selectat este blocată."
 
 #: app/tools/gimpellipseselecttool.c:64
 msgid "Ellipse Select"
@@ -24157,7 +24156,7 @@ msgstr "Filtru de î_mbinare"
 msgid ""
 "If enabled, the filter is immediately merged.\n"
 "Otherwise, it becomes an editable non-destructive filter."
-msgstr ""
+msgstr "Dacă este activat, filtrul se îmbină imediat.\nAltfel, devine un filtru nedistructiv, care poate fi editat."
 
 #: app/tools/gimpfiltertool.c:325 app/tools/gimpselectiontool.c:575
 #, c-format
@@ -24542,12 +24541,12 @@ msgstr "Clic-și-trageți pentru a desena un degrade"
 
 #: app/tools/gimpgradienttool.c:260
 msgid "Cannot paint on multiple drawables. Select only one."
-msgstr ""
+msgstr "Nu se poate picta pe mai multe obiecte grafice. Selectați doar unul."
 
 #: app/tools/gimpgradienttool.c:262 app/tools/gimppaintselecttool.c:352
 #: app/tools/gimpwarptool.c:783
 msgid "No active drawables."
-msgstr ""
+msgstr "Nu există obiecte grafice active."
 
 #: app/tools/gimpgradienttool.c:293 app/tools/gimpwarptool.c:824
 msgid "The selected item is not visible."
@@ -25060,11 +25059,11 @@ msgstr "_Mutare"
 
 #: app/tools/gimpmovetool.c:306
 msgid "All selected path's position are locked."
-msgstr ""
+msgstr "Poziția tuturor traseelor selectate este blocată."
 
 #: app/tools/gimpmovetool.c:358
 msgid "A selected channel's position or pixels are locked."
-msgstr ""
+msgstr "Poziția sau pixelii unui canal selectat sunt blocați."
 
 #: app/tools/gimpmybrushtool.c:79
 msgid "MyPaint Brush Tool: Use MyPaint brushes in GIMP"
@@ -25251,36 +25250,36 @@ msgstr "Conectează la implicitul penelului"
 #: app/tools/gimppaintselectoptions.c:74
 msgid ""
 "Paint over areas to mark pixels for inclusion or exclusion from selection"
-msgstr ""
+msgstr "Pictați peste zone pentru a marca pixelii care se includ în selecție sau se exclud din ea"
 
 #: app/tools/gimppaintselectoptions.c:89 app/tools/gimppaintselectoptions.c:90
 msgid "Show scribbles"
-msgstr ""
+msgstr "Arată mâzgăliturile"
 
 #: app/tools/gimppaintselecttool.c:167
 msgid "Paint Select"
-msgstr ""
+msgstr "Selecție prin pictare"
 
 #: app/tools/gimppaintselecttool.c:168
 msgid "Paint Select Tool: Select objects by painting roughly"
-msgstr ""
+msgstr "Instrumentul de selecție prin pictare: selectează obiecte pictând aproximativ peste ele"
 
 #: app/tools/gimppaintselecttool.c:169
 msgid "P_aint Select"
-msgstr ""
+msgstr "Selecție prin _pictare"
 
 #: app/tools/gimppaintselecttool.c:349
 msgid "Cannot paint select on multiple layers. Select only one layer."
-msgstr ""
+msgstr "Nu se poate selecta prin pictare pe mai multe straturi. Selectați un singur strat."
 
 #: app/tools/gimppaintselecttool.c:368
 msgid "Cannot paint select on layer groups."
-msgstr ""
+msgstr "Nu se poate selecta prin pictare pe grupuri de straturi."
 
 #: app/tools/gimppaintselecttool.c:708
 msgctxt "command"
 msgid "Paint Select"
-msgstr ""
+msgstr "Selecție prin pictare"
 
 #: app/tools/gimppainttool.c:180
 msgid "Click to paint"
@@ -25305,11 +25304,11 @@ msgstr "Nu se poate picta pe grupuri de straturi."
 
 #: app/tools/gimppainttool.c:344
 msgid "Link layers must be rasterized before they can be painted on."
-msgstr ""
+msgstr "Straturile legate trebuie rasterizate înainte de a picta pe ele."
 
 #: app/tools/gimppainttool.c:350
 msgid "Vector layers must be rasterized before they can be painted on."
-msgstr ""
+msgstr "Straturile vectoriale trebuie rasterizate înainte de a picta pe ele."
 
 #: app/tools/gimppainttool.c:747
 #, c-format
@@ -25318,7 +25317,7 @@ msgstr "%s pentru o linie dreaptă"
 
 #: app/tools/gimppainttool.c:982
 msgid "The selected drawable does not have an alpha channel."
-msgstr ""
+msgstr "Obiectul grafic selectat nu are canal alfa."
 
 #: app/tools/gimppainttool.c:993
 msgid "The selected layer's alpha channel is locked."
@@ -25326,11 +25325,11 @@ msgstr "Canalul alfa al stratului selectat este blocat."
 
 #: app/tools/gimppathoptions.c:138
 msgid "Enable Fill"
-msgstr ""
+msgstr "Activează umplerea"
 
 #: app/tools/gimppathoptions.c:144
 msgid "Enable Stroke"
-msgstr ""
+msgstr "Activează conturul"
 
 #: app/tools/gimppathoptions.c:556
 #, c-format
@@ -25353,7 +25352,7 @@ msgstr "Selecție din traseu"
 
 #: app/tools/gimppathoptions.c:577
 msgid "Create New Vector Layer"
-msgstr ""
+msgstr "Creează un strat vectorial nou"
 
 #: app/tools/gimppathtool.c:168
 msgid "Paths Tool: Create and edit paths"
@@ -25858,19 +25857,19 @@ msgstr "Arată editorul de text de pe canava"
 
 #: app/tools/gimptextoptions.c:301
 msgid "Outline width"
-msgstr ""
+msgstr "Lățimea conturului"
 
 #: app/tools/gimptextoptions.c:302
 msgid "Adjust outline width"
-msgstr ""
+msgstr "Ajustează lățimea conturului"
 
 #: app/tools/gimptextoptions.c:309
 msgid "Outline width unit"
-msgstr ""
+msgstr "Unitatea pentru lățimea conturului"
 
 #: app/tools/gimptextoptions.c:329
 msgid "Outline miter limit"
-msgstr ""
+msgstr "Limita de îmbinare a conturului"
 
 #: app/tools/gimptextoptions.c:857
 msgid "Hinting:"
@@ -26333,11 +26332,11 @@ msgstr "Nu există niciun strat de transformat."
 
 #: app/tools/gimptransformtool.c:731
 msgid "A selected layer's position and size are locked."
-msgstr ""
+msgstr "Poziția și dimensiunea unui strat selectat sunt blocate."
 
 #: app/tools/gimptransformtool.c:745
 msgid "The selection does not intersect with a selected layer."
-msgstr ""
+msgstr "Selecția nu se intersectează cu un strat selectat."
 
 #: app/tools/gimptransformtool.c:752
 msgid "There is no selection to transform."
@@ -26349,15 +26348,15 @@ msgstr "Nu există niciun traseu care să fie transformat."
 
 #: app/tools/gimptransformtool.c:774
 msgid "The selected path's strokes are locked."
-msgstr ""
+msgstr "Contururile traseului selectat sunt blocate."
 
 #: app/tools/gimptransformtool.c:776
 msgid "The selected path's position is locked."
-msgstr ""
+msgstr "Poziția traseului selectat este blocată."
 
 #: app/tools/gimptransformtool.c:778
 msgid "The selected path has no strokes."
-msgstr ""
+msgstr "Traseul selectat nu are contururi."
 
 #: app/tools/gimptransformtool.c:858
 msgid "The current transform is invalid"
@@ -26501,7 +26500,7 @@ msgstr "Conturul instrumentului de deformare"
 
 #: app/tools/gimpwarptool.c:780
 msgid "Cannot warp multiple layers. Select only one layer."
-msgstr ""
+msgstr "Nu se pot deforma mai multe straturi. Selectați un singur strat."
 
 #: app/tools/gimpwarptool.c:799
 msgid "Cannot warp layer groups."
@@ -26564,17 +26563,17 @@ msgstr "Toate straturile vizibile"
 #: app/tools/tools-enums.c:59
 msgctxt "line-art-source"
 msgid "Selected layer"
-msgstr ""
+msgstr "Stratul selectat"
 
 #: app/tools/tools-enums.c:60
 msgctxt "line-art-source"
 msgid "Layer below the selected one"
-msgstr ""
+msgstr "Stratul de sub cel selectat"
 
 #: app/tools/tools-enums.c:61
 msgctxt "line-art-source"
 msgid "Layer above the selected one"
-msgstr ""
+msgstr "Stratul de deasupra celui selectat"
 
 #: app/tools/tools-enums.c:90
 msgctxt "rect-select-mode"
@@ -26644,31 +26643,31 @@ msgstr "Tonuri de gri"
 #: app/tools/tools-enums.c:278
 msgctxt "3-dtransform-lens-mode"
 msgid "Focal length"
-msgstr ""
+msgstr "Distanță focală"
 
 #: app/tools/tools-enums.c:279
 msgctxt "3-dtransform-lens-mode"
 msgid "Field of view (relative to image)"
-msgstr ""
+msgstr "Câmp vizual (relativ la imagine)"
 
 #. Translators: this is an abbreviated version of "Field of view (relative to image)".
 #. Keep it short.
 #: app/tools/tools-enums.c:282
 msgctxt "3-dtransform-lens-mode"
 msgid "FOV (image)"
-msgstr ""
+msgstr "Câmp vizual (imagine)"
 
 #: app/tools/tools-enums.c:283
 msgctxt "3-dtransform-lens-mode"
 msgid "Field of view (relative to item)"
-msgstr ""
+msgstr "Câmp vizual (relativ la element)"
 
 #. Translators: this is an abbreviated version of "Field of view (relative to item)".
 #. Keep it short.
 #: app/tools/tools-enums.c:286
 msgctxt "3-dtransform-lens-mode"
 msgid "FOV (item)"
-msgstr ""
+msgstr "Câmp vizual (element)"
 
 # tooltip la pictogramele de după „Blochează:” la opțiunile unor panouri andocate
 #: app/tools/tools-enums.c:319
@@ -26709,12 +26708,12 @@ msgstr "Deformare netedă"
 #: app/tools/tools-enums.c:353
 msgctxt "paint-select-mode"
 msgid "Add to selection"
-msgstr ""
+msgstr "Adaugă la selecție"
 
 #: app/tools/tools-enums.c:354
 msgctxt "paint-select-mode"
 msgid "Subtract from selection"
-msgstr ""
+msgstr "Scade din selecție"
 
 #: app/widgets/gimpactioneditor.c:71
 msgid "_Search:"
@@ -27957,15 +27956,15 @@ msgstr "ID produs:"
 
 #: app/widgets/gimpdeviceinfoeditor.c:396
 msgid "Tool type:"
-msgstr ""
+msgstr "Tipul instrumentului:"
 
 #: app/widgets/gimpdeviceinfoeditor.c:401
 msgid "Tool serial:"
-msgstr ""
+msgstr "Seria instrumentului:"
 
 #: app/widgets/gimpdeviceinfoeditor.c:406
 msgid "Tool hardware ID:"
-msgstr ""
+msgstr "ID-ul hardware al instrumentului:"
 
 #: app/widgets/gimpdeviceinfoeditor.c:418 app/widgets/gimpdeviceinfoeditor.c:878
 msgid "none"
@@ -28007,16 +28006,16 @@ msgstr "Buton %d"
 #: app/widgets/gimpdeviceinfoeditor.c:903
 #, c-format
 msgid "Ring %d"
-msgstr ""
+msgstr "Inel %d"
 
 #: app/widgets/gimpdeviceinfoeditor.c:906
 #, c-format
 msgid "Strip %d"
-msgstr ""
+msgstr "Bandă %d"
 
 #: app/widgets/gimpdeviceinfoeditor.c:1152
 msgid "Select Pad Event Action"
-msgstr ""
+msgstr "Selectează acțiunea pentru evenimentul tabletei"
 
 #: app/widgets/gimpdevicestatus.c:164
 msgid "Save device status"
@@ -28136,7 +28135,7 @@ msgstr "Coboară filtrul o treaptă în stivă."
 
 #: app/widgets/gimpdrawabletreeview-filters.c:257
 msgid "Merge all active filters down."
-msgstr ""
+msgstr "Îmbină toate filtrele active."
 
 #: app/widgets/gimpdrawabletreeview-filters.c:273
 msgid "Remove the selected filter."
@@ -28231,7 +28230,7 @@ msgstr "Tip de fișier"
 #: app/widgets/gimpfileprocview.c:211
 msgctxt "File extension"
 msgid "Extensions"
-msgstr ""
+msgstr "Extensii"
 
 #: app/widgets/gimpfilleditor.c:161
 msgid "Fill BG Color"
@@ -28444,7 +28443,7 @@ msgstr "Pixeli: "
 
 #: app/widgets/gimphistogrameditor.c:152
 msgid "Count: "
-msgstr ""
+msgstr "Număr: "
 
 #: app/widgets/gimphistogrameditor.c:153
 msgid "Percentile: "
@@ -28456,7 +28455,7 @@ msgstr "Canal de histogramă"
 
 #: app/widgets/gimphistogrameditor.c:242
 msgid "Compute unique colors:"
-msgstr ""
+msgstr "Calculează culorile unice:"
 
 #: app/widgets/gimpiconpicker.c:246
 msgid "From File..."
@@ -28565,29 +28564,29 @@ msgstr "%g × %g %s"
 #, c-format
 msgid "Indexed color (monochrome)"
 msgid_plural "Indexed color (%d colors)"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Culoare indexată (monocrom)"
+msgstr[1] "Culoare indexată (%d culori)"
+msgstr[2] "Culoare indexată (%d de culori)"
 
 #: app/widgets/gimpitemtreeview.c:567
 msgid "Set Item Exclusive Content Lock"
-msgstr ""
+msgstr "Blochează doar conținutul acestui element"
 
 #: app/widgets/gimpitemtreeview.c:581
 msgid "Set Item Exclusive Position Lock"
-msgstr ""
+msgstr "Blochează doar poziția acestui element"
 
 #: app/widgets/gimpitemtreeview.c:594
 msgid "Unlock visibility"
-msgstr ""
+msgstr "Deblochează vizibilitatea"
 
 #: app/widgets/gimpitemtreeview.c:595
 msgid "Set Item Exclusive Visibility Lock"
-msgstr ""
+msgstr "Blochează doar vizibilitatea acestui element"
 
 #: app/widgets/gimpitemtreeview.c:621
 msgid "Select items by patterns and store item sets"
-msgstr ""
+msgstr "Selectează elemente după modele și salvează seturi de elemente"
 
 #: app/widgets/gimpitemtreeview.c:1743
 #, c-format
@@ -28599,15 +28598,15 @@ msgstr[2] "%d de elemente selectate"
 
 #: app/widgets/gimpitemtreeview-search.c:113
 msgid "No layer set stored"
-msgstr ""
+msgstr "Niciun set de straturi salvat"
 
 #: app/widgets/gimpitemtreeview-search.c:125
 msgid "New layer set's name"
-msgstr ""
+msgstr "Numele noului set de straturi"
 
 #: app/widgets/gimpitemtreeview-search.c:186
 msgid "Select layers by text search"
-msgstr ""
+msgstr "Selectează straturi prin căutare de text"
 
 #: app/widgets/gimpitemtreeview-search.c:187
 msgid "Text search"
@@ -28615,36 +28614,36 @@ msgstr "Căutare text"
 
 #: app/widgets/gimpitemtreeview-search.c:191
 msgid "Select layers by glob patterns"
-msgstr ""
+msgstr "Selectează straturi după modele glob"
 
 #: app/widgets/gimpitemtreeview-search.c:192
 msgid "Glob pattern search"
-msgstr ""
+msgstr "Căutare după model glob"
 
 #: app/widgets/gimpitemtreeview-search.c:196
 msgid "Select layers by regular expressions"
-msgstr ""
+msgstr "Selectează straturi după expresii regulate"
 
 #: app/widgets/gimpitemtreeview-search.c:197
 msgid "Regular Expression search"
-msgstr ""
+msgstr "Căutare după expresie regulată"
 
 #: app/widgets/gimpitemtreeview-search.c:269
 msgid "search"
-msgstr ""
+msgstr "căutare"
 
 #: app/widgets/gimpitemtreeview-search.c:270
 msgid "glob"
-msgstr ""
+msgstr "glob"
 
 #: app/widgets/gimpitemtreeview-search.c:270
 msgid "regexp"
-msgstr ""
+msgstr "regexp"
 
 #: app/widgets/gimpitemtreeview-search.c:432
 #, c-format
 msgid "Invalid regular expression: %s\n"
-msgstr ""
+msgstr "Expresie regulată nevalidă: %s\n"
 
 #: app/widgets/gimplayermodebox.c:152
 msgid "Switch to another group of modes"
@@ -28657,15 +28656,15 @@ msgstr "Blochează canalul alfa"
 
 #: app/widgets/gimplayertreeview.c:416
 msgid "Unlock alpha channel"
-msgstr ""
+msgstr "Deblochează canalul alfa"
 
 #: app/widgets/gimplayertreeview.c:417
 msgid "Set Item Exclusive Alpha Channel lock"
-msgstr ""
+msgstr "Blochează doar canalul alfa al acestui element"
 
 #: app/widgets/gimplayertreeview.c:1034
 msgid "Set layers mode"
-msgstr ""
+msgstr "Stabilește modul straturilor"
 
 #: app/widgets/gimplayertreeview.c:1242
 msgctxt "layers-action"
@@ -28681,7 +28680,7 @@ msgstr "Ancorează stratul flotant"
 #. * mask action.
 #: app/widgets/gimplayertreeview.c:1506
 msgid "No channels to create a layer mask from."
-msgstr ""
+msgstr "Nu există canale din care să se creeze o mască de strat."
 
 #: app/widgets/gimpmessagebox.c:446
 #, c-format
@@ -28693,22 +28692,22 @@ msgstr[2] "Mesajul a fost repetat de %d de ori."
 
 #: app/widgets/gimpmodifierseditor.c:196
 msgid "Click here to set a button's modifiers"
-msgstr ""
+msgstr "Dați clic aici pentru a stabili modificatorii unui buton"
 
 #: app/widgets/gimpmodifierseditor.c:208
 msgid "Modifiers cannot be customized on the primary button."
-msgstr ""
+msgstr "Modificatorii nu pot fi personalizați pentru butonul principal."
 
 #: app/widgets/gimpmodifierseditor.c:356
 #, c-format
 msgid "Editing modifiers for button %d of %s"
-msgstr ""
+msgstr "Se editează modificatorii pentru butonul %d al %s"
 
 #. TRANSLATORS: %d is an input device button number.
 #: app/widgets/gimpmodifierseditor.c:360 app/widgets/gimpmodifierseditor.c:676
 #, c-format
 msgid "Editing modifiers for button %d"
-msgstr ""
+msgstr "Se editează modificatorii pentru butonul %d"
 
 #. TRANSLATORS: first %s is modifier keys, %d is button
 #. * number, last %s is an input device (e.g. a mouse) name.
@@ -28716,19 +28715,19 @@ msgstr ""
 #: app/widgets/gimpmodifierseditor.c:659
 #, c-format
 msgid "Select Action for %s button %d of %s"
-msgstr ""
+msgstr "Selectează acțiunea pentru %s butonul %d al %s"
 
 #. TRANSLATORS: %s is modifiers key, %d is a button number.
 #: app/widgets/gimpmodifierseditor.c:664
 #, c-format
 msgid "Editing modifiers for %s button %d"
-msgstr ""
+msgstr "Se editează modificatorii pentru %s butonul %d"
 
 #. TRANSLATORS: %d is a button number, %s is the device (e.g. a mouse) name.
 #: app/widgets/gimpmodifierseditor.c:671
 #, c-format
 msgid "Select Action for button %d of %s"
-msgstr ""
+msgstr "Selectează acțiunea pentru butonul %d al %s"
 
 #: app/widgets/gimpopendialog.c:89
 msgid "Automatically Detected"
@@ -29018,19 +29017,19 @@ msgstr "Profil de cu_loare:"
 
 #: app/widgets/gimptemplateeditor.c:453
 msgid "Choose A Soft-Proofing Color Profile"
-msgstr ""
+msgstr "Alegeți un profil de culoare pentru simularea de tipărire (soft-proofing)"
 
 #: app/widgets/gimptemplateeditor.c:457
 msgid "_Soft-proofing color profile:"
-msgstr ""
+msgstr "Profil de culoare pentru _simularea de tipărire (soft-proofing):"
 
 #: app/widgets/gimptemplateeditor.c:466
 msgid "_Soft-proofing rendering intent:"
-msgstr ""
+msgstr "Intenție de randare pentru _simularea de tipărire (soft-proofing):"
 
 #: app/widgets/gimptemplateeditor.c:475
 msgid "_Use Black Point Compensation"
-msgstr ""
+msgstr "_Folosește compensarea punctului de negru"
 
 #: app/widgets/gimptemplateeditor.c:499
 msgid "Comme_nt:"
@@ -32693,7 +32692,7 @@ msgstr "Mută marginea spre interior sau spre exterior. Un pixel spre interior e
 #: app/actions/windows-actions.c
 msgctxt "windows-action"
 msgid "_Easy Mode"
-msgstr "_Modul Ușor"
+msgstr "_Easy Mode"
 
 #: app/actions/windows-actions.c
 msgctxt "windows-action"
@@ -32702,7 +32701,7 @@ msgstr "Un aspect simplu, cu operațiile de zi cu zi explicate pe înțelesul tu
 
 #: app/actions/windows-actions.c
 msgid "Easy Mode has no docks"
-msgstr "Modul Ușor nu are panouri andocate"
+msgstr "Easy Mode nu are panouri andocate"
 
 #: app/config/gimprc-blurbs.h
 msgid "Show a simple layout for beginners instead of the menus and panels."
@@ -32710,11 +32709,11 @@ msgstr "Arată un aspect simplu pentru începători în locul meniurilor și pan
 
 #: app/display/gimptooloptionsbar.c
 msgid "Classic Layout"
-msgstr "Aspect clasic"
+msgstr "Modul clasic"
 
 #: app/display/gimptooloptionsbar.c
 msgid "Easy Mode"
-msgstr "Modul Ușor"
+msgstr "Easy Mode"
 
 #: app/display/gimptooloptionsbar.c
 msgid "Back to all menus, tools and panels. Your picture stays as it is"
@@ -32734,7 +32733,7 @@ msgstr "Nu se potrivește cu ce este selectat acum."
 
 #: app/display/gimpeasypanel.c
 msgid "Open a photo"
-msgstr "Deschide o fotografie"
+msgstr "Deschide o poză"
 
 #: app/display/gimpeasypanel.c
 msgid "Choose a picture from your computer"
@@ -32770,7 +32769,7 @@ msgstr "Când ai terminat"
 
 #: app/display/gimpeasypanel.c
 msgid "Save as a photo"
-msgstr "Salvează ca fotografie"
+msgstr "Salvează ca poză"
 
 #: app/display/gimpeasypanel.c
 msgid "JPG or PNG, to share, print or upload"
@@ -32798,11 +32797,11 @@ msgstr "Luminozitate și contrast"
 
 #: app/display/gimpeasypanel.c
 msgid "Lighter, darker, softer or stronger"
-msgstr "Mai luminos, mai întunecat, mai blând sau mai puternic"
+msgstr "Mai luminos, mai întunecat, contrast mai slab sau mai puternic"
 
 #: app/display/gimpeasypanel.c
 msgid "Rescue dark or bright areas"
-msgstr "Salvează zonele prea întunecate sau luminoase"
+msgstr "Repară zonele prea întunecate sau prea luminoase"
 
 #: app/display/gimpeasypanel.c
 msgid "Shows what is hidden in shadows or in a bright sky"
@@ -32994,7 +32993,7 @@ msgstr "Inversează interiorul cu exteriorul"
 
 #: app/display/gimpeasypanel.c
 msgid "Choose nothing"
-msgstr "Nu alege nimic"
+msgstr "Deselectează tot"
 
 #: app/display/gimpeasypanel.c
 msgid "To work on the whole picture again"
@@ -33058,7 +33057,7 @@ msgstr "Fețe în umbră, dinți, ochi"
 
 #: app/display/gimpeasypanel.c
 msgid "Paint over it. More often is lighter."
-msgstr "Pictează peste ea. Cu cât mai des, cu atât mai luminos."
+msgstr "Pictează peste ea. Cu cât insiști, cu atât se luminează."
 
 #: app/display/gimpeasypanel.c
 msgid "Make a place darker"
@@ -33070,7 +33069,7 @@ msgstr "Cer luminos și reflexii"
 
 #: app/display/gimpeasypanel.c
 msgid "Paint over it. More often is darker."
-msgstr "Pictează peste ea. Cu cât mai des, cu atât mai întunecat."
+msgstr "Pictează peste ea. Cu cât insiști, cu atât se întunecă."
 
 #: app/display/gimpeasypanel.c
 msgid "Blur a place"
@@ -33078,11 +33077,11 @@ msgstr "Estompează o zonă"
 
 #: app/display/gimpeasypanel.c
 msgid "Hides details, or calms the background"
-msgstr "Ascunde detalii sau liniștește fundalul"
+msgstr "Ascunde detalii sau face fundalul mai discret"
 
 #: app/display/gimpeasypanel.c
 msgid "Paint over it. More often is stronger."
-msgstr "Pictează peste ea. Cu cât mai des, cu atât mai puternic."
+msgstr "Pictează peste ea. Cu cât insiști, cu atât efectul e mai puternic."
 
 #: app/display/gimpeasypanel.c
 msgid "Erase"
@@ -33094,7 +33093,7 @@ msgstr "Șterge porțiuni, ca o gumă"
 
 #: app/display/gimpeasypanel.c
 msgid "Paint over what should go."
-msgstr "Pictează peste ce trebuie să dispară."
+msgstr "Pictează peste ce vrei să ștergi."
 
 #: app/display/gimpeasypanel.c
 msgid "Soft lines"
@@ -33126,7 +33125,7 @@ msgstr "Dă clic în zonă."
 
 #: app/display/gimpeasypanel.c
 msgid "Blend of colors"
-msgstr "Trecere de culori"
+msgstr "Trecere între culori"
 
 #: app/display/gimpeasypanel.c
 msgid "From one color to another"
@@ -33134,7 +33133,7 @@ msgstr "De la o culoare la alta"
 
 #: app/display/gimpeasypanel.c
 msgid "Drag in the direction of the blend, then press Enter."
-msgstr "Trage în direcția trecerii, apoi apasă Enter."
+msgstr "Trage în direcția în care să se schimbe culoarea, apoi apasă Enter."
 
 #: app/display/gimpeasypanel.c
 msgid "Take a color from the picture"
@@ -33350,7 +33349,7 @@ msgstr "Dă-i alt aspect"
 
 #: app/display/gimpeasypanel.c
 msgid "Everything you add lies on its own sheet, on top of the others. Click on one to work on it, click on the eye to hide it."
-msgstr "Tot ce adaugi stă pe propria foaie, deasupra celorlalte. Dă clic pe una ca să lucrezi la ea, dă clic pe ochi ca să o ascunzi."
+msgstr "Tot ce adaugi stă pe un strat separat, deasupra celorlalte. Dă clic pe unul ca să lucrezi la el sau pe ochi ca să îl ascunzi."
 
 #: app/display/gimpeasypanel.c
 msgid "Your color:"
@@ -33386,7 +33385,7 @@ msgstr "Salvează ca să continui mai târziu. Păstrează straturile și textel
 
 #: app/display/gimpeasypanel.c
 msgid "Save as Photo"
-msgstr "Salvează ca foto"
+msgstr "Salvează ca poză"
 
 #: app/display/gimpeasypanel.c
 msgid "Save as JPG or PNG, to share, print or upload"
@@ -33560,7 +33559,7 @@ msgstr "Uimit"
 
 #: app/display/gimpeasyfaces.c
 msgid "Smug"
-msgstr "Șiret"
+msgstr "Șmecher"
 
 #: app/display/gimpeasyfaces.c
 msgid "Crying"
@@ -33632,7 +33631,7 @@ msgstr "Drăcușor"
 
 #: app/display/gimpeasyfaces.c
 msgid "Santa"
-msgstr "Crăciun"
+msgstr "Moș Crăciun"
 
 #: app/display/gimpeasyfaces.c
 msgid "In love"
@@ -33656,7 +33655,7 @@ msgstr "Pistrui"
 
 #: app/display/gimpeasyfaces.c
 msgid "Doll cheeks"
-msgstr "Păpușă"
+msgstr "Obraji de păpușă"
 
 #: app/display/gimpeasyfaces.c
 msgid "Clown"
@@ -33716,7 +33715,7 @@ msgstr "Cât de mult: %s"
 
 #: app/display/gimpeasyfaces.c
 msgid "No face was found in this photo. It works best with faces that look at the camera and are not too small."
-msgstr "Nu s-a găsit nicio față în această fotografie. Merge cel mai bine cu fețe care privesc spre cameră și nu sunt prea mici."
+msgstr "Nu s-a găsit nicio față în această poză. Merge cel mai bine cu fețe care privesc spre cameră și nu sunt prea mici."
 
 #: app/display/gimpeasyfaces.c
 msgid "Faces can not be found on this computer, a part of GIMPCraft is missing."
@@ -33849,7 +33848,7 @@ msgstr "Fire de păr, bretele, etichete"
 
 #: app/display/gimpeasypanel.c
 msgid "Whatever should not be there"
-msgstr "Tot ce nu ar trebui să se vadă"
+msgstr "Orice nu ar trebui să fie acolo"
 
 #: app/display/gimpeasypanel.c
 msgid "Push into shape"
@@ -33877,11 +33876,11 @@ msgstr "1:1, se potrivește oriunde"
 
 #: app/display/gimpeasypanel.c
 msgid "Portrait post"
-msgstr "Postare verticală"
+msgstr "Postare pe înălțime"
 
 #: app/display/gimpeasypanel.c
 msgid "4:5, the largest in a feed"
-msgstr "4:5, cea mai mare în flux"
+msgstr "4:5, ocupă cel mai mult loc în feed"
 
 #: app/display/gimpeasypanel.c
 msgid "9:16, fills the screen of a phone"
@@ -34017,7 +34016,7 @@ msgstr "Mai puțină roșeață"
 
 #: app/display/gimpeasyportrait.c
 msgid "Calms red cheeks and noses"
-msgstr "Calmează obrajii și nasul roșii"
+msgstr "Pentru obraji și nas înroșite"
 
 #: app/display/gimpeasyportrait.c
 msgid "Less shine"
@@ -34028,12 +34027,12 @@ msgid "Like powder on the forehead and the nose"
 msgstr "Ca pudra pe frunte și pe nas"
 
 #: app/display/gimpeasyportrait.c
-msgid "Dark circles"
-msgstr "Cearcăne"
+msgid "Fewer dark circles"
+msgstr "Reduce cearcănele"
 
 #: app/display/gimpeasyportrait.c
-msgid "Looks rested, also after a long night"
-msgstr "Aspect odihnit, chiar și după o noapte lungă"
+msgid "Below the eyes. Looks rested, also after a long night"
+msgstr "Sub ochi. Aspect odihnit, chiar și după o noapte lungă"
 
 #: app/display/gimpeasyportrait.c
 msgid "Eyes and smile"
@@ -34129,7 +34128,7 @@ msgstr "Pictează unde a rămas ceva pe dinafară"
 
 #: app/display/gimpeasyportrait.c
 msgid "Rub away"
-msgstr "Șterge"
+msgstr "Radieră"
 
 #: app/display/gimpeasyportrait.c
 msgid "Paint where nothing should change"
@@ -34190,3 +34189,55 @@ msgstr "Cât de mari sunt petele, în pixeli"
 #: app/operations/gimpoperationportrait.c
 msgid "The color for lips, cheeks and hair"
 msgstr "Culoarea pentru buze, obraji și păr"
+
+#: app/display/gimpeasyfaces.c
+msgid "Drag it on the photo to move it. Drag a corner to resize it, or next to it to turn it."
+msgstr "Trage de el pe poză ca să îl muți. Trage de un colț ca să îl mărești sau să îl micșorezi, iar pe lângă el ca să îl rotești."
+
+#: app/display/gimpeasyfaces.c
+msgid "Smaller or bigger"
+msgstr "Mai mic sau mai mare"
+
+#: app/display/gimpeasyfaces.c
+msgid "Automatic place"
+msgstr "Așază automat"
+
+#: app/display/gimpeasyfaces.c
+msgid "Puts it back where it was found to fit"
+msgstr "Îl pune la loc, unde l-a așezat programul"
+
+#: app/display/gimpeasyportrait.c
+msgid "Smudged mascara"
+msgstr "Șterge rimelul curs"
+
+#: app/display/gimpeasyportrait.c
+msgid "Takes black traces off the cheeks"
+msgstr "Curăță urmele negre de pe obraji"
+
+#: app/display/gimpeasyportrait.c
+msgid "Less foundation"
+msgstr "Mai puțin fond de ten"
+
+#: app/display/gimpeasyportrait.c
+msgid "The skin gets its own color and texture back"
+msgstr "Pielea își recapătă culoarea și textura naturală"
+
+#: app/display/gimpeasypanel.c
+msgid "The one of this computer"
+msgstr "Limba calculatorului"
+
+#: app/tools/gimpfaceitemtool.c
+msgid "Arrange"
+msgstr "Aranjează"
+
+#: app/tools/gimpfaceitemtool.c
+msgid "Arrange Tool: Move, resize and turn what a face wears"
+msgstr "Instrumentul de aranjare: mută, redimensionează și rotește ce poartă o față"
+
+#: app/tools/gimpfaceitemtool.c
+msgid "_Arrange"
+msgstr "_Aranjează"
+
+#: app/tools/gimpfaceitemtool.c
+msgid "Click on something to wear in Fun Faces"
+msgstr "Dă clic pe un accesoriu în „Fețe haioase”"
