@@ -457,10 +457,13 @@ gimp_update_auto_check (GimpCoreConfig *config,
                         gboolean        files_loaded)
 {
   gboolean is_update;
+  gboolean is_first_run;
   gint64   prev_update_timestamp;
   gint64   current_timestamp;
 
-  is_update = (config->config_version == NULL ||
+  is_first_run = (config->config_version == NULL);
+
+  is_update = (is_first_run ||
                gimp_version_cmp (GIMP_VERSION,
                                  config->config_version) > 0);
 
@@ -480,16 +483,17 @@ gimp_update_auto_check (GimpCoreConfig *config,
   if (is_update || GIMP_GUI_CONFIG (config)->show_welcome_dialog)
     {
 #ifndef GIMP_CONSOLE_COMPILATION
-      /* If GIMP was just updated and this is the first time the new
-       * version is run, display a welcome dialog and do not check for
-       * updates right now. Otherwise, if the user has set the welcome
-       * dialog to always appear on load, show the Create page on start.
+      /* Display the welcome dialog only the first time after GIMPCraft
+       * was installed, and not after an update. Otherwise, if the user
+       * has set the welcome dialog to always appear on load, show the
+       * Create page on start.
        * The only exception is if they intentionally opened GIMP with
        * images on start.
        */
       if (! gimp->no_interface &&
-          (is_update || ! files_loaded))
-        gtk_window_present (GTK_WINDOW (welcome_dialog_create (gimp, is_update)));
+          (is_first_run ||
+           (GIMP_GUI_CONFIG (config)->show_welcome_dialog && ! files_loaded)))
+        gtk_window_present (GTK_WINDOW (welcome_dialog_create (gimp, is_first_run)));
 
       /* Do not check for new updates when GIMP was just updated. */
       if (is_update)

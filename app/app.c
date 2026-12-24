@@ -503,6 +503,11 @@ app_activate_callback (GimpCoreApp *app,
                 "prev-language",  current_language,
                 NULL);
 
+  /* Nothing is saved by itself while the welcome dialog is open. If the
+   * program does not end properly then, it must not appear again.
+   */
+  gimp_rc_save (GIMP_RC (gimp->edit_config));
+
   /*  Load the images given on the command-line. */
   if (filenames != NULL)
     {
