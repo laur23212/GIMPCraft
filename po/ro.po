@@ -32928,8 +32928,8 @@ msgid "A person, a car, a flower"
 msgstr "O persoană, o mașină, o floare"
 
 #: app/display/gimpeasypanel.c
-msgid "Point at something. When it turns blue, click. Hold Shift to add more, Ctrl to take something away."
-msgstr "Indică ceva. Când devine albastru, dă clic. Ține apăsat Shift ca să adaugi, Ctrl ca să scoți ceva."
+msgid "Point at something. When it turns blue, click. Click or paint on more to add it. To take something away, hold Ctrl and paint over it."
+msgstr "Indică ceva. Când devine albastru, dă clic. Dă clic sau pictează în continuare ca să adaugi. Ca să scoți ceva, ține apăsat Ctrl și pictează peste el."
 
 #: app/display/gimpeasypanel.c
 msgid "Paint over it"
@@ -33927,8 +33927,8 @@ msgid "Also from group photos, and large things"
 msgstr "Și din poze de grup, și obiecte mari"
 
 #: app/display/gimpeasypanel.c
-msgid "Point at the person and click. Hold Shift to add more, for example a shadow. Then:"
-msgstr "Arată spre persoană și fă clic. Ține apăsat Shift ca să adaugi, de exemplu, umbra. Apoi:"
+msgid "Click on the person. Is something missing, like a shadow? Hold the mouse button and paint over it. Too much? Hold Ctrl and paint over that. Then:"
+msgstr "Dă clic pe persoană. Lipsește ceva, de exemplu umbra? Ține apăsat butonul mouse-ului și pictează peste ea. S-a selectat prea mult? Ține apăsat Ctrl și pictează acolo. Apoi:"
 
 #: app/display/gimpeasypanel.c
 msgid "Remove something small"
@@ -33995,8 +33995,8 @@ msgid "Choose two to nine photos"
 msgstr "Alege între două și nouă fotografii"
 
 #: app/display/gimpeasypanel.c
-msgid "Remove it"
-msgstr "Șterge"
+msgid "Remove with AI"
+msgstr "Șterge cu AI"
 
 #: app/display/gimpeasyportrait.c
 msgid "Skin"
@@ -34241,3 +34241,55 @@ msgstr "_Aranjează"
 #: app/tools/gimpfaceitemtool.c
 msgid "Click on something to wear in Fun Faces"
 msgstr "Dă clic pe un accesoriu în „Fețe haioase”"
+
+#: app/display/gimpeasypanel.c
+msgid "Draws what could be behind it. Best for people and large things, takes a minute or two."
+msgstr "Desenează ce ar putea fi în spate. Cel mai bun pentru persoane și lucruri mari, durează un minut sau două."
+
+#: app/display/gimpeasypanel.c
+msgid "Remove quickly"
+msgstr "Șterge rapid"
+
+#: app/display/gimpeasypanel.c
+msgid "Continues the surroundings. Quicker, and good for simple backgrounds."
+msgstr "Continuă ce e în jur. Mai rapid și bun pentru fundaluri simple."
+
+#: app/display/gimpeasypanel.c
+msgid "Start over"
+msgstr "Ia-o de la capăt"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose something else"
+msgstr "Alege altceva"
+
+#: app/dialogs/remove-object.c
+#, c-format
+msgid "Downloading what is needed to remove people (%d of %d MB)"
+msgstr "Se descarcă ce este necesar pentru ștergerea persoanelor (%d din %d MB)"
+
+#: app/dialogs/remove-object.c
+msgid "Drawing what could be behind it, this can take a minute or two"
+msgstr "Se desenează ce ar putea fi în spate, poate dura un minut sau două"
+
+#: app/dialogs/remove-object.c
+msgid "Download the AI that draws what could be behind it?"
+msgstr "Descarci modelul AI care desenează ce ar putea fi în spate?"
+
+#: app/dialogs/remove-object.c
+msgid "Getting it ready, this is needed only once"
+msgstr "Se pregătește, este nevoie o singură dată"
+
+#: app/dialogs/remove-object.c
+#, c-format
+msgid "It is a download of %d MB from huggingface.co, needed only once. Getting it ready takes 4 GB of free disk space, and drawing about 6 GB of memory. Your images stay on this computer."
+msgstr "Este o descărcare de %d MB de pe huggingface.co, necesară o singură dată. Pregătirea are nevoie de 4 GB liberi pe disc, iar desenarea de circa 6 GB de memorie. Imaginile tale rămân pe acest calculator."
+
+#: app/actions/edit-actions.c
+msgctxt "edit-action"
+msgid "Remove from Photo with _AI"
+msgstr "Șterge din fotografie cu _AI"
+
+#: app/actions/edit-actions.c
+msgctxt "edit-action"
+msgid "Remove the selected person or thing, and let an AI on this computer draw what could be behind it"
+msgstr "Șterge persoana sau obiectul selectat, iar un AI de pe acest calculator desenează ce ar putea fi în spate"
