@@ -8,7 +8,10 @@ Usage: generate-updater-script.py SCRIPT HEADER
 import sys
 
 with open(sys.argv[1], encoding='ascii') as script:
-    data = script.read().replace('\n', '\r\n').encode('ascii')
+    data = script.read()
+    if sys.argv[1].endswith('.ps1'):
+        data = data.replace('\n', '\r\n')
+    data = data.encode('ascii')
 
 with open(sys.argv[2], 'w', encoding='ascii') as header:
     header.write('static const unsigned char gimp_updater_script[] =\n{\n')

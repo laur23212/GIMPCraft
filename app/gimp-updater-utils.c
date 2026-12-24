@@ -212,11 +212,92 @@ parse_sha256 (const gchar *hex)
 }
 
 /**
+ * gimp_updater_is_asset:
+ * @name: (nullable):   the name of a file of a release.
+ * @prefix:             how the name of the installer starts.
+ * @suffix: (nullable): how it ends, %NULL when there is no installer.
+ *
+ * Returns: whether @name is the installer for this platform. It can then
+ *          be used as a file name on this computer.
+ */
+gboolean
+gimp_updater_is_asset (const gchar *name,
+                       const gchar *prefix,
+                       const gchar *suffix)
+{
+  return (name && suffix                  &&
+          g_str_has_prefix (name, prefix) &&
+          g_str_has_suffix (name, suffix) &&
+          strpbrk (name, "/\\:") == NULL);
+}
+
+/**
+ * gimp_updater_clean_environment:
+ * @envp:   (transfer full): an environment.
+ * @appdir: where the running AppImage is mounted.
+ *
+ * What an AppImage adds to its environment points into itself. A program
+ * which is still there when it is gone, or another AppImage, must not get it.
+ *
+ * Returns: (transfer full): @envp without what the AppImage added.
+ */
+gchar **
+gimp_updater_clean_environment (gchar       **envp,
+                                const gchar  *appdir)
+{
+  /* Set by "AppRun", or by the AppImage itself, without a path into it. */
+  const gchar  *names[] = { "APPIMAGE", "APPDIR", "ARGV0", "OWD",
+                            "GTK_MODULES", "GIO_EXTRA_MODULES",
+                            "GTK_USE_PORTAL", "PYTHONDONTWRITEBYTECODE" };
+  gchar       **variables;
+
+  for (gint i = 0; i < G_N_ELEMENTS (names); i++)
+    envp = g_environ_unsetenv (envp, names[i]);
+
+  if (! appdir || ! *appdir)
+    return envp;
+
+  variables = g_strdupv (envp);
+
+  for (gint i = 0; variables[i]; i++)
+    {
+      gchar    *value = strchr (variables[i], '=');
+      gchar   **parts;
+      GString  *kept;
+
+      if (! value || ! strstr (value, appdir))
+        continue;
+
+      *value++ = '\0';
+
+      /* Lists like PATH also have what was there before. */
+      parts = g_strsplit (value, ":", -1);
+      kept  = g_string_new (NULL);
+
+      for (gint j = 0; parts[j]; j++)
+        if (*parts[j] && ! strstr (parts[j], appdir))
+          g_string_append_printf (kept, "%s%s", kept->len ? ":" : "", parts[j]);
+
+      if (kept->len)
+        envp = g_environ_setenv (envp, variables[i], kept->str, TRUE);
+      else
+        envp = g_environ_unsetenv (envp, variables[i]);
+
+      g_string_free (kept, TRUE);
+      g_strfreev (parts);
+    }
+
+  g_strfreev (variables);
+
+  return envp;
+}
+
+/**
  * gimp_updater_parse_release:
  * @json:             a release as described by GitHub's API.
  * @length:           the length of @json, or -1.
- * @asset_suffix: (nullable): how the name of the installer for this
- *                    platform ends, %NULL when there is none.
+ * @asset_prefix:     how the name of the installer for this platform starts.
+ * @asset_suffix: (nullable): how it ends, %NULL when there is none.
  * @downloads_prefix: (nullable): only accept files from there.
  * @error:            return location for an error.
  *
@@ -226,6 +307,7 @@ parse_sha256 (const gchar *hex)
 GimpUpdaterRelease *
 gimp_updater_parse_release (const gchar  *json,
                             gssize        length,
+                            const gchar  *asset_prefix,
                             const gchar  *asset_suffix,
                             const gchar  *downloads_prefix,
                             GError      **error)
@@ -294,11 +376,8 @@ gimp_updater_parse_release (const gchar  *json,
           name  = get_string (asset, "name");
           url   = get_string (asset, "browser_download_url");
 
-          /* The name becomes a file name on this computer. */
-          if (! name || ! url                                 ||
-              ! g_str_has_prefix (name, "GIMPCraft-Setup-")   ||
-              ! g_str_has_suffix (name, asset_suffix)         ||
-              strpbrk (name, "/\\:") != NULL                  ||
+          if (! url                                                        ||
+              ! gimp_updater_is_asset (name, asset_prefix, asset_suffix) ||
               (downloads_prefix && ! g_str_has_prefix (url, downloads_prefix)))
             continue;
 

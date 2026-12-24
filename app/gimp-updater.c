@@ -20,6 +20,9 @@
  * asked to, checks it, and installs it after GIMP is closed, with a helper
  * script which keeps the replaced version until the new one has started.
  *
+ * On Windows, the update is run as an installer. On Linux, GIMPCraft is an
+ * AppImage: a single file, which is replaced by the downloaded one.
+ *
  * Everything which must survive a restart is in the "state" file next to
  * the downloads: a downloaded update stays downloaded, an installation
  * planned for when GIMP closes stays planned, and an installation which
@@ -38,6 +41,11 @@
 #ifdef G_OS_WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#endif
+
+#ifdef __linux__
+#include <stdlib.h>
+#include <unistd.h>
 #endif
 
 #include "libgimpbase/gimpbase.h"
@@ -72,10 +80,29 @@
 #define PROGRESS_INTERVAL   200       /* milliseconds */
 #define HELPER_MAX_AGE      (2 * 60 * 60) /* seconds */
 
+#if defined (G_OS_WIN32) || defined (__linux__)
+#define CAN_RUN_HELPER
+#endif
+
+#if defined (__linux__)
+#define ASSET_PREFIX        "GIMPCraft-"
+#if defined (__x86_64__)
+#define ASSET_SUFFIX        "-x86_64.AppImage"
+#elif defined (__aarch64__)
+#define ASSET_SUFFIX        "-aarch64.AppImage"
+#else
+#define ASSET_SUFFIX        NULL
+#endif
+#elif defined (G_OS_WIN32)
+#define ASSET_PREFIX        "GIMPCraft-Setup-"
 #if defined (_M_ARM64) || defined (__aarch64__)
 #define ASSET_SUFFIX        "-arm64.exe"
 #else
 #define ASSET_SUFFIX        "-x64.exe"
+#endif
+#else
+#define ASSET_PREFIX        "GIMPCraft-"
+#define ASSET_SUFFIX        NULL
 #endif
 
 
@@ -162,6 +189,9 @@ static void       gimp_updater_start_check       (GimpUpdater   *updater,
 static void       gimp_updater_announce          (GimpUpdater   *updater);
 static void       gimp_updater_show_dialog       (GimpUpdater   *updater);
 
+#ifdef __linux__
+static gchar    * gimp_updater_get_appimage      (void);
+#endif
 static gboolean   gimp_updater_helper_running    (gint64        *pid);
 static gboolean   gimp_updater_exit              (Gimp          *gimp,
                                                   gboolean       force,
@@ -236,7 +266,7 @@ gimp_updater_finalize (GObject *object)
 gboolean
 gimp_updater_yield_to_installer (void)
 {
-#ifdef G_OS_WIN32
+#ifdef CAN_RUN_HELPER
   gint64    pid        = 0;
   gchar    *path;
   gchar    *window_pid = NULL;
@@ -258,6 +288,7 @@ gimp_updater_yield_to_installer (void)
                 g_ascii_strtoll (window_pid, NULL, 10) == pid);
   g_free (window_pid);
 
+#ifdef G_OS_WIN32
   if (has_window)
     AllowSetForegroundWindow ((DWORD) pid);
   else
@@ -266,6 +297,12 @@ gimp_updater_yield_to_installer (void)
                  L"GIMPCraft is installing an update.\n\n"
                  L"It opens by itself when the update is done.",
                  L"GIMPCraft", MB_OK | MB_ICONINFORMATION);
+#else
+  /* The window may only need another moment, and comes forward by itself. */
+  if (! has_window)
+    g_printerr ("GIMPCraft is installing an update. "
+                "It opens by itself when the update is done.\n");
+#endif
 
   return TRUE;
 #else
@@ -453,7 +490,8 @@ gimp_updater_get_phase (GimpUpdater *updater)
  *
  * Returns: whether the new version can be installed from here. If not, it
  *          can only be downloaded from its page: this copy was not made by
- *          the installer, or there is no installer with a known checksum.
+ *          the installer, or is not an AppImage in a folder which can be
+ *          written to, or there is no installer with a known checksum.
  */
 gboolean
 gimp_updater_can_install (GimpUpdater *updater)
@@ -481,9 +519,21 @@ gimp_updater_can_install (GimpUpdater *updater)
     g_clear_pointer (&dir, g_dir_close);
     g_free (path);
   }
-#else
-  /* Only to try the updater with a feed for tests. */
-  installed = (updater->downloads_prefix == NULL);
+#elif defined (__linux__)
+  {
+    gchar *appimage = gimp_updater_get_appimage ();
+
+    if (appimage)
+      {
+        gchar *dir = g_path_get_dirname (appimage);
+
+        /* The new file is put next to the old one and gets its name. */
+        installed = (g_access (dir, W_OK | X_OK) == 0);
+        g_free (dir);
+      }
+
+    g_free (appimage);
+  }
 #endif
 
   return installed;
@@ -705,7 +755,7 @@ gimp_updater_download (GimpUpdater *updater)
       const gchar *name;
 
       while ((name = g_dir_read_name (dir)))
-        if (g_str_has_prefix (name, "GIMPCraft-Setup-") &&
+        if (g_str_has_prefix (name, ASSET_PREFIX) &&
             ! g_str_has_prefix (name, updater->release->asset_name))
           {
             gchar *old = g_build_filename (path, name, NULL);
@@ -974,6 +1024,10 @@ gimp_updater_result_message (const gchar *result)
     return g_strdup (_("The new version did not start, so the previous one "
                        "was put back."));
 
+  if (g_strcmp0 (result, "failed:copy") == 0)
+    return g_strdup (_("The update was not installed: the new file could not "
+                       "be written. Is there enough free space?"));
+
   if (g_strcmp0 (result, "failed:changed") == 0)
     return g_strdup (_("The update was not installed: the downloaded file "
                        "was damaged."));
@@ -997,6 +1051,7 @@ gimp_updater_restore_state (GimpUpdater *updater)
   gchar              *attempt;
   gchar              *staged;
   gchar              *install;
+  gchar              *asset;
   gboolean            helper_running = gimp_updater_helper_running (NULL);
 
   path = gimp_updater_get_path ("state");
@@ -1008,6 +1063,20 @@ gimp_updater_restore_state (GimpUpdater *updater)
   attempt  = gimp_updater_get_state (updater, "attempt-version");
   staged   = gimp_updater_get_state (updater, "staged-path");
   install  = gimp_updater_get_state (updater, "install-on-exit");
+  asset    = gimp_updater_get_state (updater, "asset-name");
+
+  /* Versions which could not update themselves on this system remembered the
+   * file for another one. Forget about that release, and look it up again.
+   */
+  if (asset && ! gimp_updater_is_asset (asset, ASSET_PREFIX, ASSET_SUFFIX))
+    {
+      g_clear_pointer (&version, g_free);
+      gimp_updater_set_state (updater, "announced-version", NULL);
+      g_object_set (updater->config,
+                    "check-update-timestamp", (gint64) 0,
+                    NULL);
+    }
+  g_free (asset);
 
   if (last_run &&
       gimp_updater_version_cmp (GIMPCRAFT_VERSION, last_run) > 0)
@@ -1133,7 +1202,8 @@ gimp_updater_check_thread (GTask        *task,
 
   if (json)
     {
-      release = gimp_updater_parse_release (json, -1, ASSET_SUFFIX,
+      release = gimp_updater_parse_release (json, -1,
+                                            ASSET_PREFIX, ASSET_SUFFIX,
                                             data->downloads_prefix, &error);
       g_free (json);
     }
@@ -1309,7 +1379,7 @@ gimp_updater_show_dialog (GimpUpdater *updater)
 static gboolean
 gimp_updater_helper_running (gint64 *pid)
 {
-#ifdef G_OS_WIN32
+#ifdef CAN_RUN_HELPER
   gchar    *path     = gimp_updater_get_path ("install-running");
   gchar    *contents = NULL;
   gint64    helper   = 0;
@@ -1328,6 +1398,7 @@ gimp_updater_helper_running (gint64 *pid)
         }
       else if (helper > 0)
         {
+#ifdef G_OS_WIN32
           HANDLE process = OpenProcess (SYNCHRONIZE, FALSE, (DWORD) helper);
 
           if (process)
@@ -1335,6 +1406,39 @@ gimp_updater_helper_running (gint64 *pid)
               running = (WaitForSingleObject (process, 0) == WAIT_TIMEOUT);
               CloseHandle (process);
             }
+#else
+          /* Its number may belong to another process already, for instance
+           * after the computer was turned off in the middle of an update.
+           */
+          gchar *cmdline = NULL;
+          gchar *file;
+          gsize  length  = 0;
+
+          file = g_strdup_printf ("/proc/%" G_GINT64_FORMAT "/cmdline", helper);
+
+          /* It is empty for a moment whenever the process becomes another
+           * program, as the AppImage does twice until the script runs.
+           */
+          for (gint i = 0;
+               i < 10 && g_file_get_contents (file, &cmdline, &length, NULL) &&
+               length == 0;
+               i++)
+            {
+              g_clear_pointer (&cmdline, g_free);
+              g_usleep (G_USEC_PER_SEC / 100);
+            }
+
+          if (cmdline)
+            {
+              for (gsize i = 0; i < length; i++)
+                if (cmdline[i] == '\0')
+                  cmdline[i] = ' ';
+
+              running = (strstr (cmdline, "install-update") != NULL);
+            }
+          g_free (cmdline);
+          g_free (file);
+#endif
         }
     }
 
@@ -1353,7 +1457,7 @@ gimp_updater_helper_running (gint64 *pid)
 #endif
 }
 
-#ifdef G_OS_WIN32
+#ifdef CAN_RUN_HELPER
 
 static void
 add_string (JsonObject  *object,
@@ -1362,15 +1466,6 @@ add_string (JsonObject  *object,
 {
   json_object_set_string_member (object, name, value);
   g_free (value);
-}
-
-static void
-add_path (JsonObject  *object,
-          const gchar *name,
-          gchar       *path)
-{
-  g_strdelimit (path, "/", '\\');
-  add_string (object, name, path);
 }
 
 /* The words of the window which the helper shows. */
@@ -1389,35 +1484,49 @@ gimp_updater_get_texts (const gchar *version)
               g_strdup (_("Keeping your current version, just in case...")));
   add_string (texts, "BackupDetail",
               g_strdup (_("If the new version does not start, this one is put back.")));
+#ifdef G_OS_WIN32
   add_string (texts, "Permission",
               g_strdup (_("Waiting for your permission...")));
   add_string (texts, "PermissionDetail",
               g_strdup (_("Windows asks whether the update may be installed. Choose Yes.")));
-  add_string (texts, "Installing",
-              g_strdup_printf (_("Installing GIMPCraft %s..."), version));
   add_string (texts, "InstallingDetail",
               g_strdup (_("This takes a few minutes. You can keep using other applications.")));
+#else
+  add_string (texts, "InstallingDetail",
+              g_strdup (_("This only takes a moment.")));
+#endif
+  add_string (texts, "Installing",
+              g_strdup_printf (_("Installing GIMPCraft %s..."), version));
   add_string (texts, "DoneTitle",
               g_strdup_printf (_("GIMPCraft %s is ready"), version));
   add_string (texts, "Done",
               g_strdup (_("The update is installed.")));
   add_string (texts, "DoneDetail",
               g_strdup (_("Your images and settings are where you left them.")));
+#ifdef G_OS_WIN32
   add_string (texts, "CancelledTitle",
               g_strdup (_("Update cancelled")));
   add_string (texts, "Cancelled",
               g_strdup (_("The permission asked by Windows was not given.")));
   add_string (texts, "CancelledDetail",
               g_strdup (_("The update stays downloaded. Open GIMPCraft to try again.")));
+#endif
   add_string (texts, "FailedTitle",
               g_strdup (_("The update was not installed")));
   add_string (texts, "Failed",
               g_strdup (_("Your current version is still there.")));
+#ifdef G_OS_WIN32
   /* Translators: keep {code} as it is, it is replaced by a number. */
   add_string (texts, "FailedDetail",
               g_strdup (_("The installer stopped with code {code}. Open GIMPCraft to try again.")));
   add_string (texts, "FailedStartDetail",
               g_strdup (_("The installer could not be started. Open GIMPCraft to try again.")));
+#else
+  add_string (texts, "FailedCopyDetail",
+              g_strdup (_("The new file could not be written. Is there enough free space?")));
+  add_string (texts, "FailedChangedDetail",
+              g_strdup (_("The downloaded file was damaged. Open GIMPCraft to download it again.")));
+#endif
   add_string (texts, "Open",
               g_strdup (_("Open GIMPCraft")));
   add_string (texts, "Close",
@@ -1426,6 +1535,19 @@ gimp_updater_get_texts (const gchar *version)
               g_strdup (_("Minimize")));
 
   return texts;
+}
+
+#endif /* CAN_RUN_HELPER */
+
+#ifdef G_OS_WIN32
+
+static void
+add_path (JsonObject  *object,
+          const gchar *name,
+          gchar       *path)
+{
+  g_strdelimit (path, "/", '\\');
+  add_string (object, name, path);
 }
 
 static gboolean
@@ -1552,6 +1674,153 @@ gimp_updater_launch_helper (GimpUpdater  *updater,
 
 #endif /* G_OS_WIN32 */
 
+#ifdef __linux__
+
+/* The AppImage this copy of GIMP was started from, or %NULL. */
+static gchar *
+gimp_updater_get_appimage (void)
+{
+  const gchar *appimage = g_getenv ("APPIMAGE");
+  const gchar *appdir   = g_getenv ("APPDIR");
+  gchar       *real     = NULL;
+  gchar       *mounted;
+  gchar       *installation;
+
+  if (! appimage || ! g_path_is_absolute (appimage) || ! appdir)
+    return NULL;
+
+  /* The variables may come from another AppImage which started this GIMP. */
+  mounted      = realpath (appdir, NULL);
+  installation = realpath (gimp_installation_directory (), NULL);
+
+  if (mounted && installation                   &&
+      g_str_has_prefix (installation, mounted)  &&
+      (installation[strlen (mounted)] == '/' ||
+       installation[strlen (mounted)] == '\0')  &&
+      g_file_test (appimage, G_FILE_TEST_IS_REGULAR))
+    {
+      /* A link to it stays a link. */
+      real = realpath (appimage, NULL);
+    }
+
+  free (mounted);
+  free (installation);
+
+  if (real)
+    {
+      gchar *result = g_strdup (real);
+
+      free (real);
+      return result;
+    }
+
+  return NULL;
+}
+
+static void
+gimp_updater_helper_setup (gpointer data)
+{
+  /* The end of GIMP, or of the terminal it was started from, is not its end. */
+  setsid ();
+}
+
+/* The helper is a Python script. This AppImage is started once more for it, with
+ * an option which "AppRun" knows: it has all that the script needs, and stays
+ * usable as long as the script runs, even when its file is replaced.
+ */
+static gboolean
+gimp_updater_launch_helper (GimpUpdater  *updater,
+                            GError      **error)
+{
+  JsonObject  *settings;
+  JsonNode    *node;
+  gchar       *argv[5];
+  gchar      **envp;
+  gchar       *appimage;
+  gchar       *script;
+  gchar       *settings_path;
+  gchar       *text;
+  GPid         pid     = 0;
+  gboolean     success;
+
+  appimage = gimp_updater_get_appimage ();
+
+  if (! appimage)
+    {
+      g_set_error_literal (error, G_FILE_ERROR, G_FILE_ERROR_NOENT,
+                           "the AppImage is gone");
+      return FALSE;
+    }
+
+  script        = gimp_updater_get_path ("install-update.py");
+  settings_path = gimp_updater_get_path ("install-settings.json");
+
+  settings = json_object_new ();
+
+  json_object_set_int_member (settings, "pid", getpid ());
+  json_object_set_boolean_member (settings, "relaunch", updater->relaunch);
+  json_object_set_string_member (settings, "sha256",
+                                 updater->release->asset_sha256);
+  json_object_set_string_member (settings, "installer", updater->staged_path);
+  json_object_set_string_member (settings, "target", appimage);
+  add_string (settings, "workDir", gimp_updater_get_path (NULL));
+  json_object_set_object_member (settings, "texts",
+                                 gimp_updater_get_texts (updater->release->version));
+
+  node = json_node_init_object (json_node_alloc (), settings);
+  text = json_to_string (node, TRUE);
+  json_node_free (node);
+  json_object_unref (settings);
+
+  success = (g_file_set_contents (script,
+                                  (const gchar *) gimp_updater_script,
+                                  sizeof (gimp_updater_script), error) &&
+             g_file_set_contents (settings_path, text, -1, error));
+  g_free (text);
+
+  if (success)
+    {
+      argv[0] = appimage;
+      argv[1] = "--install-update";
+      argv[2] = script;
+      argv[3] = settings_path;
+      argv[4] = NULL;
+
+      envp = gimp_updater_clean_environment (g_get_environ (),
+                                             g_getenv ("APPDIR"));
+
+      success = g_spawn_async ("/", argv, envp,
+                               G_SPAWN_STDOUT_TO_DEV_NULL |
+                               G_SPAWN_STDERR_TO_DEV_NULL,
+                               gimp_updater_helper_setup, NULL, &pid, error);
+      g_strfreev (envp);
+    }
+
+  if (success)
+    {
+      /* It writes its own when it runs, but a GIMP which is opened before must
+       * know as well.
+       */
+      gchar *path   = gimp_updater_get_path ("install-running");
+      gchar *number = g_strdup_printf ("%d", (gint) pid);
+
+      if (! g_file_test (path, G_FILE_TEST_EXISTS) ||
+          ! gimp_updater_helper_running (NULL))
+        g_file_set_contents (path, number, -1, NULL);
+
+      g_free (number);
+      g_free (path);
+    }
+
+  g_free (appimage);
+  g_free (script);
+  g_free (settings_path);
+
+  return success;
+}
+
+#endif /* __linux__ */
+
 static gboolean
 gimp_updater_exit (Gimp        *gimp,
                    gboolean     force,
@@ -1560,7 +1829,7 @@ gimp_updater_exit (Gimp        *gimp,
   /* What was received is kept for the next time. */
   gimp_updater_cancel (updater);
 
-#ifdef G_OS_WIN32
+#ifdef CAN_RUN_HELPER
   if (updater->install_on_exit && updater->staged_path)
     {
       GError *error = NULL;

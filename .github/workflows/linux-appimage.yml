@@ -23,6 +23,8 @@ on:
       - "app/core/gimp*finder*"
       - "app/core/gimponnx*"
       - "app/tools/gimp*select*"
+      - "app/gimp-updater*"
+      - "app/tests/test-updater*"
       - "build/linux/appimage/**"
 
 permissions:
@@ -157,11 +159,14 @@ jobs:
           sh build/linux/appimage/3_dist-gimp-goappimage.sh
           mv build/linux/appimage/_Output/GIMP-*.AppImage "GIMPCraft-${VERSION}-x86_64.AppImage"
           ls -l GIMPCraft-*.AppImage
+          cp app/gimp-updater-install.py install-update.py
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-appimage
-          path: GIMPCraft-*.AppImage
+          path: |
+            GIMPCraft-*.AppImage
+            install-update.py
           compression-level: 0
           if-no-files-found: error
 
@@ -230,6 +235,44 @@ jobs:
           xwininfo -root -tree | grep -i 'gimp'
           pgrep -f 'bin/.*[Gg][Ii][Mm][Pp]' > /dev/null
 
+      # The finished file replaces itself, with the Python it has inside.
+      - name: Install an update
+        run: |
+          export APPIMAGE_EXTRACT_AND_RUN=1 DISPLAY=:99
+          pgrep Xvfb > /dev/null || { Xvfb :99 -screen 0 1600x1000x24 > /dev/null 2>&1 & sleep 2; }
+          mkdir -p updates "installed here"
+          cp GIMPCraft-*.AppImage "installed here/GIMPCraft.AppImage"
+          printf '#!/bin/sh\necho new\n' > updates/new.AppImage
+          python3 - <<'EOF'
+          import hashlib, json, os
+          here = os.getcwd()
+          names = '''Title Subtitle Closing Backup BackupDetail Installing
+                     InstallingDetail DoneTitle Done DoneDetail FailedTitle Failed
+                     FailedCopyDetail FailedChangedDetail Open Close Minimize'''
+          with open('updates/settings.json', 'w') as file:
+              json.dump({
+                  'pid': 2 ** 30, 'relaunch': False,
+                  'installer': here + '/updates/new.AppImage',
+                  'sha256': hashlib.sha256(open('updates/new.AppImage', 'rb').read()).hexdigest(),
+                  'target': here + '/installed here/GIMPCraft.AppImage',
+                  'workDir': here + '/updates',
+                  'texts': {name: name for name in names.split()}}, file)
+          EOF
+          "installed here/GIMPCraft.AppImage" --install-update \
+            "$PWD/install-update.py" "$PWD/updates/settings.json" > update.log 2>&1 &
+          for i in $(seq 90); do
+            sleep 1
+            [ -f updates/install-result ] && break
+          done
+          sleep 4
+          import -window root update.png
+          cat update.log
+          grep '^ok' updates/install-result
+          # Without the window, this is not there.
+          test -f updates/install-window
+          test "$("installed here/GIMPCraft.AppImage")" = new
+          test -f "installed here/GIMPCraft.AppImage.previous"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -237,4 +280,6 @@ jobs:
           path: |
             start.png
             start.log
+            update.png
+            update.log
           if-no-files-found: ignore

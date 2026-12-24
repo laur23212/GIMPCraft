@@ -30247,6 +30247,22 @@ msgid "Could not check for updates: %s"
 msgstr "Nu s-a putut verifica dacă există actualizări: %s"
 
 #: app/gimp-updater.c
+msgid "The update was not installed: the new file could not be written. Is there enough free space?"
+msgstr "Actualizarea nu a fost instalată: fișierul nou nu a putut fi scris. Este destul spațiu liber?"
+
+#: app/gimp-updater.c
+msgid "This only takes a moment."
+msgstr "Durează doar o clipă."
+
+#: app/gimp-updater.c
+msgid "The new file could not be written. Is there enough free space?"
+msgstr "Fișierul nou nu a putut fi scris. Este destul spațiu liber?"
+
+#: app/gimp-updater.c
+msgid "The downloaded file was damaged. Open GIMPCraft to download it again."
+msgstr "Fișierul descărcat era deteriorat. Deschideți GIMPCraft pentru a-l descărca din nou."
+
+#: app/gimp-updater.c
 msgid "Updating GIMPCraft"
 msgstr "Se actualizează GIMPCraft"
 

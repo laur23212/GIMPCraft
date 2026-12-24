@@ -3,8 +3,8 @@ name: Release
 # Publishes a version of GIMPCraft: builds and tests its Windows installer and
 # Linux AppImage, and creates the release v<version> with them. This is all it
 # takes for the installed copies to update: they read the newest release of this repository once a day
-# (or from Help > Check for Updates), offer it, download the installer, check
-# its SHA-256 and run it. Each release needs a version newer than the last one.
+# (or from Help > Check for Updates), offer it, download the installer or
+# the AppImage, check its SHA-256 and install it. Each release needs a version newer than the last one.
 on:
   workflow_dispatch:
     inputs:
@@ -111,7 +111,7 @@ jobs:
             fi
             echo "**Windows**: run \`GIMPCraft-Setup-${VERSION}-x64.exe\`. An installed GIMPCraft finds newer versions on its own."
             echo
-            echo "**Linux** (Debian 13, Ubuntu 24.04 and newer, 64-bit Intel or AMD): download \`GIMPCraft-${VERSION}-x86_64.AppImage\`, allow it to run (Properties > Permissions, or \`chmod +x\`) and open it."
+            echo "**Linux** (Debian 13, Ubuntu 24.04 and newer, 64-bit Intel or AMD): download \`GIMPCraft-${VERSION}-x86_64.AppImage\`, allow it to run (Properties > Permissions, or \`chmod +x\`) and open it. From then on it finds newer versions on its own, and replaces its file by them."
           } > notes.md
           gh release create "v${VERSION}" \
             --repo "${GITHUB_REPOSITORY}" \

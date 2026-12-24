@@ -590,6 +590,8 @@ bund_usr "$UNIX_PREFIX" "lib/glib-2.0/include"
 bund_usr "$UNIX_PREFIX" "include/brotli"
 wipe_usr include/glob.h
 printf "\nif [ \"\$1\" = '--gimptool' ]; then\n  shift\n  exec \"\$APPDIR\"/usr/bin/gimptool-$GIMP_APP_VERSION \"\$@\"\nfi" >> "$APP_DIR/AppRun"
+## The updater of GIMPCraft runs its helper this way, see app/gimp-updater.c
+printf "\nif [ \"\$1\" = '--install-update' ]; then\n  shift\n  exec \"\$APPDIR\"/usr/bin/python3 -I \"\$@\"\nfi" >> "$APP_DIR/AppRun"
 
 ### Test if all bundled .pc, libs and headers are fine
 printf "(INFO): testing if GIMP SDK works\n"
