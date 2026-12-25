@@ -1,0 +1,203 @@
+/* people.js — The topics Portrait and Fun Faces.
+ *
+ * exports: PORTRAIT, FACES (their cards), look(), pickJob(), jobSheet(), resetJob(),
+ *          dropJob(), paintJob(), tapJob(), jobMode(), pickFun(), funSheet(), who(), wearables(), ring(),
+ *          forgetFaces()
+ * used_by: sheets.js, app.js
+ * related: worker.js portrait(), funny(); app/display/gimpeasyportrait.c and
+ *          gimpeasyfaces.c — the same names, colors and strengths
+ * rules:   doc.port has one line for every job and face: { n, f, v, color, s, area, key }.
+ *          f is the number of the face, -1 nobody was found, -2 hair or clothes, which
+ *          have an area. doc.fun has { a: amounts, p: places } for the number of a face.
+ *          U.who is the chosen face, -1 is everyone.
+ * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android faces | created
+ */
+import { P, put, faces, addBlob, previews, wearBox, hasPart, newId } from './photo.js';
+import { V, hitZoom, draw } from './view.js';
+import { net } from './phone.js';
+import { findFaces, frame, nearest, wearAt, placeOf, FX } from './faces.js';
+import { D } from './icons.js';
+import * as F from './finder.js';
+import { U, range } from './sheets.js';
+import { heal, fixSheet } from './retouch.js';
+
+const hex = (s) => s.split(' ').map((c) => '#' + c.toUpperCase());
+/* v: how strong at first, b: the brush, in distances of the eyes */
+const JOB = {
+  'Smooth skin': { v: 70, b: .35 }, 'Less shine': { v: 70, b: .35 }, 'Less redness': { v: 70, b: .35 }, 'Less foundation': { v: 70, b: .35 },
+  'Pimples and spots': { heal: 24, hint: 'Tap on a spot' }, 'Stray hairs, straps, tags': { heal: 16, hint: 'Paint over what should go' },
+  'Brighter eyes': { v: 70, b: .12 }, 'Fewer dark circles': { v: 70, b: .18 }, 'Smudged mascara': { v: 90, b: .15 }, 'Whiter teeth': { v: 70, b: .1 },
+  'Lip color': { v: 70, b: .1, colors: hex('b5303c d64550 d9707a c97b6f 9c4a4a 7a2436 e0457b b03a86 8d5a4c e8896a 5b1f3a d98a94') }, 'Blush': { v: 50, b: .35, colors: hex('e8808a f09a80 d9667a e0a08a c85a5a d980a8') },
+  'Hair color': { v: 90, b: .3, area: true, hint: 'Tap on the hair', colors: hex('1e1a1a 3b2a20 6b4630 9c6a3c d9b070 e8dcc0 8c2f1c b8552a d95f9c 7a4fb5 3a6fc4 9a9a9e') },
+  'Color of clothes': { v: 100, b: .4, area: true, hint: 'Tap on the piece of clothing', colors: hex('22242a 7a7d84 e8e6e0 b3262e e07a2e e5c04a 3f7d4a 2f8f94 2b4f9c 6a4a9c d96a94 7a5540') },
+  'Fewer wrinkles in clothes': { v: 80, b: .4, area: true, hint: 'Tap on the piece of clothing' }, 'Push into shape': { push: true }
+};
+export const PORTRAIT = {
+  'Skin': ['Smooth skin', 'Less shine', 'Less redness', 'Less foundation', 'Pimples and spots', 'Stray hairs, straps, tags'], 'Eyes, smile': ['Brighter eyes', 'Fewer dark circles', 'Smudged mascara', 'Whiter teeth'],
+  'Makeup': ['Lip color', 'Blush'], 'Hair, clothes': ['Hair color', 'Color of clothes', 'Fewer wrinkles in clothes', 'Push into shape'], 'Who': ['Everyone', '*who', 'Back to normal']
+};
+const MOOD = ['Smile', 'Sad', 'Angry', 'Surprised', 'Smug'], SHAPE = FX.slice(0, 8), EYES = ['Sunglasses', 'Heart eyes', 'Star eyes', 'Round glasses', 'Eye patch', 'Superhero'];
+const HAT = ['Cat', 'Dog', 'Bunny', 'Flower crown', 'Crown', 'Angel', 'Devil', 'Santa', 'Party hat', 'Wizard', 'Top hat', 'Cowboy', 'Pirate', 'Graduate', 'Chef', 'Viking', 'Unicorn', 'Reindeer'];
+export const FACES = {
+  'Dress up': [...HAT.slice(0, 8), 'In love', ...EYES.slice(0, 3), 'Freckles', 'Doll cheeks', 'Clown', 'Mustache', 'Beard', ...HAT.slice(8), ...EYES.slice(3), 'Butterflies', 'Bow tie'],
+  'Moods': [...MOOD, 'Crying', 'Liar’s nose', 'Bug eyes', 'Big mouth', 'Tiny face', 'Alien', 'Balloon', 'Swirl', 'Strong jaw', 'Anime'],
+  'Shape': SHAPE, 'More': ['Surprise me', 'Everyone', '*who', 'Back to normal']
+};
+const FUN = [...FACES['Dress up'], ...FACES.Moods], first = (n) => (MOOD.includes(n) ? 80 : n === 'Anime' ? 70 : 60);
+const placed = (n) => { const i = FX.indexOf(n); return (i >= 22 && i <= 33) || i === 35 || i === 38 || i >= 40; };
+
+/* the faces, looked for when they are needed first */
+export async function look() {
+  if (P.faces) return P.faces.length;
+  await U.ui.work('Looking for faces…', () => faces((picture, w) => findFaces(net, picture, w)));
+  U.who = -1; U.crops = (P.faces || []).map(crop); if (P.faces && !P.faces.length) U.ui.toast('No face was found in this photo', 3600);
+  return (P.faces || []).length;
+}
+function crop(f) {
+  const F = frame(f), k = P.before.width / P.w, s = 2.9 * F.size * k, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 120;
+  x.imageSmoothingQuality = 'high'; x.drawImage(P.before, F.x * k - s / 2, F.y * k - s * .42, s, s, 0, 0, 120, 120); return c.toDataURL('image/jpeg', .85);
+}
+export const crops = () => { if (!U.crops || U.cropsOf !== P.faces) { U.crops = (P.faces || []).map(crop); U.cropsOf = P.faces; } return U.crops; };
+export const who = () => ((P.faces || []).length > 1 ? crops().map((img, i) => ({ n: U.ui.T('Person') + ' ' + (i + 1), img, on: U.who === i, pick: () => { U.who = U.who === i ? -1 : i; } })) : []);
+const all = () => (P.faces || []).map((_, i) => i), chosen = () => (U.who < 0 || !(P.faces || [])[U.who] ? all() : [U.who]);
+export function ring() {
+  if (U.who < 0 || (P.faces || []).length < 2 || !P.faces[U.who]) return null;
+  const f = P.faces[U.who], F = frame(f); return [(f[20] + f[304]) / 2, (f[21] + f[305]) / 2, 1.3 * F.size, 1.75 * F.size, Math.atan2(F.r[1], F.r[0])];
+}
+export function touch(x, y) {
+  if ((P.faces || []).length < 2) return;
+  const i = nearest(P.faces, x, y), f = P.faces[i]; if (Math.hypot(x - f[2], y - f[3]) > 1.7 * frame(f).size) return;
+  U.who = U.who === i ? -1 : i; U.ui.sheet();
+}
+
+/* portrait */
+const mine = (n) => P.doc.port.filter((o) => o.n === n && (o.f < 0 || U.who < 0 || o.f === U.who));
+const edit = (n, f, quick) => { const m = new Set(mine(n)); put({ port: P.doc.port.map((o) => (m.has(o) ? { ...o, ...f(o) } : o)) }, quick); };
+export const jobOn = (n) => (n === 'Everyone' ? U.who < 0 : mine(n).length > 0);
+const wanted = {};
+const make = (n, f, more) => ({ n, f, v: JOB[n].v, ...(JOB[n].colors ? { color: wanted[n] || JOB[n].colors[0] } : {}), s: [], key: newId('k'), ...more });
+
+export async function pickJob(n) {
+  const j = JOB[n];
+  if (n === 'Everyone') { U.who = -1; return; }
+  if (n === 'Back to normal') return put({ port: P.doc.port.filter((o) => U.who >= 0 && o.f !== U.who) });
+  U.job = n; U.paint = '';
+  if (j.heal || j.push) return;
+  const found = await look();
+  if (mine(n).length) return;
+  if (j.area) { U.paint = 'tap'; F.ready().catch(() => {}); if (n === 'Hair color' && found) await hair(); return; }
+  if (!found) { U.paint = '+'; return; }
+  let list = chosen();
+  if (n === 'Whiter teeth') { const ok = await Promise.all(list.map((f) => hasPart(f, n))); list = list.filter((_, i) => ok[i]); if (!list.length) { U.paint = '+'; return U.ui.toast('The teeth can not be seen. Paint over them.'); } }
+  put({ port: [...P.doc.port, ...list.map((f) => make(n, f))] });
+}
+/* the hair is above the forehead, and not the face */
+const hair = () => U.ui.work('Looking for the hair…', async () => {
+  let area = null;
+  for (const i of chosen().slice(0, 6)) {
+    const f = P.faces[i], k = frame(f), at = (i0, u, v, kind) => [Math.min(Math.max(f[2 * i0] + u * k.r[0] + v * k.d[0], 1), P.w - 2), Math.min(Math.max(f[2 * i0 + 1] + u * k.r[1] + v * k.d[1], 1), P.h - 2), kind];
+    const m = await F.pointsAt([at(10, 0, -.36, 1), at(103, -.12, -.24, 1), at(332, .12, -.24, 1), at(1, 0, 0, 0), at(152, 0, -.1, 0), at(152, 0, .8, 0)]);
+    /* a mask with the nose in it is the whole head */
+    if (m && m.data[Math.floor(f[3] * m.w / P.w) * m.w + Math.floor(f[2] * m.w / P.w)] < 128) area = F.combine(area, m, true);
+  }
+  if (area) { put({ port: [...P.doc.port, make('Hair color', -2, { area: addBlob(area) })] }); U.paint = ''; } else U.ui.toast('Tap on the hair');
+});
+export async function tapJob(x, y) {
+  const n = U.job, o = mine(n)[0], old = o && P.blobs.get(o.area), k = old ? old.w / P.w : 0, inside = old && old.data[Math.floor(y * k) * old.w + Math.floor(x * k)] > 127;
+  const m = await U.ui.work('Looking at the photo…', () => F.tapAt(x, y)); if (!m) return U.ui.toast('Nothing was found there');
+  const area = addBlob(F.combine(old || null, m, !inside) || F.empty());
+  if (o) edit(n, () => ({ area, key: newId('k') })); else put({ port: [...P.doc.port, make(n, -2, { area })] });
+  U.ui.sheet();
+}
+export function paintJob(stroke) {
+  const n = U.job, j = JOB[n], a = U.paint === '-' ? 0 : 1, s = { ...stroke, a };
+  if (j.heal) return heal({ strokes: [stroke] });
+  let m = mine(n);
+  if (!m.length) { if (!a) return; const f = j.area ? -2 : (P.faces || []).length ? nearest(P.faces, s.p[0], s.p[1]) : -1; return put({ port: [...P.doc.port, make(n, f, { s: [s] })] }); }
+  /* with several people it belongs to the nearest one */
+  if (m.length > 1) { const f = nearest(P.faces, s.p[0], s.p[1]); m = m.filter((o) => o.f === f); }
+  put({ port: P.doc.port.map((o) => (m.includes(o) ? { ...o, s: [...o.s, s], key: newId('k') } : o)) });
+}
+export function jobMode() {
+  const j = JOB[U.job]; V.over = U.paint === '-' ? 'rgba(255,120,110,.5)' : undefined; V.hold = 0;
+  if (j.push) { V.brush = U.wide || 110; return 'push'; }
+  if (j.heal) { V.brush = U.wide || j.heal; return 'paint'; }
+  if (U.paint === 'tap') return 'tap';
+  if (!U.paint) return 'move';
+  const f = P.faces && P.faces[Math.max(U.who, 0)]; V.brush = U.wide || Math.min(Math.max((f ? frame(f).size : Math.min(P.w, P.h) / 5) * j.b * hitZoom(), 18), 120);
+  return 'paint';
+}
+export const resetJob = () => edit(U.job, (o) => { const n = make(o.n, o.f, { area: o.area }); if (JOB[o.n].colors) n.color = JOB[o.n].colors[0]; return n; });
+export const dropJob = () => { const m = new Set(mine(U.job)); put({ port: P.doc.port.filter((o) => !m.has(o)) }); U.job = ''; };
+export function jobSheet() {
+  const n = U.job, j = JOB[n], m = mine(n), o = m[0], cards = [], brush = () => range('Brush size', Math.round(V.brush), (v) => { U.wide = V.brush = v; }, 8, 180);
+  jobMode();
+  if (j.push) return fixSheet([], 'Push into shape');
+  if (j.heal) return { cards: [{ n: 'Brush size', d: D.spot, on: true, val: '' + Math.round(V.brush), pick: () => {} }], slider: brush(), hint: j.hint };
+  const mode = (k) => ({ on: U.paint === k, pick: () => { U.paint = U.paint === k ? '' : k; U.wide = 0; if (k === 'tap') F.ready().catch(() => {}); } });
+  if (j.area) cards.push({ n: 'Tap on it', d: D.tap, ...mode('tap') });
+  if (j.colors) { const c = o ? o.color : wanted[n] || j.colors[0], set = (x) => { wanted[n] = x; if (mine(n).length) edit(n, () => ({ color: x })); }; cards.push(...j.colors.map((x) => ({ sw: x, on: c === x, pick: () => set(x) })), { n: 'Any color', d: D.pick, pick: () => U.ui.anyColor(c, set) }); }
+  const ways = [{ n: 'Paint more', d: D.brush, ...mode('+') }, { n: 'Rub away', d: D.eraser, ...mode('-') }];
+  if (U.who >= 0 && o && o.f >= 0 && P.doc.port.some((x) => x.n === n && x.f !== U.who)) ways.push({ n: 'Only this person', d: D.person, pick: () => put({ port: P.doc.port.filter((x) => x.n !== n || x.f === U.who) }) });
+  /* a color comes first, but not before there is something to color */
+  const hint = U.paint === 'tap' ? j.hint : U.paint === '+' ? 'Paint over the place' : U.paint === '-' ? 'Rub over what does not belong' : '';
+  return { cards: o ? [...cards, ...ways] : [...ways, ...cards], slider: U.paint === '+' || U.paint === '-' ? brush() : o ? range('How much', o.v, (v) => edit(n, () => ({ v }), true)) : null, hint };
+}
+
+/* fun faces */
+const fun = (i) => P.doc.fun[i] || { a: {}, p: {} }, amount = (n) => { for (const i of chosen()) if (fun(i).a[n]) return fun(i).a[n]; return 0; };
+const setFun = (list, f, quick) => { const out = { ...P.doc.fun }; for (const i of list) out[i] = f(fun(i), i); put({ fun: out }, quick); };
+const without = (a, names) => Object.fromEntries(Object.entries(a).filter(([k, v]) => !names.includes(k) && v));
+const rivals = (n) => [MOOD, HAT, EYES].find((l) => l.includes(n)) || [];
+export const funOn = (n) => (n === 'Everyone' ? U.who < 0 : SHAPE.includes(n) ? (U.shape || SHAPE[0]) === n : !!amount(n));
+export async function pickFun(n) {
+  if (n === 'Everyone') { U.who = -1; return; }
+  if (!await look()) return;
+  if (n === 'Back to normal') { V.sel = ''; return setFun(chosen(), () => ({ a: {}, p: {} })); }
+  if (SHAPE.includes(n)) { U.shape = n; return; }
+  if (n === 'Surprise me') {
+    const any = (l) => { const free = l.filter((x) => !amount(x)); return free[Math.floor(Math.random() * free.length)]; };
+    return setFun(chosen(), (o) => { const w = U.fx = any(FACES['Dress up']), a = { ...without(o.a, FUN), [w]: first(w) }; if (Math.random() < .75) { const m = any(FACES.Moods); a[m] = first(m); } return { a, p: o.p }; });
+  }
+  const on = amount(n), list = chosen(); if (!on && placed(n)) await Promise.all(list.map((i) => measure(i, n, first(n))));
+  setFun(list, (o) => ({ a: { ...without(o.a, [n, ...rivals(n)]), ...(on ? {} : { [n]: first(n) }) }, p: o.p }));
+  U.fx = on ? '' : n; V.sel = !on && list.length === 1 && placed(n) ? `fx:${list[0]}:${n}` : '';
+}
+export function funSheet(cards, g) {
+  thumbs();
+  if (g === 'Shape') { const n = U.shape || SHAPE[0]; return { cards: cards.map((c) => ({ ...c, val: amount(c.n) ? (amount(c.n) > 0 ? '+' : '') + amount(c.n) : '' })), slider: P.faces && P.faces.length ? range(n, amount(n), (v) => setFun(chosen(), (o) => ({ ...o, a: { ...o.a, [n]: v } }), true), -100) : null, hint: '' }; }
+  const n = V.sel.startsWith('fx:') ? V.sel.split(':')[2] : U.fx, now = n && amount(n);
+  return { cards: cards.map((c) => (FUN.includes(c.n) && U.fxThumbs[c.n] ? { ...c, img: U.fxThumbs[c.n], d: undefined } : c)), slider: now ? range(U.ui.T('How much') + ': ' + U.ui.T(n), now, (v) => setFun(chosen(), (o) => (o.a[n] ? { ...o, a: { ...o.a, [n]: Math.max(v, 1) } } : o), true), 1) : null, hint: P.faces && P.faces.length > 1 && U.who < 0 ? 'Tap on a face to change only this person' : V.sel ? 'Drag it, or turn it with the corner' : '' };
+}
+/* every card shows the face itself */
+let making = '';
+async function thumbs() {
+  const f = P.faces || []; if (!f.length) return;
+  let i = U.who; if (i < 0) { const s = f.map((x) => frame(x).size); i = s.indexOf(Math.max(...s)); }
+  const key = P.id + ':' + i; if (making === key) return; making = key;
+  Object.values(U.fxThumbs).forEach((u) => URL.revokeObjectURL(u)); U.fxThumbs = {};
+  for (let k = 0; k < FUN.length; k += 6) {
+    const names = FUN.slice(k, k + 6), list = await previews(i, names.map((n) => [n, first(n)]), 136); if (making !== key) return;
+    for (const [q, d] of list.entries()) { const c = new OffscreenCanvas(136, 136); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), 136, 136), 0, 0); U.fxThumbs[names[q]] = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: .85 })); }
+    U.ui.sheet();
+  }
+}
+/* what the faces wear, as things that can be moved */
+const boxes = new Map(), last = new Map();
+export const forgetFaces = () => { making = ''; boxes.clear(); last.clear(); U.who = -1; U.job = U.fx = U.paint = ''; };
+async function measure(i, n, v) {
+  const key = [i, n, v].join(); if (boxes.has(key)) return; boxes.set(key, null);
+  const b = await wearBox(+i, n, v); if (b) { boxes.set(key, b); last.set(i + n, b); }
+}
+export function wearables() {
+  const out = [];
+  for (const [i, o] of Object.entries(P.doc.fun)) for (const [n, v] of Object.entries(o.a)) {
+    if (!v || !placed(n) || !(P.faces || [])[i]) continue;
+    const key = [i, n, v].join(), b = boxes.get(key) || last.get(i + n);
+    if (b) out.push({ id: `fx:${i}:${n}`, k: 'fx', fx: true, box: b, ...wearAt(P.faces[i], b, o.p[n]) });
+    if (!boxes.has(key)) measure(i, n, v).then(() => { if (V.fx) { V.fx = wearables(); draw(); } });
+  }
+  return out;
+}
+V.on.wear = (id, it, quick) => { const [, i, n] = id.split(':'), p = placeOf(P.faces[i], it.box, it); setFun([i], (o) => ({ ...o, p: { ...o.p, [n]: p } }), quick); V.fx = wearables(); };
+export const takeOff = (id) => { const [, i, n] = id.split(':'); setFun([i], (o) => ({ a: without(o.a, [n]), p: o.p })); if (V.sel === id) V.sel = ''; U.fx = ''; };

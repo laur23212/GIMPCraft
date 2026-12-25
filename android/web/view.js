@@ -1,20 +1,24 @@
 /* view.js — Shows the photo, and everything that is done to it with the fingers.
  *
- * exports: V (state), setup(), draw(), compose(), pageSize(), toPage(), hitZoom()
+ * exports: V (state), setup(), draw(), compose(), pageSize(), toPage(), hitZoom(),
+ *          clear()
  * used_by: app.js, sheets.js
  * rules:   Three spaces: the photo (its own pixels), the page (turned and mirrored),
  *          the screen. Items are stored in the photo, the crop in the page.
  *          Without straightening and resizing a saved photo has to have exactly the
  *          pixels of the original: only whole numbers, no smoothing.
+ *          What a face wears (V.fx) is moved like an item, but belongs to the face.
  *          One finger works, two fingers move and zoom, always.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
  */
 import { P, put, settle, undo, redo } from './photo.js';
 import { drawItem, itemSize, ink } from './items.js';
 
-export const V = { mode: 'move', sel: '', zoom: 1, x: 0, y: 0, compare: false, brush: 40, pen: { n: 'Brush', c: '#D93025', w: 12 }, on: {}, busy: false };
+export const V = { mode: 'move', sel: '', zoom: 1, x: 0, y: 0, compare: false, brush: 40, pen: { n: 'Brush', c: '#D93025', w: 12 }, on: {}, busy: false, fx: null, ring: null, from: null };
 let canvas, c, W = 0, H = 0, R = 1, asked = 0, overlay = null, live = null, loupe = null, box = null, guides = [];
 
+/* can one look through it? */
+export const clear = (d = P.doc) => !!(d.bg && d.bg.kind === 4 && !(d.hid || {}).bg) || !(d.hid || {}).fix && d.fix.some((f) => f.k === 'erase');
 export function pageSize(g = P.doc.geo) { return g.rot % 2 ? [P.h, P.w] : [P.w, P.h]; }
 const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
 export function toPage(g = P.doc.geo) {
@@ -70,10 +74,10 @@ export function compose(photo, most = 0) {
   const side = o.border ? Math.round(big * (o.border === 'White border' ? .045 : .055)) : 0, foot = o.border === 'Instant photo' ? Math.round(big * .19) : side;
   const tw = fw + 2 * side, th = fh + side + foot, limit = most || o.size, s = limit ? Math.min(1, limit / Math.max(tw, th)) : 1;
   const w = Math.max(1, Math.round(tw * s)), h = Math.max(1, Math.round(th * s)), can = new OffscreenCanvas(w, h), x = can.getContext('2d');
-  const at = (k, l, t) => new DOMMatrix([k, 0, 0, k, l - cx * k, t - cy * k]), clear = d.bg && d.bg.kind === 4;
+  const at = (k, l, t) => new DOMMatrix([k, 0, 0, k, l - cx * k, t - cy * k]), through = clear(d);
   if (o.border) { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); }
   const L = Math.round((side + Math.round((fw - cw) / 2)) * s), T = Math.round((side + Math.round((fh - ch) / 2)) * s);
-  if (r && !clear && (fw > cw || fh > ch)) {
+  if (r && !through && (fw > cw || fh > ch)) {
     const n = 240 / Math.max(fw, fh), a = new OffscreenCanvas(Math.max(1, Math.round(fw * n)), Math.max(1, Math.round(fh * n))), y = a.getContext('2d'), k = Math.max(fw / cw, fh / ch) * n * 1.12;
     y.filter = 'blur(7px) brightness(.82)';
     const q = new OffscreenCanvas(a.width, a.height); content(q.getContext('2d'), d, photo, at(k, (a.width - cw * k) / 2, (a.height - ch * k) / 2), a.width, a.height, true);
@@ -100,10 +104,13 @@ function paint() {
   const d = P.doc, s = toScreen(), r = V.mode === 'crop' ? [0, 0, ...pageSize()] : cropRect(), [x0, y0] = pt(s, r[0], r[1]), k = size(s), dev = new DOMMatrix([R, 0, 0, R, 0, 0]).multiply(s);
   c.save(); c.beginPath(); c.rect(x0, y0, r[2] * k, r[3] * k); c.clip();
   if (V.compare) { c.imageSmoothingQuality = 'high'; const m = dev.multiply(toPage()).scale(P.w / P.before.width, P.h / P.before.height); c.setTransform(m); c.drawImage(P.before, 0, 0); c.restore(); return; }
-  if (d.bg && d.bg.kind === 4 && !(d.hid || {}).bg) checker(c, x0, y0, r[2] * k, r[3] * k);
+  if (clear(d)) checker(c, x0, y0, r[2] * k, r[3] * k);
   content(c, d, P.canvas, dev, canvas.width, canvas.height);
   if (overlay && V.showMask) { c.setTransform(dev.multiply(toPage()).scale(P.w / overlay.width, P.h / overlay.height)); c.drawImage(overlay, 0, 0); }
+  if (V.ring) { const m = dev.multiply(toPage()), [x, y, a, b, t] = V.ring; c.setTransform(m); c.beginPath(); c.ellipse(x, y, a, b, t, 0, 7); c.lineWidth = 2 * R / size(m); c.strokeStyle = 'rgba(56,164,255,.85)'; c.setLineDash([8 * R / size(m), 6 * R / size(m)]); c.stroke(); c.setLineDash([]); }
+  if (live && live.over) { c.setTransform(dev.multiply(toPage())); c.lineCap = c.lineJoin = 'round'; c.lineWidth = live.stroke.w; c.strokeStyle = live.over; const p = live.stroke.p; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); if (p.length < 4) c.lineTo(p[0] + .01, p[1]); c.stroke(); }
   c.restore(); c.setTransform(R, 0, 0, R, 0, 0);
+  if (V.from) { const p = pt(s.multiply(toPage()), V.from[0] + (live && live.over ? live.stroke.p.at(-2) - live.stroke.p[0] : 0), V.from[1] + (live && live.over ? live.stroke.p.at(-1) - live.stroke.p[1] : 0)); for (const [w, col] of [[4, 'rgba(0,0,0,.55)'], [2, '#fff']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(...p, 11, 0, 7); c.moveTo(p[0] - 17, p[1]); c.lineTo(p[0] + 17, p[1]); c.moveTo(p[0], p[1] - 17); c.lineTo(p[0], p[1] + 17); c.stroke(); } }
   if (V.mode === 'crop') drawCrop(s);
   else if (V.sel && V.mode === 'move') drawHandles(s);
   c.strokeStyle = '#38A4FF'; c.lineWidth = 1;
@@ -138,19 +145,20 @@ export function showMask(mask) {
 }
 
 /* items */
-const item = () => P.doc.items.find((i) => i.id === V.sel);
-export const change = (id, f, quick) => put({ items: P.doc.items.map((i) => (i.id === id ? { ...i, ...f(i) } : i)) }, quick);
-const itemMatrix = (it, s) => s.multiply(toPage()).translate(it.x, it.y).scale(P.doc.geo.flip, 1).rotate(it.r || 0);
-const corners = (it, s) => { const m = itemMatrix(it, s), z = size(m), [w, h] = itemSize(it), a = w / 2 + 10 / z, b = h / 2 + 10 / z; return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, y]) => pt(m, x, y)); };
+const things = () => V.fx || P.doc.items, item = () => things().find((i) => i.id === V.sel), flipOf = (it) => (it.fx ? 1 : P.doc.geo.flip), sizeOf = (it) => (it.fx ? [it.size, it.high] : itemSize(it));
+export const change = (id, f, quick) => (V.fx && id.startsWith('fx:') ? V.on.wear(id, { ...item(), ...f(item()) }, quick) : change_(id, f, quick));
+const change_ = (id, f, quick) => put({ items: P.doc.items.map((i) => (i.id === id ? { ...i, ...f(i) } : i)) }, quick);
+const itemMatrix = (it, s) => s.multiply(toPage()).translate(it.x, it.y).scale(flipOf(it), 1).rotate(it.r || 0);
+const corners = (it, s) => { const m = itemMatrix(it, s), z = size(m), [w, h] = sizeOf(it), a = w / 2 + 10 / z, b = h / 2 + 10 / z; return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, y]) => pt(m, x, y)); };
 const SIGN = { x: 'M-5-5L5 5M5-5L-5 5', turn: 'M-5-1V-5H-1M5 1V5H1M-5-5L5 5', edit: 'M-5 5l1-4 6-6 3 3-6 6z', copy: 'M-2-2h7v7h-7zM-5 2v-7h7' };
-const spots = (it, s) => { const q = corners(it, s), sg = ['x', it.k === 'text' || it.t !== undefined ? 'edit' : '', 'turn', 'copy']; return q.map((p, i) => ({ p, n: sg[i] })).filter((a) => a.n); };
+const spots = (it, s) => { const q = corners(it, s), sg = ['x', it.k === 'text' || it.t !== undefined ? 'edit' : '', 'turn', it.fx ? '' : 'copy']; return q.map((p, i) => ({ p, n: sg[i] })).filter((a) => a.n); };
 function drawHandles(s) {
   const it = item(); if (!it || it.k === 'draw' || it.h) return;
   const q = corners(it, s);
   c.strokeStyle = '#38A4FF'; c.lineWidth = 2; c.beginPath(); q.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.stroke();
   for (const { p, n } of spots(it, s)) { c.save(); c.translate(...p); c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = n === 'x' ? '#C5221F' : '#1467B8'; c.lineWidth = 2; c.lineCap = 'round'; c.stroke(new Path2D(SIGN[n])); c.restore(); }
 }
-const hit = (x, y, s) => [...P.doc.items].reverse().find((it) => { if (it.h || it.k === 'draw') return false; const m = itemMatrix(it, s), z = size(m), [a, b] = pt(m.inverse(), x, y), [w, h] = itemSize(it), pad = 12 / z; return Math.abs(a) < Math.max(w / 2, 20 / z) + pad && Math.abs(b) < Math.max(h / 2, 20 / z) + pad; });
+const hit = (x, y, s) => [...things()].reverse().find((it) => { if (it.h || it.k === 'draw') return false; const m = itemMatrix(it, s), z = size(m), [a, b] = pt(m.inverse(), x, y), [w, h] = sizeOf(it), pad = 12 / z; return Math.abs(a) < Math.max(w / 2, 20 / z) + pad && Math.abs(b) < Math.max(h / 2, 20 / z) + pad; });
 
 /* crop */
 export const CROPS = { Free: 0, Square: 1, 'Portrait post': 4 / 5, Story: 9 / 16, Wide: 16 / 9, '3:2': 3 / 2 };
@@ -209,6 +217,8 @@ function down(e) {
   const s = toScreen(), it = item();
   if (V.mode === 'crop') { g = grabCrop(...p, s); if (g) g = { ...g, what: 'crop', p, z: size(s) }; }
   else if (V.mode === 'draw') { const q = inPhoto(...p), z = hitZoom(); live = { id: V.on.drawId(), stroke: { n: V.pen.n, c: V.pen.c, w: V.pen.w / z, p: [...q] } }; g = { what: 'draw', last: q, z }; draw(); }
+  else if (V.mode === 'paint') { const q = inPhoto(...p), z = hitZoom(); live = { id: '', over: V.over || 'rgba(56,164,255,.5)', stroke: { w: V.brush / z, p: [...q] } }; g = { what: 'draw', last: q, z }; loupe = p; draw(); }
+  else if (V.mode === 'push') { g = { what: 'push', last: inPhoto(...p), z: hitZoom() }; V.on.pushStart(); loupe = p; if (V.hold) { const f = () => { if (g && g.what === 'push') { V.on.pushed(g.last, g.last, V.brush / g.z); g.t = setTimeout(f, 60); } }; g.t = setTimeout(f, 120); } }
   else if (V.mode === 'mask+' || V.mode === 'mask-') { g = { what: 'mask', last: p }; V.on.maskStart(); brushMask(p, p); }
   else if (V.mode === 'box') g = { what: 'box', p };
   else if (V.mode === 'move') {
@@ -224,7 +234,7 @@ function startTwo() {
   const on = it && V.items && V.mode === 'move' && [a, b, m].some((p) => { const h = hit(...p, s); return h && h.id === it.id; });
   two = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), a: Math.atan2(b[1] - a[1], b[0] - a[0]), m, zoom: V.zoom, x: V.x, y: V.y, it: on ? it : null, at: on ? inPhoto(...m) : null };
 }
-function abandon() { if (live) { live = null; V.on.drawStop(); } if (g && g.what === 'mask') V.on.maskStop(false); else if (g && ['item', 'turn', 'crop'].includes(g.what)) settle(); g = null; box = loupe = null; guides = []; draw(); }
+function abandon() { if (live) { if (!live.over) V.on.drawStop(); live = null; } if (g && g.what === 'push') { clearTimeout(g.t); V.on.pushStop(); } if (g && g.what === 'mask') V.on.maskStop(false); else if (g && ['item', 'turn', 'crop'].includes(g.what)) settle(); g = null; box = loupe = null; guides = []; draw(); }
 
 function move(e) {
   if (!fingers.has(e.pointerId)) return;
@@ -236,26 +246,28 @@ function move(e) {
     two.go = true;
     if (two.it) {
       const q = inPhoto(...m), t = (Math.atan2(b[1] - a[1], b[0] - a[0]) - two.a) * 180 / Math.PI;
-      change(two.it.id, () => ({ size: clampSize(two.it.size * k), r: (two.it.r || 0) + t, x: two.it.x + q[0] - two.at[0], y: two.it.y + q[1] - two.at[1] }), true);
+      change(two.it.id, () => ({ size: clampSize(two.it.size * k), r: (two.it.r || 0) + t * (two.it.fx ? P.doc.geo.flip : 1), x: two.it.x + q[0] - two.at[0], y: two.it.y + q[1] - two.at[1] }), true);
     } else {
       const z = Math.min(Math.max(two.zoom * k, .8), 24), f = z / two.zoom;
       V.zoom = z; V.x = m[0] - W / 2 - (two.m[0] - W / 2 - two.x) * f; V.y = m[1] - H / 2 - (two.m[1] - H / 2 - two.y) * f; draw();
     }
     return;
   }
-  if (!g || (tap && tap.moved < 4 && !['draw', 'mask'].includes(g.what))) return;
+  if (!g || (tap && tap.moved < 4 && !['draw', 'mask', 'push'].includes(g.what))) return;
   if (g.what === 'item' && V.sel !== g.it.id) V.on.select(g.it.id);
   if (g.what === 'crop') moveCrop(g, (p[0] - g.p[0]) / g.z, (p[1] - g.p[1]) / g.z);
   else if (g.what === 'draw') {
     const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const x of all.length ? all : [e]) { const q = inPhoto(...pos(x)); if (Math.hypot(q[0] - g.last[0], q[1] - g.last[1]) * g.z > 1.5) { live.stroke.p.push(...q); g.last = q; } }
+    if (live.over) loupe = p;
     draw();
-  } else if (g.what === 'mask') { brushMask(g.last, p); g.last = p; }
+  } else if (g.what === 'push') { const q = inPhoto(...p); if (!V.hold) V.on.pushed(g.last, q, V.brush / g.z); g.last = q; loupe = p; draw(); }
+  else if (g.what === 'mask') { brushMask(g.last, p); g.last = p; }
   else if (g.what === 'box') { box = [Math.min(p[0], g.p[0]), Math.min(p[1], g.p[1]), Math.abs(p[0] - g.p[0]), Math.abs(p[1] - g.p[1])]; draw(); }
   else if (g.what === 'pan') { if (V.zoom > 1) { V.x = g.x + p[0] - g.p[0]; V.y = g.y + p[1] - g.p[1]; draw(); } }
   else if (g.what === 'turn') {
     const d = Math.hypot(p[0] - g.m[0], p[1] - g.m[1]), t = (Math.atan2(p[1] - g.m[1], p[0] - g.m[0]) - g.a) * 180 / Math.PI, seen = P.doc.geo.rot * 90 + P.doc.geo.angle;
-    let r = (g.it.r || 0) + t; const near = Math.round((r + seen) / 90) * 90 - seen; if (Math.abs(r - near) < 4) r = near;
+    let r = (g.it.r || 0) + t * (g.it.fx ? P.doc.geo.flip : 1); const near = Math.round((r + seen) / 90) * 90 - seen; if (Math.abs(r - near) < 4 && !g.it.fx) r = near;
     change(g.it.id, () => ({ size: clampSize(g.it.size * d / Math.max(g.d, 1)), r }), true);
   } else if (g.what === 'item') {
     const q = inPhoto(...p); let x = g.it.x + q[0] - g.from[0], y = g.it.y + q[1] - g.from[1];
@@ -264,7 +276,7 @@ function move(e) {
     const [t, b] = [pt(s, cx, cy), pt(s, cx + cw, cy + ch)];
     if (Math.abs(sx - mid[0]) < 7) { sx = mid[0]; guides.push([sx, t[1], sx, b[1]]); }
     if (Math.abs(sy - mid[1]) < 7) { sy = mid[1]; guides.push([t[0], sy, b[0], sy]); }
-    if (guides.length) [x, y] = pt(all.inverse(), sx, sy);
+    if (g.it.fx) guides = []; if (guides.length) [x, y] = pt(all.inverse(), sx, sy);
     change(g.it.id, () => ({ x, y }), true);
   }
 }
@@ -283,8 +295,9 @@ function up(e) {
     tap = null; V.on.changed(); return;
   }
   const h = g; g = null; loupe = null; guides = [];
-  if (e.type === 'pointercancel') { if (live) V.on.drawStop(); live = box = null; if (h && h.what === 'mask') V.on.maskStop(false); settle(); draw(); return; }
-  if (h && h.what === 'draw' && live) { const l = live; live = null; V.on.drawn(l); }
+  if (h && h.what === 'push') { clearTimeout(h.t); V.on.pushStop(); }
+  if (e.type === 'pointercancel') { if (live && !live.over) V.on.drawStop(); live = box = null; if (h && h.what === 'mask') V.on.maskStop(false); settle(); draw(); return; }
+  if (h && h.what === 'draw' && live) { const l = live; live = null; if (l.over) V.on.painted(l.stroke); else V.on.drawn(l); }
   else if (h && h.what === 'mask') V.on.maskStop(true);
   else if (h && h.what === 'box') { if (box && box[2] > 12 && box[3] > 12) { const q = [[box[0], box[1]], [box[0] + box[2], box[1]], [box[0] + box[2], box[1] + box[3]], [box[0], box[1] + box[3]]].map((a) => inPhoto(...a)); V.on.box([Math.min(...q.map((a) => a[0])), Math.min(...q.map((a) => a[1])), Math.max(...q.map((a) => a[0])), Math.max(...q.map((a) => a[1]))]); } box = null; }
   else if (quick && h && h.what === 'x') V.on.remove(h.it.id);
@@ -292,7 +305,7 @@ function up(e) {
   else if (quick && h && (h.what === 'edit' || (h.what === 'item' && h.again))) V.on.edit(h.it.id);
   else if (quick && h && h.it && ['item', 'pan'].includes(h.what)) V.on.select(h.it.id);
   else if (quick && V.mode === 'tap') { const q = inPhoto(...p); if (q[0] >= 0 && q[1] >= 0 && q[0] < P.w && q[1] < P.h) V.on.tap(...q); }
-  else if (quick && h && h.what === 'pan') { if (Date.now() - lastTap < 320) { V.zoom = V.zoom > 1 ? 1 : 2.5; V.x = V.zoom > 1 ? (W / 2 - p[0]) * 1.5 : 0; V.y = V.zoom > 1 ? (H / 2 - p[1]) * 1.5 : 0; keepIn(); lastTap = 0; } else { lastTap = Date.now(); if (V.sel) V.on.select(''); } }
+  else if (quick && h && h.what === 'pan') { if (Date.now() - lastTap < 320) { V.zoom = V.zoom > 1 ? 1 : 2.5; V.x = V.zoom > 1 ? (W / 2 - p[0]) * 1.5 : 0; V.y = V.zoom > 1 ? (H / 2 - p[1]) * 1.5 : 0; keepIn(); lastTap = 0; } else { lastTap = Date.now(); if (V.sel) V.on.select(''); else if (V.on.touch) V.on.touch(...inPhoto(...p)); } }
   settle(); tap = null; draw(); V.on.changed();
 }
 

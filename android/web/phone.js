@@ -1,7 +1,7 @@
 /* phone.js — What only the phone can do: save, send, and find objects.
  *
- * exports: phone, savePicture(), sendPicture(), findStart(), findAt()
- * used_by: app.js, finder.js
+ * exports: phone, savePicture(), sendPicture(), findStart(), findAt(), net()
+ * used_by: app.js, finder.js, sheets.js
  * rules:   MainActivity.java answers with phoneAnswer (id, error, value).
  *          Without the app (in a browser, for the tests) pictures are downloaded and
  *          objects are found by android/tests/server.py.
@@ -28,3 +28,10 @@ const post = async (path, body) => { const r = await fetch(path, { method: 'POST
 export const findStart = async (blob) => (phone ? call('look', await base64(blob)) : post('/finder/look', blob));
 /* points: [[x, y, kind], ...] in parts of the photo. Answers with 3 masks of 256 x 256 and how good they are */
 export const findAt = async (points) => { const s = JSON.stringify(points), r = phone ? JSON.parse(await call('find', s)) : await post('/finder/find', s); return { scores: r.scores, masks: Int8Array.from(atob(r.masks), (x) => x.charCodeAt(0)) }; };
+/* one of the small networks: bytes go in, floats come out: { name: Float32Array }. "fill" answers with bytes */
+const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
+export const net = async (name, input) => {
+  const r = phone ? JSON.parse(await call('net', name, await base64(new Blob([input])))) : await post('/net/' + name, input), out = {};
+  for (const k in r) { const b = bytes(r[k]); out[k] = name === 'fill' ? b : new Float32Array(b.buffer); }
+  return out;
+};

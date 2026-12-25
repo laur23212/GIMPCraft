@@ -1,6 +1,6 @@
 /* finder.js — Selects things: by tapping, with a box, or the main subject.
  *
- * exports: ready(), tapAt(), boxAt(), subject(), maskFrom(), combine(), brush
+ * exports: ready(), tapAt(), pointsAt(), boxAt(), subject(), maskFrom(), combine(), brush
  * used_by: app.js
  * rules:   A mask is { id, w, h, data }, its long side has 1024 pixels at most. It is
  *          never changed after it was given to the document, undo needs it.
@@ -59,6 +59,8 @@ function choose({ scores, masks }) {
   return all.filter((x) => x.s > top - .07 && x.a < .92).sort((a, b) => b.a - a.a)[0] || all.sort((a, b) => b.s - a.s)[0];
 }
 export async function tapAt(x, y) { await ready(); const r = choose(await findAt([[x / P.w, y / P.h, 1]])); return r && grow(clean(r.m)); }
+/* points: [[x, y, 1 it belongs to it | 0 it does not]], in the photo */
+export async function pointsAt(list) { await ready(); const r = choose(await findAt(list.map(([x, y, k]) => [x / P.w, y / P.h, k]))); return r && grow(clean(r.m)); }
 export async function boxAt([x0, y0, x1, y1]) { await ready(); const r = await findAt([[x0 / P.w, y0 / P.h, 2], [x1 / P.w, y1 / P.h, 3]]), i = r.scores.indexOf(Math.max(...r.scores)); return grow(clean(r.masks.subarray(i * S * S, (i + 1) * S * S))); }
 
 /* how much it looks like what the photo is about: large, compact, near the middle,

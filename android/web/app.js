@@ -7,8 +7,8 @@
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
  */
 import { P, DB, keep, openBlob, openProject, close, save, tidy, undo, redo, settle, full, thumbs, put } from './photo.js';
-import { V, setup, draw, compose, showMask, recenter, change } from './view.js';
-import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove } from './sheets.js';
+import { V, setup, draw, compose, clear, showMask, recenter, change } from './view.js';
+import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove, handMode, look, ring, wearables, resetJob, dropJob, forgetFaces } from './sheets.js';
 import { TOOLS, LOOKS, curveLut, curvePoints } from './tools.js';
 import { drawItem, FONTS, pictures } from './items.js';
 import { savePicture, sendPicture } from './phone.js';
@@ -39,7 +39,7 @@ Object.assign(U.ui, {
   T, toast, work, choose, sheet: () => refresh(), mask: (m) => showMask(m),
   anyColor: (now, f) => { U.anyColor = f; $('color').value = now; $('color').click(); },
   pickColor: (x, y) => { const k = P.canvas.width / P.w, d = P.canvas.getContext('2d').getImageData(Math.floor(x * k), Math.floor(y * k), 1, 1).data; V.pen = { ...V.pen, c: '#' + [0, 1, 2].map((i) => d[i].toString(16).padStart(2, '0')).join('') }; U.pick = false; refresh(); },
-  edit: (id, fresh) => words(id, fresh),
+  edit: (id, fresh) => words(id, fresh), faces: look,
   kept: async () => { U.kept.forEach((k) => URL.revokeObjectURL(k.url)); return (await DB.all('pictures')).filter((p) => p.keep).sort((a, b) => b.time - a.time).map((p) => ({ id: p.id, blob: p.blob, url: URL.createObjectURL(p.blob) })); },
   useKept: async (k) => { if (!pictures.has(k.id)) pictures.set(k.id, await createImageBitmap(k.blob)); return k.id; }
 });
@@ -73,7 +73,7 @@ async function open(blob, then) {
   if (P.open && then) { await then(); refresh(); }
 }
 async function editor() {
-  U.topic = U.prev = 'adjust'; U.grp = {}; U.tool = ''; V.sel = ''; V.pen = { n: 'Brush', c: '#D93025', w: 12 }; recenter();
+  U.topic = U.prev = 'adjust'; U.grp = {}; U.tool = ''; V.sel = ''; V.from = null; forgetFaces(); V.pen = { n: 'Brush', c: '#D93025', w: 12 }; recenter();
   $('home').hidden = $('all').hidden = true; $('editor').hidden = false;
   const old = Object.values(U.thumbs); U.thumbs = {}; place = ''; refresh(); $('topics').scrollLeft = 0;
   U.kept = await U.ui.kept().catch(() => []);
@@ -111,9 +111,9 @@ let now = { cards: [] };
 function refresh() {
   if ($('editor').hidden || !P.open) return;
   const t = U.topic, share = t === 'share', lay = t === 'layers', cut = t === 'cutout' && group() === 'Choose';
-  V.mode = share ? 'share' : t === 'size' ? 'crop' : U.pick ? 'tap' : t === 'draw' ? 'draw' : cut ? { 'Tap on a thing': 'tap', 'Paint over it': 'mask+', 'Rub away': 'mask-', 'Draw a box': 'box' }[U.cut] : ['text', 'stick', 'layers', 'adjust', 'looks', 'cutout'].includes(t) ? 'move' : 'view';
-  V.items = ['text', 'stick', 'layers'].includes(t);
-  if (V.sel && !P.doc.items.some((i) => i.id === V.sel)) V.sel = '';
+  V.mode = share ? 'share' : t === 'size' ? 'crop' : U.pick ? 'tap' : t === 'draw' ? 'draw' : cut ? { 'Tap on a thing': 'tap', 'Paint over it': 'mask+', 'Rub away': 'mask-', 'Draw a box': 'box' }[U.cut] : ['retouch', 'portrait', 'faces'].includes(t) ? handMode() : ['text', 'stick', 'layers', 'adjust', 'looks', 'cutout'].includes(t) ? 'move' : 'view';
+  V.items = ['text', 'stick', 'layers', 'faces'].includes(t); V.fx = t === 'faces' ? wearables() : ['retouch', 'portrait'].includes(t) ? [] : null; V.ring = ['portrait', 'faces'].includes(t) ? ring() : null;
+  if (V.sel && !(V.fx || P.doc.items).some((i) => i.id === V.sel)) V.sel = '';
   if (!V.items) V.sel = '';
   V.showMask = t === 'cutout' && !!P.doc.mask && (!P.doc.bg || (cut && /mask/.test(V.mode)));
   if (V.mask !== P.doc.mask) { V.mask = P.doc.mask; showMask(V.mask); }
@@ -121,14 +121,15 @@ function refresh() {
   $('undo').disabled = !P.past.length; $('redo').disabled = !P.next.length;
   $('title').textContent = share ? T('Save and share') : ''; $('history').hidden = $('find').hidden = $('done').hidden = share; $('topics').hidden = share; $('finish').hidden = !share;
   $('hint').textContent = T(now.hint); $('compare').hidden = share || lay || t === 'size'; $('layers').hidden = share || lay || t === 'size'; $('list').hidden = !lay;
-  $('chips').innerHTML = U.tool ? `<button class="round" data-do="out" aria-label="${T('Back')}">${svg(LOOK.back)}</button><b>${T(U.tool)}</b><button class="link" data-do="reset">${T('Reset')}</button><button class="link" data-do="off">${T('Remove')}</button>` : groups(t).map((g) => `<button class="g${g === group() ? ' on' : ''}" data-g="${g}" aria-pressed="${g === group()}"><span>${T(g)}</span></button>`).join('');
+  const deep = U.tool || (t === 'portrait' && U.job);
+  $('chips').innerHTML = deep ? `<button class="round" data-do="out" aria-label="${T('Back')}">${svg(LOOK.back)}</button><b>${T(deep)}</b>${U.tool || P.doc.port.some((o) => o.n === U.job) ? `<button class="link" data-do="reset">${T('Reset')}</button><button class="link" data-do="off">${T(U.tool ? 'Remove' : 'Take it away')}</button>` : ''}` : groups(t).map((g) => `<button class="g${g === group() ? ' on' : ''}" data-g="${g}" aria-pressed="${g === group()}"><span>${T(g)}</span></button>`).join('');
   cards(); slide(now.slider); if (lay) list(); curve();
   $('topics').innerHTML = [...TOPICS, 'all'].map((n) => `<button data-n="${n}" class="${n === t ? 'on' : ''}"><span>${svg(D[n])}</span>${T(NAMES[n] || 'All tools')}</button>`).join('');
   draw();
 }
 let place = '';
 function cards() {
-  const el = $('cards'), key = U.topic + group() + U.tool, x = key === place ? el.scrollLeft : 0; place = key;
+  const el = $('cards'), key = U.topic + group() + U.tool + U.job, x = key === place ? el.scrollLeft : 0; place = key;
   el.innerHTML = now.cards.map((c, i) => {
     const n = c.n ? `<span lang="${ro ? 'ro' : 'en'}">${esc(T(c.n))}</span>` : '', v = c.val ? `<em>${c.val}</em>` : '';
     const inner = 'img' in c ? (c.img ? `<img src="${c.img}" alt="">` : '') : c.sw ? `<i style="background:${c.sw}"></i>` : c.art ? art(c.art) : c.title ? `<img class="aa" src="${sample(c.title)}" alt="">` : c.font ? `<span class="f" style="font-family:${c.font}">Aa</span>` : svg(c.d);
@@ -139,14 +140,15 @@ function cards() {
 $('cards').onclick = async (e) => { const b = e.target.closest('.card'); if (!b || V.busy) return; settle(); await now.cards[b.dataset.i].pick(); refresh(); };
 $('chips').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return; settle();
-  if (b.dataset.g) { U.grp[U.topic] = groups(U.topic).indexOf(b.dataset.g); U.pick = false; }
+  if (b.dataset.g) { U.grp[U.topic] = groups(U.topic).indexOf(b.dataset.g); U.pick = false; U.knob = ''; V.from = null; }
+  if (U.job && b.dataset.do) { if (b.dataset.do === 'out') U.job = U.paint = ''; if (b.dataset.do === 'off') dropJob(); if (b.dataset.do === 'reset') resetJob(); return refresh(); }
   const tools = P.doc.tools, n = U.tool;
   if (b.dataset.do === 'out') U.tool = '';
   if (b.dataset.do === 'off') { U.tool = ''; put({ tools: tools.filter((x) => x.n !== n) }); }
   if (b.dataset.do === 'reset') put({ tools: tools.map((x) => (x.n === n ? { ...x, v: TOOLS[n].p.map((p) => p[3]) } : x)) });
   refresh();
 };
-$('topics').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settle(); if (b.dataset.n === 'all') return all(U.topic); go(b.dataset.n); if (b.dataset.n === 'size') recenter(); refresh(); b.isConnected || $('topics').querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
+$('topics').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settle(); if (b.dataset.n === 'all') return all(U.topic); go(b.dataset.n); if (b.dataset.n === 'size') recenter(); refresh(); if (['portrait', 'faces'].includes(b.dataset.n) && !P.faces) look().then(refresh); b.isConnected || $('topics').querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
 
 /* the slider: it can be dragged from anywhere on it */
 function slide(s) {
@@ -197,7 +199,7 @@ function words(id, fresh) {
     el.querySelector('[data-ok]').onclick = () => { shut(); const v = a.value.trim(); if (!v && it.k === 'text') remove(id); else change(id, () => ({ t: it.k === 'text' ? v : v.replace(/\s+/g, ' ') })); refresh(); };
   });
 }
-Object.assign(V.on, { select: (id) => { V.sel = id; const i = P.doc.items.find((x) => x.id === id); if (i && !['text', 'stick', 'layers'].includes(U.topic)) go(i.k === 'text' ? 'text' : 'stick', i.k === 'text' ? 'Titles' : 'Arrange'); else if (i && U.topic !== 'layers') { const t = i.k === 'text' ? 'text' : 'stick'; if (t !== U.topic) go(t); } refresh(); }, edit: (id) => { const i = P.doc.items.find((x) => x.id === id); if (i && i.t !== undefined) words(id); }, changed: () => refresh(), gesture: (n, did) => { if (did) toast(n, 800); refresh(); } });
+Object.assign(V.on, { select: (id) => { V.sel = id; if (id.startsWith('fx:')) { U.fx = id.split(':')[2]; return refresh(); } const i = P.doc.items.find((x) => x.id === id); if (i && !['text', 'stick', 'layers'].includes(U.topic)) go(i.k === 'text' ? 'text' : 'stick', i.k === 'text' ? 'Titles' : 'Arrange'); else if (i && U.topic !== 'layers') { const t = i.k === 'text' ? 'text' : 'stick'; if (t !== U.topic) go(t); } refresh(); }, edit: (id) => { const i = P.doc.items.find((x) => x.id === id); if (i && i.t !== undefined) words(id); }, changed: () => refresh(), gesture: (n, did) => { if (did) toast(n, 800); refresh(); } });
 const shut = () => { $('dialog').hidden = true; $('dialog').innerHTML = ''; };
 function dialog(html, pickOne, ready) { const el = $('dialog'); el.innerHTML = `<div role="dialog" aria-modal="true">${html}</div>`; el.hidden = false; el.onclick = (e) => { if (e.target === el) return shut(); const b = e.target.closest('[data-i]'); if (b && pickOne) { shut(); pickOne(b); } }; if (ready) ready(el); }
 const ask = (h, p, yes, f) => dialog(`<h2>${T(h)}</h2><p>${T(p)}</p><div class="end"><button class="big second" data-i="0">${T('Cancel')}</button><button class="big" data-i="1">${T(yes)}</button></div>`, (b) => { if (b.dataset.i === '1') f(); });
@@ -205,7 +207,7 @@ const ask = (h, p, yes, f) => dialog(`<h2>${T(h)}</h2><p>${T(p)}</p><div class="
 /* saving */
 const MIME = { JPG: 'image/jpeg', PNG: 'image/png', WebP: 'image/webp' };
 export async function picture() {
-  settle(); const o = P.doc.out, clear = P.doc.bg && P.doc.bg.kind === 4 && !P.doc.hid.bg && !o.border, type = clear && o.type === 'JPG' ? 'PNG' : o.type;
+  settle(); const o = P.doc.out, through = clear() && !o.border, type = through && o.type === 'JPG' ? 'PNG' : o.type;
   const blob = await compose(await full()).convertToBlob({ type: MIME[type], quality: o.quality / 100 }), d = new Date(), z = (n) => String(n).padStart(2, '0');
   return [blob, `GIMPCraft-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${type.toLowerCase()}`];
 }
@@ -216,7 +218,7 @@ P.on.draw = draw; P.on.undo = () => { $('undo').disabled = !P.past.length; $('re
 P.on.error = (e) => { console.error(e); toast('That did not work'); };
 
 /* all tools */
-const SYN = { 'Remove the background': 'cut out transparent decupeaza', 'Mirror': 'flip', 'Rescue dark areas': 'shadows umbre', 'Vignette': 'dark corners frame', 'Free': 'crop cut taie', 'Make it sharper': 'focus clear', 'Big pixels': 'censor hide face cenzura', 'Pixelize': 'censor hide face', 'White border': 'frame rama', 'Instant photo': 'polaroid frame rama', 'Straighten': 'rotate horizon roteste', 'Tap on a thing': 'select object person selecteaza', 'Main subject': 'select person hair', 'Another background': 'replace sky cer', 'Say': 'speech bubble comic', 'Think': 'speech bubble comic', 'JPG': 'export', 'PNG': 'export transparent', '2048': 'resize smaller size', '1080': 'resize smaller size instagram', 'Tilt-shift': 'miniature blur', 'Color splash': 'one color black white' };
+const SYN = { 'Remove the background': 'cut out transparent decupeaza', 'Mirror': 'flip', 'Rescue dark areas': 'shadows umbre', 'Vignette': 'dark corners frame', 'Free': 'crop cut taie', 'Make it sharper': 'focus clear', 'Big pixels': 'censor hide face cenzura', 'Pixelize': 'censor hide face', 'White border': 'frame rama', 'Instant photo': 'polaroid frame rama', 'Straighten': 'rotate horizon roteste', 'Tap on a thing': 'select object person selecteaza', 'Main subject': 'select person hair', 'Another background': 'replace sky cer', 'Say': 'speech bubble comic', 'Think': 'speech bubble comic', 'JPG': 'export', 'PNG': 'export transparent', '2048': 'resize smaller size', '1080': 'resize smaller size instagram', 'Tilt-shift': 'miniature blur', 'Color splash': 'one color black white', 'Remove a person': 'object eraser magic delete sterge om', 'Remove something small': 'object eraser wire sterge obiect', 'Fix small spots': 'heal pimple acne cos', 'Pimples and spots': 'acne heal cos', 'Copy from another place': 'clone stamp stampila', 'Make a place lighter': 'dodge brighten', 'Make a place darker': 'burn', 'Push into shape': 'liquify slim body warp slabeste', 'Lip color': 'lipstick makeup ruj', 'Hair color': 'dye vopsea par', 'Less shine': 'powder matte', 'Smooth skin': 'beauty soft filter', 'Less redness': 'color', 'Erase': 'eraser transparent', 'Face width': 'slim', 'Surprise me': 'random' };
 const flat = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 let from = 'adjust';
 function all(topic) { from = NAMES[topic] ? topic : 'adjust'; $('q').value = ''; $('q').placeholder = T('What do you want to do?'); $('all').hidden = false; $('shut').innerHTML = svg(LOOK.x); $('shut').ariaLabel = T('Close'); found(); }
@@ -254,7 +256,7 @@ $('settings').onclick = (e) => {
 window.phoneBack = () => {
   if (V.busy) return true;
   if (!$('dialog').hidden) shut(); else if (!$('all').hidden) $('all').hidden = true; else if (!$('settings').hidden) { $('settings').hidden = true; home(); }
-  else if (!$('editor').hidden) { if (U.tool) { U.tool = ''; refresh(); } else if (U.topic === 'layers') { go(U.prev); refresh(); } else leave(); } else return false;
+  else if (!$('editor').hidden) { if (U.tool || U.job) { U.tool = U.job = U.paint = ''; refresh(); } else if (U.topic === 'layers') { go(U.prev); refresh(); } else leave(); } else return false;
   return true;
 };
 window.phoneOpen = async (url) => { shut(); $('all').hidden = $('settings').hidden = true; try { await open(await (await fetch(url)).blob()); } catch (e) { toast('That did not work'); } };

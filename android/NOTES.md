@@ -2,7 +2,10 @@ The first version of GIMPCraft for Android, to try out.
 
 **Install:** download `GIMPCraft-Android-0.1.0.apk` on the phone and open it. Android asks once if you allow this. It needs Android 8 or newer and a 64-bit phone.
 
-- **Adjust, Looks, Cut Out, Crop & Size, Text, Stickers, Draw**, and a search for all tools
+- **Adjust, Looks, Cut Out, Retouch, Portrait, Fun Faces, Crop & Size, Text, Stickers, Draw**, and a search for all tools
+- **Portrait:** skin, eyes, teeth, makeup, hair and clothes, for everyone or one person
+- **Fun Faces:** 47 moods and things to wear, shown on your own face, and eight sliders for its shape
+- **Retouch:** remove people and things, fix spots, copy, red eyes, lighten, blur, smudge, push into shape, erase
 - Tap on a person or a thing to select it, then remove, blur or replace the background
 - The nine looks and the title styles of the desktop, and effects like color splash, Lomo and tilt-shift
 - Word balloons, props, and your own cut-outs as stickers
@@ -11,6 +14,6 @@ The first version of GIMPCraft for Android, to try out.
 - English and Romanian
 - No access to the internet: everything happens on the phone
 
-Still to come: Retouch, Portrait, Fun Faces and more of the professional tools.
+Still to come: more of the professional tools, like layer masks, blend modes and paths.
 
 This is a test version, signed with a test key. A later version may have to be installed anew.

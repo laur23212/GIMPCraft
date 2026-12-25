@@ -1,5 +1,5 @@
 /* build.gradle.kts — Makes the Android app out of the interface (../web), the engine
- * (../engine) and the object finder of the desktop (../../data/models).
+ * (../engine) and the networks of the desktop (../../data/models, and ../models.py).
  *
  * rules:   The version comes from the workflow: -PappVersion=0.1.0 -PappCode=1
  *          Without the four values of a real key, the test key beside this file signs.
@@ -10,12 +10,14 @@ plugins { id("com.android.application") }
 
 val made = layout.buildDirectory.dir("made")
 val gather = tasks.register<Exec>("gather") {
-    inputs.dir("../web"); inputs.dir("../engine").withPropertyName("engine"); inputs.file("../../app/operations/gimpphotolook.h")
+    inputs.dir("../web"); inputs.dir("../engine").withPropertyName("engine"); inputs.files("../../app/operations/gimpphotolook.h", "../../app/operations/gimpportrait.h", "../../app/core/gimpfaceeffects.c", "../../app/core/gimpfaceeffects.h", "../../app/core/gimpimage-faces.c", "../../app/core/gimpinpaint.c", "../../app/core/gimpinpaint.h", "../../app/core/gimpfilldetail.h")
     outputs.dir(made)
     commandLine("sh", "../gather.sh", made.get().dir("app").asFile.path)
 }
 val models = tasks.register<Copy>("models") {
-    from("../../data/models") { include("object-*.onnx", "LICENSE.SAM2") }
+    from("../../data/models") { include("object-*.onnx", "face-*.onnx", "LICENSE.*") }
+    /* made by models.py, and the engine does its work if it is not there */
+    from("../models") { include("fill.onnx") }
     into(layout.buildDirectory.dir("models/models"))
 }
 
@@ -46,6 +48,7 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     sourceSets["main"].assets.srcDirs(made, layout.buildDirectory.dir("models"))
+    sourceSets["androidTest"].assets.srcDir("../../app/tests/files")
     /* read in place, without unpacking 90 MB first */
     androidResources { noCompress += "onnx" }
     packaging { jniLibs { useLegacyPackaging = true } }

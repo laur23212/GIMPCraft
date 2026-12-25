@@ -10,18 +10,15 @@
 package io.github.laur23212.gimpcraft;
 
 import android.content.Context;
-import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
 
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
-import java.nio.channels.FileChannel;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -51,17 +48,6 @@ final class ObjectFinder {
         this.context = context;
     }
 
-    private OrtSession open(String name) throws IOException, OrtException {
-        try (AssetFileDescriptor file = context.getAssets().openFd("models/" + name);
-             FileInputStream in = new FileInputStream(file.getFileDescriptor());
-             OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
-            ByteBuffer model = in.getChannel().map(FileChannel.MapMode.READ_ONLY, file.getStartOffset(), file.getLength());
-
-            options.setIntraOpNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)));
-            return environment.createSession(model, options);
-        }
-    }
-
     /** Looks at a photo of 1024 x 1024 pixels. This is the slow part, a few seconds. */
     void look(byte[] jpeg) throws IOException, OrtException {
         Bitmap photo = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
@@ -83,11 +69,11 @@ final class ObjectFinder {
             seen = null;
         }
         /* the large network is only kept in memory while it is needed */
-        try (OrtSession encoder = open("object-encoder.onnx");
+        try (OrtSession encoder = Networks.open(context, "object-encoder");
              OnnxTensor input = OnnxTensor.createTensor(environment, values, new long[] {1, 3, SIZE, SIZE})) {
             seen = encoder.run(Collections.singletonMap("pixel_values", input));
         }
-        if (decoder == null) decoder = open("object-decoder.onnx");
+        if (decoder == null) decoder = Networks.open(context, "object-decoder");
     }
 
     /** Points as [[x, y, kind], ...], from 0 to 1. Answers with three masks of 256 x 256. */

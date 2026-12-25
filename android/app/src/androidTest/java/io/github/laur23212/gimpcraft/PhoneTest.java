@@ -131,5 +131,26 @@ public class PhoneTest {
         js("phoneBack(); phoneBack(); 0");
         until("Back to the start page", "!document.getElementById('home').hidden && document.querySelectorAll('#projects button').length === 1", 30);
         shot("7-start");
+
+        /* the networks for faces and for filling holes */
+        try (InputStream in = phone.getContext().getAssets().open("drawn-face.png")) {
+            java.io.ByteArrayOutputStream all2 = new java.io.ByteArrayOutputStream();
+            byte[] part = new byte[65536];
+            for (int n; (n = in.read(part)) > 0; ) all2.write(part, 0, n);
+            js("GC.open(new Blob([Uint8Array.from(atob('" + android.util.Base64.encodeToString(all2.toByteArray(), android.util.Base64.NO_WRAP) + "'), c => c.charCodeAt(0))], { type: 'image/png' })); 0");
+        }
+        until("The face opens", "GC.P.open && GC.P.w === 420 && !GC.V.busy", 60);
+        js("GC.go('faces', 'Dress up'); GC.pick('faces', 'Santa').then(GC.refresh); 0");
+        until("The face is found", "GC.P.faces && GC.P.faces.length === 1 && GC.P.doc.fun[0]", 120);
+        until("It is shown dressed up in every way", "Object.keys(GC.U.fxThumbs).length === 47", 120);
+        shot("8-hat");
+        js("GC.go('portrait', 'Makeup'); GC.pick('portrait', 'Lip color').then(GC.refresh); 0");
+        until("The lips get a color", "GC.P.doc.port.length === 1 && !GC.V.busy", 30);
+        shot("9-lips");
+        js("import('./phone.js').then(m => m.net('fill', new Uint8Array(4 * 512 * 512))).then(r => { window.filled = r.picture ? r.picture.length : 1; }, e => { window.filled = String(e); }); 0");
+        until("The network that fills holes answers", "window.filled", 300);
+        String filled = js("window.filled");
+        assertTrue("It draws a picture, or is not in this package: " + filled, filled.equals("786432") || filled.equals("1"));
+        Log.i("PhoneTest", "Filled: " + filled);
     }
 }

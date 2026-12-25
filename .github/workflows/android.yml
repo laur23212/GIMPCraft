@@ -10,7 +10,13 @@ on:
       - ".github/workflows/android.yml"
       - "android/**"
       - "app/operations/gimpphotolook.h"
+      - "app/operations/gimpportrait.h"
+      - "app/core/gimpfaceeffects.*"
+      - "app/core/gimpfilldetail.h"
+      - "app/core/gimpimage-faces.c"
+      - "app/core/gimpinpaint.*"
       - "data/models/object-*"
+      - "data/models/face-*"
   workflow_dispatch:
     inputs:
       version:
@@ -27,12 +33,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  network:
+    name: Get the network that fills holes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - id: kept
+        uses: actions/cache@v4
+        with:
+          path: android/models
+          key: fill-${{ hashFiles('android/models.py', 'app/dialogs/remove-object.c') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: pip install onnx onnxruntime numpy && python3 android/models.py
+      - uses: actions/upload-artifact@v4
+        with: { name: network, path: android/models, retention-days: 3 }
+
   interface:
     name: Test the interface
+    needs: network
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: network, path: android/models }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install ziglang playwright onnxruntime numpy pillow && playwright install --with-deps chromium
@@ -43,10 +70,13 @@ jobs:
 
   build:
     name: Build the app
+    needs: network
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: network, path: android/models }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -78,10 +108,13 @@ jobs:
 
   phone:
     name: Test on a virtual phone
+    needs: network
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: network, path: android/models }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4

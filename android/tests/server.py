@@ -1,8 +1,10 @@
-"""server.py — Serves the app to a browser, and finds objects like ObjectFinder.java.
+"""server.py — Serves the app to a browser, and finds objects like ObjectFinder.java,
+and runs the small networks like Networks.java.
 
 exports: main(folder, port)
 used_by: tests/run.sh, tests/test_app.py
-rules:   The preparation and the answers have to stay the same as in ObjectFinder.java.
+rules:   The preparation and the answers have to stay the same as in ObjectFinder.java
+         and Networks.java.
 agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
 """
 import base64, io, json, os, sys
@@ -34,12 +36,33 @@ def find(body):
     return {'scores': [float(v) for v in s[0, 0]], 'masks': base64.b64encode(masks.tobytes()).decode()}
 
 
+def net(name, body):
+    import onnxruntime as ort
+    file = os.path.join(os.path.join(os.path.dirname(__file__), '..', 'models') if name == 'fill' else MODELS, name + '.onnx')
+    if name == 'fill' and not os.path.exists(file):
+        return {}
+    if name not in state:
+        state[name] = ort.InferenceSession(file)
+    x, text = np.frombuffer(body, np.uint8), lambda a: base64.b64encode(a.tobytes()).decode()
+    if name == 'fill':
+        x = x.reshape(4, 512, 512)
+        out = state[name].run(None, {'image': x[None, :3].astype(np.float32) / 255, 'mask': (x[None, 3:] > 127).astype(np.float32)})[0]
+        return {'picture': text(np.clip(np.round(out[0]), 0, 255).astype(np.uint8))}
+    size = {'face-detector': 640, 'face-mesh': 192}[name]
+    x = x.reshape(1, 3, size, size).astype(np.float32) / (1 if size == 640 else 255)
+    s = state[name]
+    return {o.name: text(v.astype(np.float32)) for o, v in zip(s.get_outputs(), s.run(None, {s.get_inputs()[0].name: x}))}
+
+
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.wasm': 'application/wasm', '.js': 'text/javascript'}
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers['Content-Length']))
-        out = json.dumps({'/finder/look': look, '/finder/find': find}[self.path](body)).encode()
+        try:
+            out = json.dumps(net(self.path[5:], body) if self.path.startswith('/net/') else {'/finder/look': look, '/finder/find': find}[self.path](body)).encode()
+        except Exception as e:
+            self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode()); return
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(out)
 
     def log_message(self, *a):

@@ -1,7 +1,8 @@
 /* photo.js — The photo that is open: its pixels, its document, undo and saving.
  *
  * exports: P (state), doc(), put(), undo(), redo(), openBlob(), openProject(),
- *          preview(), full(), thumbs(), histogram(), cutPicture(), setMask(), DB
+ *          preview(), full(), thumbs(), histogram(), cutPicture(),
+ *          faces(), addBlob(), removeThing(), previews(), wearBox(), hasPart(), DB
  * used_by: app.js, view.js, sheets.js, finder.js
  * rules:   A document is never changed, always replaced: undo keeps the old ones.
  *          The photo itself is never changed, all steps are in the document.
@@ -10,8 +11,8 @@
  */
 import { forget, pictures } from './items.js';
 
-export const EMPTY = { adj: {}, tools: [], look: '', lookAmt: 80, items: [], geo: { rot: 0, flip: 1, angle: 0, crop: null, ratio: 'Free' }, mask: null, bg: null, edge: { soft: 0, grow: 0 }, hid: {}, out: { shape: 'Original', border: '', type: 'JPG', quality: 95, size: 0 } };
-export const P = { open: false, id: '', w: 0, h: 0, doc: EMPTY, past: [], next: [], canvas: null, version: 0, on: {} };
+export const EMPTY = { fix: [], port: [], fun: {}, adj: {}, tools: [], look: '', lookAmt: 80, items: [], geo: { rot: 0, flip: 1, angle: 0, crop: null, ratio: 'Free' }, mask: null, bg: null, edge: { soft: 0, grow: 0 }, hid: {}, out: { shape: 'Original', border: '', type: 'JPG', quality: 95, size: 0 } };
+export const P = { open: false, id: '', w: 0, h: 0, doc: EMPTY, past: [], next: [], canvas: null, version: 0, faces: null, blobs: new Map(), on: {} };
 const MOST = 40e6, tell = (what, x) => P.on[what] && P.on[what](x);
 
 /* the engine */
@@ -20,7 +21,7 @@ let ids = 0;
 worker.onmessage = ({ data }) => { const w = wait.get(data.id); wait.delete(data.id); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); };
 const ask = (m, transfer) => new Promise((ok, no) => { wait.set(++ids, [ok, no]); worker.postMessage({ ...m, id: ids }, transfer || []); });
 /* functions and pictures can't be sent, and the engine does not need them */
-const plain = (d) => ({ adj: d.adj, tools: d.tools, look: d.look, lookAmt: d.lookAmt, bg: d.bg && { kind: d.bg.kind, amount: d.bg.amount, color: d.bg.color, pic: d.bg.pic }, edge: d.edge, hid: d.hid });
+const plain = (d) => ({ fix: d.fix, port: d.port, fun: d.fun, adj: d.adj, tools: d.tools, look: d.look, lookAmt: d.lookAmt, bg: d.bg && { kind: d.bg.kind, amount: d.bg.amount, color: d.bg.color, pic: d.bg.pic }, edge: d.edge, hid: d.hid });
 
 const pixels = (img, w, h) => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h); return { w, h, data: new Uint8Array(x.getImageData(0, 0, w, h).data.buffer) }; };
 const fit = (w, h, most) => { const k = Math.min(1, most / Math.max(w, h)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; };
@@ -29,7 +30,7 @@ async function load(bitmap) {
   let { width: w, height: h } = bitmap, smaller = false;
   if (w * h > MOST) { const k = Math.sqrt(MOST / w / h); w = Math.floor(w * k); h = Math.floor(h * k); smaller = true; }
   const levels = [pixels(bitmap, ...fit(w, h, 720)), pixels(bitmap, ...fit(w, h, 1800)), pixels(bitmap, w, h)];
-  Object.assign(P, { w, h, level: levels[1], small: levels[0], version: 0, shown: 0 });
+  Object.assign(P, { w, h, version: 0, shown: 0 });
   P.canvas = new OffscreenCanvas(levels[1].w, levels[1].h);
   P.canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(levels[1].data), levels[1].w, levels[1].h), 0, 0);
   P.before = await createImageBitmap(P.canvas);
@@ -72,12 +73,36 @@ export async function cutPicture() {
   return { canvas: c, x: x0 + w / 2, y: y0 + h / 2, w };
 }
 
+/* what is too large for the document: patches, masks and how things were pushed. They
+ * are never changed, the document only has their names */
+export const newId = (k = 'i') => k + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export function addBlob(blob, instead) {
+  const id = newId('b'); P.blobs.set(id, blob);
+  if (instead) { P.blobs.delete(instead); blobsSent.delete(instead); blobsSent.add(id); ask({ do: 'blob', name: id, blob, instead }); }
+  return id;
+}
+/* the faces, found once for every photo. look: gives them */
+export async function faces(look) {
+  if (P.faces) return P.faces;
+  const list = await look(P.before, P.w); await ask({ do: 'faces', list }); P.faces = list; P.version++;
+  return list;
+}
+export async function removeThing(what, fill) {
+  const doc = plain(P.doc), r = await ask({ do: 'remove', doc, ...what }); if (!r.found) return null;
+  const out = r.need ? await fill(r.need) : null, { x, y, s, w, h, data } = await ask({ do: 'removed', out });
+  return { k: 'patch', key: newId('k'), id: addBlob({ w, h, data }), x, y, s };
+}
+export const previews = async (face, names, size) => (await ask({ do: 'previews', face, names, size })).list;
+export const wearBox = async (face, name, amount) => (await ask({ do: 'box', face, name, amount })).box;
+export const hasPart = async (face, name) => (await ask({ do: 'part', face, name })).there;
+
 /* the document */
-let maskSent = null, picSent = null;
+let maskSent = null, picSent = null, blobsSent = new Set();
 function sync(quick) {
   const d = P.doc, pic = d.bg && d.bg.kind === 3 ? d.bg.pic : null;
   if (d.mask !== maskSent) { maskSent = d.mask; ask({ do: 'mask', mask: d.mask }); }
   if (pic && pic !== picSent && pictures.get(pic)) { picSent = pic; ask({ do: 'other', picture: pictures.get(pic) }); }
+  for (const id of [...d.fix.map((f) => f.id), ...d.port.map((o) => o.area)]) if (id && !blobsSent.has(id) && P.blobs.has(id)) { blobsSent.add(id); ask({ do: 'blob', name: id, blob: P.blobs.get(id) }); }
   preview(quick);
 }
 /* quick: a finger is still moving, all of it becomes one step of undo */
@@ -110,7 +135,7 @@ export async function save() {
   if (!P.open || !keep.on || !(P.past.length || P.next.length || P.saved)) return;
   P.saved = true;
   const thumb = P.on.thumb ? await P.on.thumb() : null;
-  try { await DB.put('projects', { id: P.id, time: Date.now(), w: P.w, h: P.h, photo: P.blob, doc: P.doc, thumb }); } catch (e) { tell('error', e); }
+  try { await DB.put('projects', { id: P.id, time: Date.now(), w: P.w, h: P.h, photo: P.blob, doc: P.doc, faces: P.faces, blobs: [...P.blobs].filter(([id]) => P.doc.fix.some((f) => f.id === id) || P.doc.port.some((o) => o.area === id)), thumb }); } catch (e) { tell('error', e); }
 }
 /* pictures that no photo uses anymore, except the cut-outs that were kept */
 export async function tidy() {
@@ -124,19 +149,20 @@ export async function addPicture(blob, more = {}) {
   return id;
 }
 
-export async function openBlob(blob, doc = {}) {
+export async function openBlob(blob, doc = {}, more = {}) {
   await close();
   /* the file itself can be gone later, like a photo that was just taken */
   blob = new Blob([await blob.arrayBuffer()], { type: blob.type });
   const smaller = await load(await createImageBitmap(blob));
-  Object.assign(P, { open: true, id: 'f' + Date.now().toString(36), blob, doc: { ...EMPTY, ...doc }, past: [], next: [], saved: false });
-  maskSent = picSent = null; sent = ''; sync();
+  Object.assign(P, { open: true, id: 'f' + Date.now().toString(36), blob, doc: { ...EMPTY, ...doc }, past: [], next: [], saved: false, faces: more.faces || null, blobs: new Map(more.blobs || []) });
+  if (P.faces) ask({ do: 'faces', list: P.faces });
+  maskSent = picSent = null; blobsSent = new Set(); sent = ''; sync();
   return smaller;
 }
 export async function openProject(id) {
   const p = await DB.get('projects', id);
   for (const n of [...p.doc.items.map((i) => i.pic), p.doc.bg && p.doc.bg.pic]) if (n && !pictures.has(n)) { const x = await DB.get('pictures', n); if (x) pictures.set(n, await createImageBitmap(x.blob)); }
-  await openBlob(p.photo, p.doc);
+  await openBlob(p.photo, p.doc, p);
   P.id = p.id; P.saved = true;
 }
 export async function close() {

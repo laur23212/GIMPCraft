@@ -1,5 +1,5 @@
 /* MainActivity.java — The window of the app: shows ../web, and does what only the phone
- * can do: choose a photo, take one, save, send, find objects.
+ * can do: choose a photo, take one, save, send, find objects and faces.
  *
  * exports: Phone (for web/phone.js)
  * used_by: AndroidManifest.xml
@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     WebView page;
     private ObjectFinder finder;
+    private Networks networks;
     private ValueCallback<Uri[]> chosen;
     private File taken;
     private Uri given;
@@ -403,6 +404,14 @@ public class MainActivity extends Activity {
                 if (finder == null) finder = new ObjectFinder(getApplicationContext());
                 finder.look(Base64.decode(jpeg, Base64.DEFAULT));
                 return "";
+            });
+        }
+
+        @JavascriptInterface
+        public void net(int id, String name, String input) {
+            answer(id, () -> {
+                if (networks == null) networks = new Networks(getApplicationContext());
+                return networks.run(name, Base64.decode(input, Base64.DEFAULT));
             });
         }
 

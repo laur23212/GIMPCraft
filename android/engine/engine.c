@@ -13,19 +13,9 @@
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
  */
 
-#include <math.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
+#include "engine.h"
 
 #include "../../app/operations/gimpphotolook.h"
-
-typedef uint8_t u8;
-
-#define EXPORT(name) __attribute__ ((export_name (#name)))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define CLAMP(x, a, b) MIN (MAX (x, a), b)
 
 #define LUT_SIZE 1024
 #define N_LUTS   16
@@ -35,31 +25,10 @@ enum { OP_LUT = 1, OP_MATRIX, OP_HSL, OP_LOOK, OP_VIGNETTE, OP_NOISE, OP_THRESHO
 
 static float luts[N_LUTS][3][LUT_SIZE + 1];
 
-/*  Without memory all stops here, worker.js starts again and tells the user  */
-static void *
-get (size_t size)
-{
-  void *p = malloc (size);
-
-  if (! p) __builtin_trap ();
-  return p;
-}
-
-static void *
-get_empty (size_t n, size_t size)
-{
-  void *p = calloc (n, size);
-
-  if (! p) __builtin_trap ();
-  return p;
-}
-
 EXPORT (mem)     void  *mem     (int size)  { return get (size); }
 EXPORT (release) void   release (void *p)   { free (p); }
 EXPORT (lut)     float *lut     (int index) { return luts[index][0]; }
 
-static inline float unit (float x) { return CLAMP (x, 0.0f, 1.0f); }
-static inline u8    byte (float x) { return (u8) (CLAMP (x, 0.0f, 255.0f) + 0.5f); }
 static inline float lum  (const u8 *p) { return 0.30f * p[0] + 0.59f * p[1] + 0.11f * p[2]; }
 
 static void

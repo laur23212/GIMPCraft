@@ -8,8 +8,9 @@ permission for the internet: photos stay on the phone.
 | Folder | What |
 |---|---|
 | `web/` | The interface: HTML and JavaScript without a framework, shown by a WebView |
-| `engine/` | All that is calculated, in C, compiled to WebAssembly. The looks are the ones of the desktop: `app/operations/gimpphotolook.h` |
-| `app/` | The Android part, in Java: choosing, taking, saving and sending photos, and the object finder (SAM 2.1 from `data/models`, with ONNX Runtime) |
+| `engine/` | All that is calculated, in C, compiled to WebAssembly. The looks, faces, portraits and healing are the code of the desktop itself: `app/operations/gimpphotolook.h` and `gimpportrait.h`, `app/core/gimpfaceeffects.c`, `gimpinpaint.c` and `gimpfilldetail.h`. `engine/small` has the little of GLib and Cairo they need |
+| `app/` | The Android part, in Java: choosing, taking, saving and sending photos, and the networks with ONNX Runtime: objects (SAM 2.1), faces (YuNet and the MediaPipe face mesh) from `data/models`, and filling holes (LaMa) |
+| `models.py` | Gets LaMa while the app is built, from the same place as the desktop, and stores it with half the size. Without it the app still builds, the engine then fills holes itself |
 | `tests/` | `run.sh` uses the interface in a browser, `PhoneTest.java` the app on a virtual phone |
 
 `gather.sh` puts the interface, the engine, the fonts of `design-templates` and the
@@ -20,14 +21,16 @@ calculated again: small for the screen, and with every pixel when it is saved. A
 photo that was only turned, mirrored or cropped keeps exactly its pixels.
 
 A new tool is one line in `web/tools.js`, and its name on a page in `web/sheets.js`.
+Retouching is in `web/retouch.js`, portraits and funny faces in `web/people.js`.
 Romanian words are in `web/ro.js`.
 
 ## Build
 
 GitHub does it for every pull request that changes something here. On a computer it
-needs JDK 17, the Android SDK, Gradle 8.14 and `pip install ziglang`:
+needs JDK 17, the Android SDK, Gradle 8.14 and
+`pip install ziglang onnx onnxruntime numpy`:
 
-    cd android && gradle assembleRelease
+    cd android && python3 models.py && gradle assembleRelease
 
 ## Publish a version
 
@@ -47,5 +50,4 @@ a test version then has to remove it once before installing the new one.
 
 ## Not there yet
 
-Retouch (removing people and things, healing), Portrait, Fun Faces, layer masks and
-blend modes, paths, and opening XCF files. The desktop has them.
+Layer masks and blend modes, paths, and opening XCF files. The desktop has them.

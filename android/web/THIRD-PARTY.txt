@@ -5,6 +5,10 @@ It contains:
 
 - ONNX Runtime, MIT License, see below
 - SAM 2.1 by Meta, Apache License 2.0 (models/LICENSE.SAM2)
+- YuNet by Shiqi Yu, MIT License (models/LICENSE.YuNet)
+- The face mesh of MediaPipe by Google, Apache License 2.0 (models/LICENSE.MediaPipe)
+- LaMa by Samsung Research, as converted by OpenCV, Apache License 2.0, its text is the
+  same as models/LICENSE.SAM2. Its numbers were stored with 16 instead of 32 bits.
 - AndroidX Core and WebKit by The Android Open Source Project, Apache License 2.0
 - The fonts Figtree, Montserrat, Bebas Neue, Bangers, Coiny, Sigmar, Kaushan Script
   and EB Garamond, SIL Open Font License 1.1 (fonts/*-LICENSE.txt)
