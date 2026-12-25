@@ -1,7 +1,7 @@
 /* worker.js — Runs the engine beside the interface, so that nothing gets stuck.
  *
  * exports: messages: load, mask, other, faces, blob, render, cut, histogram, thumbs,
- *          previews, box, part, remove, removed
+ *          previews, box, part, remove, removed, piece, edge, look, lean
  * used_by: photo.js
  * related: engine/people.c, engine/fix.c
  * rules:   levels: 0 while a finger moves, 1 the preview, 2 every pixel.
@@ -107,16 +107,61 @@ const MARKS = { light: 0, dark: 1, color: 2, gray: 3, blur: 4, sharp: 5, erase: 
 function fix(p, f, lv) {
   const { w, h } = levels[lv], k = scale(lv), L = Math.max(w, h);
   if (f.k === 'patch') { const b = blobs.get(f.id); if (!b) return p; const q = give(b.data); E.stamp(p, w, h, q, b.w, b.h, f.x * k, f.y * k, f.s * k); E.release(q); return p; }
+  if (f.k === 'moved') { const m = turned(f, k, w, h); if (m) { const q = give(m.data); E.stamp(p, w, h, q, m.w, m.h, m.x, m.y, 1); E.release(q); } return p; }
   if (f.k === 'push') { const b = blobs.get(f.id); if (!b) return p; const q = E.mem(w * h * 4), d = floats(b.data); E.push(p, q, w, h, d, b.w, b.h); E.release(d); E.release(p); return q; }
   if (f.k === 'smudge') { for (const s of f.s) { const q = floats(s.p.map((v) => v * k)); E.smudge(p, w, h, q, s.p.length / 2, s.w * k / 2, .5 + f.v / 205); E.release(q); } return p; }
-  const m = brushed(f.s, k, w, h, f.k === 'red' ? .15 : f.k === 'copy' ? .22 : f.k === 'erase' ? .1 : .3); if (!m) return p;
+  const m = brushed(f.s, k, w, h, f.k === 'shade' ? .15 : f.k === 'red' ? .15 : f.k === 'copy' ? .22 : f.k === 'erase' ? .1 : .3); if (!m) return p;
   /* the light of a new place is measured around it */
   if (f.k === 'copy' && f.blend) { const n = Math.ceil(L / 130), x = Math.max(0, m.x - n), y = Math.max(0, m.y - n), W = Math.min(w, m.x + m.w + n) - x, H = Math.min(h, m.y + m.h + n) - y, d = new Uint8Array(W * H); for (let r = 0; r < m.h; r++) d.set(m.data.subarray(r * m.w, (r + 1) * m.w), (r + m.y - y) * W + m.x - x); Object.assign(m, { x, y, w: W, h: H, data: d }); }
   const q = give(m.data);
   if (f.k === 'copy') E.copy(p, w, h, q, m.x, m.y, m.w, m.h, Math.round(f.dx * k), Math.round(f.dy * k), f.blend ? 1 : 0);
+  /* three times, the rim of the shadow is not gone at once */
+  else if (f.k === 'shade') for (let i = 0; i < 3; i++) E.unshade(p, w, h, q, m.x, m.y, m.w, m.h, f.v / 100);
   else E.mark(p, w, h, q, m.x, m.y, m.w, m.h, MARKS[f.k], f.k === 'red' ? .4 : f.v / 100, f.k === 'blur' ? Math.max(.6, L * f.v / 6000) : Math.max(.7, L / 1500));
   E.release(q);
   return p;
+}
+
+/* something that was cut out and put somewhere else: its middle, its width and its turn */
+const canvases = new Map();
+function turned(f, k, W, H) {
+  const b = blobs.get(f.id); if (!b) return null;
+  if (!canvases.has(f.id)) { const c = new OffscreenCanvas(b.w, b.h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(b.data), b.w, b.h), 0, 0); canvases.set(f.id, c); if (canvases.size > 4) canvases.delete(canvases.keys().next().value); }
+  const z = f.size / b.w * k, a = f.r * Math.PI / 180, co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a)), rw = (b.w * co + b.h * si) * z / 2 + 1, rh = (b.w * si + b.h * co) * z / 2 + 1;
+  const x = Math.max(0, Math.floor(f.x * k - rw)), y = Math.max(0, Math.floor(f.y * k - rh)), w = Math.min(W, Math.ceil(f.x * k + rw)) - x, h = Math.min(H, Math.ceil(f.y * k + rh)) - y; if (w < 1 || h < 1) return null;
+  const c = new OffscreenCanvas(w, h).getContext('2d'); c.imageSmoothingQuality = 'high'; c.translate(f.x * k - x, f.y * k - y); c.rotate(a); c.scale(z, z); c.drawImage(canvases.get(f.id), -b.w / 2, -b.h / 2);
+  return { x, y, w, h, data: c.getImageData(0, 0, w, h).data };
+}
+/* what is in a mask, cut out of the photo as it is now */
+function piece({ doc, area: m }) {
+  const { w, h, data } = levels[2]; let p = give(data); if (!(doc.hid || {}).fix) for (const f of doc.fix || []) p = fix(p, f, 2);
+  const s = give(m.data), t = E.mem(w * h); E.refine(s, m.w, m.h, p, t, w, h, Math.max(2, Math.max(m.w, m.h) / 160), 0, .16);
+  const a = take(t, w * h); E.release(s); E.release(t); const r = crop(take(p, w * h * 4), a, w, h); E.release(p); return r;
+}
+function crop(rgb, a, w, h) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (a[i] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+  if (x1 < 0) return {}; const W = x1 - x0 + 1, H = y1 - y0 + 1, out = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y + y0) * w + x + x0, o = 4 * (y * W + x); out[o] = rgb[4 * i]; out[o + 1] = rgb[4 * i + 1]; out[o + 2] = rgb[4 * i + 2]; out[o + 3] = a[i] < 13 ? 0 : a[i]; }
+  return { x: x0, y: y0, w: W, h: H, data: out };
+}
+/* How much the horizon or the walls lean, in degrees: most lines of a photo should be level or
+ * upright. 0 if there is no clear answer */
+function lean() {
+  const { w, h, data } = levels[0], n = w * h, g = new Float32Array(n), J = [0, 1, 2].map(() => new Float32Array(n)), bins = new Float64Array(301); for (let i = 0; i < n; i++) g[i] = .3 * data[4 * i] + .59 * data[4 * i + 1] + .11 * data[4 * i + 2];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, dx = g[i + 1 - w] + 2 * g[i + 1] + g[i + 1 + w] - g[i - 1 - w] - 2 * g[i - 1] - g[i - 1 + w], dy = g[i + w - 1] + 2 * g[i + w] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - w] - g[i - w + 1];
+    J[0][i] = dx * dx; J[1][i] = dy * dy; J[2][i] = dx * dy;
+  }
+  /* lines go on for a while, grass and hair do not: only places count where all neighbors agree */
+  const r = Math.max(3, Math.round(Math.max(w, h) / 120)), sum = J.map((p) => { const t = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) { let q = 0; for (let x = 0; x < w; x++) { q += p[y * w + x]; t[(y + 1) * (w + 1) + x + 1] = t[y * (w + 1) + x + 1] + q; } } return (x, y) => t[(y + r + 1) * (w + 1) + x + r + 1] - t[(y - r) * (w + 1) + x + r + 1] - t[(y + r + 1) * (w + 1) + x - r] + t[(y - r) * (w + 1) + x - r]; }), m = (2 * r + 1) ** 2;
+  let all = 0;
+  for (let y = r; y < h - r - 1; y += 2) for (let x = r; x < w - r - 1; x += 2) {
+    const a = sum[0](x, y) / m, b = sum[1](x, y) / m, c = sum[2](x, y) / m, d = Math.hypot(a - b, 2 * c), same = d / (a + b + 1); if (a + b < 900 || same < .8) continue;
+    let t = .5 * Math.atan2(2 * c, a - b) * 180 / Math.PI; t -= Math.round(t / 90) * 90; const v = (same - .8) * Math.min(Math.sqrt(a + b), 250); all += v; if (Math.abs(t) <= 14.5) bins[Math.round(t * 10) + 150] += v;
+  }
+  const soft = bins.map((_, i) => { let s = 0; for (let d = -8; d <= 8; d++) s += (bins[i + d] || 0) * (9 - Math.abs(d)) / 9; return s; }), top = soft.indexOf(Math.max(...soft)), v = (top - 150) / 10;
+  /* a tenth of all lines within a degree is no chance */
+  return all && soft[top] > all * .065 && Math.abs(v) > .15 && Math.abs(v) < 13 ? v : 0;
 }
 
 /* a mask that was found or painted, with the edges that are in the photo */
@@ -241,13 +286,17 @@ onmessage = async ({ data: m }) => {
   await engine;
   try {
     let r = {};
-    if (m.do === 'load') { levels = m.levels; kept = {}; masks = {}; necks = {}; faces = []; blobs = new Map(); mask = other = job = null; }
+    if (m.do === 'load') { levels = m.levels; kept = {}; masks = {}; necks = {}; faces = []; blobs = new Map(); canvases.clear(); mask = other = job = null; }
     else if (m.do === 'mask') { mask = m.mask; if (!mask || !masks[1] || !masks[1].key.startsWith(mask.id + ',')) masks = {}; }
     else if (m.do === 'other') { other = m.picture; kept = {}; }
     else if (m.do === 'faces') { faces = m.list; necks = {}; }
     else if (m.do === 'blob') { if (m.instead) blobs.delete(m.instead); blobs.set(m.name, m.blob); }
     else if (m.do === 'remove') r = remove(m);
     else if (m.do === 'removed') r = removed(m);
+    else if (m.do === 'piece') r = piece(m);
+    else if (m.do === 'lean') r = { angle: lean() };
+    else if (m.do === 'look') { const p = give(m.data), o = E.mem(24); E.look_of(p, m.w, m.h, o); r = { look: Array.from(new Float32Array(E.memory.buffer, o, 6)) }; E.release(p); E.release(o); }
+    else if (m.do === 'edge') { const s = give(m.mask.data), i = give(m.data), t = E.mem(m.w * m.h); E.refine(s, m.mask.w, m.mask.h, i, t, m.w, m.h, Math.max(2, Math.max(m.mask.w, m.mask.h) / 160), 0, .16); const a = take(t, m.w * m.h); E.release(s); E.release(i); E.release(t); r = crop(m.data, a, m.w, m.h); }
     else if (m.do === 'previews') r = previews(m);
     else if (m.do === 'part') { const f = faces[m.face], [x, y, w, h] = areaOf(f, levels[2].w, levels[2].h), a = floats(f), t = E.mem(Math.max(1, w * h)); r = { there: !!E.part_mask(a, JOBS.indexOf(m.name), t, x, y, w, h) }; E.release(a); E.release(t); }
     else if (m.do === 'box') { const a = floats(faces[m.face]), o = E.mem(24), ok = E.fx_box(a, FX.indexOf(m.name), m.amount / 100, o); r = { box: ok ? Array.from(new Float32Array(E.memory.buffer, o, 6)) : null }; E.release(a); E.release(o); }

@@ -1,6 +1,6 @@
 /* people.c — Portraits and funny faces, with the code of the desktop.
  *
- * exports: part_mask(), portrait(), neck(), face_fx(), fx_box()
+ * exports: part_mask(), portrait(), neck(), look_of(), take_look(), face_fx(), fx_box()
  * used_by: web/worker.js
  * related: app/core/gimpfaceeffects.c, app/operations/gimpportrait.h and the masks in
  *          app/core/gimpimage-faces.c: they are included, not copied
@@ -186,7 +186,7 @@ portrait (u8 *image, int w, int h, const u8 *mask, int mx, int my, int mw, int m
               }
           }
 
-        if (! gimp_portrait_process (lab, bw, bh, tx - ax, ty - ay, x2 - tx, y2 - ty, job, radius, 1.0f, color))
+        if (! gimp_portrait_process (lab, bw, bh, tx - ax, ty - ay, x2 - tx, y2 - ty, job, radius, job == GIMP_PORTRAIT_DARK_CIRCLES ? 2.0f : 1.0f, color))
           __builtin_trap ();
 
         for (y = ty; y < y2; y++)
@@ -246,6 +246,66 @@ neck (const u8 *image, int w, int h, const GimpFace *face)
   for (c = 0; c < 3; c++) qsort (skin[c], n, sizeof (float), compare_floats);
   from_lab (skin[0][n / 2], skin[1][n / 2], skin[2][n / 2], v);
   return byte (v[0] * 255.0f) << 16 | byte (v[1] * 255.0f) << 8 | byte (v[2] * 255.0f);
+}
+
+
+/*  the look of another photo: the mean and the spread of its light and colors  */
+
+EXPORT (look_of) void
+look_of (const u8 *image, int w, int h, float *out)
+{
+  double sum[3] = { 0 }, square[3] = { 0 }, n = 0;
+  size_t i, all = (size_t) w * h, step = MAX (1, all / 200000);
+  int    c;
+
+  for (i = 0; i < all; i += step)
+    {
+      float v[3];
+
+      if (image[4 * i + 3] < 128) continue;
+      to_lab (image + 4 * i, v);
+      for (c = 0; c < 3; c++) { sum[c] += v[c]; square[c] += v[c] * v[c]; }
+      n++;
+    }
+  for (c = 0; c < 3; c++)
+    {
+      out[c]     = n ? sum[c] / n : 0.0;
+      out[c + 3] = n ? sqrt (MAX (square[c] / n - out[c] * out[c], 0.0)) : 1.0;
+    }
+}
+
+/*  after Reinhard et al., "Color Transfer between Images", but not so far that skin gets blue  */
+EXPORT (take_look) void
+take_look (u8 *image, int w, int h, float amount, float L, float a, float b, float sL, float sa, float sb)
+{
+  float  own[6], to[6] = { L, a, b, sL, sa, sb }, k[3], add[3];
+  size_t i, n = (size_t) w * h;
+  int    c;
+
+  look_of (image, w, h, own);
+  for (c = 0; c < 3; c++)
+    {
+      k[c]   = CLAMP (to[c + 3] / MAX (own[c + 3], 1.0f), c ? 0.55f : 0.7f, c ? 1.7f : 1.4f);
+      add[c] = CLAMP (to[c] - own[c], c ? -16.0f : -18.0f, c ? 16.0f : 18.0f);
+    }
+  for (i = 0; i < n; i++, image += 4)
+    {
+      float v[3], o[3];
+
+      to_lab (image, v);
+      for (c = 0; c < 3; c++) o[c] = (v[c] - own[c]) * k[c] + own[c] + add[c];
+      /*  black stays black and white stays white  */
+      c = 0;
+      {
+        float edge = unit (v[0] / 12.0f) * unit ((100.0f - v[0]) / 6.0f);
+
+        o[0] = v[0] + (o[0] - v[0]) * edge;
+        o[1] = v[1] + (o[1] - v[1]) * (0.3f + 0.7f * edge);
+        o[2] = v[2] + (o[2] - v[2]) * (0.3f + 0.7f * edge);
+      }
+      from_lab (CLAMP (o[0], 0.0f, 100.0f), o[1], o[2], o);
+      for (c = 0; c < 3; c++) image[c] = byte (image[c] + amount * (o[c] * 255.0f - image[c]));
+    }
 }
 
 

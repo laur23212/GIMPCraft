@@ -10,12 +10,12 @@
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
  */
 import { TOOLS, LOOKS, EASY, autoAdjust } from './tools.js';
-import { P, put, histogram, DB, addPicture, cutPicture } from './photo.js';
+import { P, put, histogram, DB, addPicture, cutPicture, lean, lookOf, cutOther } from './photo.js';
 import { V, change, pageSize, toPage, CROPS, recenter } from './view.js';
 import { TITLES, FONTS } from './items.js';
 import { WEAR, STICK, BALLOONS } from './stickers.js';
 import { icon, D } from './icons.js';
-import { RETOUCH, pickFix, fixSheet, fixMode, isFix, paintFix, tapFix } from './retouch.js';
+import { RETOUCH, pickFix, fixSheet, fixMode, isFix, paintFix, tapFix, moved } from './retouch.js';
 import * as M from './people.js';
 import * as F from './finder.js';
 
@@ -26,16 +26,16 @@ export const INK = ['#FFFFFF', '#000000', '#5F6368', '#D93025', '#F57C00', '#FBC
 const PAPER = { 'White': '#FFFFFF', 'Black': '#1C1C1E', 'Cream': '#F3E9DC', 'Rose': '#F7D6DC', 'Lilac': '#DCD2EE', 'Sky blue': '#CFE3F2', 'Mint': '#D5E8D4', 'Gray': '#7D8590', 'Berry': '#C25B6E', 'Violet': '#5A4A8A', 'Blue': '#2F5F8F', 'Green': '#4D7A5A' };
 
 const G = {
-  adjust: { 'Easy': ['Improve automatically', ...Object.keys(EASY).slice(0, 5), 'Black and white', 'Make it sharper', 'Remove grain'], 'Light': ['Levels', 'Curves', 'Exposure', 'Brightness-Contrast', 'Shadows-Highlights', 'White Balance', 'Stretch Contrast', 'Equalize', 'Threshold', 'Posterize'], 'Color': ['Hue-Saturation', 'Color Balance', 'Color Temperature', 'Color Enhance', 'Colorize', 'Gradient Map', 'Mono Mixer', 'Desaturate', 'Sepia', 'Invert'], 'Detail': ['Sharpen (Unsharp Mask)', 'Noise Reduction', 'High Pass'] },
-  looks: { 'Looks': ['Original', ...LOOKS], 'Effects': ['Dark corners', 'Spotlight', 'Tilt-shift', 'Lomo', 'Cross process', 'Faux HDR', 'Matte', 'Pencil sketch', 'Old photo', 'Soft glow', 'Cartoon', 'Oil painting', 'Big pixels', 'Blur'], 'Blur': ['Lens Blur', 'Linear Motion Blur', 'Circular Motion Blur', 'Zoom Motion Blur', 'Pixelize'], 'Artistic': ['Bloom', 'Vignette', 'Newsprint', 'Neon', 'Edge', 'Emboss', 'RGB Noise'], 'Distort': ['Whirl and Pinch', 'Spherize', 'Lens Distortion', 'Ripple', 'Waves', 'Kaleidoscope', 'Little Planet', 'Polar Coordinates', 'Glass Tile', 'Two halves'] },
+  adjust: { 'Easy': ['Improve automatically', ...Object.keys(EASY).slice(0, 5), 'Black and white', 'Make it sharper', 'Remove grain'], 'Light': ['Levels', 'Curves', 'Exposure', 'Brightness-Contrast', 'Shadows-Highlights', 'White Balance', 'Stretch Contrast', 'Equalize', 'Threshold', 'Posterize'], 'Color': ['Strength of each color', 'Shift each color', 'Brightness of each color', 'Hue-Saturation', 'Color Balance', 'Color Temperature', 'Color Enhance', 'Colorize', 'Gradient Map', 'Mono Mixer', 'Desaturate', 'Sepia', 'Invert'], 'Detail': ['Sharpen (Unsharp Mask)', 'Noise Reduction', 'High Pass'] },
+  looks: { 'Looks': ['Original', ...LOOKS, 'Look of another photo'], 'Effects': ['Dark corners', 'Spotlight', 'Tilt-shift', 'Lomo', 'Cross process', 'Faux HDR', 'Matte', 'Pencil sketch', 'Old photo', 'Soft glow', 'Cartoon', 'Oil painting', 'Big pixels', 'Blur'], 'Blur': ['Lens Blur', 'Linear Motion Blur', 'Circular Motion Blur', 'Zoom Motion Blur', 'Pixelize'], 'Artistic': ['Bloom', 'Vignette', 'Newsprint', 'Neon', 'Edge', 'Emboss', 'RGB Noise'], 'Distort': ['Whirl and Pinch', 'Spherize', 'Lens Distortion', 'Ripple', 'Waves', 'Kaleidoscope', 'Little Planet', 'Polar Coordinates', 'Glass Tile', 'Two halves'] },
   cutout: { 'Choose': ['Main subject', 'Tap on a thing', 'Paint over it', 'Rub away', 'Draw a box', 'Choose the rest instead', 'Choose nothing'], 'What to do': ['Keep only this', 'Blur the rest', 'Color splash', 'Keep as a sticker', 'Copy it'], 'Background': ['Remove the background', 'Blur the background', 'Another background', ...Object.keys(PAPER), 'Original background'], 'Edges': ['Soft edge', 'Larger or smaller'] },
   retouch: RETOUCH, portrait: M.PORTRAIT, faces: M.FACES,
-  size: { 'Crop': ['Free', 'Square', 'Portrait post', 'Story', 'Wide', '3:2'], 'Turn': ['Turn left', 'Turn right', 'Mirror', 'Upside down', 'Straighten'] },
+  size: { 'Crop': ['Free', 'Square', 'Portrait post', 'Story', 'Wide', '3:2'], 'Turn': ['Turn left', 'Turn right', 'Mirror', 'Upside down', 'Straighten', 'Straighten automatically', 'Perspective'] },
   text: { 'Titles': Object.keys(TITLES), 'Color': ['*color'], 'Fonts': Object.keys(FONTS), 'Arrange': ['Opacity', 'Level it', 'To the middle', 'Bring to front', 'Send back'] },
-  stick: { 'Word balloons': BALLOONS, 'Stickers': Object.keys(STICK).filter((n) => !BALLOONS.includes(n)), 'Props': Object.keys(WEAR).filter((n) => !/^(Cat|Dog|Bunny|Freckles|Doll|Beard|Clown)/.test(n)), 'My cut-outs': ['Add a picture', 'Make a new cut-out', '*kept'], 'Color': ['*color'], 'Arrange': ['Opacity', 'Flip it', 'Level it', 'Bring to front', 'Send back'] },
+  stick: { 'Word balloons': BALLOONS, 'Stickers': Object.keys(STICK).filter((n) => !BALLOONS.includes(n)), 'Props': Object.keys(WEAR).filter((n) => !/^(Cat|Dog|Bunny|Freckles|Doll|Beard|Clown)/.test(n)), 'My cut-outs': ['Someone from another photo', 'Add a picture', 'Make a new cut-out', '*kept'], 'Color': ['*color'], 'Arrange': ['Opacity', 'Flip it', 'Level it', 'Bring to front', 'Send back'] },
   draw: { 'Tools': ['Brush', 'Pencil', 'Marker', 'Neon pen', 'Erase'], 'Color': ['*ink'] },
   layers: { 'Order': ['Bring forward', 'Send back', 'Make a copy', 'Delete'] },
-  share: { 'Shape': ['Original', 'Square', 'Portrait post', 'Story', 'Wide'], 'Border': ['No border', 'White border', 'Instant photo'], 'File type': ['JPG', 'PNG', 'WebP'], 'Size': ['Full size', '2048', '1080'] }
+  share: { 'Shape': ['Original', 'Square', 'Portrait post', 'Story', 'Wide'], 'Border': ['No border', 'White border', 'Instant photo'], 'File type': ['JPG', 'PNG', 'WebP'], 'Size': ['Full size', '2048', '1080'], 'More photos': ['Same look on more photos'] }
 };
 export const groups = (t) => Object.keys(G[t]);
 export const names = (t, g) => G[t][g].filter((n) => n[0] !== '*');
@@ -134,6 +134,7 @@ const stick = (n) => add({ k: 'stick', n, f: 1, size: seen() * (BALLOONS.include
 /* what a tap on a card does: also from the search */
 export async function pick(topic, n) {
   const d = P.doc, a = d.adj, it = item();
+  if (n === 'Look of another photo' && !d.tools.some((t) => t.n === n)) return U.ui.choose((f) => U.ui.work('Looking at the photo…', async () => { const b = await createImageBitmap(f[0]), x = await lookOf(b); b.close(); put({ tools: [...P.doc.tools.filter((t) => t.n !== n), { n, v: [65], x }] }); go('looks', 'Looks'); U.tool = n; U.par = 0; }));
   if (TOOLS[n]) return useTool(n);
   if (topic === 'adjust') {
     if (n === 'Improve automatically') { const old = { ...a, auto: 0, light: 0, contrast: 0, dark: 0, color: 0 }; return put({ adj: a.auto ? old : { ...a, ...autoAdjust(await histogram({ ...d, adj: {}, tools: [], look: '' })) } }); }
@@ -158,16 +159,21 @@ export async function pick(topic, n) {
     if (n === 'Original background') return put({ bg: null });
     if (PAPER[n]) return toggle('color', { color: parseInt(PAPER[n].slice(1), 16) });
     U.edge = n;
-  } else if (topic === 'size') { if (n in CROPS) setCrop(n); else if (n !== 'Straighten') turn(n); }
+  } else if (topic === 'size') { if (n in CROPS) setCrop(n); else if (n === 'Straighten automatically') { const v = await lean(); if (!v) return U.ui.toast('It is straight, or has no clear lines'); put({ geo: { ...d.geo, angle: -v * d.geo.flip } }); } else if (n !== 'Straighten') turn(n); }
   else if (topic === 'text') { if (TITLES[n]) return title(n); if (!it || it.k !== 'text') return U.ui.toast('Tap a title on the photo first'); if (FONTS[n]) return change(it.id, () => ({ font: n })); arrange(n, it); }
   else if (topic === 'stick') {
     if (STICK[n] || WEAR[n]) return stick(n);
+    if (n === 'Someone from another photo') return U.ui.choose((f) => U.ui.work('Cutting it out…', async () => {
+      const b = await createImageBitmap(f[0]), m = await F.inPicture(b, () => F.subject()), c = m && await cutOther(b, m); b.close(); if (!c) return U.ui.toast('No subject was found there');
+      const id = await addPicture(await c.convertToBlob({ type: 'image/png' })); add({ k: 'pic', pic: id, f: 1, size: seen() * .6 }); go('stick', 'Arrange');
+    }));
     if (n === 'Add a picture') return U.ui.choose(async (f) => { const id = await addPicture(f[0]); add({ k: 'pic', pic: id, f: 1, size: seen() * .55 }); });
     if (n === 'Make a new cut-out') { go('cutout', 'Choose'); return U.ui.toast('Tap on something, then Keep as a sticker'); }
     arrange(n, it);
   } else if (topic === 'draw') V.pen = { ...V.pen, n };
   else if (topic === 'layers') { if (!it) return U.ui.toast('Tap a layer first'); if (n === 'Delete') remove(it.id); else if (n === 'Make a copy') copy(it.id); else order(it.id, n); }
   else if (topic === 'share') {
+    if (n === 'Same look on more photos') return U.ui.many();
     const o = { ...d.out };
     if (G.share.Shape.includes(n)) o.shape = n; else if (G.share.Border.includes(n)) o.border = n === 'No border' ? '' : n; else if (G.share['File type'].includes(n)) o.type = n; else o.size = +n || 0;
     put({ out: o });
@@ -199,10 +205,9 @@ export function sheet() {
   let cards = G[t][g].flatMap((n) => {
     if (n === '*color') return colors(it && it.color, (c) => { if (!item()) return U.ui.toast('Tap something on the photo first'); change(V.sel, () => ({ color: c })); });
     if (n === '*ink') return [...colors(V.pen.c, (c) => { V.pen = { ...V.pen, c }; if (V.pen.n === 'Erase') V.pen.n = 'Brush'; }), { n: 'From the photo', d: D.tap, on: U.pick, pick: () => { U.pick = !U.pick; } }];
-    if (n === '*who') return M.who();
     if (n === '*kept') return U.kept.map((k) => ({ n: '', img: k.url, clear: true, pick: async () => { const id = await U.ui.useKept(k); add({ k: 'pic', pic: id, f: 1, size: seen() * .5 }); } }));
     const c = { n, d: icon(n, t), on: TOOLS[n] ? d.tools.some((x) => x.n === n) : ON[t](n), pick: () => pick(t, n) };
-    if (t === 'looks' && g === 'Looks') { c.img = U.thumbs[n]; delete c.d; }
+    if (t === 'looks' && g === 'Looks' && !TOOLS[n]) { c.img = U.thumbs[n]; delete c.d; }
     if (t === 'text' && g === 'Titles') { c.title = n; delete c.d; }
     if (t === 'text' && g === 'Fonts') { c.font = FONTS[n]; delete c.d; }
     if (t === 'stick' && (STICK[n] || WEAR[n])) { c.art = STICK[n] || WEAR[n]; delete c.d; }
@@ -215,7 +220,7 @@ export function sheet() {
   if (t === 'looks' && g === 'Looks' && d.look) slider = range('How much', d.lookAmt, (v) => put({ lookAmt: v }, true));
   if (t === 'retouch') return fixSheet(cards);
   if (t === 'faces') return M.funSheet(cards, g);
-  if (t === 'portrait' && (P.faces || []).length > 1 && U.who < 0) hint = 'Tap on a face to change only this person';
+  if (t === 'portrait' && (P.faces || []).length > 1 && !d.port.length) hint = 'Tap on the person you want to change';
   if (t === 'cutout') {
     if (g === 'Choose') { hint = { 'Tap on a thing': 'Tap a person, an animal or a thing', 'Paint over it': 'Paint over what you want', 'Rub away': 'Rub over what does not belong', 'Draw a box': 'Draw a box around it' }[U.cut]; if (/Paint|Rub/.test(U.cut)) slider = range('Brush size', V.brush, (v) => { V.brush = v; }, 6, 120); }
     else if (g === 'Edges') { const k = U.edge === 'Soft edge' ? 'soft' : 'grow'; slider = range(U.edge, d.edge[k], (v) => put({ edge: { ...P.doc.edge, [k]: v } }, true), k === 'soft' ? 0 : -100); if (!d.mask) hint = 'Choose something first'; }
@@ -250,4 +255,5 @@ export function layers() {
 
 /* how one finger works in the topics with people */
 export const handMode = () => (U.topic === 'retouch' ? fixMode() : U.topic === 'portrait' && U.job ? M.jobMode() : 'move');
-export const { look, ring, wearables, resetJob, dropJob, forgetFaces } = M;
+export const parts = () => (U.topic === 'faces' ? M.wearables() : U.topic === 'retouch' ? moved() : []);
+export const { look, strip, choose, ring, resetJob, dropJob, forgetFaces } = M;

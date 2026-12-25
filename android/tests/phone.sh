@@ -4,6 +4,7 @@
 app=io.github.laur23212.gimpcraft
 adb wait-for-device
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk && adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am instrument -w $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
 mkdir -p phone && adb pull /sdcard/Android/data/$app/files/shots phone/ || true

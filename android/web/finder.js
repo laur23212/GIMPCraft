@@ -1,6 +1,6 @@
 /* finder.js — Selects things: by tapping, with a box, or the main subject.
  *
- * exports: ready(), tapAt(), pointsAt(), boxAt(), subject(), maskFrom(), combine(), brush
+ * exports: ready(), tapAt(), pointsAt(), boxAt(), subject(), maskFrom(), combine(), inPicture(), brush
  * used_by: app.js
  * rules:   A mask is { id, w, h, data }, its long side has 1024 pixels at most. It is
  *          never changed after it was given to the document, undo needs it.
@@ -11,15 +11,19 @@ import { P } from './photo.js';
 import { findStart, findAt } from './phone.js';
 
 const S = 256;
+/* the photo that is open, or for a moment another one */
+let other = null;
+const of = () => other || P;
+export async function inPicture(bitmap, f) { other = { before: bitmap, w: bitmap.width, h: bitmap.height }; try { return await f(); } finally { other = seen = null; } }
 let seen = null, looking = null, ids = 0;
 export function ready() {
-  if (seen === P.before) return looking;
-  seen = P.before;
-  looking = (async () => { const c = new OffscreenCanvas(1024, 1024), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(P.before, 0, 0, 1024, 1024); await findStart(await c.convertToBlob({ type: 'image/jpeg', quality: .95 })); })();
+  if (seen === of().before) return looking;
+  seen = of().before;
+  looking = (async () => { const c = new OffscreenCanvas(1024, 1024), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(of().before, 0, 0, 1024, 1024); await findStart(await c.convertToBlob({ type: 'image/jpeg', quality: .95 })); })();
   looking.catch(() => { seen = null; });
   return looking;
 }
-const size = () => { const k = Math.min(1, 1024 / Math.max(P.w, P.h)); return [Math.max(1, Math.round(P.w * k)), Math.max(1, Math.round(P.h * k))]; };
+const size = () => { const k = Math.min(1, 1024 / Math.max(of().w, of().h)); return [Math.max(1, Math.round(of().w * k)), Math.max(1, Math.round(of().h * k))]; };
 export const maskFrom = (data, w, h) => ({ id: 'm' + (++ids) + Date.now().toString(36), w, h, data });
 export const empty = () => { const [w, h] = size(); return maskFrom(new Uint8Array(w * h), w, h); };
 
@@ -58,10 +62,10 @@ function choose({ scores, masks }) {
   const top = Math.max(...all.map((x) => x.s));
   return all.filter((x) => x.s > top - .07 && x.a < .92).sort((a, b) => b.a - a.a)[0] || all.sort((a, b) => b.s - a.s)[0];
 }
-export async function tapAt(x, y) { await ready(); const r = choose(await findAt([[x / P.w, y / P.h, 1]])); return r && grow(clean(r.m)); }
+export async function tapAt(x, y) { await ready(); const r = choose(await findAt([[x / of().w, y / of().h, 1]])); return r && grow(clean(r.m)); }
 /* points: [[x, y, 1 it belongs to it | 0 it does not]], in the photo */
-export async function pointsAt(list) { await ready(); const r = choose(await findAt(list.map(([x, y, k]) => [x / P.w, y / P.h, k]))); return r && grow(clean(r.m)); }
-export async function boxAt([x0, y0, x1, y1]) { await ready(); const r = await findAt([[x0 / P.w, y0 / P.h, 2], [x1 / P.w, y1 / P.h, 3]]), i = r.scores.indexOf(Math.max(...r.scores)); return grow(clean(r.masks.subarray(i * S * S, (i + 1) * S * S))); }
+export async function pointsAt(list) { await ready(); const r = choose(await findAt(list.map(([x, y, k]) => [x / of().w, y / of().h, k]))); return r && grow(clean(r.m)); }
+export async function boxAt([x0, y0, x1, y1]) { await ready(); const r = await findAt([[x0 / of().w, y0 / of().h, 2], [x1 / of().w, y1 / of().h, 3]]), i = r.scores.indexOf(Math.max(...r.scores)); return grow(clean(r.masks.subarray(i * S * S, (i + 1) * S * S))); }
 
 /* how much it looks like what the photo is about: large, compact, near the middle,
  * and not running out of the photo */
@@ -102,7 +106,7 @@ export function combine(a, b, add) {
 export const invert = (a) => maskFrom(a.data.map((v) => 255 - v), a.w, a.h);
 /* paints into a copy, from one point of the photo to another */
 export function stroke(m, a, b, width, add) {
-  const k = m.w / P.w, r = Math.max(width * k / 2, .7), [x0, y0, x1, y1] = [a[0] * k, a[1] * k, b[0] * k, b[1] * k], dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy;
+  const k = m.w / of().w, r = Math.max(width * k / 2, .7), [x0, y0, x1, y1] = [a[0] * k, a[1] * k, b[0] * k, b[1] * k], dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy;
   for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - r - 1)); y <= Math.min(m.h - 1, Math.max(y0, y1) + r + 1); y++)
     for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - r - 1)); x <= Math.min(m.w - 1, Math.max(x0, x1) + r + 1); x++) {
       const t = l ? Math.min(Math.max(((x - x0) * dx + (y - y0) * dy) / l, 0), 1) : 0, v = Math.min(Math.max((r - Math.hypot(x - x0 - t * dx, y - y0 - t * dy) + .5) * 255, 0), 255), i = y * m.w + x;

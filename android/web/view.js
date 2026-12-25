@@ -315,4 +315,9 @@ export function setup(el) {
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('wheel', (e) => { const p = pos(e), z = Math.min(Math.max(V.zoom * Math.exp(-e.deltaY / 500), 1), 24), f = z / V.zoom; V.x = p[0] - W / 2 - (p[0] - W / 2 - V.x) * f; V.y = p[1] - H / 2 - (p[1] - H / 2 - V.y) * f; V.zoom = z; keepIn(); draw(); e.preventDefault(); }, { passive: false });
 }
+/* goes near to a place of the photo, so that something of this size can be seen well */
+export function near(x, y, wide) {
+  const z = Math.min(Math.max(V.zoom * W * .3 / (wide * hitZoom()), 1), 8); V.zoom = z; V.x = V.y = 0;
+  const [sx, sy] = pt(toScreen().multiply(toPage()), x, y); V.x = W / 2 - sx; V.y = H * .5 - sy; keepIn(); draw();
+}
 export const recenter = () => { V.zoom = 1; V.x = V.y = 0; draw(); };

@@ -21,7 +21,7 @@
 #define N_LUTS   16
 #define STRIDE   16  /*  floats of an operation: kind, amount, values  */
 
-enum { OP_LUT = 1, OP_MATRIX, OP_HSL, OP_LOOK, OP_VIGNETTE, OP_NOISE, OP_THRESHOLD, OP_COLORIZE };
+enum { OP_LUT = 1, OP_MATRIX, OP_HSL, OP_LOOK, OP_VIGNETTE, OP_NOISE, OP_THRESHOLD, OP_COLORIZE, OP_MIX };
 
 static float luts[N_LUTS][3][LUT_SIZE + 1];
 
@@ -105,6 +105,30 @@ point_row (float *row, int n, int y, int w, int h, const float *op)
         case OP_MATRIX:
           for (c = 0; c < 3; c++)
             row[c] = v[c * 4] * r[0] + v[c * 4 + 1] * r[1] + v[c * 4 + 2] * r[2] + v[c * 4 + 3];
+          break;
+
+        case OP_MIX: /* every color for itself: how strong, which, how bright */
+          {
+            static const float at[9] = { 0, 30, 60, 120, 180, 225, 275, 320, 360 };
+            float k = 0.0f, deg;
+
+            rgb_to_hsl (r, &hue, &s, &l);
+            deg = hue * 360.0f;
+            for (c = 0; c < 8; c++)
+              if (deg >= at[c] && deg <= at[c + 1])
+                {
+                  float t = (deg - at[c]) / (at[c + 1] - at[c]);
+
+                  t = t * t * (3.0f - 2.0f * t);
+                  k = v[1 + c] * (1.0f - t) + v[1 + (c + 1) % 8] * t;
+                }
+            /*  grays have no color, only a hue by chance  */
+            k *= unit ((s * (1.0f - fabsf (2.0f * l - 1.0f)) - 0.02f) * 10.0f);
+            if (v[0] < 0.5f)      s = unit (k > 0.0f ? s + (1.0f - s) * s * k * 1.6f : s * (1.0f + k));
+            else if (v[0] < 1.5f) hue += k / 8.0f;
+            else                  l = unit (l + k * 0.45f * l * (1.0f - l) * 2.0f);
+            hsl_to_rgb (hue, s, l, row);
+          }
           break;
 
         case OP_HSL:
@@ -775,6 +799,10 @@ remap (const u8 *src, u8 *dst, int w, int h, int kind, float a, float b, float c
             break;
           case 8: /* mirror */
             if (a < 0.5f ? x > cx : x < cx) u = w - 1 - x;
+            break;
+          case 10: /* leaning walls: a up and down, b to the sides. Always fills the picture */
+            t = dx / cx; d = dy / cy; k = (1.0f - fabsf (a) - fabsf (b)) / (1.0f + a * d + b * t);
+            u = cx + dx * k; v = cy + dy * k;
             break;
           case 9: /* polar coordinates */
             u = (atan2f (dx, - dy) / 6.2832f + 0.5f) * (w - 1); v = unit (hypotf (dx / cx, dy / cy) * a) * (h - 1);

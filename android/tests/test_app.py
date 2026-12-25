@@ -87,6 +87,7 @@ def main():
                 g.mouse.move(a[0] + (z[0] - a[0]) * i / steps, a[1] + (z[1] - a[1]) * i / steps)
             g.mouse.up(); g.wait_for_timeout(120)
 
+        check('nothing is new after the first installation', g.locator('#dialog').is_hidden())
         shot('start')
         # every pixel stays the same
         open_(tmp + '/noise.png')
@@ -130,12 +131,17 @@ def main():
                         let sum = 0; for (let i = 0; i < whole.length; i += 997) sum += whole[i];
                         const used = GC.U.tool; return [ms, d, sum, used]; }""", [t, gr, tool])
                     if tool not in ('Original', 'Brightness', 'Contrast', 'Rescue dark areas', 'Stronger or softer colors', 'Warmer or cooler', 'Make it sharper', 'Remove grain'):
-                        # Levels and Curves do nothing until they are moved
-                        if r[2] == first and tool not in ('White Balance', 'Stretch Contrast', 'Levels', 'Curves'):
+                        # these do nothing until they are moved, or get another photo
+                        if r[2] == first and tool not in ('White Balance', 'Stretch Contrast', 'Levels', 'Curves', 'Strength of each color', 'Shift each color', 'Brightness of each color', 'Look of another photo'):
                             same.append(tool)
                         if r[0] > 1500 and r[0] < 3900:
                             slow.append(f'{tool} {r[0]:.0f} ms')
                     g.evaluate("(async () => { const s = GC.P.shown; if (GC.P.past.length) { document.getElementById('undo').click(); for (let i = 0; i < 300 && GC.P.shown === s; i++) await new Promise((r) => setTimeout(r, 10)); } })()")
+        for tool in ('Strength of each color', 'Shift each color', 'Brightness of each color'):
+            g.evaluate("(n) => { GC.go('adjust', 'Color'); return GC.pick('adjust', n).then(() => import('./photo.js')).then((m) => m.put({ tools: [{ n, v: [80, 80, 80, 80, 80, 80, 80, 80] }] })); }", tool); g.wait_for_timeout(500)
+            if g.evaluate('(() => { const d = GC.P.canvas.getContext("2d").getImageData(0, 0, GC.P.canvas.width, GC.P.canvas.height).data; let s = 0; for (let i = 0; i < d.length; i += 997) s += d[i]; return s; })()') == first:
+                same.append(tool)
+            g.evaluate("import('./photo.js').then((m) => { while (GC.P.past.length) m.undo(); GC.refresh(); })"); g.wait_for_timeout(300)
         check('every tool changes the photo', not same, ', '.join(same))
         check('every tool is quick', not slow, ', '.join(slow))
         now = g.evaluate('(async () => { await new Promise((r) => setTimeout(r, 400)); return Array.from(GC.P.canvas.getContext("2d").getImageData(200, 200, 60, 60).data); })()')
@@ -193,7 +199,7 @@ def main():
         x, y = doc('.items[0].x'), doc('.items[0].y')
         drag(spot(x, y), spot(x + 150, y - 200)); 
         check('it can be moved', abs(doc('.items[0].x') - x - 150) < 25, f"{x} -> {doc('.items[0].x')}")
-        topic('Stickers'); g.click('.card:nth-child(1)'); idle(); chip('Props'); g.click('.card:nth-child(5)'); idle(); chip('My cut-outs'); g.click('.card:nth-child(3)'); idle()
+        topic('Stickers'); g.click('.card:nth-child(1)'); idle(); chip('Props'); g.click('.card:nth-child(5)'); idle(); chip('My cut-outs'); g.click('.card:nth-child(4)'); idle()
         check('stickers are added', doc('.items.length') == 4, str(doc('.items.map(i => i.n || i.k)')))
         shot('stickers')
         topic('Draw'); drag(spot(200, 200), spot(500, 420)); chip('Tools'); card('Neon pen'); drag(spot(200, 500), spot(600, 600)); g.wait_for_timeout(150)

@@ -1,7 +1,7 @@
 /* fix.c — Retouching: takes things away, copies, lightens, blurs, erases, pushes.
  *
  * exports: cut(), stamp(), heal(), finish(), smeared(), grow(), mark(), copy(),
- *          push(), smudge()
+ *          push(), smudge(), unshade()
  * used_by: web/worker.js
  * related: app/core/gimpinpaint.c and gimpfilldetail.h are included, not copied
  * rules:   A mask covers only the part of the picture that changes: mx, my, mw, mh.
@@ -12,6 +12,7 @@
 
 #include "../../app/core/gimpinpaint.c"
 #include "../../app/core/gimpfilldetail.h"
+#include "../../app/operations/gimpportrait.h"
 
 /*  A part of a picture in another size: the mean when it gets smaller, smooth when
  *  it gets larger. The corners are places in the source, and may be outside.
@@ -460,4 +461,81 @@ smudge (u8 *image, int w, int h, const float *points, int n, float radius, float
       left = l > 0 ? t - l : left;
     }
   free (wet);
+}
+
+/*  Takes a shadow off a wall, a floor or a face. The light of the place around it goes
+ *  on over it. What is finer than the shadow, like wood or grass, stays as it is.
+ */
+EXPORT (unshade) void
+unshade (u8 *image, int w, int h, const u8 *mask, int mx, int my, int mw, int mh, float amount)
+{
+  int    margin = MAX (mw, mh) / 4 + 8;
+  int    ox = MAX (0, mx - margin), oy = MAX (0, my - margin), ow = MIN (w, mx + mw + margin) - ox, oh = MIN (h, my + mh + margin) - oy;
+  int    f = MAX (1, MAX (ow, oh) / 640), W = (ow + f - 1) / f, H = (oh + f - 1) / f, x, y, c;
+  size_t n = (size_t) W * H, i;
+  float *plane = get_empty (n * 3, sizeof (float)), *a = get (n * 3 * sizeof (float)), *b = get (n * 3 * sizeof (float)), *tmp = get (n * sizeof (float));
+  float *light = get_empty (n * 4, sizeof (float));
+  u8    *hole = get_empty (n, 1);
+  int   *count = get_empty (n, sizeof (int));
+  float  table[256];
+
+  for (x = 0; x < 256; x++) table[x] = logf ((x + 2.0f) / 257.0f);
+
+  for (y = 0; y < oh; y++)
+    for (x = 0; x < ow; x++)
+      {
+        const u8 *p = image + 4 * ((size_t) (y + oy) * w + x + ox);
+        int       u = x + ox - mx, v = y + oy - my;
+
+        i = (size_t) (y / f) * W + x / f;
+        for (c = 0; c < 3; c++) plane[c * n + i] += table[p[c]];
+        count[i]++;
+        if (u >= 0 && v >= 0 && u < mw && v < mh && mask[(size_t) v * mw + u] > 40) hole[i] = 1;
+      }
+  for (i = 0; i < n; i++) for (c = 0; c < 3; c++) plane[c * n + i] /= count[i];
+
+  for (c = 0; c < 3; c++)
+    {
+      gimp_portrait_smooth (plane + c * n, a + c * n, b + c * n, tmp, W, H, MAX (2, MAX (W, H) / 60), 0.08f);
+      for (i = 0; i < n; i++) if (! hole[i]) light[4 * i + c] = a[c * n + i] * plane[c * n + i] + b[c * n + i];
+    }
+
+  /*  A dark coat beside the shadow does not tell how bright the wall is. Only what is as
+   *  bright as most of the surroundings does.
+   */
+  {
+    int bins[256] = { 0 }, all = 0, k;
+
+    for (i = 0; i < n; i++) if (! hole[i]) { bins[(int) CLAMP ((light[4 * i + 1] + 5.0f) * 51.0f, 0.0f, 255.0f)]++; all++; }
+    for (k = 255, x = 0; k > 0 && x < all * 3 / 10; k--) x += bins[k];
+    for (i = 0; i < n; i++) if (! hole[i] && light[4 * i + 1] < k / 51.0f - 5.0f - 0.3f) hole[i] = 1;
+  }
+
+  if (memchr (hole, 0, n))
+    {
+      gimp_inpaint_membrane (light, hole, W, H);
+
+      for (y = MAX (0, my); y < MIN (h, my + mh); y++)
+        for (x = MAX (0, mx); x < MIN (w, mx + mw); x++)
+          {
+            float m = mask[(size_t) (y - my) * mw + x - mx] / 255.0f * amount, gx, gy;
+            u8   *p = image + 4 * ((size_t) y * w + x);
+            int   ix, iy, jx, jy;
+
+            if (m <= 0.0f) continue;
+            gx = CLAMP ((x - ox + 0.5f) / f - 0.5f, 0.0f, W - 1.0f); gy = CLAMP ((y - oy + 0.5f) / f - 0.5f, 0.0f, H - 1.0f);
+            ix = (int) gx; iy = (int) gy; jx = MIN (ix + 1, W - 1); jy = MIN (iy + 1, H - 1); gx -= ix; gy -= iy;
+#define AT(q, s, o) ((q[(size_t) (iy * W + ix) * s + o] * (1 - gx) + q[(size_t) (iy * W + jx) * s + o] * gx) * (1 - gy) + (q[(size_t) (jy * W + ix) * s + o] * (1 - gx) + q[(size_t) (jy * W + jx) * s + o] * gx) * gy)
+            for (c = 0; c < 3; c++)
+              {
+                float low = AT (a, 1, c * n) * table[p[c]] + AT (b, 1, c * n), d = CLAMP (AT (light, 4, c) - low, 0.0f, 1.9f);
+
+                /*  a shadow is not that dark, a black sleeve is  */
+                d *= 1.0f - gimp_portrait_step (1.35f, 1.85f, d);
+                p[c] = byte ((p[c] + 2.0f) * expf (m * d) - 2.0f);
+              }
+#undef AT
+          }
+    }
+  free (plane); free (a); free (b); free (tmp); free (light); free (hole); free (count);
 }

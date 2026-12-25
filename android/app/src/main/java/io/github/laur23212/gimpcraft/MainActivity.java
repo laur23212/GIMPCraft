@@ -321,6 +321,12 @@ public class MainActivity extends Activity {
             return BuildInfo.version(MainActivity.this);
         }
 
+        /** Grows with every version, also with the ones for trying out. */
+        @JavascriptInterface
+        public double build() {
+            return BuildInfo.build(MainActivity.this);
+        }
+
         @JavascriptInterface
         public void ready() {
             page.post(() -> {

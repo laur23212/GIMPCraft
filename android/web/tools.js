@@ -1,6 +1,6 @@
 /* tools.js — Every tool that changes the photo: its settings, and what the engine does.
  *
- * exports: TOOLS, LOOKS, EASY, steps(), autoAdjust(), curveLut()
+ * exports: TOOLS, LOOKS, EASY, BENDS, steps(), autoAdjust(), curveLut()
  * used_by: worker.js, app.js, sheets.js
  * rules:   Sizes are parts of the long side L of the picture that is calculated,
  *          never pixels: the preview has to look like the saved photo.
@@ -19,6 +19,8 @@ const lut = (r, g = r, b = g) => ({ op: 1, lut: [r, g, b] });
 const matrix = (m, amount = 1) => ({ op: 2, amount, v: m });
 const hsl = (h, s, l) => ({ op: 3, v: [h, s, l] });
 const vignette = (dark, size, soft, round) => ({ op: 5, v: [dark, size, soft, round] });
+const EACH = ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Purple', 'Pink'].map((n) => [n, -100, 100, 0]);
+const mixer = (mode) => ({ p: EACH, run: (v) => [{ op: 9, v: [mode, ...v.map((x) => x / 100)] }] });
 const GRAY = [.3, .59, .11, 0];
 const gray = (amount = 1) => matrix([...GRAY, ...GRAY, ...GRAY], amount);
 const saturate = (s) => { const k = 1 - s, [r, g, b] = [.3 * k, .59 * k, .11 * k]; return matrix([r + s, g, b, 0, r, g + s, b, 0, r, g, b + s, 0]); };
@@ -73,6 +75,9 @@ export const TOOLS = {
   'Threshold': { p: [['Low', 0, 100, 50], ['High', 0, 100, 100]], run: (v) => [{ op: 7, v: [v[0] / 100, v[1] / 100 + .001] }] },
   'Posterize': { p: [['Colors', 2, 24, 5]], run: (v) => [lut((x) => Math.round(x * (v[0] - 1)) / (v[0] - 1))] },
   /* color */
+  'Strength of each color': mixer(0), 'Shift each color': mixer(1), 'Brightness of each color': mixer(2),
+  /* x: what look_of() has measured in the other photo */
+  'Look of another photo': { p: [['How much', 0, 100, 65]], run: (v, L, x) => (x ? [['take_look', v[0] / 100, ...x]] : []) },
   'Hue-Saturation': { p: [['Hue', -180, 180, 20], ['Saturation', -100, 100, 10], ['Lightness', -100, 100, 0]], run: (v) => [hsl(v[0] / 360, v[1] / 100, v[2] / 100)] },
   'Color Balance': { p: [['Cyan or red', -100, 100, 15], ['Magenta or green', -100, 100, 0], ['Yellow or blue', -100, 100, 0]], run: (v) => [lut(...v.map((c) => gamma(c / 130)))] },
   'Color Temperature': { p: [['Cooler or warmer', -100, 100, 30]], run: (v) => warm(v[0] * 1.6) },
@@ -126,6 +131,7 @@ export const TOOLS = {
   'Little Planet': { p: [['Size', 20, 200, 90], ['Angle', -180, 180, 0]], run: (v) => [['remap', 6, v[0] / 100, v[1] / 360, 0]] },
   'Polar Coordinates': { p: [['Size', 20, 200, 100]], run: (v) => [['remap', 9, 100 / v[0], 0, 0]] },
   'Glass Tile': { p: [['Tile size', 1, 100, 25], ['Strength', 0, 100, 50]], run: (v) => [['remap', 7, .01 + v[0] / 500, v[1] / 100, 0]] },
+  'Perspective': { p: [['Up and down', -100, 100, 0], ['To the sides', -100, 100, 0]], run: (v) => [['remap', 10, v[0] / 260, v[1] / 260, 0]] },
   'Two halves': { p: [['Side', 0, 1, 0]], run: (v) => [['remap', 8, v[0], 0, 0]] }
 };
 
@@ -158,8 +164,11 @@ export function autoAdjust(bins) {
 export function steps(doc, L) {
   const out = [], hid = doc.hid || {}, a = doc.adj || {};
   if (!hid.adj && Object.keys(a).some((k) => k !== 'auto' && a[k])) out.push([JSON.stringify(a), easy(a, L)]);
-  for (const t of doc.tools || []) if (!t.h && TOOLS[t.n]) out.push([JSON.stringify([t.n, t.v]), TOOLS[t.n].run(t.v || [], L)]);
+  for (const t of doc.tools || []) if (!t.h && TOOLS[t.n]) out.push([JSON.stringify([t.n, t.v, t.x]), TOOLS[t.n].run(t.v || [], L, t.x)]);
   if (doc.look && !hid.look) out.push(['look' + doc.look + doc.lookAmt, [{ op: 4, amount: doc.lookAmt / 100, v: [LOOKS.indexOf(doc.look)] }]]);
   return out;
 }
+/* these move everything in the photo: a finger would paint next to the place it touches,
+ * so they are not shown while one works on parts of the photo */
+export const BENDS = ['Whirl and Pinch', 'Spherize', 'Lens Distortion', 'Ripple', 'Waves', 'Kaleidoscope', 'Little Planet', 'Polar Coordinates', 'Glass Tile', 'Two halves', 'Perspective'];
 export const LUT_SIZE = N;

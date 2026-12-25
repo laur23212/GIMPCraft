@@ -10,7 +10,7 @@ plugins { id("com.android.application") }
 
 val made = layout.buildDirectory.dir("made")
 val gather = tasks.register<Exec>("gather") {
-    inputs.dir("../web"); inputs.dir("../engine").withPropertyName("engine"); inputs.files("../../app/operations/gimpphotolook.h", "../../app/operations/gimpportrait.h", "../../app/core/gimpfaceeffects.c", "../../app/core/gimpfaceeffects.h", "../../app/core/gimpimage-faces.c", "../../app/core/gimpinpaint.c", "../../app/core/gimpinpaint.h", "../../app/core/gimpfilldetail.h")
+    inputs.dir("../web"); inputs.files("../NOTES.md", "../NOTES-ro.md"); inputs.dir("../engine").withPropertyName("engine"); inputs.files("../../app/operations/gimpphotolook.h", "../../app/operations/gimpportrait.h", "../../app/core/gimpfaceeffects.c", "../../app/core/gimpfaceeffects.h", "../../app/core/gimpimage-faces.c", "../../app/core/gimpinpaint.c", "../../app/core/gimpinpaint.h", "../../app/core/gimpfilldetail.h")
     outputs.dir(made)
     commandLine("sh", "../gather.sh", made.get().dir("app").asFile.path)
 }

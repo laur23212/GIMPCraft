@@ -96,13 +96,17 @@ def main():
         check('both faces are found, the left one first', len(faces) == 2 and faces[0][0] < w < faces[1][0], str(faces))
         g.wait_for_function('Object.keys(GC.U.fxThumbs).length === 47', timeout=60000)
         shot('faces')
+        check('one person is chosen, not everyone', g.evaluate('GC.U.who') == 0 and g.locator('#who button').count() == 3, str(g.evaluate('GC.U.who')))
+        g.click('#who [data-f="-1"]'); idle()
         before = picture()
         left, right = (0, 0, w, h), (w + w // 8, 0, 2 * w, h)
         card('Santa'); a = picture()
         check('everyone gets a hat', change(before, a, left) > .5 and change(before, a, right) > .5)
         card('Santa'); check('a second tap takes it off', change(before, picture()) == 0)
-        g.mouse.click(*place()(faces[0][0], faces[0][1])); g.wait_for_timeout(500)
-        check('a tap on a face chooses this person', g.evaluate('GC.U.who') == 0)
+        g.mouse.click(*place()(faces[1][0], faces[1][1])); g.wait_for_timeout(500); check('a tap on the photo chooses as well', g.evaluate('GC.U.who') == 1)
+        g.click('#who [data-f="0"]'); g.wait_for_timeout(400); check('the face comes nearer', g.evaluate('GC.V.zoom') > 1.2, str(g.evaluate('GC.V.zoom')))
+        g.evaluate('GC.V.zoom = 1; GC.V.x = GC.V.y = 0; GC.refresh()')
+        check('its picture chooses a person', g.evaluate('GC.U.who') == 0)
         card('Pirate'); a = picture(); shot('pirate')
         check('only this person gets a hat', change(before, a, left) > .5 and change(before, a, right) == 0)
         x, y = g.evaluate('(() => { const f = GC.V.fx[0]; return [f.x, f.y]; })()')
@@ -126,7 +130,12 @@ def main():
         undo_all()
 
         # portrait
-        topic('Portrait'); g.evaluate('GC.U.who = -1; GC.refresh()')
+        topic('Portrait')
+        g.click('#who [data-f="0"]'); idle(); chip('Makeup'); card('Lip color'); a = picture()
+        check('lipstick only for the one who is chosen', change(before, a, left) > .01 and change(before, a, right) == 0 and doc('.port.map(o => o.f)') == [0])
+        g.click('#who [data-f="1"]'); idle(); check('and then for another one', doc('.port.map(o => o.f)') == [0, 1] and change(a, picture(), left) == 0); shot('who')
+        g.click('#chips [data-do=off]'); idle(); check('and taken away from only this one', doc('.port.map(o => o.f)') == [0])
+        undo_all(); g.click('#who [data-f="-1"]'); idle()
         for gr, names in (('Skin', ['Smooth skin', 'Less shine', 'Less redness', 'Less foundation']), ('Eyes, smile', ['Brighter eyes', 'Fewer dark circles', 'Smudged mascara']), ('Makeup', ['Lip color', 'Blush'])):
             for name in names:
                 chip(gr); card(name); a = picture()
@@ -141,7 +150,7 @@ def main():
         check('painting belongs to the nearest face', doc('.port.map(o => o.s.length)') == [1, 0], str(doc('.port.map(o => o.s.length)')))
         g.evaluate('GC.V.brush = 120'); card('Rub away'); stroke((w * .2, h * .3), (w * .8, h * .3), (w * .8, h * .6), (w * .2, h * .6)); shot('blush')
         g.click('#chips [data-do=out]'); undo_all()
-        chip('Hair, clothes'); card('Hair color'); shot('hair')
+        g.click('#who [data-f="-1"]'); idle(); chip('Hair, clothes'); card('Hair color'); shot('hair'); check('hair belongs to its person', doc('.port.map(o => o.p)') == [0, 1], str(doc('.port.map(o => o.p)')))
         g.click('#chips [data-do=out]') if g.locator('#chips [data-do=out]').count() else None; undo_all()
         g.click('#back'); idle()
 
@@ -152,7 +161,15 @@ def main():
         g.click('#undo'); idle(); check('undo brings it back', change(before, picture()) == 0)
         t = time.time(); card('Remove a person'); g.mouse.click(*place()(795, 215)); idle(); a = picture(); shot('removed')
         check('what was tapped is taken away' + (' by the network' if NET else ''), doc('.fix.length') == 1 and change(before, a, (700, 150, 880, 280)) > 12 and change(before, a, (0, 560, 300, 756)) == 0, f'{time.time() - t:.1f} s')
+        undo_all(); chip('Remove'); card('Move it somewhere else'); g.mouse.click(*place()(795, 215)); idle()
+        x, y = g.evaluate('[GC.V.fx[0].x, GC.V.fx[0].y]'); stroke((x, y), (x - 420, y + 60)); a = picture(); shot('moved')
+        check('something can be moved, the gap is filled', change(before, a, (700, 150, 880, 280)) > 12 and change(before, a, (330, 190, 460, 330)) > 12 and [f['k'] for f in doc('.fix')] == ['patch', 'moved'])
+        undo_all(); g.evaluate("GC.V.sel = ''; GC.refresh()"); chip('Remove'); card('Erase a shadow'); stroke((560, 420), (640, 440)); check('a shadow gets lighter, not darker', np.mean(picture()[..., :3].astype(int) - before[..., :3]) >= 0)
         undo_all()
+        g.evaluate("GC.go('size', 'Turn'); GC.pick('size', 'Straighten automatically').then(GC.refresh); 0"); idle(); check('a straight picture stays straight', doc('.geo.angle') == 0)
+        g.evaluate("GC.pick('size', 'Perspective').then(GC.refresh); 0"); idle(); r = g.locator('.track').bounding_box(); g.mouse.click(r['x'] + r['width'] * .8, r['y'] + 28); idle()
+        a = picture(); check('perspective', doc('.tools[0].v[0]') > 40 and change(before, a) > 3 and a.shape == before.shape)
+        topic('Retouch'); g.wait_for_timeout(500); check('it does not disturb while one paints', g.evaluate('GC.P.flat') is True); undo_all()
         chip('Repair'); card('Copy from another place'); g.mouse.click(*place()(795, 215)); idle(); stroke((200, 300), (230, 300)); a = picture()
         # what lies in the middle of the brush is the other place, exactly
         check('copying', change(a[290:310, 205:225], before[205:225, 800:820]) < 1.5, f'{change(a[290:310, 205:225], before[205:225, 800:820]):.2f}'); shot('copied')
@@ -167,10 +184,27 @@ def main():
         chip('Erase'); card('Erase'); stroke((300, 300), (600, 300)); a = picture(); check('erasing makes it transparent', a.shape[2] == 4 and a[300, 450, 3] == 0 and a[600, 450, 3] == 255)
         card('Bring back'); stroke((450, 200), (450, 400)); a = picture(); check('and it can be brought back', a[300, 450, 3] == 255 and a[300, 330, 3] == 0); shot('erased')
 
+        # from other photos
+        g.evaluate("GC.go('looks', 'Looks'); GC.refresh()")
+        with g.expect_file_chooser() as f:
+            g.click('#cards >> text="Look of another photo"')
+        f.value.set_files(FACE); idle(); a = picture(); check('the look of another photo', len(doc('.tools[0].x')) == 6 and change(before, a) > 4); shot('other-look')
+        g.evaluate("GC.go('share', 'More photos'); GC.refresh()"); was = doc('.fix.length')
+        saved = []; g.on('download', lambda d: saved.append(d.suggested_filename))
+        with g.expect_file_chooser() as f:
+            g.click('#cards >> text="Same look on more photos"')
+        f.value.set_files([FACE, tmp + '/two.png']); g.wait_for_timeout(500); idle(); g.wait_for_timeout(500)
+        check('the same look on many photos', len(saved) == 2 and g.evaluate('GC.P.w') == 1344 and doc('.fix.length') == was and len(doc('.tools')) == 1, f'{saved}')
+        g.evaluate("import('./photo.js').then(m => m.put({ tools: [] }))"); idle()
+
         # everything together, saved and opened again
-        topic('Cut Out'); topic('Retouch'); g.click('#layers'); g.wait_for_timeout(200); check('retouching is in the layers', 'Retouch' in g.locator('#list').inner_text()); g.click('#list >> text=Done')
+        g.click('#back'); idle(); topic('Cut Out'); topic('Retouch'); g.click('#layers'); g.wait_for_timeout(200); check('retouching is in the layers', 'Retouch' in g.locator('#list').inner_text()); g.click('#list >> text=Done')
         a = picture(); g.click('#back'); idle(); g.click('#projects button >> nth=0'); g.wait_for_selector('#editor:not([hidden])'); idle()
         check('it can be continued with the same result', change(a, picture()) == 0 and doc('.fix.length') == 1)
+        # what is new, once after an update
+        news = lambda b: (g.evaluate(f"window.stop(); 0"), g.add_init_script(f'window.TEST_BUILD = {b}'), g.reload(), g.wait_for_function('window.GC'), g.wait_for_timeout(500), g.locator('#dialog').is_visible())[-1]
+        check('what is new is told after an update', news(5) and g.locator('#dialog li').count() > 5); shot('news'); g.click('#dialog button')
+        check('and only once', not news(5)); check('and again after the next one', news(6)); g.click('#dialog button')
         check('no errors', not errors, ' | '.join(errors[:5]))
         b.close()
     print('\n' + (f'{len(bad)} failed: ' + ', '.join(bad) if bad else 'All good'))

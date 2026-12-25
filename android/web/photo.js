@@ -2,7 +2,8 @@
  *
  * exports: P (state), doc(), put(), undo(), redo(), openBlob(), openProject(),
  *          preview(), full(), thumbs(), histogram(), cutPicture(),
- *          faces(), addBlob(), removeThing(), previews(), wearBox(), hasPart(), DB
+ *          faces(), addBlob(), removeThing(), moveThing(), previews(), wearBox(), hasPart(),
+ *          lean(), lookOf(), cutOther(), DB
  * used_by: app.js, view.js, sheets.js, finder.js
  * rules:   A document is never changed, always replaced: undo keeps the old ones.
  *          The photo itself is never changed, all steps are in the document.
@@ -10,6 +11,7 @@
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
  */
 import { forget, pictures } from './items.js';
+import { BENDS } from './tools.js';
 
 export const EMPTY = { fix: [], port: [], fun: {}, adj: {}, tools: [], look: '', lookAmt: 80, items: [], geo: { rot: 0, flip: 1, angle: 0, crop: null, ratio: 'Free' }, mask: null, bg: null, edge: { soft: 0, grow: 0 }, hid: {}, out: { shape: 'Original', border: '', type: 'JPG', quality: 95, size: 0 } };
 export const P = { open: false, id: '', w: 0, h: 0, doc: EMPTY, past: [], next: [], canvas: null, version: 0, faces: null, blobs: new Map(), on: {} };
@@ -40,16 +42,17 @@ async function load(bitmap) {
 }
 
 /* the preview: only the newest document counts, and a smaller one while a finger moves */
+const shown = (d) => plain(P.flat ? { ...d, tools: d.tools.filter((t) => !BENDS.includes(t.n)) } : d);
 let busy = false, again = 0, sharp = 0, sent = '';
 export async function preview(quick) {
   clearTimeout(sharp);
   if (quick) sharp = setTimeout(() => preview(), 160);
-  const key = JSON.stringify([plain(P.doc), P.doc.mask && P.doc.mask.id]);
+  const key = JSON.stringify([shown(P.doc), P.doc.mask && P.doc.mask.id]);
   if (key + !!quick === sent) return;
   if (busy) { again = quick ? again || 1 : 2; return; }
   busy = true; sent = key + !!quick;
   try {
-    const r = await ask({ do: 'render', doc: plain(P.doc), level: quick ? 0 : 1 });
+    const r = await ask({ do: 'render', doc: shown(P.doc), level: quick ? 0 : 1 });
     if (P.canvas.width !== r.w || P.canvas.height !== r.h) P.canvas = new OffscreenCanvas(r.w, r.h);
     P.canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data.buffer), r.w, r.h), 0, 0);
     P.shown = Date.now(); tell('draw');
@@ -91,6 +94,19 @@ export async function removeThing(what, fill) {
   const doc = plain(P.doc), r = await ask({ do: 'remove', doc, ...what }); if (!r.found) return null;
   const out = r.need ? await fill(r.need) : null, { x, y, s, w, h, data } = await ask({ do: 'removed', out });
   return { k: 'patch', key: newId('k'), id: addBlob({ w, h, data }), x, y, s };
+}
+/* the thing is cut out, the place behind it is filled, and it can go somewhere else */
+export async function moveThing(area, fill) {
+  const c = await ask({ do: 'piece', doc: plain(P.doc), area }); if (!c.data) return null;
+  const gap = await removeThing({ area }, fill); if (!gap) return null;
+  return [gap, { k: 'moved', m: newId('m'), key: newId('k'), id: addBlob({ w: c.w, h: c.h, data: c.data }), x: c.x + c.w / 2, y: c.y + c.h / 2, size: c.w, high: c.h / c.w, r: 0 }];
+}
+export const lean = async () => (await ask({ do: 'lean' })).angle;
+export const lookOf = async (bitmap) => (await ask({ do: 'look', ...pixels(bitmap, ...fit(bitmap.width, bitmap.height, 500)) })).look;
+/* what the mask covers in another picture, as a canvas */
+export async function cutOther(bitmap, mask) {
+  const r = await ask({ do: 'edge', ...pixels(bitmap, ...fit(bitmap.width, bitmap.height, 2400)), mask: { w: mask.w, h: mask.h, data: mask.data } }); if (!r.data) return null;
+  const c = new OffscreenCanvas(r.w, r.h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data.buffer), r.w, r.h), 0, 0); return c;
 }
 export const previews = async (face, names, size) => (await ask({ do: 'previews', face, names, size })).list;
 export const wearBox = async (face, name, amount) => (await ask({ do: 'box', face, name, amount })).box;

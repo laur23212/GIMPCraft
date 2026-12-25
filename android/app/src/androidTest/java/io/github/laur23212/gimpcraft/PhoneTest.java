@@ -186,12 +186,6 @@ public class PhoneTest {
         updater.tidy();
         assertTrue("What is of no use is deleted", !text.exists());
 
-        /* Android asks about it */
-        File own = new File(folder, "own.apk");
-        try (InputStream in = new java.io.FileInputStream(context.getPackageCodePath()); OutputStream out = new FileOutputStream(own)) {
-            byte[] some = new byte[1 << 16];
-            for (int n; (n = in.read(some)) > 0; ) out.write(some, 0, n);
-        }
         app = (MainActivity) phone.startActivitySync(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         until("The page starts", "window.GC", 60);
         assertEquals("The page can not use the internet", "true", js("(() => { window.reached = 0; fetch('https://api.github.com/zen').then(() => { window.reached = 1; }, () => { window.reached = 2; }); return true; })()"));
@@ -199,6 +193,12 @@ public class PhoneTest {
         js("GC.New.look(true).then(f => { window.looked = f ? f.version : 'none'; }, e => { window.looked = String(e); }); 0");
         until("GitHub answers", "window.looked", 60);
         Log.i("PhoneTest", "Newest version for phones: " + js("window.looked"));
+        /* Android asks about it. Not before the app has started, it tidies up then */
+        File own = new File(folder, "own.apk");
+        try (InputStream in = new java.io.FileInputStream(context.getPackageCodePath()); OutputStream out = new FileOutputStream(own)) {
+            byte[] some = new byte[1 << 16];
+            for (int n; (n = in.read(some)) > 0; ) out.write(some, 0, n);
+        }
         app.runOnUiThread(() -> Updater.install(app, own));
         String shown = "";
         for (int i = 0; i < 60 && !shown.contains("packageinstaller"); i++) {

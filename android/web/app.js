@@ -6,10 +6,10 @@
  *          Nothing here changes the photo, that is in sheets.js.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
  */
-import { P, DB, keep, openBlob, openProject, close, save, tidy, undo, redo, settle, full, thumbs, put } from './photo.js';
+import { P, DB, keep, openBlob, openProject, close, save, tidy, undo, redo, settle, full, thumbs, put, preview } from './photo.js';
 import { V, setup, draw, compose, clear, showMask, recenter, change } from './view.js';
-import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove, handMode, look, ring, wearables, resetJob, dropJob, forgetFaces } from './sheets.js';
-import { TOOLS, LOOKS, curveLut, curvePoints } from './tools.js';
+import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove, handMode, look, strip, choose as chooseFace, ring, parts, resetJob, dropJob, forgetFaces } from './sheets.js';
+import { TOOLS, LOOKS, BENDS, curveLut, curvePoints } from './tools.js';
 import { drawItem, FONTS, pictures } from './items.js';
 import { savePicture, sendPicture, net } from './phone.js';
 import * as New from './updates.js';
@@ -20,6 +20,8 @@ const $ = (s) => document.getElementById(s), svg = (d) => `<svg class="i" viewBo
 const get = (k, d) => { try { return localStorage[k] || d; } catch (e) { return d; } }, set = (k, v) => { try { localStorage[k] = v; } catch (e) {} };
 const language = () => { const l = get('language', 'phone'); return l === 'phone' ? (/^(ro|mo)/i.test(navigator.language) ? 'ro' : 'en') : l; };
 let ro = language() === 'ro';
+/* somebody has used the app before */
+const known = (() => { try { return localStorage.length > 0; } catch (e) { return false; } })() || !!(await DB.all('projects').catch(() => [])).length;
 export const T = (s) => (ro && RO[s]) || s;
 const LOOK = { back: 'M15 5l-7 7 7 7', search: 'M4 10.5a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M15.500 15.500L20 20', x: 'M6 6l12 12M18 6L6 18', set: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0', undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4', redo: 'M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h4', camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1M8.500 13a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0', compare: 'M12 3v18M9 6H4v12h5M15 6h5v12h-5' };
 
@@ -114,7 +116,8 @@ function refresh() {
   if ($('editor').hidden || !P.open) return;
   const t = U.topic, share = t === 'share', lay = t === 'layers', cut = t === 'cutout' && group() === 'Choose';
   V.mode = share ? 'share' : t === 'size' ? 'crop' : U.pick ? 'tap' : t === 'draw' ? 'draw' : cut ? { 'Tap on a thing': 'tap', 'Paint over it': 'mask+', 'Rub away': 'mask-', 'Draw a box': 'box' }[U.cut] : ['retouch', 'portrait', 'faces'].includes(t) ? handMode() : ['text', 'stick', 'layers', 'adjust', 'looks', 'cutout'].includes(t) ? 'move' : 'view';
-  V.items = ['text', 'stick', 'layers', 'faces'].includes(t); V.fx = t === 'faces' ? wearables() : ['retouch', 'portrait'].includes(t) ? [] : null; V.ring = ['portrait', 'faces'].includes(t) ? ring() : null;
+  V.items = ['text', 'stick', 'layers', 'faces', 'retouch'].includes(t); V.fx = ['retouch', 'portrait', 'faces'].includes(t) ? parts() : null;
+  const flat = ['retouch', 'portrait', 'faces', 'cutout'].includes(t); if (P.flat !== flat) { P.flat = flat; if (P.doc.tools.some((x) => BENDS.includes(x.n))) preview(); } V.ring = ['portrait', 'faces'].includes(t) ? ring() : null;
   if (V.sel && !(V.fx || P.doc.items).some((i) => i.id === V.sel)) V.sel = '';
   if (!V.items) V.sel = '';
   V.showMask = t === 'cutout' && !!P.doc.mask && (!P.doc.bg || (cut && /mask/.test(V.mode)));
@@ -125,6 +128,8 @@ function refresh() {
   $('hint').textContent = T(now.hint); $('compare').hidden = share || lay || t === 'size'; $('layers').hidden = share || lay || t === 'size'; $('list').hidden = !lay;
   const deep = U.tool || (t === 'portrait' && U.job);
   $('chips').innerHTML = deep ? `<button class="round" data-do="out" aria-label="${T('Back')}">${svg(LOOK.back)}</button><b>${T(deep)}</b>${U.tool || P.doc.port.some((o) => o.n === U.job) ? `<button class="link" data-do="reset">${T('Reset')}</button><button class="link" data-do="off">${T(U.tool ? 'Remove' : 'Take it away')}</button>` : ''}` : groups(t).map((g) => `<button class="g${g === group() ? ' on' : ''}" data-g="${g}" aria-pressed="${g === group()}"><span>${T(g)}</span></button>`).join('');
+  const row = strip(); $('who').hidden = !row.length; $('sheet').classList.toggle('tall', !!row.length); $('who').ariaLabel = T('Who should change?');
+  $('who').innerHTML = row.map((f) => `<button data-f="${f.i}" class="${f.on ? 'on' : ''}${f.used ? ' used' : ''}" aria-pressed="${f.on}" aria-label="${esc(T(f.n))}">${f.img ? `<img src="${f.img}" alt="">` : T(f.n)}</button>`).join('');
   cards(); slide(now.slider); if (lay) list(); curve();
   $('topics').innerHTML = [...TOPICS, 'all'].map((n) => `<button data-n="${n}" class="${n === t ? 'on' : ''}"><span>${svg(D[n])}</span>${T(NAMES[n] || 'All tools')}</button>`).join('');
   draw();
@@ -150,6 +155,7 @@ $('chips').onclick = (e) => {
   if (b.dataset.do === 'reset') put({ tools: tools.map((x) => (x.n === n ? { ...x, v: TOOLS[n].p.map((p) => p[3]) } : x)) });
   refresh();
 };
+$('who').onclick = async (e) => { const b = e.target.closest('button'); if (!b || V.busy) return; settle(); await chooseFace(+b.dataset.f); refresh(); };
 $('topics').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settle(); if (b.dataset.n === 'all') return all(U.topic); go(b.dataset.n); if (b.dataset.n === 'size') recenter(); refresh(); if (['portrait', 'faces'].includes(b.dataset.n) && !P.faces) look().then(refresh); b.isConnected || $('topics').querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
 
 /* the slider: it can be dragged from anywhere on it */
@@ -215,6 +221,17 @@ export async function picture() {
 }
 $('save').onclick = () => work('Saving…', async () => { await savePicture(...await picture()); await save(); toast('Saved in your pictures, in the album GIMPCraft'); });
 $('send').onclick = () => work('Getting it ready…', async () => { await sendPicture(...await picture()); });
+/* light, colors, looks and the way it is saved, on many photos at once. Then the open one is back */
+U.ui.many = () => choose((files) => work('Working on the photos…', async () => {
+  const { adj, tools, look, lookAmt, out } = P.doc, keepDoc = P.doc, more = { faces: P.faces, blobs: [...P.blobs] }, id = P.id, blob = P.blob, was = P.saved, past = P.past, next = P.next, pics = [...pictures]; let n = 0;
+  await save();
+  for (const f of files) {
+    $('busy').lastElementChild.textContent = `${T('Working on the photos…')} ${++n} / ${files.length}`;
+    try { await openBlob(f, { adj, tools, look, lookAmt, out }); P.past = []; const [b, name] = await picture(); await savePicture(b, name.replace('.', `-${n}.`)); } catch (e) { console.warn(e); n--; }
+  }
+  await openBlob(blob, keepDoc, more); for (const [k, v] of pics) pictures.set(k, v); Object.assign(P, { id, saved: was, past, next }); go('share', 'More photos');
+  toast(`${n} ${T('photos are saved in the album GIMPCraft')}`, 4000);
+}), 'files');
 P.on.thumb = async () => { const c = compose(P.canvas, 420); const w = new OffscreenCanvas(c.width, c.height), x = w.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(c, 0, 0); return w.convertToBlob({ type: 'image/jpeg', quality: .82 }); };
 P.on.draw = draw; P.on.undo = () => { $('undo').disabled = !P.past.length; $('redo').disabled = !P.next.length; };
 P.on.error = (e) => { console.error(e); toast('That did not work'); };
@@ -245,12 +262,14 @@ function settings() {
   <h2>${T('New versions')}</h2><button class="setting" data-do="auto" role="switch" aria-checked="${New.auto.on}"><span>${T('Look for new versions')}<small>${T('Once a day. You decide when to install one.')}</small></span><i></i></button>
   <button class="setting" data-do="look"><span>${T('Look now')}<small>${T('This is version')} ${New.version()}</small></span></button>
   <h2>${T('Good to know')}</h2><div class="setting"><span>${T('Everything happens on your phone')}<small>${T('No photo is sent anywhere. The app only asks GitHub for new versions.')}</small></span></div>
+  <button class="setting" data-do="news"><span>${T('What is new')}<small>${T('In version')} ${New.version()}</small></span></button>
   <div class="setting"><span>GIMPCraft<small>${T('Free software, GPL 3 or later. The fonts and the object finder have their own free licenses.')}</small></span></div></div>`;
 }
 $('settings').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return; const w = b.dataset.do;
   if (b.dataset.l) { set('language', b.dataset.l); ro = language() === 'ro'; document.documentElement.lang = ro ? 'ro' : 'en'; home().then(settings); return; }
   if (w === 'back') { $('settings').hidden = true; home(); }
+  if (w === 'news') whatsNew();
   if (w === 'auto') { New.auto.on = !New.auto.on; settings(); }
   if (w === 'look') work('Looking for a new version…', async () => { try { if (!await New.look(true)) toast('You have the newest version'); else news(); } catch (x) { toast('GitHub can not be reached now'); } });
   if (w === 'recent') { keep.on = !keep.on; settings(); }
@@ -292,6 +311,12 @@ document.documentElement.lang = ro ? 'ro' : 'en';
 $('compare').innerHTML = svg(LOOK.compare) + `<span>${T('Compare')}</span>`; $('layers').innerHTML = svg(D.layers) + `<span>${T('Layers')}</span>`;
 setup($('view'));
 await home();
+/* what is new, once after every update. Not after the first installation */
+async function whatsNew() {
+  const s = await (await fetch(ro ? 'news-ro.txt' : 'news.txt')).text(), li = s.split('\n').filter((l) => /^- /.test(l)).map((l) => `<li>${esc(l.slice(2)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</li>`).join('');
+  dialog(`<h2>${T('What is new')}</h2><ul>${li}</ul><div class="end"><button class="big" data-i="0">${T('Got it')}</button></div>`, () => {});
+}
+{ const build = window.Phone && Phone.build ? Phone.build() : window.TEST_BUILD || 0, last = get('build', ''); if (build) { if (last ? +last < build : known) whatsNew(); set('build', build); } }
 /* the fonts are drawn on a canvas, which does not wait for them */
 Promise.all(Object.values(FONTS).map((f) => document.fonts.load(`20px ${f}`))).then(() => { for (const k in samples) delete samples[k]; refresh(); });
 window.GC = { P, V, U, refresh, picture, pick, go, open, T, names, groups, net, New };

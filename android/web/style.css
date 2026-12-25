@@ -87,3 +87,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
 #update i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--blue); }
 #dialog ul { margin: 0; padding: 0 0 0 20px; color: var(--soft); max-height: 34vh; overflow-y: auto; }
 #dialog li { margin: 0 0 6px; }
+#sheet.tall { height: 280px; }
+#who { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px 0; overflow-x: auto; scrollbar-width: none; }
+#who button { flex: none; min-width: 48px; height: 48px; border-radius: 24px; border: 3px solid transparent; background: var(--card); font-weight: 600; font-size: 15px; position: relative; }
+#who button:first-child { padding: 0 16px; }
+#who img { display: block; width: 42px; height: 42px; border-radius: 50%; }
+#who .on { border-color: var(--blue); }
+#who .used::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--blue); border: 3px solid var(--panel); }
