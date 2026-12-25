@@ -1,0 +1,122 @@
+name: Android app
+
+# Builds GIMPCraft for Android, tests its interface in a browser and the whole app
+# on a virtual phone. A tag like android-v0.1.0 also publishes it, as a pre-release:
+# the desktop versions look for updates in the newest release, and must not find it.
+on:
+  push:
+    tags: ["android-v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/android.yml"
+      - "android/**"
+      - "app/operations/gimpphotolook.h"
+      - "data/models/object-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interface:
+    name: Test the interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ziglang playwright onnxruntime numpy pillow && playwright install --with-deps chromium
+      - run: sh android/tests/run.sh pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures-browser, path: pictures, if-no-files-found: ignore }
+
+  build:
+    name: Build the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - run: pip install ziglang || pip install --break-system-packages ziglang
+      - name: Build
+        working-directory: android
+        env:
+          # Without these the test key signs, see android/README.md
+          KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_STORE_PASSWORD: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          version=0.0.1
+          case "$GITHUB_REF" in refs/tags/android-v*) version="${GITHUB_REF#refs/tags/android-v}";; esac
+          if [ -n "$KEY" ]; then
+            echo "$KEY" | base64 -d > "$RUNNER_TEMP/own.keystore"
+            export ANDROID_KEY_FILE="$RUNNER_TEMP/own.keystore"
+          else
+            unset ANDROID_KEY_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+          fi
+          gradle --no-daemon assembleRelease lintRelease "-PappVersion=$version" "-PappCode=$GITHUB_RUN_NUMBER"
+          mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk "../out/GIMPCraft-Android-$version.apk"
+          ls -la ../out
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: out }
+
+  phone:
+    name: Test on a virtual phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - run: pip install ziglang || pip install --break-system-packages ziglang
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: gradle --no-daemon assembleDebug assembleDebugAndroidTest -Pabis=x86_64
+        working-directory: android
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: sh android/tests/phone.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures-phone, path: phone, if-no-files-found: ignore }
+
+  publish:
+    name: Publish
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    needs: [interface, build, phone]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: out }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF#refs/tags/android-v}"
+          (cd out && sha256sum *.apk > SHA256SUMS-Android)
+          # never the "latest" release, that one is for the updates of the desktop
+          gh release create "$GITHUB_REF_NAME" out/* --prerelease --latest=false \
+            --title "GIMPCraft for Android $version" --notes-file android/NOTES.md
