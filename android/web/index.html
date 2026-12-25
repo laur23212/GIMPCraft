@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>GIMPCraft</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <header><img src="logo.png" alt=""><b>GIMPCraft</b><button id="set" class="round"></button></header>
+  <div id="update" role="status" hidden></div>
+  <h1 data-t="What do you want to work on?"></h1>
+  <div id="quick"></div>
+  <section id="recent"><div class="line"><h2 data-t="Continue"></h2><button id="hide" class="link" data-t="Hide"></button></div><div id="projects"></div></section>
+  <img id="picture" alt="">
+  <footer><button id="open" class="big"></button><button id="shoot" class="big second"></button></footer>
+</main>
+
+<main id="editor" hidden>
+  <header><button id="back" class="round"></button><b id="title"></b><span id="history"><button id="undo" class="round"></button><button id="redo" class="round"></button></span><button id="find" class="round"></button><button id="done" class="pill" data-t="Save"></button></header>
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <svg id="curve" viewBox="0 0 250 250" hidden></svg>
+    <p id="hint" role="status"></p>
+    <button id="compare" class="chip"></button><button id="layers" class="chip"></button>
+    <div id="list" hidden></div>
+  </div>
+  <div id="sheet"><div id="who" role="group" hidden></div><div id="chips"></div><div id="cards"></div><div id="slide"></div></div>
+  <nav id="topics"></nav>
+  <div id="finish" hidden><button id="save" class="big" data-t="Save as a photo"></button><button id="send" class="big second" data-t="Send"></button></div>
+</main>
+
+<main id="all" hidden><header><button id="shut" class="round"></button><input id="q" type="search" autocomplete="off" enterkeyhint="search"></header><div id="sections"></div><div id="found"></div></main>
+<main id="settings" hidden></main>
+<div id="dialog" hidden></div>
+<div id="busy" hidden><i></i><span></span></div>
+<div id="toast" role="status"></div>
+<input id="file" type="file" accept="image/*" hidden><input id="files" type="file" accept="image/*" multiple hidden><input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="color" type="color">
+<script>
+setTimeout(function () { if (!window.GC) document.body.innerHTML = '<p style="padding:32px;font-size:18px">GIMPCraft needs a newer "Android System WebView". Please update it in the Play Store.<br><br>GIMPCraft are nevoie de un „Android System WebView” mai nou. Actualizează-l din Magazin Play.</p>'; }, 15000);
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
