@@ -65,11 +65,11 @@ Remove-Item -LiteralPath $windowMarker -Force -ErrorAction SilentlyContinue
 # it, exactly as before: $ui stays $null and Pump only sleeps.
 $ui = $null
 $state = @{
-    From = 0.0; To = 0.04; Expect = 3.0; Fraction = 0.0; Target = 0.0; Shown = 0.0
+    From = 0.0; To = 0.04; Expect = 3.0; Fraction = 0.0; Target = 0.0; Shown = 0.0; Speed = 0.0
     Clock = [System.Diagnostics.Stopwatch]::StartNew()
     Frame = [System.Diagnostics.Stopwatch]::StartNew(); Last = 0.0
-    Finished = $false; Action = $null
-    Path = @(); Length = 0.0; Drawn = -1.0; Strokes = @()
+    Finished = $false; Action = $null; Percent = 0
+    Path = @(); Length = 0.0; Drawn = -1.0
     Done = -1.0; Drops = New-Object System.Collections.ArrayList
     Random = New-Object System.Random 7
     Colors = '#7A4BD8', '#2F7FE8', '#1FB6C9', '#3DBB6C', '#F5C02C', '#F28A24', '#E8436A'
@@ -179,7 +179,14 @@ function New-Strokes {
         $shade = ($r.NextDouble() - 0.5) * 0.5
         $bristles += ,@($offset, (1.6 + $r.NextDouble() * 2.2), $shade, (0.45 + $r.NextDouble() * 0.4))
     }
-    $strokes = @()
+    # The bristles are drawn once, whole, and kept as a picture. Painting only moves the edge which
+    # uncovers them: drawing 16 lines again for every frame made the window stutter.
+    $ink = New-Object System.Windows.Controls.Canvas
+    $picture = New-Object System.Windows.Controls.Canvas
+    $picture.CacheMode = New-Object System.Windows.Media.BitmapCache 2.0
+    $null = $ink.Children.Add($picture)
+    $null = $ui.Paint.Children.Add($ink)
+    $ui.Ink = $ink
     foreach ($b in $bristles) {
         $figure = New-Object System.Windows.Media.PathFigure
         $line = New-Object System.Windows.Media.PolyLineSegment
@@ -213,20 +220,38 @@ function New-Strokes {
         $path.Opacity = $b[3]
         $path.StrokeLineJoin = 'Round'
         $path.StrokeStartLineCap = 'Round'
-        $path.StrokeDashCap = 'Round'
-        $null = $ui.Paint.Children.Add($path)
-        # Dashes are counted in widths of the line. Those on the outside of a curve are longer.
-        $strokes += @{ El = $path; Width = $b[1]; Lag = [Math]::Abs($b[0]) * 0.22 + $r.NextDouble() * 5 }
+        $path.StrokeEndLineCap = 'Round'
+        $null = $picture.Children.Add($path)
     }
+    # The edge of the wet paint, ragged as bristles leave it, around the tip of the brush. All
+    # that is left of it shows.
+    $edge = New-Object System.Windows.Media.PathFigure
+    $edge.StartPoint = New-Object System.Windows.Point -700, -300
+    $corners = New-Object System.Windows.Media.PolyLineSegment
+    $corners.Points.Add((New-Object System.Windows.Point 0, -300))
+    for ($y = -36; $y -le 36; $y += 3) {
+        $back = [Math]::Abs($y) * 0.2 + $r.NextDouble() * 5
+        $corners.Points.Add((New-Object System.Windows.Point (2 - $back), $y))
+    }
+    $corners.Points.Add((New-Object System.Windows.Point 0, 300))
+    $corners.Points.Add((New-Object System.Windows.Point -700, 300))
+    $edge.Segments.Add($corners)
+    $edge.IsClosed = $true
+    $uncovered = New-Object System.Windows.Media.PathGeometry
+    $uncovered.Figures.Add($edge)
+    $ui.Edge = New-Object System.Windows.Media.TranslateTransform
+    $uncovered.Transform = $ui.Edge
+    $ui.Uncovered = $uncovered
+    $ink.Clip = $uncovered
     # The light which runs over the wet paint
     $gloss = New-Object System.Windows.Shapes.Path
-    $gloss.Data = $strokes[0].El.Data
+    $gloss.Data = $picture.Children[0].Data
     $gloss.StrokeThickness = 40; $gloss.StrokeStartLineCap = 'Round'; $gloss.StrokeEndLineCap = 'Round'
     $gloss.StrokeLineJoin = 'Round'; $gloss.Opacity = 0
     $gloss.Stroke = $ui.GlossBrush
     $null = $ui.Paint.Children.Add($gloss)
     $ui.Gloss = $gloss
-    $state.Strokes = $strokes
+    $state.Tints = @($colors | ForEach-Object { [System.Windows.Media.ColorConverter]::ConvertFromString($_) })
 }
 
 # Paints up to a part of the way, and puts the brush there.
@@ -234,12 +259,6 @@ function Set-Stroke([double]$fraction) {
     if ([Math]::Abs($fraction - $state.Drawn) -lt 0.0004) { return }
     $state.Drawn = $fraction
     $at = $state.Length * [Math]::Max(0.004, $fraction)
-    foreach ($s in $state.Strokes) {
-        $dashes = New-Object System.Windows.Media.DoubleCollection
-        $dashes.Add([Math]::Max(0.01, ($at - $s.Lag) / $s.Width))
-        $dashes.Add(100000)
-        $s.El.StrokeDashArray = $dashes
-    }
     $low = 0; $high = $state.Path.Count - 1
     while ($low -lt $high) {
         $middle = [int][Math]::Floor(($low + $high) / 2)
@@ -247,11 +266,15 @@ function Set-Stroke([double]$fraction) {
     }
     $p = $state.Path[$low]
     $ui.BrushMove.X = $p[0]; $ui.BrushMove.Y = $p[1]
+    $ui.Edge.X = $p[0]; $ui.Edge.Y = $p[1]
+    # At the end nothing is held back, not even the round end of the line.
+    $edge = $ui.Uncovered; if ($fraction -ge 0.999) { $edge = $null }
+    if (-not [object]::ReferenceEquals($ui.Ink.Clip, $edge)) { $ui.Ink.Clip = $edge }
     # The tip has the color which is painted.
     $c = [Math]::Max(0.0, [Math]::Min(5.999, ($p[0] - 20) / 470 * 6))
     $k = $c - [Math]::Floor($c)
-    $one = [System.Windows.Media.ColorConverter]::ConvertFromString($state.Colors[[int][Math]::Floor($c)])
-    $two = [System.Windows.Media.ColorConverter]::ConvertFromString($state.Colors[[int][Math]::Floor($c) + 1])
+    $one = $state.Tints[[int][Math]::Floor($c)]
+    $two = $state.Tints[[int][Math]::Floor($c) + 1]
     $ui.Tip.Color = [System.Windows.Media.Color]::FromRgb([byte]($one.R + ($two.R - $one.R) * $k), [byte]($one.G + ($two.G - $one.G) * $k), [byte]($one.B + ($two.B - $one.B) * $k))
     # The marks on the rulers follow the brush, as they follow the pointer in GIMP.
     $ui.MarkTop.X = $p[0]; $ui.MarkLeft.Y = $p[1]
@@ -286,11 +309,15 @@ function Step-Frame {
         if ($dt -le 0) { return }
 
         if ($state.Shown -lt $state.Target) {
-            $speed = 5; if ($state.Done -ge 0) { $speed = 7 }
-            $state.Shown += ($state.Target - $state.Shown) * [Math]::Min(1.0, $dt * $speed)
-            if ($state.Target - $state.Shown -lt 0.0015) { $state.Shown = $state.Target }
+            # Progress comes in bursts. The bar and the brush follow it like on a damped spring:
+            # they speed up and slow down gently, and never go back.
+            $pull = 4.0; if ($state.Done -ge 0) { $pull = 7.0 }
+            $state.Speed += ($pull * $pull * ($state.Target - $state.Shown) - 2 * $pull * $state.Speed) * $dt
+            $state.Shown += $state.Speed * $dt
+            if ($state.Target - $state.Shown -lt 0.0015) { $state.Shown = $state.Target; $state.Speed = 0.0 }
             $ui.Fill.Width = [Math]::Max(0.0, $ui.Track.ActualWidth * $state.Shown)
-            $ui.Percent.Text = ('{0}%' -f [int][Math]::Floor($state.Shown * 100 + 0.0001))
+            $percent = [int][Math]::Floor($state.Shown * 100 + 0.0001)
+            if ($percent -ne $state.Percent) { $state.Percent = $percent; $ui.Percent.Text = "$percent%" }
             Set-Stroke $state.Shown
         }
         if (-not $state.Finished) {
@@ -741,7 +768,12 @@ while (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
 
 # ---- 2. Keep the version being replaced, so a copy that will not start can be put back --------
 $total = 0
-try { foreach ($f in [System.IO.Directory]::EnumerateFiles($installDir, '*', 'AllDirectories')) { $total++ } } catch {}
+try {
+    foreach ($f in [System.IO.Directory]::EnumerateFiles($installDir, '*', 'AllDirectories')) {
+        $total++
+        if ($total % 250 -eq 0) { Pump 1 }
+    }
+} catch {}
 if ($total -lt 1) { $total = 1 }
 Set-Step 0.04 0.30 ([Math]::Max(4, $total / 900)) $text.Backup $text.BackupDetail
 Remove-Item -LiteralPath $copyLog -Force -ErrorAction SilentlyContinue
@@ -767,7 +799,14 @@ try {
     $stream = [System.IO.File]::OpenRead($installer)
     try {
         $hasher = [System.Security.Cryptography.SHA256]::Create()
-        $sha256 = [System.BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '')
+        # A piece at a time: hashing the whole installer at once froze the window.
+        $buffer = New-Object byte[] 4194304
+        while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $null = $hasher.TransformBlock($buffer, 0, $read, $null, 0)
+            Pump 1
+        }
+        $null = $hasher.TransformFinalBlock($buffer, 0, 0)
+        $sha256 = [System.BitConverter]::ToString($hasher.Hash).Replace('-', '')
     } finally { $stream.Dispose() }
 } catch {}
 if ($sha256 -ne $config.sha256) {
