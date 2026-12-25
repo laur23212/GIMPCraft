@@ -1216,6 +1216,11 @@ gimp_updater_check_done (GObject      *source,
                 "check-update-timestamp", g_get_real_time () / G_USEC_PER_SEC,
                 NULL);
 
+  /* After an installation by hand nobody has told yet what is new. */
+  if (release && updater->whats_new && ! updater->whats_new_notes &&
+      gimp_updater_version_cmp (release->version, updater->whats_new) == 0)
+    updater->whats_new_notes = g_strdup (release->notes);
+
   skipped = gimp_updater_get_state (updater, "skipped-version");
 
   if (release &&

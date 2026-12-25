@@ -162,7 +162,7 @@ static const PortraitJob jobs[] =
   { N_("Less shine"), N_("Like powder on the forehead and the nose"),
     "gimp-tool-exposure", GIMP_PORTRAIT_SHINE, 0.7, 0.35 },
   { N_("Fewer dark circles"), N_("Below the eyes. Looks rested, also after a long night"),
-    "gimp-visible", GIMP_PORTRAIT_DARK_CIRCLES, 0.7, 0.18 },
+    "gimp-visible", GIMP_PORTRAIT_DARK_CIRCLES, 0.6, 0.18 },
 
   { N_("Eyes and smile") },
   { N_("Brighter eyes"), N_("Clear and awake"),

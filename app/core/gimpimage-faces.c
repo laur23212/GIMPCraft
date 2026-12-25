@@ -1403,7 +1403,8 @@ draw_part (cairo_t             *cr,
           for (i = 16; i >= 8; i--)
             {
               const gfloat *p    = face->points[ring[i % 16]];
-              gdouble       deep = 0.14 + 0.28 * sin (G_PI * (i - 8) / 8.0);
+              /*  the darkest place is next to the nose  */
+              gdouble       deep = 0.20 + 0.22 * sqrt (MAX (sin (G_PI * (i - 8) / 8.0), 0.0));
 
               cairo_line_to (cr, p[0] + deep * frame->down[0],
                                  p[1] + deep * frame->down[1]);
@@ -1411,7 +1412,7 @@ draw_part (cairo_t             *cr,
           cairo_close_path (cr);
           cairo_fill (cr);
         }
-      return 0.06;
+      return 0.045;
 
     case GIMP_PORTRAIT_MASCARA:
       /*  from below the lashes down the cheeks, not over the nose  */
