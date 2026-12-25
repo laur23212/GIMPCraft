@@ -238,6 +238,27 @@ def main():
         check('what was done while they were hidden is not kept', g.locator('#projects button').count() == 2)
         check('Romanian', g.locator('h1').inner_text().startswith('La ce'))
         open_(panda); shot('romana-foto')
+        # new versions
+        g.click('#back'); idle(); g.click('#set'); g.click('text=English'); g.wait_for_timeout(300)
+        g.click('[data-do=look]'); idle(); check('nothing newer', 'newest' in g.locator('#toast').inner_text(), g.locator('#toast').inner_text())
+        sha = lambda c: 'sha256:' + c * 64
+        rel = lambda tag, c, **more: {'tag_name': tag, 'body': '- **One** new thing\n- <b>Another</b>', 'assets': [{'name': 'SHA256SUMS', 'size': 9, 'digest': sha('0'), 'browser_download_url': 'x'}, {'name': 'a.apk', 'size': 192e6, 'digest': sha(c), 'browser_download_url': 'https://github.com/' + tag}], **more}
+        server.state['releases'] = [rel('v9.0.0', '1'), rel('android-v0.1.9', '2'), rel('android-v0.10.0', '3'), rel('android-v0.11.0', '4', draft=True), rel('android-v0.2.0', '5'), {'tag_name': 'android-v7.0.0', 'assets': []}]
+        g.click('[data-do=look]'); idle(); shot('new-version')
+        text = g.locator('#dialog').inner_text()
+        check('the newest version for phones is offered', '0.10.0' in text and '192 MB' in text and '<b>' not in text.replace('<b>Another</b>', ''), text.replace('\n', ' '))
+        g.click('#dialog >> text=Later'); g.click('#settings [data-do=back]'); g.wait_for_timeout(200); shot('update')
+        check('the start page offers it', '0.10.0' in g.locator('#update').inner_text())
+        g.evaluate("(() => { const u = GC.New.state; u.step = 0; phoneProgress(43); })()"); shot('downloading')
+        check('it shows how far it is', '43%' in g.locator('#update').inner_text()); g.evaluate("GC.New.state.step = ''; phoneProgress(0)")
+        g.evaluate('GC.New.look()'); g.click('#update >> text=Update'); g.click('#dialog button >> text=Download'); g.wait_for_timeout(400)
+        check('it is downloaded and installed', [u[0] for u in server.state['updates']] == ['/update/get', '/update/install'] and '3' * 64 in server.state['updates'][0][1], str(server.state['updates']))
+        check('it stays ready', 'Ready' in g.locator('#update').inner_text())
+        g.click('#update [data-do=skip]'); g.reload(); g.wait_for_function('window.GC'); g.wait_for_timeout(300)
+        check('a version can be skipped', g.locator('#update').is_hidden())
+        g.click('#set'); g.click('[data-do=auto]'); check('it can be switched off', g.locator('[data-do=auto]').get_attribute('aria-checked') == 'false'); shot('settings-updates')
+        r = g.evaluate("[['0.2.0','0.1.9'],['0.2.0','0.2.0-test'],['0.10.0','0.9.9'],['1.0','1.0.0'],['0.1.0-test','0.1.0']].map(([a, b]) => GC.New.compare(a, b))")
+        check('versions are compared', r == [1, 1, 1, 0, -1], str(r))
         check('no errors', not errors, ' | '.join(errors[:5]))
         b.close()
     print('\n' + (f'{len(bad)} failed: ' + ', '.join(bad) if bad else 'All good'))

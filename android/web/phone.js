@@ -1,7 +1,8 @@
 /* phone.js — What only the phone can do: save, send, and find objects.
  *
- * exports: phone, savePicture(), sendPicture(), findStart(), findAt(), net()
- * used_by: app.js, finder.js, sheets.js
+ * exports: phone, savePicture(), sendPicture(), findStart(), findAt(), net(),
+ *          releases(), getUpdate(), stopUpdate(), installUpdate()
+ * used_by: app.js, finder.js, sheets.js, updates.js
  * rules:   MainActivity.java answers with phoneAnswer (id, error, value).
  *          Without the app (in a browser, for the tests) pictures are downloaded and
  *          objects are found by android/tests/server.py.
@@ -35,3 +36,8 @@ export const net = async (name, input) => {
   for (const k in r) { const b = bytes(r[k]); out[k] = name === 'fill' ? b : new Float32Array(b.buffer); }
   return out;
 };
+/* new versions of the app, see Updater.java. In a browser only the tests have some */
+export const releases = async () => (phone ? call('releases') : (await fetch('/update/releases')).text());
+export const getUpdate = (url, sha, size) => (phone ? call('getUpdate', url, sha, size) : post('/update/get', JSON.stringify([url, sha, size])));
+export const stopUpdate = () => { if (phone) phone.stopUpdate(); };
+export const installUpdate = (sha) => (phone ? call('installUpdate', sha) : post('/update/install', sha));

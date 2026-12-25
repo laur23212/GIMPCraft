@@ -12,8 +12,9 @@ The first version of GIMPCraft for Android, to try out.
 - Two fingers zoom, a tap with two fingers is undo
 - "Continue" keeps your recent files, and can be switched off
 - English and Romanian
-- No access to the internet: everything happens on the phone
+- Looks for new versions once a day, and installs them when you say so. It can be switched off
+- Everything happens on the phone, no photo is sent anywhere
 
 Still to come: more of the professional tools, like layer masks, blend modes and paths.
 
-This is a test version, signed with a test key. A later version may have to be installed anew.
+This is a test version, signed with a test key. If a later version gets a real key, it has to be installed by hand once.

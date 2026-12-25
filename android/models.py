@@ -4,7 +4,7 @@
 exports: run as a program: models.py, writes models/fill.onnx beside this file
 used_by: .github/workflows/android.yml, app/build.gradle.kts
 related: app/dialogs/remove-object.c — the desktop downloads the same file, when it is used
-         first. The app has no access to the internet, so it has to be in the package.
+         first. The app works without the internet, so it has to be in the package.
 rules:   The file, its size and its checksum have to be the ones of remove-object.c.
          Needs: pip install onnx onnxruntime numpy
 agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android retouch | created

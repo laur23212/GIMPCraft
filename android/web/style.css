@@ -82,3 +82,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
   #sheet { height: auto; margin: 0; border-radius: 0; min-height: 0; } #cards { flex: 1; flex-wrap: wrap; align-content: flex-start; overflow: hidden auto; } #topics { background: var(--panel); } .grid { grid-template-columns: repeat(4, 1fr); } #dialog { align-items: center; } #dialog > div { border-radius: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } #busy i { animation-duration: 3s; } }
+#update { flex: none; display: flex; align-items: center; margin: 4px 16px 0; padding: 4px 4px 4px 16px; border-radius: 16px; background: #14324D; position: relative; overflow: hidden; }
+#update span { flex: 1; min-width: 0; font-weight: 600; }
+#update i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--blue); }
+#dialog ul { margin: 0; padding: 0 0 0 20px; color: var(--soft); max-height: 34vh; overflow-y: auto; }
+#dialog li { margin: 0 0 6px; }

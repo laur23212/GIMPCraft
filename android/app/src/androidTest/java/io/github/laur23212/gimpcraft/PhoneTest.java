@@ -134,10 +134,7 @@ public class PhoneTest {
 
         /* the networks for faces and for filling holes */
         try (InputStream in = phone.getContext().getAssets().open("drawn-face.png")) {
-            java.io.ByteArrayOutputStream all2 = new java.io.ByteArrayOutputStream();
-            byte[] part = new byte[65536];
-            for (int n; (n = in.read(part)) > 0; ) all2.write(part, 0, n);
-            js("GC.open(new Blob([Uint8Array.from(atob('" + android.util.Base64.encodeToString(all2.toByteArray(), android.util.Base64.NO_WRAP) + "'), c => c.charCodeAt(0))], { type: 'image/png' })); 0");
+            js("GC.open(new Blob([Uint8Array.from(atob('" + android.util.Base64.encodeToString(all(in), android.util.Base64.NO_WRAP) + "'), c => c.charCodeAt(0))], { type: 'image/png' })); 0");
         }
         until("The face opens", "GC.P.open && GC.P.w === 420 && !GC.V.busy", 60);
         js("GC.go('faces', 'Dress up'); GC.pick('faces', 'Santa').then(GC.refresh); 0");
@@ -152,5 +149,87 @@ public class PhoneTest {
         String filled = js("window.filled");
         assertTrue("It draws a picture, or is not in this package: " + filled, filled.equals("786432") || filled.equals("1"));
         Log.i("PhoneTest", "Filled: " + filled);
+    }
+
+    /** Everything of an update except the last tap, which belongs to Android. */
+    @Test
+    public void getsNewVersions() throws Exception {
+        /* a small file of a real release, and the checksum GitHub has for it */
+        String url = "https://github.com/laur23212/GIMPCraft/releases/download/v1.4.0/SHA256SUMS", sum = "926bdfc3f9a87460d477ebb203188cf76cb70bf5d9d01ac4aa53a7b215143037";
+        Updater updater = new Updater(context);
+        File folder = new File(context.getFilesDir(), "update"), got = null;
+        int[] last = {-1};
+
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        long size = c.getContentLengthLong();
+        c.disconnect();
+        got = updater.get(url, sum, size, n -> last[0] = n);
+        assertEquals("All of it is there", size, got.length());
+        assertEquals(100, last[0]);
+
+        /* only a part is there, like after a lost connection */
+        File part = new File(folder, sum + ".part");
+        assertTrue(got.renameTo(part));
+        try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(part, "rw")) {
+            f.setLength(size / 2);
+        }
+        got = updater.get(url, sum, size, n -> last[0] = n);
+        assertEquals("It goes on where it stopped", size, got.length());
+
+        refused("Damaged files", "checksum", () -> updater.get(url, sum.replace('9', '8'), size, n -> { }));
+        refused("Files from somewhere else", "Not from GIMPCraft", () -> updater.get("https://example.com/a.apk", sum, size, n -> { }));
+        File text = got;
+        assertTrue("The file is kept only once it is asked for again", updater.get(url, sum, size, n -> { }).isFile());
+        refused("What is not an app", "not this app", () -> updater.inspect(text));
+        /* the same key, so it gets as far as the version */
+        refused("The same version", "older", () -> updater.inspect(new File(context.getPackageCodePath())));
+        updater.tidy();
+        assertTrue("What is of no use is deleted", !text.exists());
+
+        /* Android asks about it */
+        File own = new File(folder, "own.apk");
+        try (InputStream in = new java.io.FileInputStream(context.getPackageCodePath()); OutputStream out = new FileOutputStream(own)) {
+            byte[] some = new byte[1 << 16];
+            for (int n; (n = in.read(some)) > 0; ) out.write(some, 0, n);
+        }
+        app = (MainActivity) phone.startActivitySync(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        until("The page starts", "window.GC", 60);
+        assertEquals("The page can not use the internet", "true", js("(() => { window.reached = 0; fetch('https://api.github.com/zen').then(() => { window.reached = 1; }, () => { window.reached = 2; }); return true; })()"));
+        until("It is refused", "window.reached === 2", 30);
+        js("GC.New.look(true).then(f => { window.looked = f ? f.version : 'none'; }, e => { window.looked = String(e); }); 0");
+        until("GitHub answers", "window.looked", 60);
+        Log.i("PhoneTest", "Newest version for phones: " + js("window.looked"));
+        app.runOnUiThread(() -> Updater.install(app, own));
+        String shown = "";
+        for (int i = 0; i < 60 && !shown.contains("packageinstaller"); i++) {
+            SystemClock.sleep(500);
+            try (InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(phone.getUiAutomation().executeShellCommand("dumpsys activity activities"))) {
+                shown = new String(all(in), "UTF-8");
+            }
+        }
+        shot("10-install");
+        assertTrue("Android asks if it may be installed", shown.contains("packageinstaller"));
+        assertTrue(own.delete());
+    }
+
+    private interface Try {
+        void run() throws Exception;
+    }
+
+    private static void refused(String what, String why, Try t) throws Exception {
+        try {
+            t.run();
+        } catch (java.io.IOException e) {
+            assertTrue(what + ": " + e.getMessage(), String.valueOf(e.getMessage()).contains(why));
+            return;
+        }
+        throw new AssertionError(what + " were not refused");
+    }
+
+    private static byte[] all(InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] part = new byte[65536];
+        for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
+        return out.toByteArray();
     }
 }

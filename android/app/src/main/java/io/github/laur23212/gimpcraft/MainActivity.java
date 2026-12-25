@@ -3,7 +3,8 @@
  *
  * exports: Phone (for web/phone.js)
  * used_by: AndroidManifest.xml
- * rules:   The page only comes from the app itself, nothing from the internet.
+ * rules:   The page only comes from the app itself, and can not use the internet. Only
+ *          Updater.java does, to get new versions.
  *          Answers go through phoneAnswer (id, error, value), never block the page.
  *          Files in the cache are deleted when the app starts.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android app | created
@@ -64,6 +65,9 @@ public class MainActivity extends Activity {
 
     /* one after the other, in this order */
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /* downloads take long, nothing else should wait for them */
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private Updater updater;
     WebView page;
     private ObjectFinder finder;
     private Networks networks;
@@ -81,6 +85,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         clean(shared());
+        updater = new Updater(getApplicationContext());
+        loader.execute(updater::tidy);
 
         page = new WebView(this);
         page.setBackgroundColor(Color.parseColor("#0B1118"));
@@ -99,6 +105,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setTextZoom(100);
+        settings.setBlockNetworkLoads(true);
 
         WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
             .addPathHandler("/given/", path -> give())
@@ -257,6 +264,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         worker.shutdown();
+        updater.cancel();
+        loader.shutdown();
         page.destroy();
         super.onDestroy();
     }
@@ -289,7 +298,11 @@ public class MainActivity extends Activity {
         private File file;
 
         private void answer(int id, Job job) {
-            worker.execute(() -> {
+            answer(id, worker, job);
+        }
+
+        private void answer(int id, ExecutorService on, Job job) {
+            on.execute(() -> {
                 String error = "", value = "";
 
                 try {
@@ -412,6 +425,32 @@ public class MainActivity extends Activity {
             answer(id, () -> {
                 if (networks == null) networks = new Networks(getApplicationContext());
                 return networks.run(name, Base64.decode(input, Base64.DEFAULT));
+            });
+        }
+
+        @JavascriptInterface
+        public void releases(int id) {
+            answer(id, loader, () -> updater.releases());
+        }
+
+        @JavascriptInterface
+        public void getUpdate(int id, String address, String sha256, double size) {
+            answer(id, loader, () -> {
+                updater.get(address, sha256, (long) size, n -> page.post(() -> page.evaluateJavascript("phoneProgress(" + n + ")", null)));
+                return "";
+            });
+        }
+
+        @JavascriptInterface
+        public void stopUpdate() {
+            updater.cancel();
+        }
+
+        @JavascriptInterface
+        public void installUpdate(int id, String sha256) {
+            answer(id, () -> {
+                updater.install(MainActivity.this, sha256);
+                return "";
             });
         }
 

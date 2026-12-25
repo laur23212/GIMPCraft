@@ -12,6 +12,7 @@ import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove
 import { TOOLS, LOOKS, curveLut, curvePoints } from './tools.js';
 import { drawItem, FONTS, pictures } from './items.js';
 import { savePicture, sendPicture, net } from './phone.js';
+import * as New from './updates.js';
 import { icon, D } from './icons.js';
 import RO from './ro.js';
 
@@ -48,6 +49,7 @@ Object.assign(U.ui, {
 const QUICK = [['Improve automatically', 'wand', () => choose((f) => open(f[0], () => pick('adjust', 'Improve automatically')))], ['Remove the background', 'cutout', () => choose((f) => open(f[0], () => { go('cutout', 'Background'); return pick('cutout', 'Remove the background'); }))], ['Make a collage', 'grid', () => choose(collage, 'files')], ['Start with an empty page', 'box', emptyPage]];
 let urls = [];
 async function home() {
+  New.look();
   $('editor').hidden = $('all').hidden = $('settings').hidden = true; $('home').hidden = false;
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
   $('quick').innerHTML = QUICK.map(([n, d], i) => `<button data-i="${i}">${svg(D[d])}<span>${T(n)}</span></button>`).join('');
@@ -240,17 +242,39 @@ function settings() {
   <button class="setting" data-do="clear"><span>${T('Clear the list')}<small>${T('Your photos are not deleted')}</small></span></button>
   <button class="setting" data-do="stickers"><span>${T('Delete my cut-outs')}<small>${T('The ones you kept as stickers')}</small></span></button>
   <h2>${T('Language')}</h2><div class="three">${[['en', 'English'], ['ro', 'Română'], ['phone', T('Like the phone')]].map(([k, n]) => `<button data-l="${k}" class="${k === l ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <h2>${T('Good to know')}</h2><div class="setting"><span>${T('Everything happens on your phone')}<small>${T('No photo is sent anywhere, the app has no access to the internet.')}</small></span></div>
-  <div class="setting"><span>GIMPCraft ${window.Phone && Phone.version ? Phone.version() : ''}<small>${T('Free software, GPL 3 or later. The fonts and the object finder have their own free licenses.')}</small></span></div></div>`;
+  <h2>${T('New versions')}</h2><button class="setting" data-do="auto" role="switch" aria-checked="${New.auto.on}"><span>${T('Look for new versions')}<small>${T('Once a day. You decide when to install one.')}</small></span><i></i></button>
+  <button class="setting" data-do="look"><span>${T('Look now')}<small>${T('This is version')} ${New.version()}</small></span></button>
+  <h2>${T('Good to know')}</h2><div class="setting"><span>${T('Everything happens on your phone')}<small>${T('No photo is sent anywhere. The app only asks GitHub for new versions.')}</small></span></div>
+  <div class="setting"><span>GIMPCraft<small>${T('Free software, GPL 3 or later. The fonts and the object finder have their own free licenses.')}</small></span></div></div>`;
 }
 $('settings').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return; const w = b.dataset.do;
   if (b.dataset.l) { set('language', b.dataset.l); ro = language() === 'ro'; document.documentElement.lang = ro ? 'ro' : 'en'; home().then(settings); return; }
   if (w === 'back') { $('settings').hidden = true; home(); }
+  if (w === 'auto') { New.auto.on = !New.auto.on; settings(); }
+  if (w === 'look') work('Looking for a new version…', async () => { try { if (!await New.look(true)) toast('You have the newest version'); else news(); } catch (x) { toast('GitHub can not be reached now'); } });
   if (w === 'recent') { keep.on = !keep.on; settings(); }
   if (w === 'clear') ask('Clear the list?', 'What you did to these photos can not be changed anymore. The photos on your phone stay.', 'Clear', async () => { await DB.clear('projects'); await tidy(); toast('The list is empty'); });
   if (w === 'stickers') ask('Delete my cut-outs?', 'Photos that use them keep them.', 'Delete', async () => { const used = new Set((await DB.all('projects')).flatMap((p) => p.doc.items.map((i) => i.pic))); for (const p of await DB.all('pictures')) if (p.keep) { if (used.has(p.id)) await DB.put('pictures', { ...p, keep: false }); else await DB.del('pictures', p.id); } toast('Done'); });
 };
+
+/* new versions: a line on the start page, and a dialog that tells what is new */
+const mega = (n) => Math.max(1, Math.round(n / 1e6)) + ' MB';
+New.onChange(() => {
+  const { found: f, step } = New.state, el = $('update'), busy = typeof step === 'number'; el.hidden = !f; if (!f) return;
+  el.innerHTML = `<span>${busy ? `${T('Getting the new version…')} ${step}%` : `${T(step === 'ready' ? 'Ready to install:' : 'New version:')} ${esc(f.version)}`}</span>${busy ? `<button class="link" data-do="stop" style="padding-right:12px">${T('Stop')}</button><i style="width:${step}%"></i>` : `<button class="link" data-do="news">${T(step === 'ready' ? 'Install' : 'Update')}</button><button class="round" data-do="skip" aria-label="${T('Not this version')}">${svg(LOOK.x)}</button>`}`;
+});
+$('update').onclick = (e) => { const w = e.target.closest('button')?.dataset.do; if (w === 'stop') New.stop(); if (w === 'skip') { New.skip(); toast('You can look for it again in the settings'); } if (w === 'news') news(); };
+const WHY = [[/stopped/, 'Stopped. It goes on from there next time.'], [/space/, 'There is not enough space on the phone'], [/checksum/, 'The download was damaged. Please try again.'], [/key/, 'This version has to be installed by hand, from GitHub'], [/older|not this app/, 'This is not a newer version'], [/./, 'The connection was lost. It goes on from there next time.']];
+const failed = (e) => { console.warn(e); toast(WHY.find(([r]) => r.test(e.message))[1], 4200); };
+const install = () => New.install().catch(failed);
+function news() {
+  const { found: f, step } = New.state; if (!f || typeof step === 'number') return; if (step === 'ready') return install();
+  const lines = f.notes.split('\n').filter((l) => /^\s*[-*] /.test(l)).slice(0, 12).map((l) => `<li>${esc(l.replace(/^\s*[-*] /, '').replace(/[*`]/g, ''))}</li>`).join('');
+  dialog(`<h2>GIMPCraft ${esc(f.version)}</h2>${lines ? `<ul>${lines}</ul>` : ''}<p>${T('You can go on working while it downloads:')} ${mega(f.size)}. ${T('Then Android asks if it may be installed. Your photos stay.')}</p><div class="end"><button class="big second" data-i="0">${T('Later')}</button><button class="big" data-i="1">${T('Download')}</button></div>`, (b) => {
+    if (b.dataset.i === '1') New.get().then(() => { if ($('editor').hidden) install(); else toast('The new version is ready. You find it on the start page.', 4200); }, failed);
+  });
+}
 
 /* what the phone asks for */
 window.phoneBack = () => {
@@ -270,4 +294,4 @@ setup($('view'));
 await home();
 /* the fonts are drawn on a canvas, which does not wait for them */
 Promise.all(Object.values(FONTS).map((f) => document.fonts.load(`20px ${f}`))).then(() => { for (const k in samples) delete samples[k]; refresh(); });
-window.GC = { P, V, U, refresh, picture, pick, go, open, T, names, groups, net };
+window.GC = { P, V, U, refresh, picture, pick, go, open, T, names, groups, net, New };

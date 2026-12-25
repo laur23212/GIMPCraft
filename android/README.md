@@ -1,7 +1,7 @@
 # GIMPCraft for Android
 
-Easy Mode of GIMPCraft as an app for the phone, made for fingers. It has no
-permission for the internet: photos stay on the phone.
+Easy Mode of GIMPCraft as an app for the phone, made for fingers. All
+photos stay on the phone: the page that shows them can not use the internet.
 
 ## How it is made
 
@@ -38,6 +38,15 @@ Write the news into `NOTES.md`, then on GitHub: Actions > Android app > Run work
 with a version like `0.2.0`. It becomes a
 **pre-release**: the desktop versions look for updates in the newest normal release
 and would not find their files in one with only an app.
+
+### How phones get it
+
+Once a day the app looks for a newer release called `android-v…` (`web/updates.js`),
+and offers it on its start page. `Updater.java` downloads it from GitHub, compares the
+checksum, the name of the app and the key, and hands it to Android, which asks the
+user. It is the only code that uses the internet, and can be switched off in the
+settings. The Play Store does not allow apps to update themselves: a version for it has
+to be without `Updater.java` and its two permissions.
 
 ### The key
 

@@ -57,8 +57,17 @@ def net(name, body):
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.wasm': 'application/wasm', '.js': 'text/javascript'}
 
+    def do_GET(self):
+        # what the tests want GitHub to answer
+        if self.path == '/update/releases':
+            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(json.dumps(state.get('releases', [])).encode()); return
+        super().do_GET()
+
     def do_POST(self):
         body = self.rfile.read(int(self.headers['Content-Length']))
+        if self.path.startswith('/update/'):
+            state.setdefault('updates', []).append((self.path, body.decode()))
+            self.send_response(200); self.end_headers(); self.wfile.write(b'{}'); return
         try:
             out = json.dumps(net(self.path[5:], body) if self.path.startswith('/net/') else {'/finder/look': look, '/finder/find': find}[self.path](body)).encode()
         except Exception as e:
