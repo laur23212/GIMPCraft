@@ -75,8 +75,16 @@ void             gimp_image_set_face_place    (GimpImage      *image,
                                                const GimpFacePlace *place,
                                                gboolean        new_step,
                                                gboolean        draft);
+/*  Where an eye looks in the photo, 0 is the left one. FALSE when that can't be
+ *  changed. @gaze can be NULL
+ */
+gboolean         gimp_image_get_face_gaze     (GimpImage      *image,
+                                               gint            face,
+                                               gint            eye,
+                                               GimpFacePlace  *gaze);
 void             gimp_image_finish_face_effects
                                               (GimpImage      *image);
+/*  Not where the eyes look, that is a repair  */
 void             gimp_image_clear_face_effects
                                               (GimpImage      *image,
                                                GimpContext    *context,
@@ -100,6 +108,19 @@ gboolean         gimp_image_paint_face_mask   (GimpImage      *image,
                                                GimpLayer      *layer,
                                                gint            face,
                                                gint            portrait_job);
+
+/*  Selects the hair of a face, or of everyone, in one step to undo. Returns FALSE
+ *  if none was found, or if objects can't be found on this computer. Takes some
+ *  seconds
+ */
+gboolean         gimp_image_select_hair       (GimpImage      *image,
+                                               gint            face,
+                                               const gchar    *undo_desc);
+
+/*  Does the mask of the layer color the hair of this face?  */
+gboolean         gimp_image_layer_has_hair    (GimpImage      *image,
+                                               GimpLayer      *layer,
+                                               gint            face);
 
 /*  Does the mask of the layer change this face, and @others too? That can be
  *  NULL. It does not look for the faces again, gimp_image_get_n_faces() does

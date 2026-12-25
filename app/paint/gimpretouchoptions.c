@@ -45,7 +45,8 @@ enum
   PROP_TOLERANCE,
   PROP_PROTECT_FOREGROUND,
   PROP_HISTORY_SOURCE,
-  PROP_SAMPLE_MERGED
+  PROP_SAMPLE_MERGED,
+  PROP_ONLY_SHADOW
 };
 
 
@@ -150,6 +151,14 @@ gimp_retouch_options_class_init (GimpRetouchOptionsClass *klass)
                               "result on the selected layer"),
                             FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_ONLY_SHADOW,
+                            "only-shadow",
+                            _("Only the shadow"),
+                            _("Make the place as bright as its surroundings, "
+                              "and keep what is there"),
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
 }
 
 static void
@@ -197,6 +206,9 @@ gimp_retouch_options_set_property (GObject      *object,
     case PROP_SAMPLE_MERGED:
       options->sample_merged = g_value_get_boolean (value);
       break;
+    case PROP_ONLY_SHADOW:
+      options->only_shadow = g_value_get_boolean (value);
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -242,6 +254,9 @@ gimp_retouch_options_get_property (GObject    *object,
       break;
     case PROP_SAMPLE_MERGED:
       g_value_set_boolean (value, options->sample_merged);
+      break;
+    case PROP_ONLY_SHADOW:
+      g_value_set_boolean (value, options->only_shadow);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);

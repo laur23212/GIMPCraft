@@ -18,7 +18,7 @@
 /* gimpobjectfinder.cc — Finds objects with a neural network.
  *
  * exports: gimp_object_finder_reduce(), gimp_object_finder_prepare(),
- *          gimp_object_finder_find()
+ *          gimp_object_finder_find(), gimp_object_finder_find_between()
  * used_by: app/tools/gimppaintselecttool.c → gimp_paint_select_tool_select
  * related: app/core/gimpsegmentation.cc — moves the outline to the exact edges
  *          app/core/gimponnx.cc — loads ONNX Runtime
@@ -161,6 +161,7 @@ struct Prompt
   FloatVector       points;
   FloatVector       bounds;     /* x1, y1, x2, y2, or empty */
   std::vector<gint> seeds;      /* pixels of the mask which the user pointed at */
+  gint             n_away = 0;   /*  so many of the last points are not on it  */
 };
 
 }
@@ -380,6 +381,9 @@ decode (Network      &network,
   points.reserve (1);
   bounds.reserve (1);
   labels.reserve (1);
+
+  for (gint i = 0; i < prompt.n_away; i++)
+    labels[n - 1 - i] = 0;
 
   inputs.push_back (wrap (points, { 1, 1, n, 2 }));
   inputs.push_back (Ort::Value::CreateTensor<int64_t> (
@@ -1336,6 +1340,88 @@ gimp_object_finder_prepare (GeglBuffer *reduced)
 #endif
 
   return success;
+}
+
+/**
+ * gimp_object_finder_find_between:
+ * @colors:  the image, or better only the part of it around the object
+ * @points:  x and y of points on the object, then of points which are not on it
+ * @n_on:    the number of points on it
+ * @n_away:  the number of the others
+ *
+ * For what is not an object of its own, such as hair: the face next to it has to
+ * be left out. Takes a second or two. Can be called from any thread.
+ *
+ * Returns: (transfer full) (nullable): the mask, with the extent of @colors, or
+ *          %NULL if nothing can be said about it.
+ **/
+GeglBuffer *
+gimp_object_finder_find_between (GeglBuffer    *colors,
+                                 const gdouble *points,
+                                 gint           n_on,
+                                 gint           n_away)
+{
+  g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
+  g_return_val_if_fail (points != NULL && n_on > 0 && n_away >= 0, NULL);
+
+#ifdef HAVE_ONNXRUNTIME
+  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
+  GeglBuffer          *reduced;
+  View                 view;
+  FloatVector          mask;
+
+  if (gegl_rectangle_is_empty (extent))
+    return NULL;
+
+  reduced = gimp_object_finder_reduce (colors);
+
+  G_LOCK (network);
+
+  Network *network = get_network ();
+
+  if (network)
+    {
+      try
+        {
+          Prompt prompt;
+          Answer answer;
+
+          whole_view (reduced, view);
+          encode (*network, view, LOOK_WHOLE);
+
+          view.area    = *extent;
+          view.scale_x = (gdouble) INPUT_SIZE / extent->width;
+          view.scale_y = (gdouble) INPUT_SIZE / extent->height;
+
+          for (gint i = 0; i < n_on + n_away; i++)
+            {
+              prompt.points.push_back ((points[2 * i]     - view.area.x) * view.scale_x);
+              prompt.points.push_back ((points[2 * i + 1] - view.area.y) * view.scale_y);
+            }
+          prompt.n_away = n_away;
+
+          decode (*network, LOOK_WHOLE, prompt, answer);
+
+          const gfloat *best = answer.mask (most_certain (answer));
+
+          mask.assign (best, best + MASK_PIXELS);
+        }
+      catch (const std::exception &e)
+        {
+          g_printerr ("Object selection: %s\n", e.what ());
+          mask.clear ();
+        }
+    }
+
+  G_UNLOCK (network);
+
+  g_object_unref (reduced);
+
+  if (! mask.empty ())
+    return render_mask (colors, view, mask, TRUE);
+#endif
+
+  return NULL;
 }
 
 /**

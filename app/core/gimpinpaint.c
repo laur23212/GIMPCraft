@@ -979,10 +979,103 @@ gimp_inpaint_fill (gfloat       *pixels,
   return TRUE;
 }
 
+#define SAME 0.14f
+
+/* What of @src is only the surroundings of the thing which is in the hole: all
+ * that can be reached from the border and looks like what lies outside, from
+ * 0.0 to 1.0.
+ */
+static gfloat *
+find_surroundings (const gfloat *src,
+                   const guchar *hole,
+                   gint          width,
+                   gint          height)
+{
+  gsize   n       = (gsize) width * height;
+  gfloat *around  = g_new (gfloat, n * DEPTH);
+  gfloat *found   = g_new0 (gfloat, n);
+  gfloat *soft    = g_new0 (gfloat, n);
+  gint   *queue   = g_new (gint, n);
+  gint    n_queue = 0;
+  gsize   i;
+  gint    q, k, x, y, pass;
+
+  for (i = 0; i < n * DEPTH; i++)
+    around[i] = hole[i / DEPTH] ? 0.0f : src[i];
+
+  gimp_inpaint_membrane (around, hole, width, height);
+
+  for (i = 0; i < n; i++)
+    if (! hole[i])
+      {
+        found[i]         = 1.0f;
+        queue[n_queue++] = i;
+      }
+
+  for (q = 0; q < n_queue; q++)
+    for (k = 0; k < 4; k++)
+      {
+        gsize  o;
+        gfloat d = 0.0f;
+        gint   c;
+
+        x = queue[q] % width  + (k == 0) - (k == 1);
+        y = queue[q] / width  + (k == 2) - (k == 3);
+
+        if (x < 0 || y < 0 || x >= width || y >= height)
+          continue;
+
+        o = (gsize) y * width + x;
+
+        if (found[o] > 0.0f)
+          continue;
+
+        for (c = 0; c < DEPTH; c++)
+          d = MAX (d, fabsf (src[o * DEPTH + c] - around[o * DEPTH + c]));
+
+        if (d < SAME)
+          {
+            found[o]         = 1.0f;
+            queue[n_queue++] = o;
+          }
+      }
+
+  /*  a soft edge  */
+  for (pass = 0; pass < 2; pass++)
+    {
+      gfloat *swap;
+
+      for (y = 0; y < height; y++)
+        for (x = 0; x < width; x++)
+          {
+            gfloat sum = 0.0f;
+            gint   u, v;
+
+            for (v = -1; v <= 1; v++)
+              for (u = -1; u <= 1; u++)
+                sum += found[(gsize) CLAMP (y + v, 0, height - 1) * width +
+                             CLAMP (x + u, 0, width - 1)];
+
+            soft[(gsize) y * width + x] = sum / 9.0f;
+          }
+
+      swap  = found;
+      found = soft;
+      soft  = swap;
+    }
+
+  g_free (around);
+  g_free (soft);
+  g_free (queue);
+
+  return found;
+}
+
 /* Replaces the hole in @dest by @src, shifting the colors of @src so that
  * they match @dest at the border of the hole. With an @adaptation of 1.0 the
  * shift reaches the whole hole (Perez et al., "Poisson Image Editing"), with
- * less the inner part of @src keeps more of its own colors.
+ * less the thing in @src keeps more of its own colors, and what was around it
+ * there still fits in. With 0.0 all but the edge stays as it is.
  */
 void
 gimp_inpaint_blend (gfloat       *dest,
@@ -995,6 +1088,7 @@ gimp_inpaint_blend (gfloat       *dest,
   gsize   n    = (gsize) width * height;
   gfloat *diff = g_new (gfloat, n * DEPTH);
   gfloat *dist = NULL;
+  gfloat *rest = NULL;
   gsize   i;
   gint    k;
 
@@ -1010,6 +1104,9 @@ gimp_inpaint_blend (gfloat       *dest,
   if (adaptation < 1.0)
     dist = hole_distance (hole, width, height);
 
+  if (adaptation > 0.0 && adaptation < 1.0)
+    rest = find_surroundings (src, hole, width, height);
+
   for (i = 0; i < n; i++)
     if (hole[i])
       {
@@ -1019,11 +1116,15 @@ gimp_inpaint_blend (gfloat       *dest,
           weight = MAX (0.0f, 1.0f - (dist[i] - 1.0f) / 8.0f) *
                    (1.0f - adaptation) + adaptation;
 
+        if (rest)
+          weight = MAX (weight, rest[i] * MIN (1.0f, 10.0f * adaptation));
+
         for (k = 0; k < DEPTH; k++)
           dest[i * DEPTH + k] = src[i * DEPTH + k] +
                                 weight * diff[i * DEPTH + k];
       }
 
+  g_free (rest);
   g_free (dist);
   g_free (diff);
 }

@@ -44,6 +44,7 @@
 
 /*  what was painted in Easy Mode  */
 #define GIMP_PHOTO_JOB_DRAWING    "drawing"
+#define GIMP_PHOTO_JOB_STICKER    "sticker"
 
 void        gimp_layer_set_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
@@ -77,6 +78,19 @@ GimpLayer * gimp_image_add_portrait_layer  (GimpImage     *image,
                                             gdouble        opacity);
 void        gimp_portrait_layer_set_color  (GimpLayer     *layer,
                                             GeglColor     *color);
+/*  Moves, resizes and softens the area of the layer. @base is its mask as it was
+ *  before that. All values go from -1.0 to 1.0, 0.0 changes nothing. @unit is the
+ *  distance of the eyes in pixels, or what fits as well
+ */
+void        gimp_portrait_layer_adjust_area
+                                           (GimpLayer     *layer,
+                                            GeglBuffer    *base,
+                                            gdouble        x,
+                                            gdouble        y,
+                                            gdouble        size,
+                                            gdouble        soft,
+                                            gdouble        unit,
+                                            gboolean       push_undo);
 /*  what is selected, or everything  */
 void        gimp_portrait_layer_set_area   (GimpLayer     *layer,
                                             gboolean       everywhere);

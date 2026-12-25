@@ -22,7 +22,7 @@
  * related: app/display/gimptooloptionsbar.c (shows fewer options in Easy Mode)
  *          app/display/gimpeasyauto.c,
  *          app/display/gimpeasyportrait.c, gimpeasyfaces.c, gimpeasylooks.c,
- *          gimpeasytitles.c, gimpeasyblur.c —
+ *          gimpeasytitles.c, gimpeasyblur.c, gimpeasystickers.c —
  *          the pages which are more than cards
  * rules:   This is only another way to reach the same tools and actions, on the
  *          same image and with the same undo. Never keep a state of its own.
@@ -58,6 +58,7 @@
 #include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer.h"
+#include "core/gimplayermask.h"
 #include "core/gimplayer-new.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
@@ -86,6 +87,7 @@
 #include "gimpeasylooks.h"
 #include "gimpeasypanel.h"
 #include "gimpeasyportrait.h"
+#include "gimpeasystickers.h"
 #include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
 
@@ -118,6 +120,7 @@ typedef enum
   JOB_STRAIGHTEN,
   JOB_MATCH_COLORS,       /*  a picture from a file                           */
   JOB_BETTER_FACE,        /*  the same                                        */
+  JOB_SOMEONE,            /*  the same, only its subject is taken             */
   JOB_COLOR_POP,          /*  these need the subject                          */
   JOB_FRONT,
   JOB_STICKER,
@@ -212,6 +215,9 @@ static const Job adjust_jobs[] =
     N_("Shows what is hidden in shadows or in a bright sky") },
   { JOB_ACTION, "filters-saturation", "gimp-tool-hue-saturation",
     N_("Stronger or softer colors"), N_("From gray to very colorful") },
+  { JOB_ACTION, "filters-hue-saturation", "gimp-tool-hue-saturation",
+    N_("Change single colors"),
+    N_("Only the blue of the sky, or the green of the grass") },
   { JOB_ACTION, "filters-color-temperature", "gimp-tool-color-temperature",
     N_("Warmer or cooler"), N_("More golden, or more blue") },
   { JOB_ACTION, "filters-desaturate", "gimp-tool-desaturate",
@@ -237,6 +243,12 @@ static const Job size_jobs[] =
     N_("Turn right"), N_("The whole picture, by a quarter") },
   { JOB_ACTION, "image-flip-horizontal", "object-flip-horizontal",
     N_("Mirror"), N_("Swaps left and right") },
+  { JOB_ACTION, "image-rotate-180", "gimp-rotate-180",
+    N_("Upside down"), N_("For a photo that stands on its head") },
+  { JOB_TOOL, "gimp-perspective-crop-tool", "gimp-tool-perspective",
+    N_("Straighten a wall or a paper"),
+    N_("For something that was photographed from the side"),
+    N_("Click on its four corners, then press Enter.") },
   { JOB_ACTION, "image-scale", "gimp-scale",
     N_("Change the picture size"),
     N_("Smaller for the web or for an e-mail") },
@@ -249,6 +261,9 @@ static const Job size_jobs[] =
   { JOB_TOOL, "gimp-unified-transform-tool", "gimp-tool-unified-transform",
     N_("Resize or turn"), N_("A text or a picture on top of another"),
     N_("Drag a corner to resize, drag outside to turn. Enter finishes.") },
+  { JOB_TOOL, "gimp-perspective-tool", "gimp-tool-perspective",
+    N_("Lean it"), N_("So that it fits on a wall or a screen in the photo"),
+    N_("Drag the corners, then press Enter.") },
   { JOB_END }
 };
 
@@ -310,7 +325,8 @@ static const Job portrait_jobs[] =
     N_("Click on a spot. The circle should be a little larger than it.") },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
     N_("Stray hairs, straps, tags"), N_("Whatever should not be there"),
-    N_("Paint over it completely, then let go.") },
+    N_("Paint over it completely, then let go."),
+    "only-shadow", FALSE },
   { JOB_TOOL, "gimp-warp-tool", "gimp-tool-warp",
     N_("Push into shape"), N_("How clothes fit, a lock of hair"),
     N_("Push gently with a large circle, then press Enter."),
@@ -368,12 +384,24 @@ static const Job retouch_jobs[] =
        "that. Then:"), "simple", GIMP_PAINT_SELECT_SIMPLE_PEOPLE },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
     N_("Remove something small"), N_("Wires, litter, what is left over"),
-    N_("Paint over it completely, then let go.") },
+    N_("Paint over it completely, then let go."),
+    "only-shadow", FALSE },
+  { JOB_TOOL, "gimp-content-move-tool", "gimp-tool-content-move",
+    N_("Move it somewhere else"), N_("The place where it was is filled"),
+    N_("Draw a line around it, not too close. Then drag it to its new place.") },
+  { JOB_TOOL, "gimp-remove-tool", "gimp-tool-shadows-highlights",
+    N_("Erase a shadow"), N_("What is below it stays, only brighter"),
+    N_("Paint over the whole shadow, and a little more. Then let go."),
+    "only-shadow", TRUE },
+  { JOB_HEADING, NULL, NULL, N_("Repair") },
   { JOB_TOOL, "gimp-spot-heal-tool", "gimp-tool-heal",
     N_("Fix small spots"), N_("Pimples, dust and scratches"),
     N_("Click on a spot. The circle should be a little larger than it.") },
   { JOB_TOOL, "gimp-clone-tool", "gimp-tool-clone",
     N_("Copy from another place"), N_("Paints with a part of the picture"),
+    N_("Hold Ctrl and click on the good place, then paint over the bad one.") },
+  { JOB_TOOL, "gimp-heal-tool", "gimp-tool-heal",
+    N_("Copy and blend in"), N_("The same, but light and color are matched"),
     N_("Hold Ctrl and click on the good place, then paint over the bad one.") },
   { JOB_TOOL, "gimp-red-eye-tool", "gimp-tool-red-eye",
     N_("Remove red eyes"), N_("From photos with flash"),
@@ -390,6 +418,38 @@ static const Job retouch_jobs[] =
     N_("Blur a place"), N_("Hides details, or calms the background"),
     N_("Paint over it. More often is stronger."),
     "type", GIMP_CONVOLVE_BLUR },
+  { JOB_TOOL, "gimp-convolve-tool", "gimp-tool-blur",
+    N_("Sharpen a place"), N_("Eyes, or letters that can hardly be read"),
+    N_("Paint over it, but not too often."),
+    "type", GIMP_CONVOLVE_SHARPEN },
+  { JOB_TOOL, "gimp-sponge-tool", "gimp-tool-sponge",
+    N_("More color"), N_("Lips, flowers or a pale sky"),
+    N_("Paint over it. More often is stronger."),
+    "sponge-mode", GIMP_SPONGE_SATURATE },
+  { JOB_TOOL, "gimp-sponge-tool", "gimp-tool-sponge",
+    N_("Less color"), N_("For what should not be noticed"),
+    N_("Paint over it. More often is stronger."),
+    "sponge-mode", GIMP_SPONGE_DESATURATE },
+  { JOB_HEADING, NULL, NULL, N_("Change its shape") },
+  { JOB_TOOL, "gimp-smudge-tool", "gimp-tool-smudge",
+    N_("Smudge"), N_("Like with a finger in wet paint"),
+    N_("Drag in the direction where the colors should go.") },
+  { JOB_TOOL, "gimp-warp-tool", "gimp-tool-warp",
+    N_("Push into shape"), N_("How clothes fit, a lock of hair"),
+    N_("Push gently with a large circle, then press Enter."),
+    "behavior", GIMP_WARP_BEHAVIOR_MOVE },
+  { JOB_TOOL, "gimp-warp-tool", "gimp-tool-warp",
+    N_("Make a place larger"), N_("Eyes, muscles, or a small fish"),
+    N_("Hold the mouse button on it, then press Enter."),
+    "behavior", GIMP_WARP_BEHAVIOR_GROW },
+  { JOB_TOOL, "gimp-warp-tool", "gimp-tool-warp",
+    N_("Make a place smaller"), N_("Only this, not what is around it"),
+    N_("Hold the mouse button on it, then press Enter."),
+    "behavior", GIMP_WARP_BEHAVIOR_SHRINK },
+  { JOB_HEADING, NULL, NULL, N_("Take away, bring back") },
+  { JOB_TOOL, "gimp-history-brush-tool", "gimp-tool-history-brush",
+    N_("Bring back"), N_("The photo as it was when you opened it"),
+    N_("Paint over what should be as before.") },
   { JOB_TOOL, "gimp-eraser-tool", "gimp-tool-eraser",
     N_("Erase"), N_("Rubs parts away"),
     N_("Paint over what should go.") },
@@ -473,6 +533,47 @@ static const Job effect_jobs[] =
     N_("Oil painting"), N_("As if it was painted") },
   { JOB_ACTION, "filters-pixelize", "gimp-grid",
     N_("Big pixels"), N_("Also hides faces and number plates") },
+  { JOB_ACTION, "filters-focus-blur", "gimp-tool-blur",
+    N_("Tilt-shift"), N_("Everything looks like a small model") },
+  { JOB_ACTION, "filters-photocopy", "gimp-tool-pencil",
+    N_("Pencil sketch"), N_("Gray lines on white paper") },
+  { JOB_ACTION, "filters-newsprint", "gimp-grid",
+    N_("Newspaper"), N_("Printed with dots") },
+  { JOB_ACTION, "filters-edge-neon", "gimp-tool-path",
+    N_("Neon lines"), N_("Glowing edges on black") },
+  { JOB_ACTION, "filters-emboss", "gimp-tool-shape",
+    N_("Relief"), N_("As if it was pressed into metal") },
+  { JOB_ACTION, "filters-motion-blur-linear", "gimp-tool-airbrush",
+    N_("Movement"), N_("As if it was driving past") },
+  { JOB_ACTION, "filters-motion-blur-zoom", "gimp-tool-zoom",
+    N_("Rush"), N_("Everything flies towards you") },
+  { JOB_ACTION, "filters-whirl-pinch", "gimp-tool-warp",
+    N_("Whirl"), N_("Turns the middle like water in a sink") },
+  { JOB_ACTION, "filters-kaleidoscope", "gimp-shape-diamond",
+    N_("Kaleidoscope"), N_("Mirrors itself again and again") },
+  { JOB_ACTION, "filters-little-planet", "gimp-shape-circle",
+    N_("Little planet"), N_("Best with a wide landscape") },
+  { JOB_END }
+};
+
+static const Job sticker_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_stickers_new },
+  { JOB_HEADING, NULL, NULL, N_("Your own") },
+  { JOB_SOMEONE, NULL, "gimp-portrait",
+    N_("Someone from another photo"),
+    N_("Cuts the person out and puts them into this one") },
+  { JOB_ACTION, "file-open-as-layers", GIMP_ICON_IMAGE,
+    N_("Add a picture"), N_("All of it, on top of this one") },
+  { JOB_HEADING, NULL, NULL, N_("Arrange") },
+  { JOB_TOOL, "gimp-move-tool", "gimp-tool-move",
+    N_("Move"), N_("A sticker or a picture"),
+    N_("Drag the thing you want to move."), "move-current", FALSE },
+  { JOB_TOOL, "gimp-unified-transform-tool", "gimp-tool-unified-transform",
+    N_("Resize or turn"), N_("A sticker or a picture"),
+    N_("Drag a corner to resize, drag outside to turn. Enter finishes.") },
+  { JOB_ACTION, "layers-delete", "edit-delete",
+    N_("Delete"), N_("The one that is chosen") },
   { JOB_END }
 };
 
@@ -515,6 +616,8 @@ static const Page pages[] =
   { "text",    "gimp-tool-text",   N_("Text"),
     N_("Click on a style and type. If a text is chosen, it gets the style."),
     text_jobs },
+  { "stickers", "gimp-tool-shape", N_("Stickers"),
+    N_("Click on one, then drag it to its place"), sticker_jobs },
   { "draw",    "gimp-tool-paintbrush", N_("Draw"),
     N_("Paint with a color"), draw_jobs },
   { "share",   "gimp-share",       N_("Share"),
@@ -788,6 +891,47 @@ easy_panel_cut_out_finish (EasyPanel *panel,
       gimp_image_color_pop (image);
       break;
 
+    case JOB_SOMEONE:
+      {
+        GimpToolInfo *tool = gimp_get_tool_info (panel->gimp,
+                                                 "gimp-unified-transform-tool");
+
+        action = easy_find_action (panel->gimp, "layers-mask-from-selection");
+
+        GList        *layers;
+        gint          x, y, width, height;
+
+        layers = gimp_image_get_selected_layers (image);
+        layer  = layers ? layers->data : NULL;
+
+        if (! layer || ! action)
+          return;
+
+        gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                     _("Someone from another photo"));
+        gimp_action_activate (action);
+
+        /*  the frame of the next tool fits to the person, and moves all of it  */
+        if (gimp_layer_get_mask (layer) &&
+            gimp_item_bounds (GIMP_ITEM (gimp_layer_get_mask (layer)),
+                              &x, &y, &width, &height))
+          {
+            gimp_item_resize (GIMP_ITEM (layer), panel->context,
+                              GIMP_FILL_TRANSPARENT, width, height, -x, -y);
+            gimp_layer_set_edit_mask (layer, FALSE);
+          }
+
+        if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
+          gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
+
+        gimp_image_undo_group_end (image);
+        gimp_image_flush (image);
+
+        if (tool)
+          gimp_context_set_tool (panel->context, tool);
+      }
+      return;
+
     case JOB_FRONT:
       if (gimp_image_bring_to_front (image))
         easy_panel_choose_text (panel, image);
@@ -907,6 +1051,10 @@ easy_panel_choose_tool (EasyPanel *panel,
   if (job->option)
     g_object_set (tool_info->tool_options, job->option, job->value, NULL);
 
+  /*  what is moved keeps its colors, only what was around it fits in  */
+  if (! strcmp (job->name, "gimp-content-move-tool"))
+    g_object_set (tool_info->tool_options, "adaptation", 0.1, NULL);
+
   /*  a size that can be read, on small and on large pictures  */
   if (job->type == JOB_TEXT && image)
     g_object_set (tool_info->tool_options,
@@ -974,6 +1122,63 @@ easy_panel_load_buffer (EasyPanel *panel,
     }
 
   return buffer;
+}
+
+/*  Only the person or the thing in this picture, on top of the photo  */
+static void
+easy_panel_someone_chosen (GSList   *files,
+                           gpointer  data)
+{
+  EasyPanel  *panel  = data;
+  GimpImage  *image  = gimp_context_get_image (panel->context);
+  GimpAction *action = easy_find_action (panel->gimp, "select-subject");
+  GimpLayer  *layer;
+  GList      *layers;
+  gdouble     scale;
+  gint        width, height;
+
+  if (! image || ! action)
+    return;
+
+  easy_panel_cut_out_stop (panel);
+  layer = easy_panel_load_layer (panel, image, files->data);
+
+  if (! layer)
+    return;
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
+                               _("Someone from another photo"));
+
+  if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
+    gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
+
+  width  = gimp_item_get_width  (GIMP_ITEM (layer));
+  height = gimp_item_get_height (GIMP_ITEM (layer));
+  scale  = MIN ((gdouble) gimp_image_get_width  (image) / width,
+                (gdouble) gimp_image_get_height (image) / height);
+  width  = MAX (1, (gint) RINT (width  * scale));
+  height = MAX (1, (gint) RINT (height * scale));
+
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_STICKER);
+  gimp_image_add_layer (image, layer, NULL, 0, TRUE);
+  gimp_item_scale (GIMP_ITEM (layer), width, height,
+                   (gimp_image_get_width (image) - width) / 2,
+                   gimp_image_get_height (image) - height,
+                   GIMP_INTERPOLATION_LOHALO, NULL);
+
+  gimp_image_undo_group_end (image);
+
+  layers = g_list_prepend (NULL, layer);
+  gimp_image_set_selected_layers (image, layers);
+  g_list_free (layers);
+  gimp_image_flush (image);
+
+  panel->cut_out_job = panel->files_job;
+  g_set_weak_pointer (&panel->cut_out, image);
+  g_signal_connect_after (image, "mask-changed",
+                          G_CALLBACK (easy_panel_cut_out_selected),
+                          panel);
+  gimp_action_activate (action);
 }
 
 static void
@@ -1216,6 +1421,12 @@ easy_panel_card_clicked (GtkWidget *card,
       panel->files_job = job;
       gimp_easy_choose_pictures (card, _("Choose the new background"), FALSE,
                                  easy_panel_background_chosen, panel);
+      return;
+
+    case JOB_SOMEONE:
+      panel->files_job = job;
+      gimp_easy_choose_pictures (card, _("Choose the photo with the person"),
+                                 FALSE, easy_panel_someone_chosen, panel);
       return;
 
     case JOB_FILL_PICTURE:

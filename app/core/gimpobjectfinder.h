@@ -55,6 +55,12 @@ GeglBuffer * gimp_object_finder_find    (GeglBuffer          *colors,
                                          gint                 n_points,
                                          GimpObjectExtent     extent,
                                          gboolean             smooth_edges);
+/*  @points are first @n_on ones which are on it, then @n_away ones which are not  */
+GeglBuffer * gimp_object_finder_find_between
+                                        (GeglBuffer          *colors,
+                                         const gdouble       *points,
+                                         gint                 n_on,
+                                         gint                 n_away);
 
 
 G_END_DECLS

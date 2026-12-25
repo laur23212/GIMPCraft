@@ -31,6 +31,13 @@ gboolean     gimp_drawable_inpaint            (GimpDrawable        *drawable,
                                                gboolean             push_undo,
                                                const gchar         *undo_desc);
 
+gboolean     gimp_drawable_erase_shadow       (GimpDrawable        *drawable,
+                                               GeglBuffer          *mask,
+                                               const GeglRectangle *bounds,
+                                               gboolean             rest,
+                                               gboolean             push_undo,
+                                               const gchar         *undo_desc);
+
 gboolean     gimp_drawable_patch              (GimpDrawable        *drawable,
                                                gint                 offset_x,
                                                gint                 offset_y,

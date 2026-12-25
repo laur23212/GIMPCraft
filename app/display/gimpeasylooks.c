@@ -81,7 +81,10 @@ static const gchar *titles[GIMP_PHOTO_N_LOOKS + 1] =
   NC_("photo-look", "Film"),
   NC_("photo-look", "Vintage"),
   NC_("photo-look", "Moody"),
-  NC_("photo-look", "Black & white")
+  NC_("photo-look", "Black & white"),
+  NC_("photo-look", "Lomo"),
+  NC_("photo-look", "Cross process"),
+  NC_("photo-look", "Matte")
 };
 
 

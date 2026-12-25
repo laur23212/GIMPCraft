@@ -44,6 +44,9 @@ typedef enum
   GIMP_PHOTO_LOOK_VINTAGE,
   GIMP_PHOTO_LOOK_MOODY,
   GIMP_PHOTO_LOOK_MONO,
+  GIMP_PHOTO_LOOK_LOMO,
+  GIMP_PHOTO_LOOK_CROSS,
+  GIMP_PHOTO_LOOK_MATTE,
   GIMP_PHOTO_N_LOOKS
 } GimpPhotoLook;
 
@@ -73,7 +76,10 @@ static const GimpPhotoLookValues gimp_photo_looks[GIMP_PHOTO_N_LOOKS] =
   { 1.06f, 0.96f, 0.90f,  0.01f, 0.06f, { -0.01f, 0.02f, 0.03f }, { 0.03f, 0.01f, -0.03f }, 0.045f, 0.1f, 0.0f },
   { 1.08f, 0.82f, 0.68f,  0.04f, 0.12f, { 0.03f, 0.00f, 0.02f }, { 0.03f, 0.00f, -0.09f }, 0.035f, 0.3f, 0.0f },
   { 0.90f, 1.12f, 0.70f, -0.01f, 0.04f, { -0.02f, 0.01f, 0.04f }, { 0.03f, 0.01f, -0.02f }, 0.000f, 0.5f, 0.0f },
-  { 1.08f, 1.10f, 0.00f,  0.00f, 0.03f, { 0.00f, 0.00f, 0.00f }, { 0.01f, 0.00f, -0.01f }, 0.025f, 0.2f, 0.0f }
+  { 1.08f, 1.10f, 0.00f,  0.00f, 0.03f, { 0.00f, 0.00f, 0.00f }, { 0.01f, 0.00f, -0.01f }, 0.025f, 0.2f, 0.0f },
+  { 1.02f, 1.32f, 1.38f,  0.02f, 0.00f, { 0.00f, -0.01f, 0.05f }, { 0.02f, 0.02f, -0.05f }, 0.000f, 0.9f, 0.0f },
+  { 1.08f, 1.24f, 1.18f, -0.01f, 0.00f, { -0.03f, 0.00f, 0.13f }, { 0.03f, 0.07f, -0.16f }, 0.000f, 0.0f, 0.0f },
+  { 1.04f, 0.88f, 0.76f,  0.01f, 0.13f, { 0.01f, 0.01f, 0.02f }, { 0.00f, 0.00f, -0.01f }, 0.000f, 0.0f, 0.0f }
 };
 
 

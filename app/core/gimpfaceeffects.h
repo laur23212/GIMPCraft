@@ -107,6 +107,13 @@ typedef enum
   GIMP_FACE_BUTTERFLIES,
   GIMP_FACE_BOW_TIE,
 
+  /*  Where an eye looks, the left one in the picture is first. x and y of the
+   *  place are the sine of the angle to the camera, all zero looks into it. 1 is
+   *  all the way from where it looks in the photo
+   */
+  GIMP_FACE_GAZE_LEFT,
+  GIMP_FACE_GAZE_RIGHT,
+
   GIMP_FACE_N_EFFECTS
 } GimpFaceEffect;
 
@@ -125,6 +132,9 @@ typedef struct
 
 #define GIMP_FACE_PLACE_MAX_DISTANCE 5.0
 #define GIMP_FACE_PLACE_MAX_SIZE     2.0
+/*  together they are the half axes of an ellipse  */
+#define GIMP_FACE_GAZE_MAX_SIDE      0.62
+#define GIMP_FACE_GAZE_MAX_UP        0.34
 
 /*  Where a face is: from the middle between the eyes, how far to go for one eye
  *  distance to the right and one down
@@ -158,6 +168,18 @@ void       gimp_face_place_from_matrix
                                        GimpFaceEffect         effect,
                                        const cairo_matrix_t  *matrix,
                                        GimpFacePlace         *place);
+
+/*  Where an eye looks in the photo. FALSE when it is closed, or too small  */
+gboolean   gimp_face_get_gaze         (const GimpFace        *face,
+                                       gint                   eye,
+                                       const gfloat          *src,
+                                       gint                   x,
+                                       gint                   y,
+                                       gint                   width,
+                                       gint                   height,
+                                       GimpFacePlace         *gaze);
+
+void       gimp_face_gaze_clamp       (GimpFacePlace         *gaze);
 
 /*  @amounts and @places can be NULL  */
 void       gimp_face_effects_get_area (const GimpFace        *face,

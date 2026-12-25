@@ -47,6 +47,8 @@
 #include "operations/gimpphotolook.h"
 #include "operations/gimpportrait.h"
 
+#include "gimpmaskarea.h"
+
 #include "path/gimpvectorlayer.h"
 
 #include "text/gimptextlayer.h"
@@ -141,7 +143,8 @@ gimp_layer_is_decoration (GimpLayer *layer)
 {
   return (gimp_item_is_text_layer (GIMP_ITEM (layer))   ||
           gimp_item_is_vector_layer (GIMP_ITEM (layer)) ||
-          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_DRAWING));
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_DRAWING) ||
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_STICKER));
 }
 
 /*  Below the texts and the border, which keep their colors  */
@@ -527,6 +530,90 @@ gimp_portrait_layer_set_color (GimpLayer *layer,
   push_settings_undo (layer, C_("undo-type", "Choose Color"));
   gegl_node_set (get_node (layer), "color", color, NULL);
   settings_changed (layer);
+}
+
+void
+gimp_portrait_layer_adjust_area (GimpLayer  *layer,
+                                 GeglBuffer *base,
+                                 gdouble     x,
+                                 gdouble     y,
+                                 gdouble     size,
+                                 gdouble     soft,
+                                 gdouble     unit,
+                                 gboolean    push_undo)
+{
+  GimpMaskArea   area = { x, y, size, soft };
+  GimpLayerMask *mask;
+  GeglBuffer    *buffer;
+  const Babl    *format;
+  GeglRectangle  extent;
+  GeglRectangle  rect;
+  gfloat        *src;
+  gfloat        *dest;
+  gint           x1, y1, x2, y2, reach, column, row;
+
+  g_return_if_fail (GIMP_IS_LAYER (layer));
+  g_return_if_fail (GEGL_IS_BUFFER (base));
+
+  mask = gimp_layer_get_mask (layer);
+  if (! mask)
+    return;
+
+  buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+  extent = *gegl_buffer_get_extent (buffer);
+  format = babl_format ("Y float");
+
+  if (push_undo)
+    gimp_drawable_push_undo (GIMP_DRAWABLE (mask), C_("undo-type", "Change Area"),
+                             NULL, extent.x, extent.y,
+                             extent.width, extent.height);
+
+  /*  where there is something in it  */
+  x1  = extent.width;
+  y1  = extent.height;
+  x2  = y2 = -1;
+  src = g_new (gfloat, extent.width);
+
+  for (row = 0; row < extent.height; row++)
+    {
+      gegl_buffer_get (base, GEGL_RECTANGLE (0, row, extent.width, 1), 1.0,
+                       format, src, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (column = 0; column < extent.width; column++)
+        if (src[column] > 0.002f)
+          {
+            x1 = MIN (x1, column);
+            x2 = MAX (x2, column);
+            y1 = MIN (y1, row);
+            y2 = row;
+          }
+    }
+  g_free (src);
+
+  gegl_buffer_clear (buffer, NULL);
+
+  if (x2 >= x1)
+    {
+      reach = gimp_mask_area_get_reach (&area, unit,
+                                        MAX (x2 - x1, y2 - y1) + 1);
+      rect  = *GEGL_RECTANGLE (x1 - reach, y1 - reach,
+                               x2 - x1 + 1 + 2 * reach,
+                               y2 - y1 + 1 + 2 * reach);
+      gegl_rectangle_intersect (&rect, &rect, &extent);
+
+      src  = g_new (gfloat, (gsize) rect.width * rect.height);
+      dest = g_new (gfloat, (gsize) rect.width * rect.height);
+
+      gegl_buffer_get (base, &rect, 1.0, format, src,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+      gimp_mask_area_apply (src, dest, rect.width, rect.height, &area, unit);
+      gegl_buffer_set (buffer, &rect, 0, format, dest, GEGL_AUTO_ROWSTRIDE);
+
+      g_free (dest);
+      g_free (src);
+    }
+
+  gimp_drawable_update (GIMP_DRAWABLE (mask), 0, 0, -1, -1);
 }
 
 void

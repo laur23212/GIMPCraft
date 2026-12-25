@@ -264,6 +264,86 @@ content_aware_move (Fixture       *fixture,
   g_free (result);
 }
 
+/*  What is moved keeps its colors, what was around it there becomes as it is here
+ */
+static void
+move_keeps_colors (Fixture       *fixture,
+                   gconstpointer  data)
+{
+  guchar       *result;
+  const guchar *p;
+
+  paint (fixture, 0, 40, 48, 48, 30, 30, 30);
+  paint (fixture, 64, 40, 48, 48, 230, 230, 230);
+  paint (fixture, 18, 58, 12, 12, 0, 90, 220);
+  select_rectangle (fixture, 10, 50, 28, 28);
+
+  g_assert_true (gimp_drawable_content_aware_move (fixture->drawable, 64, 0,
+                                                   TRUE, 0.1, "test"));
+  result = get_pixels (fixture);
+
+  p = result + (64 * SIZE + 24 + 64) * 4;
+  g_assert_cmpint (p[0], <, 40);
+  g_assert_cmpint (ABS (p[2] - 220), <, 25);
+
+  p = result + (54 * SIZE + 24 + 64) * 4;
+  g_assert_cmpint (p[0], >, 215);
+  g_assert_cmpint (p[2], >, 215);
+
+  g_free (result);
+}
+
+/*  The wall gets one brightness again. What is on it stays, and so does something
+ *  black next to it
+ */
+static void
+erase_shadow (Fixture       *fixture,
+              gconstpointer  data)
+{
+  guchar *pixels;
+  gint    x, y;
+
+  /*  a wall with fine lines, a shadow on it, and a black coat  */
+  for (y = 0; y < SIZE; y++)
+    {
+      gint light = y % 4 ? 220 : 200;
+
+      paint (fixture, 0, y, SIZE, 1, light, light, light);
+      if (y >= 40 && y < 80)
+        paint (fixture, 30, y, 40, 1, light / 2, light / 2, light / 2 + 8);
+    }
+  paint (fixture, 90, 0, SIZE - 90, SIZE, 12, 12, 14);
+
+  gimp_channel_select_rectangle (gimp_image_get_mask (fixture->image),
+                                 22, 32, 74, 56, GIMP_CHANNEL_OP_REPLACE,
+                                 FALSE, 0.0, 0.0, FALSE);
+
+  for (x = 0; x < 3; x++)
+    g_assert_true (gimp_drawable_erase_shadow (fixture->drawable, NULL,
+                                               GEGL_RECTANGLE (22, 32, 74, 56),
+                                               x > 0, x == 0, "shadow"));
+
+  pixels = get_pixels (fixture);
+
+  for (y = 44; y < 76; y++)
+    {
+      const guchar *p = pixels + 4 * (y * SIZE + 50);
+
+      g_assert_cmpint (ABS (p[0] - (y % 4 ? 220 : 200)), <, 22);
+      g_assert_cmpint (ABS (p[0] - p[2]), <, 8);
+    }
+
+  /*  the lines are still there  */
+  g_assert_cmpint (pixels[4 * (61 * SIZE + 50)], >,
+                   pixels[4 * (60 * SIZE + 50)] + 8);
+  /*  the coat  */
+  g_assert_cmpint (pixels[4 * (60 * SIZE + 93)], <, 30);
+  /*  and what was not chosen  */
+  g_assert_cmpint (pixels[4 * (10 * SIZE + 10)], ==, 220);
+
+  g_free (pixels);
+}
+
 /*  the seed decides between two pupils, without it the larger one counts  */
 static void
 red_eye (Fixture       *fixture,
@@ -387,6 +467,8 @@ main (int    argc,
   ADD_TEST (inpaint);
   ADD_TEST (patch);
   ADD_TEST (content_aware_move);
+  ADD_TEST (move_keeps_colors);
+  ADD_TEST (erase_shadow);
   ADD_TEST (red_eye);
   ADD_TEST (erase_similar);
   ADD_TEST (history);

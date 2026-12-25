@@ -438,6 +438,63 @@ get_overlap (const Box &a,
   return both / (a.width * a.height + b.width * b.height - both);
 }
 
+/*  The points of the mesh which the first ones of output_left_eye and
+ *  output_right_eye are
+ */
+#define EYE_POINTS 32
+
+static const gint eye_points[2][EYE_POINTS] =
+{
+  { 33, 7, 163, 144, 145, 153, 154, 155, 133, 246, 161, 160, 159, 158, 157, 173,
+    130, 25, 110, 24, 23, 22, 26, 112, 243, 247, 30, 29, 27, 28, 56, 190 },
+  { 263, 249, 390, 373, 374, 380, 381, 382, 362, 466, 388, 387, 386, 385, 384, 398,
+    359, 255, 339, 254, 253, 252, 256, 341, 463, 467, 260, 259, 257, 258, 286, 414 }
+};
+
+/*  The box around the points, for a second look. The first box comes from another
+ *  network, and the points are exact only when the face is where this one expects
+ *  it
+ */
+static Box
+get_box (const GimpFace &face)
+{
+  const gfloat *left   = face.points[33];
+  const gfloat *right  = face.points[263];
+  const gfloat  angle  = atan2f (right[1] - left[1], right[0] - left[0]);
+  const gfloat  dx     = cosf (angle);
+  const gfloat  dy     = sinf (angle);
+  gfloat        min[2] = {  G_MAXFLOAT,  G_MAXFLOAT };
+  gfloat        max[2] = { -G_MAXFLOAT, -G_MAXFLOAT };
+  Box           box    = {};
+
+  for (gint i = 0; i < GIMP_FACE_N_POINTS; i++)
+    {
+      const gfloat u = face.points[i][0] * dx + face.points[i][1] * dy;
+      const gfloat v = face.points[i][1] * dx - face.points[i][0] * dy;
+
+      min[0] = MIN (min[0], u);
+      max[0] = MAX (max[0], u);
+      min[1] = MIN (min[1], v);
+      max[1] = MAX (max[1], v);
+    }
+
+  const gfloat u = (min[0] + max[0]) / 2.0f;
+  const gfloat v = (min[1] + max[1]) / 2.0f;
+
+  box.width  = max[0] - min[0];
+  box.height = max[1] - min[1];
+  box.x      = u * dx - v * dy - box.width  / 2.0f;
+  box.y      = u * dy + v * dx - box.height / 2.0f;
+
+  for (gint c = 0; c < 2; c++)
+    {
+      box.eyes[0][c] = left[c];
+      box.eyes[1][c] = right[c];
+    }
+
+  return box;
+}
+
 static gboolean
 find_points (Network             *network,
              GeglBuffer          *photo,
@@ -497,8 +554,8 @@ find_points (Network             *network,
 
   auto to_photo = [&] (gfloat x, gfloat y, gfloat *out)
     {
-      const gfloat u = (x / MESH_SIZE - 0.5f) * size;
-      const gfloat v = (y / MESH_SIZE - 0.5f) * size;
+      const gfloat u = ((x + 0.5f) / MESH_SIZE - 0.5f) * size;
+      const gfloat v = ((y + 0.5f) / MESH_SIZE - 0.5f) * size;
 
       out[0] = cx + u * dx - v * dy;
       out[1] = cy + u * dy + v * dx;
@@ -506,6 +563,23 @@ find_points (Network             *network,
 
   for (gint i = 0; i < GIMP_FACE_N_POINTS; i++)
     to_photo (points[3 * i], points[3 * i + 1], face->points[i]);
+
+  /*  the network looks at the eyes again, more exactly  */
+  for (gint eye = 0; eye < 2; eye++)
+    {
+      const gfloat *fine = get_output (outputs, eye ? "output_right_eye" :
+                                                      "output_left_eye", 142);
+      gint          side = 0;
+
+      if (hypotf (fine[0] - points[3 * eye_points[1][0]],
+                  fine[1] - points[3 * eye_points[1][0] + 1]) <
+          hypotf (fine[0] - points[3 * eye_points[0][0]],
+                  fine[1] - points[3 * eye_points[0][0] + 1]))
+        side = 1;
+
+      for (gint i = 0; i < EYE_POINTS; i++)
+        to_photo (fine[2 * i], fine[2 * i + 1], face->points[eye_points[side][i]]);
+    }
 
   /*  "left" can be the one of the person  */
   {
@@ -586,7 +660,14 @@ find_faces (Network    *network,
       box.eyes[1][1] += extent.y;
 
       if (find_points (network, photo, extent, box, &face))
-        faces.push_back (face);
+        {
+          GimpFace again;
+
+          if (find_points (network, photo, extent, get_box (face), &again))
+            face = again;
+
+          faces.push_back (face);
+        }
 
       if (faces.size () == GIMP_FACE_FINDER_MAX_FACES)
         break;

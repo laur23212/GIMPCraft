@@ -300,9 +300,12 @@ app/display/gimpdisplayshell-utils.c
 app/display/gimpeasyauto.c
 app/display/gimpeasyblur.c
 app/display/gimpeasyfaces.c
+app/display/gimpeasygaze.c
 app/display/gimpeasylooks.c
 app/display/gimpeasypanel.c
 app/display/gimpeasyportrait.c
+app/display/gimpeasystickers-data.h
+app/display/gimpeasystickers.c
 app/display/gimpeasytitles.c
 app/display/gimpeasywidgets.c
 app/display/gimpimagewindow.c

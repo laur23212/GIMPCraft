@@ -499,6 +499,16 @@ gimp_spot_heal_options_gui (GimpToolOptions *tool_options)
   return vbox;
 }
 
+static GtkWidget *
+gimp_remove_options_gui (GimpToolOptions *tool_options)
+{
+  GtkWidget *vbox = gimp_spot_heal_options_gui (tool_options);
+
+  add_check_button (vbox, G_OBJECT (tool_options), "only-shadow");
+
+  return vbox;
+}
+
 void
 gimp_spot_heal_tool_register (GimpToolRegisterCallback  callback,
                               gpointer                  data)
@@ -523,7 +533,7 @@ gimp_remove_tool_register (GimpToolRegisterCallback  callback,
 {
   (* callback) (GIMP_TYPE_REMOVE_TOOL,
                 GIMP_TYPE_RETOUCH_OPTIONS,
-                gimp_spot_heal_options_gui,
+                gimp_remove_options_gui,
                 GIMP_PAINT_OPTIONS_CONTEXT_MASK,
                 "gimp-remove-tool",
                 _("Remove"),

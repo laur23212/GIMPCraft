@@ -54,6 +54,9 @@ struct _GimpRetouchOptions
 
   /*  spot healing and remove  */
   gboolean              sample_merged;
+
+  /*  remove  */
+  gboolean              only_shadow;
 };
 
 

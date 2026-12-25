@@ -60,6 +60,7 @@
 
 #include "gimpdisplayshell-selectionbar.h"
 #include "gimpeasyportrait.h"
+#include "gimpeasygaze.h"
 #include "gimpeasywidgets.h"
 
 #include "gimp-intl.h"
@@ -111,6 +112,12 @@ typedef struct
   const PortraitJob *job;         /*  the open one                    */
   GimpLayer         *layer;       /*  NULL until it is known where    */
   gboolean           own;         /*  it is known to be only for the face */
+  GtkWidget         *gaze;
+
+  GtkWidget         *area;        /*  its position, size and soft edge  */
+  GtkAdjustment     *area_adj[4];
+  GimpUndo          *area_step;
+  guint              area_id;
   gboolean           fresh;       /*  just added, and not changed since then */
   GimpUndo          *added;       /*  the step that added the layer   */
   GimpUndo          *step;        /*  of the slider that is dragged   */
@@ -142,8 +149,9 @@ static const guint32 blush_colors[] =
 
 static const guint32 hair_colors[] =
 {
-  0x1e1a1a, 0x3b2a20, 0x6b4630, 0x9c6a3c, 0xd9b070, 0xe8dcc0,
-  0x8c2f1c, 0xb8552a, 0xd95f9c, 0x7a4fb5, 0x3a6fc4, 0x9a9a9e
+  /*  the first one is what one sees at once, black does nothing to dark hair  */
+  0xb8552a, 0x8c2f1c, 0x6b4630, 0x9c6a3c, 0xd9b070, 0xe8dcc0,
+  0x1e1a1a, 0x3b2a20, 0xd95f9c, 0x7a4fb5, 0x3a6fc4, 0x9a9a9e
 };
 
 static const guint32 clothes_colors[] =
@@ -183,7 +191,7 @@ static const PortraitJob jobs[] =
     "gimp-tool-heal", GIMP_PORTRAIT_FOUNDATION, 0.7, 0.35 },
 
   { N_("Hair and clothes") },
-  { N_("Hair color"), N_("Try another one, without regrets"),
+  { N_("Hair color"), N_("The hair is found for you. Try any color"),
     "gimp-hair", GIMP_PORTRAIT_HAIR, 0.9, 0.30,
     hair_colors, G_N_ELEMENTS (hair_colors),
     N_("Paint roughly over the hair, the edges are found for you.") },
@@ -212,7 +220,53 @@ static const gchar *brush_options[] =
 static void   easy_portrait_close (EasyPortrait *portrait);
 
 
+/*  How the area of a layer was changed, as long as nobody paints on it. The base
+ *  is its mask before that, so nothing gets lost when a slider goes back
+ */
+#define AREA_DELAY 40   /*  milliseconds  */
+#define AREA_KEY "gimp-easy-portrait-area"
+
+typedef struct
+{
+  GeglBuffer *base;
+  gdouble     values[4];
+} LayerArea;
+
+static const gchar *area_titles[] =
+{
+  N_("Smaller or larger"), N_("Sharp or soft edge"),
+  N_("Left or right"),     N_("Up or down")
+};
+
+
 /*  private functions  */
+
+/*  It is found next to a face, clothes are only painted  */
+static inline gboolean
+is_hair (const PortraitJob *job)
+{
+  return job->job == GIMP_PORTRAIT_HAIR && ! job->clothes;
+}
+
+/*  This hair belongs to someone else  */
+static gboolean
+is_hair_of_others (GimpImage *image,
+                   GimpLayer *layer,
+                   gint       face)
+{
+  gint n = gimp_image_get_n_known_faces (image);
+  gint i;
+
+  if (n < 2 || face == GIMP_ALL_FACES ||
+      gimp_image_layer_has_hair (image, layer, face))
+    return FALSE;
+
+  for (i = 0; i < n; i++)
+    if (gimp_image_layer_has_hair (image, layer, i))
+      return TRUE;
+
+  return FALSE;
+}
 
 /*  All layers of the job which change this face, or anyone. The ones which are
  *  only for this face are first. Free the list.
@@ -234,6 +288,9 @@ find_layers (GimpImage         *image,
       if (gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_CLOTHES) ?
           ! job->clothes :
           (job->clothes || ! gimp_layer_is_portrait_layer (layer, job->job)))
+        continue;
+
+      if (is_hair (job) && is_hair_of_others (image, layer, face))
         continue;
 
       /*  hair and clothes belong to what was painted, not to a face  */
@@ -270,6 +327,50 @@ easy_portrait_get_layers (EasyPortrait *portrait)
   return g_list_prepend (NULL, portrait->layer);
 }
 
+static void
+layer_area_free (LayerArea *area)
+{
+  g_object_unref (area->base);
+  g_free (area);
+}
+
+static LayerArea *
+get_layer_area (GimpLayer *layer,
+                gboolean   create)
+{
+  LayerArea     *area = g_object_get_data (G_OBJECT (layer), AREA_KEY);
+  GimpLayerMask *mask = gimp_layer_get_mask (layer);
+
+  if (! area && create && mask)
+    {
+      area       = g_new0 (LayerArea, 1);
+      area->base = gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)));
+      g_object_set_data_full (G_OBJECT (layer), AREA_KEY, area,
+                              (GDestroyNotify) layer_area_free);
+    }
+
+  return area;
+}
+
+/*  The mask is something else now, the sliders start again in the middle  */
+static void
+easy_portrait_forget_area (EasyPortrait *portrait)
+{
+  GList *list;
+  gint   i;
+
+  if (portrait->image)
+    for (list = gimp_image_get_layer_iter (portrait->image);
+         list;
+         list = g_list_next (list))
+      g_object_set_data (G_OBJECT (list->data), AREA_KEY, NULL);
+
+  portrait->updating = TRUE;
+  for (i = 0; i < 4; i++)
+    gtk_adjustment_set_value (portrait->area_adj[i], 0.0);
+  portrait->updating = FALSE;
+}
+
 /*  Before something is changed: only for the person who was chosen  */
 static void
 easy_portrait_own_layer (EasyPortrait *portrait)
@@ -294,6 +395,7 @@ easy_portrait_own_layer (EasyPortrait *portrait)
     {
       g_set_object (&portrait->layer, own);
       g_clear_object (&portrait->added);
+      easy_portrait_forget_area (portrait);
       gimp_easy_select_photo (portrait->image);
     }
 }
@@ -389,6 +491,7 @@ easy_portrait_paint (EasyPortrait *portrait,
     return;
 
   easy_portrait_own_layer (portrait);
+  easy_portrait_forget_area (portrait);
 
   options = brush->tool_options;
 
@@ -528,8 +631,16 @@ easy_portrait_sync_controls (EasyPortrait *portrait)
   portrait->updating = TRUE;
 
   if (ready)
-    gtk_adjustment_set_value (portrait->strength_adj,
-                              gimp_layer_get_opacity (portrait->layer));
+    {
+      LayerArea *area = get_layer_area (portrait->layer, FALSE);
+      gint       i;
+
+      gtk_adjustment_set_value (portrait->strength_adj,
+                                gimp_layer_get_opacity (portrait->layer));
+      for (i = 0; i < 4; i++)
+        gtk_adjustment_set_value (portrait->area_adj[i],
+                                  area ? area->values[i] : 0.0);
+    }
 
   portrait->updating = FALSE;
 
@@ -538,6 +649,7 @@ easy_portrait_sync_controls (EasyPortrait *portrait)
     portrait->scroll_to = portrait->card;
 
   gtk_widget_set_visible (portrait->strength,  ready);
+  gtk_widget_set_visible (portrait->area,      ready);
   /*  one brush can't paint on the layers of several people  */
   gtk_widget_set_visible (portrait->paint_row, ready && ! several);
   gtk_widget_set_sensitive (portrait->reset,   ready);
@@ -682,6 +794,90 @@ easy_portrait_strength_changed (GtkAdjustment *adjustment,
   gimp_image_flush (portrait->image);
 }
 
+static gboolean
+easy_portrait_area_timeout (gpointer data)
+{
+  EasyPortrait *portrait = data;
+  GimpImage    *image    = portrait->image;
+  GList        *layers;
+  GList        *list;
+  gdouble       values[4];
+  gdouble       unit;
+  gboolean      new_step;
+  gint          i;
+
+  portrait->area_id = 0;
+
+  for (i = 0; i < 4; i++)
+    values[i] = gtk_adjustment_get_value (portrait->area_adj[i]);
+
+  if (! image || ! portrait->layer)
+    return G_SOURCE_REMOVE;
+
+  if (portrait->painting)
+    easy_portrait_stop_painting (portrait);
+
+  /*  one step for the whole way of a slider  */
+  new_step = (! portrait->area_step ||
+              gimp_undo_stack_peek (gimp_image_get_undo_stack (image)) !=
+              portrait->area_step);
+
+  if (new_step)
+    {
+      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                                   C_("undo-type", "Change Area"));
+      easy_portrait_own_layer (portrait);
+    }
+
+  if (gimp_image_get_n_known_faces (image) > 0)
+    unit = gimp_image_get_face_size (image, MAX (0, portrait->face));
+  else
+    unit = MIN (gimp_image_get_width  (image),
+                gimp_image_get_height (image)) / 5.0;
+
+  layers = easy_portrait_get_layers (portrait);
+  for (list = layers; list; list = g_list_next (list))
+    {
+      LayerArea *area = get_layer_area (list->data, TRUE);
+
+      if (! area)
+        continue;
+
+      for (i = 0; i < 4; i++)
+        area->values[i] = values[i];
+
+      gimp_portrait_layer_adjust_area (list->data, area->base,
+                                       area->values[2], area->values[3],
+                                       area->values[0], area->values[1],
+                                       unit, new_step);
+    }
+  g_list_free (layers);
+
+  if (new_step)
+    {
+      gimp_image_undo_group_end (image);
+      g_set_object (&portrait->area_step,
+                    gimp_undo_stack_peek (gimp_image_get_undo_stack (image)));
+    }
+
+  gimp_image_flush (image);
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+easy_portrait_area_changed (GtkAdjustment *adjustment,
+                            EasyPortrait  *portrait)
+{
+  if (portrait->updating || ! portrait->layer)
+    return;
+
+  /*  the slider moves in between  */
+  if (! portrait->area_id)
+    portrait->area_id = g_timeout_add (AREA_DELAY, easy_portrait_area_timeout,
+                                       portrait);
+}
+
 static void
 easy_portrait_choose_area_tool (EasyPortrait *portrait)
 {
@@ -710,7 +906,10 @@ easy_portrait_selection_timeout (gpointer data)
     return G_SOURCE_REMOVE;
 
   if (portrait->layer)
-    gimp_portrait_layer_set_area (portrait->layer, FALSE);
+    {
+      easy_portrait_forget_area (portrait);
+      gimp_portrait_layer_set_area (portrait->layer, FALSE);
+    }
   else
     easy_portrait_add_layer (portrait);
 
@@ -852,6 +1051,37 @@ easy_portrait_start (EasyPortrait *portrait)
   easy_portrait_paint (portrait, TRUE);
 }
 
+/*  Looks for the hair of the chosen person, or of everyone, and colors it  */
+static void
+easy_portrait_find_hair (EasyPortrait *portrait)
+{
+  GimpImage   *image = portrait->image;
+  const gchar *title = gettext (portrait->job->title);
+
+  if (gimp_image_get_n_faces (image) == 0)
+    return;
+
+  gimp_set_busy (portrait->context->gimp);
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD, title);
+
+  if (gimp_image_select_hair (image, portrait->face, title))
+    {
+      g_clear_handle_id (&portrait->selection_id, g_source_remove);
+      easy_portrait_add_layer (portrait);
+      easy_portrait_set_hint (portrait,
+                              _("Choose a color. If something was missed, paint "
+                                "roughly over it. To take something away, hold "
+                                "Ctrl and paint over it."));
+    }
+
+  gimp_image_undo_group_end (image);
+  gimp_unset_busy (portrait->context->gimp);
+
+  if (portrait->layer)
+    g_set_object (&portrait->added,
+                  gimp_undo_stack_peek (gimp_image_get_undo_stack (image)));
+}
+
 static void
 easy_portrait_open (EasyPortrait      *portrait,
                     const PortraitJob *job,
@@ -907,9 +1137,12 @@ easy_portrait_open (EasyPortrait      *portrait,
     {
       gimp_selection_bar_set_quiet (image, TRUE);
 
+      if (is_hair (job) && gimp_channel_is_empty (gimp_image_get_mask (image)))
+        easy_portrait_find_hair (portrait);
+
       if (gimp_channel_is_empty (gimp_image_get_mask (image)))
         easy_portrait_set_hint (portrait, gettext (job->how));
-      else
+      else if (! portrait->layer)
         easy_portrait_add_layer (portrait);
 
       easy_portrait_choose_area_tool (portrait);
@@ -935,6 +1168,11 @@ easy_portrait_close (EasyPortrait *portrait)
   portrait->closing = TRUE;
 
   g_clear_handle_id (&portrait->selection_id, g_source_remove);
+  if (portrait->area_id)
+    {
+      g_clear_handle_id (&portrait->area_id, g_source_remove);
+      easy_portrait_area_timeout (portrait);
+    }
   easy_portrait_stop_painting (portrait);
 
   if (portrait->image)
@@ -976,6 +1214,7 @@ easy_portrait_close (EasyPortrait *portrait)
   g_clear_object (&portrait->layer);
   g_clear_object (&portrait->added);
   g_clear_object (&portrait->step);
+  g_clear_object (&portrait->area_step);
   gtk_widget_hide (portrait->controls);
 
   portrait->closing = FALSE;
@@ -1108,6 +1347,15 @@ easy_portrait_reset (GtkWidget    *button,
 
   if (job->how)
     {
+      LayerArea *area = get_layer_area (portrait->layer, FALSE);
+
+      if (area)
+        {
+          gimp_portrait_layer_adjust_area (portrait->layer, area->base,
+                                           0.0, 0.0, 0.0, 0.0, 1.0, TRUE);
+          easy_portrait_forget_area (portrait);
+        }
+
       gimp_layer_set_opacity (portrait->layer, job->opacity, TRUE);
       if (portrait->color)
         gimp_portrait_layer_set_color (portrait->layer, portrait->color);
@@ -1151,6 +1399,7 @@ easy_portrait_clear (GtkWidget    *button,
 
   easy_portrait_close (portrait);
   easy_portrait_update_face (portrait);
+  gimp_easy_gaze_remove (portrait->gaze);
 
   for (i = 0; i < G_N_ELEMENTS (jobs) && ! used; i++)
     if (jobs[i].text && ! jobs[i].how)
@@ -1271,7 +1520,9 @@ easy_portrait_face_chosen (gpointer data)
   const PortraitJob *job      = portrait->job;
   GtkWidget         *card     = portrait->card;
 
-  if (! portrait->image || (job && job->how))
+  gimp_easy_gaze_update (portrait->gaze);
+
+  if (! portrait->image || (job && job->how && ! is_hair (job)))
     {
       easy_portrait_update_face (portrait);
       easy_portrait_update_cards (portrait);
@@ -1343,6 +1594,7 @@ easy_portrait_load (gpointer data)
       if (! portrait->job)
         easy_portrait_update_face (portrait);
       easy_portrait_update_cards (portrait);
+      gimp_easy_gaze_update (portrait->gaze);
     }
 
   return G_SOURCE_REMOVE;
@@ -1364,7 +1616,11 @@ easy_portrait_undo_event (GimpImage     *image,
   if (portrait->layer && ! gimp_item_is_attached (GIMP_ITEM (portrait->layer)))
     easy_portrait_close (portrait);
   else if (portrait->job)
-    easy_portrait_sync_controls (portrait);
+    {
+      /*  the mask is another one, perhaps  */
+      easy_portrait_forget_area (portrait);
+      easy_portrait_sync_controls (portrait);
+    }
 
   easy_portrait_update_cards (portrait);
 
@@ -1464,6 +1720,7 @@ easy_portrait_free (EasyPortrait *portrait)
 {
   g_clear_handle_id (&portrait->load_id, g_source_remove);
   g_clear_handle_id (&portrait->selection_id, g_source_remove);
+  g_clear_handle_id (&portrait->area_id, g_source_remove);
   g_clear_object (&portrait->color);
   g_list_free (portrait->cards);
   g_free (portrait);
@@ -1477,6 +1734,7 @@ gimp_easy_portrait_new (GimpContext *context)
 {
   EasyPortrait *portrait;
   GtkWidget    *hbox;
+  GtkWidget    *vbox;
   GtkWidget    *button;
   GtkWidget    *card;
   gint          i;
@@ -1535,6 +1793,15 @@ gimp_easy_portrait_new (GimpContext *context)
         }
 
       gtk_box_pack_start (GTK_BOX (portrait->box), widget, FALSE, FALSE, 0);
+
+      /*  below "Eyes and smile". It is not a layer of its own like the others  */
+      if (! portrait->gaze && jobs[i + 1].job == GIMP_PORTRAIT_EYES &&
+          ! jobs[i].text)
+        {
+          portrait->gaze = gimp_easy_gaze_new (context);
+          gtk_box_pack_start (GTK_BOX (portrait->box), portrait->gaze,
+                              FALSE, FALSE, 0);
+        }
     }
 
   portrait->controls = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
@@ -1558,6 +1825,26 @@ gimp_easy_portrait_new (GimpContext *context)
   g_signal_connect (portrait->strength_adj, "value-changed",
                     G_CALLBACK (easy_portrait_strength_changed),
                     portrait);
+
+  portrait->area = gtk_expander_new (_("Change the area"));
+  gtk_widget_set_tooltip_text (gtk_expander_get_label_widget (GTK_EXPANDER (portrait->area)),
+                               _("When the effect does not fit exactly, or when "
+                                 "its edge can be seen"));
+  gtk_box_pack_start (GTK_BOX (portrait->controls), portrait->area,
+                      FALSE, FALSE, 0);
+  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+  gtk_container_add (GTK_CONTAINER (portrait->area), vbox);
+
+  for (i = 0; i < G_N_ELEMENTS (area_titles); i++)
+    {
+      gtk_box_pack_start (GTK_BOX (vbox),
+                          gimp_easy_slider_new (gettext (area_titles[i]), -1.0, 1.0,
+                                                &portrait->area_adj[i]),
+                          FALSE, FALSE, 0);
+      g_signal_connect (portrait->area_adj[i], "value-changed",
+                        G_CALLBACK (easy_portrait_area_changed),
+                        portrait);
+    }
 
   portrait->paint_row = hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);

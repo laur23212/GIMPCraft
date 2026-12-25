@@ -42,6 +42,7 @@
 #include "gimpimage.h"
 #include "gimpimage-undo.h"
 #include "gimpinpaint.h"
+#include "operations/gimpportrait.h"
 #include "gimpitempropundo.h"
 #include "gimplayer.h"
 #include "gimplist.h"
@@ -362,6 +363,222 @@ gimp_drawable_inpaint (GimpDrawable        *drawable,
   g_free (opacity);
 
   return TRUE;
+}
+
+/**
+ * gimp_drawable_erase_shadow:
+ * @drawable:  the drawable to change
+ * @mask:      (nullable): what was painted over, in drawable coordinates. %NULL
+ *             is the selection
+ * @bounds:    the area of the drawable in which @mask is not empty
+ * @rest:      it was erased already, only what is left of it goes away
+ * @push_undo: whether to push an undo step
+ * @undo_desc: description of the undo step
+ *
+ * Makes a place as bright as its surroundings and keeps what is there, like the
+ * texture of a wall. The same as unshade() in android/engine/fix.c.
+ *
+ * Returns: %TRUE if the drawable was changed.
+ */
+gboolean
+gimp_drawable_erase_shadow (GimpDrawable        *drawable,
+                            GeglBuffer          *mask,
+                            const GeglRectangle *bounds,
+                            gboolean             rest,
+                            gboolean             push_undo,
+                            const gchar         *undo_desc)
+{
+  GeglRectangle  rect;
+  GeglRectangle  area;
+  const Babl    *format;
+  gfloat        *pixels;
+  gfloat        *opacity;
+  gfloat        *plane, *a, *b, *tmp, *light;
+  guchar        *hole;
+  gint          *count;
+  gint           margin, reduce, w, h, x, y, c;
+  gsize          n, i;
+  gboolean       changed = FALSE;
+
+  g_return_val_if_fail (GIMP_IS_DRAWABLE (drawable), FALSE);
+  g_return_val_if_fail (mask == NULL || GEGL_IS_BUFFER (mask), FALSE);
+  g_return_val_if_fail (bounds != NULL, FALSE);
+
+  rect = *bounds;
+  clip_to_drawable (drawable, &rect);
+
+  if (gegl_rectangle_is_empty (&rect))
+    return FALSE;
+
+  margin = MAX (rect.width, rect.height) / 4 + 8;
+  area   = *GEGL_RECTANGLE (rect.x - margin, rect.y - margin,
+                            rect.width  + 2 * margin,
+                            rect.height + 2 * margin);
+  clip_to_drawable (drawable, &area);
+
+  format  = babl_format_with_space ("R'G'B'A float",
+                                    gimp_drawable_get_format (drawable));
+  pixels  = g_new (gfloat, 4 * (gsize) area.width * area.height);
+  opacity = g_new0 (gfloat, (gsize) area.width * area.height);
+
+  gegl_buffer_get (gimp_drawable_get_buffer (drawable), &area, 1.0, format,
+                   pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  if (mask)
+    {
+      gegl_buffer_get (mask, &area, 1.0, babl_format ("Y float"), opacity,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+    }
+  else
+    {
+      g_free (opacity);
+      opacity = get_selection (drawable, &area);
+    }
+
+  /*  light is the same factor for all colors, so everything is a logarithm. The
+   *  light changes slowly, a small copy is enough for it
+   */
+  for (i = 0; i < (gsize) area.width * area.height; i++)
+    opacity[i] = MIN (1.0f, 1.7f * opacity[i]);   /*  brushes are soft  */
+
+  reduce = MAX (1, MAX (area.width, area.height) / 640);
+  w      = (area.width  + reduce - 1) / reduce;
+  h      = (area.height + reduce - 1) / reduce;
+  n      = (gsize) w * h;
+  plane  = g_new0 (gfloat, n * 3);
+  a      = g_new (gfloat, n * 3);
+  b      = g_new (gfloat, n * 3);
+  tmp    = g_new (gfloat, n);
+  light  = g_new0 (gfloat, n * 4);
+  hole   = g_new0 (guchar, n);
+  count  = g_new0 (gint, n);
+
+  for (y = 0; y < area.height; y++)
+    for (x = 0; x < area.width; x++)
+      {
+        gsize   o = (gsize) y * area.width + x;
+        gfloat *p = pixels + 4 * o;
+
+        i = (gsize) (y / reduce) * w + x / reduce;
+
+        for (c = 0; c < 3; c++)
+          {
+            p[c] = logf (CLAMP (p[c], 0.0f, 1.0f) + 0.008f);
+            plane[c * n + i] += p[c];
+          }
+        count[i]++;
+
+        if (opacity[o] > 0.25f)
+          hole[i] = TRUE;
+      }
+
+  for (i = 0; i < n; i++)
+    for (c = 0; c < 3; c++)
+      plane[c * n + i] /= count[i];
+
+  for (c = 0; c < 3; c++)
+    {
+      gimp_portrait_smooth (plane + c * n, a + c * n, b + c * n, tmp, w, h,
+                            MAX (2, MAX (w, h) / 60), 0.08f);
+      for (i = 0; i < n; i++)
+        if (! hole[i])
+          light[4 * i + c] = a[c * n + i] * plane[c * n + i] + b[c * n + i];
+    }
+
+  /*  A dark coat beside the shadow does not tell how bright the wall is. Only
+   *  what is as bright as most of the surroundings does
+   */
+  {
+    gint bins[256] = { 0, };
+    gint all       = 0;
+    gint sum       = 0;
+    gint k;
+
+    for (i = 0; i < n; i++)
+      if (! hole[i])
+        {
+          bins[(gint) CLAMP ((light[4 * i + 1] + 5.0f) * 51.0f, 0.0f, 255.0f)]++;
+          all++;
+        }
+
+    for (k = 255; k > 0 && sum < all * 3 / 10; k--)
+      sum += bins[k];
+
+    for (i = 0; i < n; i++)
+      if (! hole[i] && light[4 * i + 1] < k / 51.0f - 5.0f - 0.3f)
+        hole[i] = TRUE;
+  }
+
+  if (memchr (hole, 0, n))
+    {
+      gimp_inpaint_membrane (light, hole, w, h);
+
+      for (y = 0; y < area.height; y++)
+        for (x = 0; x < area.width; x++)
+          {
+            gsize   o  = (gsize) y * area.width + x;
+            gfloat *p  = pixels + 4 * o;
+            gfloat  gx = CLAMP ((x + 0.5f) / reduce - 0.5f, 0.0f, w - 1.0f);
+            gfloat  gy = CLAMP ((y + 0.5f) / reduce - 0.5f, 0.0f, h - 1.0f);
+            gint    ix = (gint) gx;
+            gint    iy = (gint) gy;
+            gint    jx = MIN (ix + 1, w - 1);
+            gint    jy = MIN (iy + 1, h - 1);
+
+            gx -= ix;
+            gy -= iy;
+
+#define AT(q, step, offset) \
+  (((q)[(gsize) (iy * w + ix) * (step) + (offset)] * (1.0f - gx) + \
+    (q)[(gsize) (iy * w + jx) * (step) + (offset)] * gx) * (1.0f - gy) + \
+   ((q)[(gsize) (jy * w + ix) * (step) + (offset)] * (1.0f - gx) + \
+    (q)[(gsize) (jy * w + jx) * (step) + (offset)] * gx) * gy)
+
+            {
+              gfloat d[3];
+              gfloat most = 0.0f;
+              gfloat m;
+
+              for (c = 0; c < 3; c++)
+                {
+                  gfloat low = AT (a, 1, c * n) * p[c] + AT (b, 1, c * n);
+
+                  d[c] = CLAMP (AT (light, 4, c) - low, 0.0f, 1.9f);
+                  most = MAX (most, d[c]);
+                }
+
+              /*  a shadow is not that dark, a black sleeve is  */
+              m = 1.0f - (rest ? gimp_portrait_step (0.35f, 0.70f, most) :
+                                 gimp_portrait_step (1.25f, 1.60f, most));
+
+              for (c = 0; c < 3; c++)
+                p[c] = CLAMP (expf (p[c] + d[c] * m) - 0.008f, 0.0f, 1.0f);
+            }
+#undef AT
+
+            /*  write_pixels() mixes with what is there  */
+            for (c = 0; c < 3; c++)
+              p[c] *= p[3];
+          }
+
+      if (push_undo)
+        push_pixels_undo (drawable, &area, undo_desc);
+
+      write_pixels (drawable, &area, pixels, opacity);
+      changed = TRUE;
+    }
+
+  g_free (count);
+  g_free (hole);
+  g_free (light);
+  g_free (tmp);
+  g_free (b);
+  g_free (a);
+  g_free (plane);
+  g_free (opacity);
+  g_free (pixels);
+
+  return changed;
 }
 
 /**

@@ -275,6 +275,18 @@ gimp_spot_heal_finish (GimpPaintCore    *paint_core,
   gimp_drawable_update (drawable,
                         bounds.x, bounds.y, bounds.width, bounds.height);
 
+  if (options->only_shadow &&
+      GIMP_SPOT_HEAL_GET_CLASS (paint_core)->search_far)
+    {
+      gint i;
+
+      /*  what is left of its rim goes away with the next ones  */
+      for (i = 0; i < 3; i++)
+        gimp_drawable_erase_shadow (drawable, paint_core->canvas_buffer, &bounds,
+                                    i > 0, FALSE, NULL);
+      return;
+    }
+
   if (options->sample_merged)
     {
       src = gimp_paint_core_get_orig_proj (paint_core);

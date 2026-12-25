@@ -43,6 +43,8 @@
 #include "core/gimpimage-crop.h"
 #include "core/gimpimage-faces.h"
 #include "core/gimpimage-photo-jobs.h"
+#include "core/gimpchannel.h"
+#include "core/gimpobjectfinder.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer-new.h"
 #include "core/gimplayer.h"
@@ -245,6 +247,14 @@ effects (void)
     {
       gimp_image_set_face_effect (image, context, 1, e, 1.0, TRUE, FALSE);
 
+      /*  the eyes of the drawing look into the camera already  */
+      if (e == GIMP_FACE_GAZE_LEFT || e == GIMP_FACE_GAZE_RIGHT)
+        {
+          GimpFacePlace aside = { 0.5f, 0.0f, 0.0f, 0.0f };
+
+          gimp_image_set_face_place (image, context, 1, e, &aside, FALSE, FALSE);
+        }
+
       /*  only the right one, but that visibly  */
       g_assert_cmpint (count_changed (image, before, SIZE, 2 * SIZE), >, 60);
       g_assert_cmpint (count_changed (image, before, 0, SIZE / 2), ==, 0);
@@ -419,7 +429,8 @@ previews (void)
 
   image = new_photo (1, 4);
 
-  for (e = 0; e < GIMP_FACE_N_EFFECTS; e++)
+  /*  this one looks into the camera already, there is nothing to see of a gaze  */
+  for (e = 0; e < GIMP_FACE_GAZE_LEFT; e++)
     {
       GdkPixbuf *preview;
       gint       n = 0;
@@ -492,6 +503,198 @@ changes_below (void)
   g_object_unref (image);
 }
 
+static gdouble
+get_mask (GimpLayer *layer,
+          gint       x,
+          gint       y)
+{
+  gfloat value;
+
+  gegl_buffer_sample (gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_layer_get_mask (layer))),
+                      x, y, NULL, &value, babl_format ("Y float"),
+                      GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
+
+  return value;
+}
+
+/*  The middle of what is dark in an eye, from the left  */
+static gdouble
+get_iris (GimpImage *image,
+          gint       eye)
+{
+  guchar  *pixels = look (image);
+  gint     width  = gimp_image_get_width (image);
+  gdouble  sum    = 0.0;
+  gdouble  n      = 0.0;
+  gint     x, y;
+
+  for (y = 178; y < 193; y++)
+    for (x = 156 + 76 * eye; x < 188 + 76 * eye; x++)
+      if (pixels[4 * (y * width + x)] < 120)
+        {
+          sum += x;
+          n++;
+        }
+
+  g_free (pixels);
+  g_assert_cmpfloat (n, >, 20.0);
+
+  return sum / n;
+}
+
+/*  Both eyes, or one of them, look where they should  */
+static void
+gaze (void)
+{
+  GimpContext  *context = gimp_get_user_context (gimp);
+  GimpFacePlace right   = {  0.45f, 0.0f, 0.0f, 0.0f };
+  GimpFacePlace far     = {  5.00f, 5.0f, 1.0f, 1.0f };
+  GimpFacePlace found;
+  GimpImage    *image;
+  guchar       *before;
+  gdouble       old[2];
+  gint          eye;
+
+  if (is_missing ())
+    return;
+
+  image  = new_photo (1, 1);
+  before = look (image);
+
+  for (eye = 0; eye < 2; eye++)
+    {
+      old[eye] = get_iris (image, eye);
+
+      g_assert_true (gimp_image_get_face_gaze (image, 0, eye, &found));
+      g_assert_cmpfloat (fabs (found.x), <, 0.25);
+      g_assert_cmpfloat (fabs (found.y), <, 0.25);
+    }
+
+  /*  who looks into the camera already nearly stays the same  */
+  gimp_image_set_face_effect (image, context, 0, GIMP_FACE_GAZE_LEFT, 1.0,
+                              TRUE, FALSE);
+  g_assert_cmpfloat (fabs (get_iris (image, 0) - old[0]), <, 3.0);
+
+  gimp_image_set_face_place (image, context, 0, GIMP_FACE_GAZE_LEFT, &right,
+                             TRUE, FALSE);
+  g_assert_cmpfloat (get_iris (image, 0), >, old[0] + 3.0);
+  g_assert_cmpfloat (fabs (get_iris (image, 1) - old[1]), <, 0.01);
+
+  /*  the skin far away from the eyes stays exactly as it is  */
+  g_assert_cmpint (count_changed (image, before, 0, 120), ==, 0);
+  g_assert_cmpint (count_changed (image, before, 300, SIZE), ==, 0);
+
+  /*  never so far that only the white is left  */
+  gimp_image_set_face_place (image, context, 0, GIMP_FACE_GAZE_LEFT, &far,
+                             TRUE, FALSE);
+  gimp_image_get_face_place (image, 0, GIMP_FACE_GAZE_LEFT, &found);
+  g_assert_cmpfloat (hypot (found.x / GIMP_FACE_GAZE_MAX_SIDE,
+                            found.y / GIMP_FACE_GAZE_MAX_UP), <, 1.001);
+  g_assert_cmpfloat (found.turn, ==, 0.0);
+
+  /*  it is a repair, and not one of the funny things  */
+  gimp_image_clear_face_effects (image, context, GIMP_ALL_FACES);
+  g_assert_cmpfloat (gimp_image_get_face_effect (image, 0, GIMP_FACE_GAZE_LEFT),
+                     ==, 1.0);
+
+  gimp_image_set_face_effect (image, context, 0, GIMP_FACE_GAZE_LEFT, 0.0,
+                              TRUE, FALSE);
+  g_assert_cmpint (count_changed (image, before, 0, SIZE), ==, 0);
+
+  g_free (before);
+  g_object_unref (image);
+}
+
+/*  Hair is found next to the right face, without the face  */
+static void
+hair (void)
+{
+  GimpImage *image;
+  GimpLayer *layer;
+
+  if (is_missing ())
+    return;
+
+  if (! gimp_object_finder_is_available ())
+    {
+      g_test_skip ("Objects can not be found");
+      return;
+    }
+
+  image = new_photo (2, 1);
+
+  g_assert_true (gimp_image_select_hair (image, 1, "hair"));
+
+  layer = gimp_image_add_portrait_layer (image, "job", NULL, GIMP_PORTRAIT_HAIR,
+                                         4, NULL, 1.0);
+
+  g_assert_cmpfloat (get_mask (layer, SIZE + 210,  62), >, 0.8);
+  g_assert_cmpfloat (get_mask (layer, SIZE + 210, 150), <, 0.1);
+  g_assert_cmpfloat (get_mask (layer, SIZE + 210, 240), <, 0.1);
+  g_assert_cmpfloat (get_mask (layer, SIZE +  20,  20), <, 0.1);
+  g_assert_cmpfloat (get_mask (layer, 210, 62),         <, 0.1);
+  g_assert_true  (gimp_image_layer_has_hair (image, layer, 1));
+  g_assert_false (gimp_image_layer_has_hair (image, layer, 0));
+
+  g_object_unref (image);
+}
+
+/*  Each of the two spots below the eyes is moved and resized on its own  */
+static void
+area (void)
+{
+  GimpImage  *image;
+  GimpLayer  *layer;
+  GeglBuffer *base;
+  gdouble     size;
+  gint        i;
+
+  if (is_missing ())
+    return;
+
+  image = new_photo (1, 1);
+  layer = gimp_image_add_portrait_layer (image, "job", NULL,
+                                         GIMP_PORTRAIT_DARK_CIRCLES, 4, NULL, 1.0);
+  g_assert_true (gimp_image_paint_face_mask (image, layer, GIMP_ALL_FACES,
+                                             GIMP_PORTRAIT_DARK_CIRCLES));
+  size = gimp_image_get_face_size (image, 0);
+  base = gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_layer_get_mask (layer))));
+
+  g_assert_cmpfloat (get_mask (layer, 172, 205), >, 0.5);
+  g_assert_cmpfloat (get_mask (layer, 172, 240), <, 0.1);
+  g_assert_cmpfloat (get_mask (layer, 210, 205), <, 0.3);
+
+  /*  down by a half of the distance of the eyes  */
+  gimp_portrait_layer_adjust_area (layer, base, 0.0, 1.0, 0.0, 0.0, size, FALSE);
+  g_assert_cmpfloat (get_mask (layer, 172, 205), <, 0.1);
+  g_assert_cmpfloat (get_mask (layer, 172, 205 + size / 2), >, 0.5);
+  g_assert_cmpfloat (get_mask (layer, 248, 205 + size / 2), >, 0.5);
+
+  /*  smaller, and still at its place  */
+  gimp_portrait_layer_adjust_area (layer, base, 0.0, 0.0, -1.0, 0.0, size, FALSE);
+  g_assert_cmpfloat (get_mask (layer, 155, 203), <, 0.2);
+  g_assert_cmpfloat (get_mask (layer, 172, 205), >, 0.4);
+  g_assert_cmpfloat (get_mask (layer, 248, 205), >, 0.4);
+
+  /*  a soft edge goes farther, and stays strong in the middle  */
+  gimp_portrait_layer_adjust_area (layer, base, 0.0, 0.0, 0.0, 1.0, size, FALSE);
+  g_assert_cmpfloat (get_mask (layer, 172, 240), >, 0.03);
+
+  /*  and back, exactly  */
+  gimp_portrait_layer_adjust_area (layer, base, 0.0, 0.0, 0.0, 0.0, size, FALSE);
+  for (i = 0; i < SIZE; i += 7)
+    {
+      gfloat value;
+
+      gegl_buffer_sample (base, i, 205, NULL, &value, babl_format ("Y float"),
+                          GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
+      g_assert_cmpfloat (fabs (get_mask (layer, i, 205) - value), <, 0.005);
+    }
+
+  g_object_unref (base);
+  g_object_unref (image);
+}
+
 static void
 save_and_load (void)
 {
@@ -554,20 +757,6 @@ save_and_load (void)
   g_object_unref (file);
   g_object_unref (image);
   g_object_unref (loaded);
-}
-
-static gdouble
-get_mask (GimpLayer *layer,
-          gint       x,
-          gint       y)
-{
-  gfloat value;
-
-  gegl_buffer_sample (gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_layer_get_mask (layer))),
-                      x, y, NULL, &value, babl_format ("Y float"),
-                      GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
-
-  return value;
 }
 
 /*  The right places are found, in pixelated photos too  */
@@ -909,6 +1098,9 @@ main (int    argc,
   g_test_add_func ("/gimp-faces/find",          find);
   g_test_add_func ("/gimp-faces/effects",       effects);
   g_test_add_func ("/gimp-faces/places",        places);
+  g_test_add_func ("/gimp-faces/gaze",          gaze);
+  g_test_add_func ("/gimp-faces/hair",          hair);
+  g_test_add_func ("/gimp-faces/area",          area);
   g_test_add_func ("/gimp-faces/previews",      previews);
   g_test_add_func ("/gimp-faces/changes-below", changes_below);
   g_test_add_func ("/gimp-faces/save-and-load", save_and_load);

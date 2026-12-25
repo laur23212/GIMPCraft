@@ -2247,6 +2247,8 @@ sample (const gfloat *src,
                (p01[c] * (1 - fx) + p11[c] * fx) * fy;
 }
 
+#include "gimpfacegaze.h"
+
 /*  Light and shadow which belong to an expression  */
 static void
 shade (const Head *head,
@@ -2584,6 +2586,48 @@ gimp_face_place_from_matrix (const GimpFace       *face,
                        - GIMP_FACE_PLACE_MAX_SIZE, GIMP_FACE_PLACE_MAX_SIZE);
 }
 
+void
+gimp_face_gaze_clamp (GimpFacePlace *gaze)
+{
+  gdouble side    = gaze->x;
+  gdouble up_down = gaze->y;
+
+  eye_clamp_gaze (&side, &up_down);
+
+  gaze->x    = side;
+  gaze->y    = up_down;
+  gaze->turn = 0.0f;
+  gaze->size = 0.0f;
+}
+
+gboolean
+gimp_face_get_gaze (const GimpFace *face,
+                    gint            eye,
+                    const gfloat   *src,
+                    gint            x,
+                    gint            y,
+                    gint            width,
+                    gint            height,
+                    GimpFacePlace  *gaze)
+{
+  Eye     e;
+  gdouble side, up_down;
+
+  if (! eye_init (&e, face, eye, src, x, y, width, height))
+    return FALSE;
+
+  eye_get_gaze (&e, &side, &up_down);
+
+  eye_clamp_gaze (&side, &up_down);
+
+  gaze->x    = side;
+  gaze->y    = up_down;
+  gaze->turn = 0.0f;
+  gaze->size = 0.0f;
+
+  return TRUE;
+}
+
 /**
  * gimp_face_effects_get_area:
  * @face: a face
@@ -2604,6 +2648,14 @@ gimp_face_effects_get_area (const GimpFace        *face,
   gint          e;
 
   gimp_face_get_frame (face, &frame);
+
+  /*  the eyes alone need much less, so they stay sharp while they move  */
+  for (e = 0; amounts && e < GIMP_FACE_GAZE_LEFT && amounts[e] == 0.0f; e++);
+
+  if (amounts && e == GIMP_FACE_GAZE_LEFT &&
+      (amounts[GIMP_FACE_GAZE_LEFT]  != 0.0f ||
+       amounts[GIMP_FACE_GAZE_RIGHT] != 0.0f))
+    reach = 1.35;
 
   cx = frame.x - 0.1 * frame.down[0];
   cy = frame.y - 0.1 * frame.down[1];
@@ -2669,13 +2721,26 @@ gimp_face_effects_render (const GimpFace *face,
 
   head_init (&head, face, amounts, places);
 
-  for (i = GIMP_FACE_ANIME; i < GIMP_FACE_N_EFFECTS; i++)
+  for (i = GIMP_FACE_ANIME; i < GIMP_FACE_GAZE_LEFT; i++)
     wear |= amounts[i] > 0.0f;
 
   /*  what it wears is reshaped together with the face  */
   photo   = g_new (gfloat, n * 4);
   touched = g_new0 (guchar, n);
   memcpy (photo, src, n * 4 * sizeof (gfloat));
+
+  /*  the eyes first, so that all others go on with them  */
+  for (i = 0; i < 2; i++)
+    if (amounts[GIMP_FACE_GAZE_LEFT + i] > 0.0f)
+      {
+        const GimpFacePlace *to = places ? &places[GIMP_FACE_GAZE_LEFT + i] : NULL;
+        Eye                  eye;
+
+        if (eye_init (&eye, face, i, src, x, y, width, height))
+          eye_turn (&eye, to ? to->x : 0.0, to ? to->y : 0.0,
+                    amounts[GIMP_FACE_GAZE_LEFT + i],
+                    photo, touched, width, height);
+      }
 
   if (wear)
     {

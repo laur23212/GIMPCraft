@@ -35307,3 +35307,458 @@ msgid_plural "%d things are not exact. Click on one to see the place."
 msgstr[0] "%d lucru nu este exact. Fă clic pe el ca să vezi locul."
 msgstr[1] "%d lucruri nu sunt exacte. Fă clic pe unul ca să vezi locul."
 msgstr[2] "%d de lucruri nu sunt exacte. Fă clic pe unul ca să vezi locul."
+
+msgid "The eyes are closed, or they are too small to be changed."
+msgstr "Ochii sunt închiși sau prea mici ca să poată fi modificați."
+
+msgid "Eye direction"
+msgstr "Direcția privirii"
+
+msgid "Look into the camera, or anywhere else"
+msgstr "Spre cameră sau oriunde altundeva"
+
+msgid "Drag the eyes below. The ones in the photo follow."
+msgstr "Trage de ochii de mai jos. Cei din poză îi urmează."
+
+msgid "To the camera"
+msgstr "Spre cameră"
+
+msgid "The direction that is found by itself"
+msgstr "Direcția găsită automat"
+
+msgid "Word balloons"
+msgstr "Baloane de text"
+
+msgid "Stickers"
+msgstr "Stickere"
+
+msgid "Props"
+msgstr "Recuzită"
+
+msgid "Change single colors"
+msgstr "Schimbă doar anumite culori"
+
+msgid "Only the blue of the sky, or the green of the grass"
+msgstr "Doar albastrul cerului sau verdele ierbii"
+
+msgid "Upside down"
+msgstr "Cu susul în jos"
+
+msgid "For a photo that stands on its head"
+msgstr "Pentru o poză răsturnată"
+
+msgid "Straighten a wall or a paper"
+msgstr "Îndreaptă un perete sau o foaie"
+
+msgid "For something that was photographed from the side"
+msgstr "Pentru ceva fotografiat dintr-o parte"
+
+msgid "Click on its four corners, then press Enter."
+msgstr "Dă clic pe cele patru colțuri, apoi apasă Enter."
+
+msgid "Lean it"
+msgstr "Înclină"
+
+msgid "So that it fits on a wall or a screen in the photo"
+msgstr "Ca să se potrivească pe un perete sau un ecran din poză"
+
+msgid "Drag the corners, then press Enter."
+msgstr "Trage de colțuri, apoi apasă Enter."
+
+msgid "Move it somewhere else"
+msgstr "Mută în altă parte"
+
+msgid "The place where it was is filled"
+msgstr "Locul rămas gol se completează"
+
+msgid "Draw a line around it, not too close. Then drag it to its new place."
+msgstr "Desenează o linie în jurul lui, nu prea aproape. Apoi trage-l la noul loc."
+
+msgid "Erase a shadow"
+msgstr "Șterge o umbră"
+
+msgid "What is below it stays, only brighter"
+msgstr "Ce e dedesubt rămâne, doar mai luminos"
+
+msgid "Paint over the whole shadow, and a little more. Then let go."
+msgstr "Pictează peste toată umbra și puțin pe lângă. Apoi dă drumul."
+
+msgid "Repair"
+msgstr "Repară"
+
+msgid "Copy and blend in"
+msgstr "Copiază și integrează"
+
+msgid "The same, but light and color are matched"
+msgstr "La fel, dar lumina și culoarea se potrivesc"
+
+msgid "Sharpen a place"
+msgstr "Clarifică o zonă"
+
+msgid "Eyes, or letters that can hardly be read"
+msgstr "Ochi sau litere greu de citit"
+
+msgid "Paint over it, but not too often."
+msgstr "Pictează peste, dar nu de prea multe ori."
+
+msgid "More color"
+msgstr "Mai multă culoare"
+
+msgid "Lips, flowers or a pale sky"
+msgstr "Buze, flori sau un cer palid"
+
+msgid "Less color"
+msgstr "Mai puțină culoare"
+
+msgid "For what should not be noticed"
+msgstr "Pentru ce nu trebuie să atragă atenția"
+
+msgid "Change its shape"
+msgstr "Schimbă forma"
+
+msgid "Like with a finger in wet paint"
+msgstr "Ca un deget în vopsea umedă"
+
+msgid "Drag in the direction where the colors should go."
+msgstr "Trage în direcția în care să meargă culorile."
+
+msgid "Make a place larger"
+msgstr "Mărește o zonă"
+
+msgid "Eyes, muscles, or a small fish"
+msgstr "Ochi, mușchi sau un pește prea mic"
+
+msgid "Hold the mouse button on it, then press Enter."
+msgstr "Ține apăsat butonul mausului pe ea, apoi apasă Enter."
+
+msgid "Make a place smaller"
+msgstr "Micșorează o zonă"
+
+msgid "Only this, not what is around it"
+msgstr "Doar ea, nu și ce e în jur"
+
+msgid "Take away, bring back"
+msgstr "Ia sau adu înapoi"
+
+msgid "Bring back"
+msgstr "Adu înapoi"
+
+msgid "The photo as it was when you opened it"
+msgstr "Poza așa cum era când ai deschis-o"
+
+msgid "Paint over what should be as before."
+msgstr "Pictează peste ce trebuie să fie ca înainte."
+
+msgid "Tilt-shift"
+msgstr "Miniatură"
+
+msgid "Everything looks like a small model"
+msgstr "Totul arată ca o machetă"
+
+msgid "Pencil sketch"
+msgstr "Schiță în creion"
+
+msgid "Gray lines on white paper"
+msgstr "Linii gri pe hârtie albă"
+
+msgid "Newspaper"
+msgstr "Ziar"
+
+msgid "Printed with dots"
+msgstr "Tipărit cu puncte"
+
+msgid "Neon lines"
+msgstr "Linii de neon"
+
+msgid "Glowing edges on black"
+msgstr "Margini luminoase pe negru"
+
+msgid "Relief"
+msgstr "Relief"
+
+msgid "As if it was pressed into metal"
+msgstr "Ca presat în metal"
+
+msgid "Movement"
+msgstr "Mișcare"
+
+msgid "As if it was driving past"
+msgstr "Ca și cum ar trece în viteză"
+
+msgid "Rush"
+msgstr "Goană"
+
+msgid "Everything flies towards you"
+msgstr "Totul zboară spre tine"
+
+msgid "Whirl"
+msgstr "Vârtej"
+
+msgid "Turns the middle like water in a sink"
+msgstr "Rotește mijlocul ca apa în chiuvetă"
+
+msgid "Mirrors itself again and again"
+msgstr "Se oglindește iar și iar"
+
+msgid "Little planet"
+msgstr "Mică planetă"
+
+msgid "Best with a wide landscape"
+msgstr "Cel mai bine cu un peisaj larg"
+
+msgid "Your own"
+msgstr "Ale tale"
+
+msgid "Someone from another photo"
+msgstr "Cineva din altă poză"
+
+msgid "Cuts the person out and puts them into this one"
+msgstr "Decupează persoana și o pune în această poză"
+
+msgid "Add a picture"
+msgstr "Adaugă o imagine"
+
+msgid "All of it, on top of this one"
+msgstr "Întreagă, deasupra acesteia"
+
+msgid "A sticker or a picture"
+msgstr "Un sticker sau o imagine"
+
+msgid "The one that is chosen"
+msgstr "Cel ales"
+
+msgid "Click on one, then drag it to its place"
+msgstr "Dă clic pe unul, apoi trage-l la locul lui"
+
+msgid "Choose the photo with the person"
+msgstr "Alege poza cu persoana"
+
+msgid "The hair is found for you. Try any color"
+msgstr "Părul este găsit automat. Încearcă orice culoare"
+
+msgid "Smaller or larger"
+msgstr "Mai mică sau mai mare"
+
+msgid "Sharp or soft edge"
+msgstr "Margine clară sau difuză"
+
+msgid "Left or right"
+msgstr "Stânga sau dreapta"
+
+msgid "Up or down"
+msgstr "Sus sau jos"
+
+msgid "Choose a color. If something was missed, paint roughly over it. To take something away, hold Ctrl and paint over it."
+msgstr "Alege o culoare. Dacă lipsește ceva, pictează aproximativ peste. Ca să scoți ceva, ține apăsat Ctrl și pictează peste."
+
+msgid "Change the area"
+msgstr "Modifică zona"
+
+msgid "When the effect does not fit exactly, or when its edge can be seen"
+msgstr "Când efectul nu se potrivește exact sau i se vede marginea"
+
+msgid "Only the shadow"
+msgstr "Doar umbra"
+
+msgid "Make the place as bright as its surroundings, and keep what is there"
+msgstr "Face zona la fel de luminoasă ca în jur și păstrează ce e acolo"
+
+msgctxt "eyes"
+msgid "Both"
+msgstr "Ambii"
+
+msgctxt "eyes"
+msgid "Left"
+msgstr "Stângul"
+
+msgctxt "eyes"
+msgid "Right"
+msgstr "Dreptul"
+
+msgctxt "undo-type"
+msgid "Add Sticker"
+msgstr "Adaugă sticker"
+
+msgctxt "undo-type"
+msgid "Change Area"
+msgstr "Modifică zona"
+
+msgctxt "photo-look"
+msgid "Lomo"
+msgstr "Lomo"
+
+msgctxt "photo-look"
+msgid "Cross process"
+msgstr "Developare încrucișată"
+
+msgctxt "photo-look"
+msgid "Matte"
+msgstr "Mat"
+
+msgctxt "sticker"
+msgid "Say"
+msgstr "Spune"
+
+msgctxt "sticker"
+msgid "Think"
+msgstr "Gândește"
+
+msgctxt "sticker"
+msgid "Shout"
+msgstr "Strigă"
+
+msgctxt "sticker"
+msgid "Whisper"
+msgstr "Șoptește"
+
+msgctxt "sticker"
+msgid "Caption box"
+msgstr "Casetă de text"
+
+msgctxt "sticker"
+msgid "Heart"
+msgstr "Inimă"
+
+msgctxt "sticker"
+msgid "Star"
+msgstr "Stea"
+
+msgctxt "sticker"
+msgid "Arrow"
+msgstr "Săgeată"
+
+msgctxt "sticker"
+msgid "Lightning"
+msgstr "Fulger"
+
+msgctxt "sticker"
+msgid "Sun"
+msgstr "Soare"
+
+msgctxt "sticker"
+msgid "Cloud"
+msgstr "Nor"
+
+msgctxt "sticker"
+msgid "Rainbow"
+msgstr "Curcubeu"
+
+msgctxt "sticker"
+msgid "Music"
+msgstr "Muzică"
+
+msgctxt "sticker"
+msgid "Check"
+msgstr "Bifă"
+
+msgctxt "sticker"
+msgid "Cross"
+msgstr "Cruciuliță"
+
+msgctxt "sticker"
+msgid "Circle it"
+msgstr "Încercuiește"
+
+msgctxt "sticker"
+msgid "Sparkles"
+msgstr "Sclipiri"
+
+msgctxt "sticker"
+msgid "Crown"
+msgstr "Coroană"
+
+msgctxt "sticker"
+msgid "Flower crown"
+msgstr "Coroniță de flori"
+
+msgctxt "sticker"
+msgid "Angel"
+msgstr "Înger"
+
+msgctxt "sticker"
+msgid "Devil"
+msgstr "Drăcușor"
+
+msgctxt "sticker"
+msgid "Santa"
+msgstr "Moș Crăciun"
+
+msgctxt "sticker"
+msgid "In love"
+msgstr "Îndrăgostit"
+
+msgctxt "sticker"
+msgid "Sunglasses"
+msgstr "Ochelari de soare"
+
+msgctxt "sticker"
+msgid "Heart eyes"
+msgstr "Ochi-inimioare"
+
+msgctxt "sticker"
+msgid "Star eyes"
+msgstr "Ochi-stele"
+
+msgctxt "sticker"
+msgid "Mustache"
+msgstr "Mustață"
+
+msgctxt "sticker"
+msgid "Party hat"
+msgstr "Coif de petrecere"
+
+msgctxt "sticker"
+msgid "Wizard"
+msgstr "Vrăjitor"
+
+msgctxt "sticker"
+msgid "Top hat"
+msgstr "Joben"
+
+msgctxt "sticker"
+msgid "Cowboy"
+msgstr "Cowboy"
+
+msgctxt "sticker"
+msgid "Pirate"
+msgstr "Pirat"
+
+msgctxt "sticker"
+msgid "Graduate"
+msgstr "Absolvent"
+
+msgctxt "sticker"
+msgid "Chef"
+msgstr "Bucătar"
+
+msgctxt "sticker"
+msgid "Viking"
+msgstr "Viking"
+
+msgctxt "sticker"
+msgid "Unicorn"
+msgstr "Unicorn"
+
+msgctxt "sticker"
+msgid "Reindeer"
+msgstr "Ren"
+
+msgctxt "sticker"
+msgid "Round glasses"
+msgstr "Ochelari rotunzi"
+
+msgctxt "sticker"
+msgid "Eye patch"
+msgstr "Bandaj pe ochi"
+
+msgctxt "sticker"
+msgid "Superhero"
+msgstr "Supererou"
+
+msgctxt "sticker"
+msgid "Butterflies"
+msgstr "Fluturi"
+
+msgctxt "sticker"
+msgid "Bow tie"
+msgstr "Papion"
