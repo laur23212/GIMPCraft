@@ -81,7 +81,12 @@ static void   welcome_add_link                       (GtkGrid        *grid,
 static void   welcome_size_allocate                  (GtkWidget      *welcome_dialog,
                                                       GtkAllocation  *allocation,
                                                       gpointer        user_data);
+static void   welcome_dialog_language_toggled        (GtkToggleButton *button,
+                                                      GtkWidget      *hint);
+static void   welcome_dialog_add_languages           (GObject        *config,
+                                                      GtkWidget      *main_vbox);
 static void   welcome_dialog_create_welcome_page     (Gimp           *gimp,
+                                                      GimpConfig     *config,
                                                       GtkWidget      *welcome_dialog,
                                                       GtkWidget      *main_vbox);
 static void   welcome_dialog_create_personalize_page (Gimp           *gimp,
@@ -267,7 +272,7 @@ welcome_dialog_new (Gimp       *gimp,
   gtk_widget_set_margin_start (main_vbox, 0);
   gtk_widget_set_margin_end (main_vbox, 0);
 
-  welcome_dialog_create_welcome_page (gimp, dialog, main_vbox);
+  welcome_dialog_create_welcome_page (gimp, config, dialog, main_vbox);
   gtk_widget_set_visible (main_vbox, TRUE);
 
   main_vbox = gimp_prefs_box_add_page (GIMP_PREFS_BOX (prefs_box),
@@ -471,10 +476,124 @@ welcome_dialog_response (GtkWidget *widget,
   gtk_widget_destroy (dialog);
 }
 
+/*  The hint is in the language that was chosen, so it is not translated  */
 static void
-welcome_dialog_create_welcome_page (Gimp      *gimp,
-                                    GtkWidget *welcome_dialog,
-                                    GtkWidget *main_vbox)
+welcome_dialog_language_toggled (GtkToggleButton *button,
+                                 GtkWidget       *hint)
+{
+  GObject *config = g_object_get_data (G_OBJECT (hint), "config");
+
+  if (! gtk_toggle_button_get_active (button))
+    return;
+
+  g_object_set (config,
+                "language", g_object_get_data (G_OBJECT (button), "language"),
+                NULL);
+
+  gtk_label_set_text (GTK_LABEL (hint),
+                      g_object_get_data (G_OBJECT (button), "hint"));
+  /*  nothing has to be started again to keep the language that is used  */
+  gtk_widget_set_visible (hint,
+                          ! g_object_get_data (G_OBJECT (button), "used"));
+}
+
+/*  Below the picture: the languages GIMPCraft is made in, for who can't read the
+ *  one it has started with. All others are on the page "Personalize".
+ */
+static void
+welcome_dialog_add_languages (GObject   *config,
+                              GtkWidget *main_vbox)
+{
+  static const struct
+  {
+    const gchar *language;
+    const gchar *name;
+    const gchar *hint;
+  } languages[] =
+  {
+    { "en_US", "English",
+      "GIMPCraft will be in English the next time you start it." },
+    { "ro",    "Rom\xc3\xa2n\xc4\x83",
+      "GIMPCraft va fi \xc3\xaen rom\xc3\xa2n\xc4\x83 data viitoare c\xc3\xa2nd \xc3\xael porne\xc8\x99ti." }
+  };
+
+  const gchar *used   = g_get_language_names ()[0];
+  GtkWidget   *hint   = gtk_label_new (NULL);
+  GtkWidget   *box    = gtk_button_box_new (GTK_ORIENTATION_HORIZONTAL);
+  GtkWidget   *first  = NULL;
+  gint         active = -1;
+  gchar       *chosen = NULL;
+  gint         i;
+
+  g_object_get (config, "language", &chosen, NULL);
+
+  gtk_button_box_set_layout (GTK_BUTTON_BOX (box), GTK_BUTTONBOX_EXPAND);
+  gtk_widget_set_halign (box, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_top (box, 6);
+  gtk_box_pack_start (GTK_BOX (main_vbox), box, FALSE, FALSE, 0);
+  gtk_widget_set_visible (box, TRUE);
+
+  g_object_set_data (G_OBJECT (hint), "config", config);
+  gtk_label_set_line_wrap (GTK_LABEL (hint), TRUE);
+  gtk_label_set_justify (GTK_LABEL (hint), GTK_JUSTIFY_CENTER);
+  gtk_box_pack_start (GTK_BOX (main_vbox), hint, FALSE, FALSE, 0);
+
+  for (i = 0; i < G_N_ELEMENTS (languages); i++)
+    {
+      GtkWidget *button;
+
+      /*  a group needs one that is active: with another language it is hidden  */
+      if (! first)
+        first = gtk_radio_button_new (NULL);
+
+      button = gtk_radio_button_new_with_label_from_widget (GTK_RADIO_BUTTON (first),
+                                                            languages[i].name);
+      gtk_toggle_button_set_mode (GTK_TOGGLE_BUTTON (button), FALSE);
+      gtk_widget_set_size_request (button, 130, 36);
+      gtk_box_pack_start (GTK_BOX (box), button, TRUE, TRUE, 0);
+      gtk_widget_set_visible (button, TRUE);
+
+      g_object_set_data (G_OBJECT (button), "language",
+                         (gpointer) languages[i].language);
+      g_object_set_data (G_OBJECT (button), "hint",
+                         (gpointer) languages[i].hint);
+
+      /*  "C", "C.UTF-8" and "POSIX" are English as well  */
+      if (g_str_has_prefix (used, i == 0 ? "en" : "ro") ||
+          (i == 0 && (! strcmp (used, "C")        ||
+                      g_str_has_prefix (used, "C.") ||
+                      ! strcmp (used, "POSIX"))))
+        g_object_set_data (G_OBJECT (button), "used", GINT_TO_POINTER (TRUE));
+
+      if (chosen && *chosen ?
+          ! strncmp (chosen, languages[i].language, 2) :
+          g_object_get_data (G_OBJECT (button), "used") != NULL)
+        {
+          active = i;
+          gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), TRUE);
+        }
+
+      g_signal_connect (button, "toggled",
+                        G_CALLBACK (welcome_dialog_language_toggled),
+                        hint);
+    }
+
+  /*  it is only there for the others, they keep it alive  */
+  g_object_ref_sink (first);
+  g_object_set_data_full (G_OBJECT (box), "none", first,
+                          (GDestroyNotify) g_object_unref);
+
+  if (active < 0)
+    gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (first), TRUE);
+
+  g_free (chosen);
+}
+
+static void
+welcome_dialog_create_welcome_page (Gimp       *gimp,
+                                    GimpConfig *config,
+                                    GtkWidget  *welcome_dialog,
+                                    GtkWidget  *main_vbox)
 {
   GtkWidget    *grid;
   GtkSizeGroup *size_group;
@@ -499,6 +618,8 @@ welcome_dialog_create_welcome_page (Gimp      *gimp,
                     "size-allocate",
                     G_CALLBACK (welcome_size_allocate),
                     image);
+
+  welcome_dialog_add_languages (G_OBJECT (config), main_vbox);
 
   /* Welcome title. */
   grid = gtk_grid_new ();

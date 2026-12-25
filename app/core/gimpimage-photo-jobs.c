@@ -491,6 +491,8 @@ gimp_image_add_portrait_layer (GimpImage   *image,
   gegl_node_set (get_node (layer),
                  "job",    job,
                  "radius", CLAMP (radius, 1, 200),
+                 /*  the slider has to go far enough for a short night  */
+                 "strength", job == GIMP_PORTRAIT_DARK_CIRCLES ? 2.0 : 1.0,
                  NULL);
   if (color)
     gegl_node_set (get_node (layer), "color", color, NULL);

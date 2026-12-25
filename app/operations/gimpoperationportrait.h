@@ -40,6 +40,7 @@ struct _GimpOperationPortrait
 
   gint                      job;
   gint                      radius;
+  gdouble                   strength;
   GeglColor                *color;
 };
 

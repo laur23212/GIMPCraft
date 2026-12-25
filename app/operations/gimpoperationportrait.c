@@ -49,6 +49,7 @@ enum
   PROP_0,
   PROP_JOB,
   PROP_RADIUS,
+  PROP_STRENGTH,
   PROP_COLOR
 };
 
@@ -126,6 +127,14 @@ gimp_operation_portrait_class_init (GimpOperationPortraitClass *klass)
                         1, 200, 6,
                         GIMP_PARAM_STATIC_STRINGS);
 
+  /*  files of older versions don't have it, and have to look like before  */
+  GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_STRENGTH,
+                           "strength",
+                           _("Strength"),
+                           _("More than 1 only makes a difference for dark circles"),
+                           0.0, 2.0, 1.0,
+                           GIMP_PARAM_STATIC_STRINGS);
+
   g_object_class_install_property (object_class, PROP_COLOR,
                                    gimp_param_spec_color ("color",
                                                           _("Color"),
@@ -171,6 +180,10 @@ gimp_operation_portrait_get_property (GObject    *object,
       g_value_set_int (value, self->radius);
       break;
 
+    case PROP_STRENGTH:
+      g_value_set_double (value, self->strength);
+      break;
+
     case PROP_COLOR:
       g_value_set_object (value, self->color);
       break;
@@ -197,6 +210,10 @@ gimp_operation_portrait_set_property (GObject      *object,
 
     case PROP_RADIUS:
       self->radius = g_value_get_int (value);
+      break;
+
+    case PROP_STRENGTH:
+      self->strength = g_value_get_double (value);
       break;
 
     case PROP_COLOR:
@@ -331,7 +348,7 @@ gimp_operation_portrait_process (GeglOperation       *operation,
   gimp_portrait_process (planes, rect.width, rect.height,
                          visible.x - rect.x, visible.y - rect.y,
                          visible.width, visible.height,
-                         self->job, self->radius, 1.0f, color);
+                         self->job, self->radius, self->strength, color);
 
   /*  without the margin, and packed  */
   for (y = 0; y < visible.height; y++)
