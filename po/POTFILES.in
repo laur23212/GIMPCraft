@@ -337,6 +337,7 @@ app/operations/gimpoperationcagecoefcalc.c
 app/operations/gimpoperationcagetransform.c
 app/operations/gimpoperationcolorbalance.c
 app/operations/gimpoperationcolorize.c
+app/operations/gimpoperationcolorwarper.c
 app/operations/gimpoperationcurves.c
 app/operations/gimpoperationdesaturate.c
 app/operations/gimpoperationhuesaturation.c
@@ -454,6 +455,7 @@ app/propgui/gimppropgui-channel-mixer.c
 app/propgui/gimppropgui-color-balance.c
 app/propgui/gimppropgui-color-rotate.c
 app/propgui/gimppropgui-color-to-alpha.c
+app/propgui/gimppropgui-color-warper.c
 app/propgui/gimppropgui-convolution-matrix.c
 app/propgui/gimppropgui-diffraction-patterns.c
 app/propgui/gimppropgui-focus-blur.c

@@ -221,6 +221,7 @@
             <item><attribute name="action">app.filters-saturation</attribute></item>
             <item><attribute name="action">app.filters-hue-saturation</attribute></item>
             <item><attribute name="action">app.filters-replace-color</attribute></item>
+            <item><attribute name="action">app.filters-color-warper</attribute></item>
             <item><attribute name="action">app.filters-hue-chroma</attribute></item>
             <item><attribute name="action">app.filters-color-balance</attribute></item>
             <item><attribute name="action">app.filters-color-temperature</attribute></item>
@@ -396,6 +397,7 @@
           <section>
             <item><attribute name="action">app.layers-adjustment-hue-saturation</attribute></item>
             <item><attribute name="action">app.layers-adjustment-color-balance</attribute></item>
+            <item><attribute name="action">app.layers-adjustment-color-warper</attribute></item>
             <item><attribute name="action">app.layers-adjustment-color-temperature</attribute></item>
             <item><attribute name="action">app.layers-adjustment-black-white</attribute></item>
             <item><attribute name="action">app.layers-adjustment-colorize</attribute></item>

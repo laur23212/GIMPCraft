@@ -58,6 +58,7 @@ libappwidgets_sources = [
   'gimpcolormapselection.c',
   'gimpcolorpanel.c',
   'gimpcolorselectorpalette.c',
+  'gimpcolorwarpview.c',
   'gimpcombotagentry.c',
   'gimpcomponenteditor.c',
   'gimpcompressioncombobox.c',

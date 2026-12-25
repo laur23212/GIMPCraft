@@ -48,6 +48,7 @@
 #include "gimppropgui-color-balance.h"
 #include "gimppropgui-color-rotate.h"
 #include "gimppropgui-color-to-alpha.h"
+#include "gimppropgui-color-warper.h"
 #include "gimppropgui-convolution-matrix.h"
 #include "gimppropgui-diffraction-patterns.h"
 #include "gimppropgui-eval.h"
@@ -461,6 +462,8 @@ gui_new_funcs[] =
     _gimp_prop_gui_new_color_balance },
   { "GimpHueSaturationConfig",
     _gimp_prop_gui_new_hue_saturation },
+  { "GimpGegl-gimp-color-warper-config",
+    _gimp_prop_gui_new_color_warper },
   { "GimpGegl-gimp-replace-color-config",
     _gimp_prop_gui_new_replace_color },
   { "GimpGegl-gegl-color-rotate-config",

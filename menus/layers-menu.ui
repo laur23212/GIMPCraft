@@ -54,6 +54,7 @@
         <section>
           <item><attribute name="action">app.layers-adjustment-hue-saturation</attribute></item>
           <item><attribute name="action">app.layers-adjustment-color-balance</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-color-warper</attribute></item>
           <item><attribute name="action">app.layers-adjustment-color-temperature</attribute></item>
           <item><attribute name="action">app.layers-adjustment-black-white</attribute></item>
           <item><attribute name="action">app.layers-adjustment-colorize</attribute></item>

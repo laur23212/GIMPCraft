@@ -3,6 +3,7 @@ libapppropgui_sources = [
   'gimppropgui-color-balance.c',
   'gimppropgui-color-rotate.c',
   'gimppropgui-color-to-alpha.c',
+  'gimppropgui-color-warper.c',
   'gimppropgui-convolution-matrix.c',
   'gimppropgui-diffraction-patterns.c',
   'gimppropgui-eval.c',

@@ -235,6 +235,11 @@ static const GimpStringActionEntry filters_interactive_actions[] =
     "gegl:color-to-alpha",
     GIMP_HELP_FILTER_COLOR_TO_ALPHA },
 
+  { "filters-color-warper", GIMP_ICON_GEGL,
+    NC_("filters-action", "Color _Warper..."), NULL, { NULL }, NULL,
+    "gimp:color-warper",
+    GIMP_HELP_FILTER_COLOR_WARPER },
+
   { "filters-component-extract", GIMP_ICON_GEGL,
     NC_("filters-action", "_Extract Component..."), NULL, { NULL }, NULL,
     "gegl:component-extract",
@@ -965,6 +970,7 @@ filters_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("filters-colorize",          writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-color-temperature", writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-color-to-alpha",    writable && supports_alpha, NULL);
+  SET_SENSITIVE ("filters-color-warper",      writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-desaturate",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));
 
   SET_SENSITIVE ("filters-dropshadow",        writable && alpha,  filters_get_alpha_reason (drawable, alpha));

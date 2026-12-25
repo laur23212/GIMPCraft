@@ -56,6 +56,7 @@
 
 #include "gimpoperationbrightnesscontrast.h"
 #include "gimpoperationcolorbalance.h"
+#include "gimpoperationcolorwarper.h"
 #include "gimpoperationcolorize.h"
 #include "gimpoperationcurves.h"
 #include "gimpoperationdesaturate.h"
@@ -152,6 +153,7 @@ gimp_operations_init (Gimp *gimp)
 
   g_type_class_ref (GIMP_TYPE_OPERATION_BRIGHTNESS_CONTRAST);
   g_type_class_ref (GIMP_TYPE_OPERATION_COLOR_BALANCE);
+  g_type_class_ref (GIMP_TYPE_OPERATION_COLOR_WARPER);
   g_type_class_ref (GIMP_TYPE_OPERATION_COLORIZE);
   g_type_class_ref (GIMP_TYPE_OPERATION_REPLACE_COLOR);
   g_type_class_ref (GIMP_TYPE_OPERATION_PORTRAIT);

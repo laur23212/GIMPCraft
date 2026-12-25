@@ -347,6 +347,13 @@ static const GimpStringActionEntry layers_adjustment_actions[] =
     "gimp:color-balance",
     GIMP_HELP_LAYER_NEW_ADJUSTMENT },
 
+  { "layers-adjustment-color-warper", GIMP_ICON_GEGL,
+    NC_("layers-action", "New Color Warper Adjustment Layer..."),
+    NC_("layers-action", "Color _Warper..."), { NULL },
+    NC_("layers-action", "Drag colors of what is below to other colors"),
+    "gimp:color-warper",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
   { "layers-adjustment-color-temperature", GIMP_ICON_TOOL_COLOR_TEMPERATURE,
     NC_("layers-action", "New Color Temperature Adjustment Layer..."),
     NC_("layers-action", "Color _Temperature..."), { NULL },
@@ -1264,6 +1271,7 @@ layers_actions_update (GimpActionGroup *group,
                gimp_image_get_base_type (image) == GIMP_GRAY &&
                (! strcmp (operation, "gimp:hue-saturation")    ||
                 ! strcmp (operation, "gimp:color-balance")     ||
+                ! strcmp (operation, "gimp:color-warper")      ||
                 ! strcmp (operation, "gegl:color-temperature") ||
                 ! strcmp (operation, "gegl:mono-mixer")        ||
                 ! strcmp (operation, "gimp:colorize")))
