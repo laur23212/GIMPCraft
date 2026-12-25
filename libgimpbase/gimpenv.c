@@ -95,6 +95,10 @@ static gchar * gimp_env_get_dir   (const gchar *gimp_env_name,
                                    const gchar *relative_subdir);
 
 
+static gboolean  gimp_env_delete_folder (GFile       *folder,
+                                         GError     **error);
+
+
 static gchar    *gimp_temp_dir           = NULL;
 static gboolean  gimp_temp_dir_generated = FALSE;
 
@@ -195,9 +199,20 @@ gimp_env_exit (gboolean plug_in)
 {
   if (gimp_temp_dir_generated)
     {
-      if (g_rmdir (gimp_temp_dir) == -1)
-        g_printerr ("%s: failed to delete the temporary folder `%s`: %s\n",
-                    G_STRFUNC, gimp_temp_dir, g_strerror (errno));
+      /* This process made the folder, so all that is in it is ours. Files are
+       * left in it when whoever made them was stopped or had an error.
+       */
+      GFile  *folder = g_file_new_for_path (gimp_temp_dir);
+      GError *error  = NULL;
+
+      if (! gimp_env_delete_folder (folder, &error))
+        {
+          g_printerr ("%s: failed to delete the temporary folder `%s`: %s\n",
+                      G_STRFUNC, gimp_temp_dir, error->message);
+          g_error_free (error);
+        }
+
+      g_object_unref (folder);
     }
 
   g_clear_pointer (&gimp_temp_dir, g_free);
@@ -810,6 +825,44 @@ gimp_temp_directory (void)
     }
 
   return gimp_temp_dir;
+}
+
+/* Doesn't follow symbolic links. */
+static gboolean
+gimp_env_delete_folder (GFile   *folder,
+                        GError **error)
+{
+  GFileEnumerator *enumerator;
+
+  enumerator = g_file_enumerate_children (folder,
+                                          G_FILE_ATTRIBUTE_STANDARD_NAME ","
+                                          G_FILE_ATTRIBUTE_STANDARD_TYPE,
+                                          G_FILE_QUERY_INFO_NOFOLLOW_SYMLINKS,
+                                          NULL, NULL);
+  if (enumerator)
+    {
+      GFileInfo *info;
+
+      while ((info = g_file_enumerator_next_file (enumerator, NULL, NULL)))
+        {
+          GFile *child = g_file_enumerator_get_child (enumerator, info);
+
+          /* If one can't be deleted, the folder can't either: that is the
+           * error which is reported.
+           */
+          if (g_file_info_get_file_type (info) == G_FILE_TYPE_DIRECTORY)
+            gimp_env_delete_folder (child, NULL);
+          else
+            g_file_delete (child, NULL, NULL);
+
+          g_object_unref (child);
+          g_object_unref (info);
+        }
+
+      g_object_unref (enumerator);
+    }
+
+  return g_file_delete (folder, NULL, error);
 }
 
 static GFile *

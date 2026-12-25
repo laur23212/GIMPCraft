@@ -55,6 +55,7 @@
 
 #include "core/gimp.h"
 #include "core/gimp-batch.h"
+#include "core/gimp-session-files.h"
 #include "core/gimp-user-install.h"
 #include "core/gimpidtable.h"
 #include "core/gimpimage.h"
@@ -310,6 +311,9 @@ app_run (const gchar         *full_prog_name,
   if (abort_message)
     app_abort (no_interface, abort_message);
 
+  /*  delete what a session which crashed left behind  */
+  gimp_session_files_init (gimp, backtrace_file);
+
   /*  initialize lowlevel stuff  */
   gimp_gegl_init (gimp);
 
@@ -342,6 +346,9 @@ app_run (const gchar         *full_prog_name,
   gimp_debug_instances ();
 
   gegl_exit ();
+
+  /*  nothing uses its files any more  */
+  gimp_session_files_exit ();
 
   return retval;
 }
@@ -478,7 +485,20 @@ app_activate_callback (GimpCoreApp *app,
 
               g_list_free (IDs);
             }
-          /* TODO: when ! gui_recover(), delete cache. */
+          else
+            {
+              GHashTableIter iter;
+              gpointer       id;
+              gpointer       subdir;
+
+              g_hash_table_iter_init (&iter, recovering);
+              while (g_hash_table_iter_next (&iter, &id, &subdir))
+                {
+                  if (gimp_session_files_discard_backup (subdir))
+                    gimp_id_table_unreserve (gimp->image_table,
+                                             GPOINTER_TO_INT (id));
+                }
+            }
         }
 
       g_hash_table_unref (recovering);

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import socket
 import subprocess
@@ -185,6 +186,9 @@ def launch_gimp(mode: str = "gui", wait_seconds: float = 90.0, client: BridgeCli
     GIMP occasionally loses the batch plug-in during start-up and keeps running without a bridge;
     in that case the process we started is killed and the launch is retried once.
     """
+    # Only the last launch is of interest; GIMP deletes the log when it quits normally.
+    with contextlib.suppress(OSError):
+        _log_path().unlink()
     last: Exception | None = None
     for attempt in range(retries + 1):
         try:

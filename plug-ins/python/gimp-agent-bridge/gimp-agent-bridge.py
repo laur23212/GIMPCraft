@@ -17,7 +17,6 @@ import json
 import os
 import socket
 import sys
-import tempfile
 import time
 import traceback
 
@@ -875,8 +874,7 @@ class Bridge:
             if overlay:
                 self._add_render_overlays(dup, overlay, points, grid_size, source_layers, source_selection, viewport)
                 dup.merge_visible_layers(Gimp.MergeType.CLIP_TO_IMAGE)
-            fd, tmp = tempfile.mkstemp(prefix="gimp-agent-", suffix=".png")
-            os.close(fd)
+            tmp = Gimp.temp_file("png").get_path()  # GIMP deletes it if this is stopped before it can
             try:
                 ok = Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, dup, Gio.File.new_for_path(tmp), None)
                 if not ok:
@@ -1207,8 +1205,7 @@ class Bridge:
         if max_size > 0 and max(w, h) > max_size:
             scale = max_size / float(max(w, h))
             image.scale(max(1, int(round(w * scale))), max(1, int(round(h * scale))))
-        fd, tmp = tempfile.mkstemp(prefix="gimp-agent-", suffix=".png")
-        os.close(fd)
+        tmp = Gimp.temp_file("png").get_path()  # GIMP deletes it if this is stopped before it can
         try:
             if not Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path(tmp), None):
                 raise BridgeError("render export failed")

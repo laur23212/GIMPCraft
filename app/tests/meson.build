@@ -51,6 +51,7 @@ app_tests = [
   'select-preview',
   'tool-demo',
   'selection-bar',
+  'session-files',
   'sheer',
   'subject-finder',
   'turn',

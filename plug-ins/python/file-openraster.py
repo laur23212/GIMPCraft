@@ -162,7 +162,7 @@ def get_group_layer_attributes(layer):
     return name, 0, 0, opac, visible, layer_mode, selected, locked
 
 def thumbnail_ora(procedure, file, thumb_size, args, data):
-    tempdir = tempfile.mkdtemp('gimp-plugin-file-openraster')
+    tempdir = tempfile.mkdtemp('gimp-plugin-file-openraster', dir=Gimp.temp_directory())
     orafile = zipfile.ZipFile(file.peek_path())
     stack, w, h = get_image_attributes(orafile)
 
@@ -195,7 +195,7 @@ def thumbnail_ora(procedure, file, thumb_size, args, data):
     else:
         return procedure.new_return_values(result.index(0), GLib.Error(result.index(1)))
 
-def export_ora(procedure, run_mode, image, file, options, metadata, config, data):
+def write_ora(image, orafile):
     def write_file_str(zfile, fname, data):
         # work around a permission bug in the zipfile library:
         # http://bugs.python.org/issue3394
@@ -204,11 +204,7 @@ def export_ora(procedure, run_mode, image, file, options, metadata, config, data
         zfile.writestr(zi, data)
 
     Gimp.progress_init("Exporting openraster image")
-    tempdir = tempfile.mkdtemp('gimp-plugin-file-openraster')
-
-    # use .tmpsave extension, so we don't overwrite a valid file if
-    # there is an exception
-    orafile = zipfile.ZipFile(file.peek_path() + '.tmpsave', 'w', compression=zipfile.ZIP_STORED)
+    tempdir = tempfile.mkdtemp('gimp-plugin-file-openraster', dir=Gimp.temp_directory())
 
     write_file_str(orafile, 'mimetype', 'image/openraster') # must be the first file written
 
@@ -370,9 +366,23 @@ def export_ora(procedure, run_mode, image, file, options, metadata, config, data
     # finish up
     orafile.close()
     os.rmdir(tempdir)
+
+def export_ora(procedure, run_mode, image, file, options, metadata, config, data):
+    # use .tmpsave extension, so we don't overwrite a valid file if
+    # there is an exception
+    tmpsave = file.peek_path() + '.tmpsave'
+    orafile = zipfile.ZipFile(tmpsave, 'w', compression=zipfile.ZIP_STORED)
+    try:
+        write_ora(image, orafile)
+    except Exception:
+        # don't leave half a file next to the user's own
+        orafile.close()
+        os.remove(tmpsave)
+        raise
+
     if os.path.exists(file.peek_path()):
         os.remove(file.peek_path()) # win32 needs that
-    os.rename(file.peek_path() + '.tmpsave', file.peek_path())
+    os.rename(tmpsave, file.peek_path())
 
     Gimp.progress_end()
 
@@ -381,7 +391,7 @@ def export_ora(procedure, run_mode, image, file, options, metadata, config, data
     ])
 
 def load_ora(procedure, run_mode, file, metadata, flags, config, data):
-    tempdir = tempfile.mkdtemp('gimp-plugin-file-openraster')
+    tempdir = tempfile.mkdtemp('gimp-plugin-file-openraster', dir=Gimp.temp_directory())
     orafile = zipfile.ZipFile(file.peek_path())
     stack, w, h = get_image_attributes(orafile)
 

@@ -2645,12 +2645,17 @@ begin
   end;
   usPostUninstall:
   begin
+    //Downloaded models (select subject, remove from photo) and updates. Installing an update does not come here
+    DelTree(ExpandConstant('{localappdata}\GIMPCraft'), True, True, True);
+
     //Offer option to remove %AppData%/GIMP/GIMP_APP_VERSION dir so have a future clean install
     if not IsAdminInstallMode() then begin
             gimp_directory := GetEnv('GIMP{#API_MAJOR}_DIRECTORY');
       if gimp_directory = '' then begin
         gimp_directory := ExpandConstant('{userappdata}\GIMP\{#GIMP_APP_VERSION}');
       end;
+      //Downloaded AI engines and models (several GB) go together with GIMPCraft, and must not be in the copy below
+      DelTree(gimp_directory + '\local-ai', True, True, True);
       if DirExists(gimp_directory + '\') then begin
         if SuppressibleMsgBox(CustomMessage('UninstallConfig'), mbError, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then begin
           CopyFiles(gimp_directory, ExpandConstant('{userdesktop}\gimp_{#GIMP_APP_VERSION}_backup_' + Format('%d', [Time(0)])), '');

@@ -29,6 +29,7 @@
 #include "config/gimpcoreconfig.h"
 
 #include "core/gimp.h"
+#include "core/gimp-session-files.h"
 #include "core/gimpbrush.h"
 #include "core/gimpbuffer.h"
 #include "core/gimpchannel.h"
@@ -1256,6 +1257,8 @@ gimp_dnd_copy_dropped_file (GFile   *file,
 
           return NULL;
         }
+
+      gimp_session_files_add_copy (copy);
 
       return copy;
     }

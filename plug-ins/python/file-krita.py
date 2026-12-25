@@ -407,7 +407,7 @@ def create_layer (krita_file, directory, image, layer_xml, folder_name, group_la
     elif nodetype == 'shapelayer':
         file_name += ".shapelayer/content.svg"
 
-        tempdir = tempfile.mkdtemp ('gimp-plugin-file-krita')
+        tempdir = tempfile.mkdtemp ('gimp-plugin-file-krita', dir=Gimp.temp_directory())
         tmp = os.path.join (tempdir, 'tmp.svg')
         with open (tmp, 'wb') as fid:
             fid.write (krita_file.read (folder_name + file_name))
@@ -716,7 +716,7 @@ def load_kra_thumbnail (procedure, file, thumb_size, args, data):
         ])
 
     # Create temporary file for thumbnail PNG, and write the data to it
-    tempdir = tempfile.mkdtemp ('gimp-plugin-file-krita')
+    tempdir = tempfile.mkdtemp ('gimp-plugin-file-krita', dir=Gimp.temp_directory())
     tmp     = os.path.join(tempdir, 'tmp.png')
     with open(tmp, 'wb') as fid:
         fid.write(krita_file.read('preview.png'))
@@ -763,7 +763,7 @@ def load_kra_merged (procedure, run_mode, file, metadata, flags, config, data):
         ]), flags
 
     # create temp file
-    tempdir = tempfile.mkdtemp ('gimp-plugin-file-krita')
+    tempdir = tempfile.mkdtemp ('gimp-plugin-file-krita', dir=Gimp.temp_directory())
     tmp     = os.path.join (tempdir, 'tmp.png')
     with open(tmp, 'wb') as fid:
         fid.write(krita_file.read('mergedimage.png'))

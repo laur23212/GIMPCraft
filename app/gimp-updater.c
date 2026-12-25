@@ -134,6 +134,7 @@ typedef struct
 static void       gimp_updater_finalize          (GObject       *object);
 
 static gchar    * gimp_updater_get_path          (const gchar   *name);
+static void       gimp_updater_delete_installers (const gchar   *keep);
 static const gchar *
                   gimp_updater_get_feed_url      (void);
 
@@ -686,8 +687,6 @@ gimp_updater_download (GimpUpdater *updater)
 {
   DownloadTask *data;
   GTask        *task;
-  GDir         *dir;
-  gchar        *path;
 
   g_return_if_fail (GIMP_IS_UPDATER (updater));
 
@@ -698,25 +697,7 @@ gimp_updater_download (GimpUpdater *updater)
   gimp_updater_set_error (updater, NULL);
 
   /* Installers of other releases are not needed any more. */
-  path = gimp_updater_get_path (NULL);
-  dir  = g_dir_open (path, 0, NULL);
-  if (dir)
-    {
-      const gchar *name;
-
-      while ((name = g_dir_read_name (dir)))
-        if (g_str_has_prefix (name, "GIMPCraft-Setup-") &&
-            ! g_str_has_prefix (name, updater->release->asset_name))
-          {
-            gchar *old = g_build_filename (path, name, NULL);
-
-            g_unlink (old);
-            g_free (old);
-          }
-
-      g_dir_close (dir);
-    }
-  g_free (path);
+  gimp_updater_delete_installers (updater->release->asset_name);
 
   data = g_new0 (DownloadTask, 1);
 
@@ -767,8 +748,8 @@ gimp_updater_skip (GimpUpdater *updater)
   gimp_updater_set_state (updater, "skipped-version",
                           updater->release->version);
 
-  if (updater->staged_path)
-    g_unlink (updater->staged_path);
+  /* Also what was received of one which was not downloaded completely. */
+  gimp_updater_delete_installers (NULL);
 
   gimp_updater_set_release (updater, NULL);
   gimp_updater_save_state (updater);
@@ -843,6 +824,35 @@ gimp_updater_get_path (const gchar *name)
   g_free (dir);
 
   return path;
+}
+
+/* Deletes the downloaded installers, also the parts of them, but not those
+ * whose name begins with @keep.
+ */
+static void
+gimp_updater_delete_installers (const gchar *keep)
+{
+  gchar *path = gimp_updater_get_path (NULL);
+  GDir  *dir  = g_dir_open (path, 0, NULL);
+
+  if (dir)
+    {
+      const gchar *name;
+
+      while ((name = g_dir_read_name (dir)))
+        if (g_str_has_prefix (name, "GIMPCraft-Setup-") &&
+            ! (keep && g_str_has_prefix (name, keep)))
+          {
+            gchar *old = g_build_filename (path, name, NULL);
+
+            g_unlink (old);
+            g_free (old);
+          }
+
+      g_dir_close (dir);
+    }
+
+  g_free (path);
 }
 
 static const gchar *
@@ -1049,12 +1059,36 @@ gimp_updater_restore_state (GimpUpdater *updater)
     }
   else
     {
-      if (staged && ! helper_running)
-        g_unlink (staged);
+      /* There is nothing to update to: this version was installed by the
+       * helper, or by hand.
+       */
+      if (! helper_running)
+        gimp_updater_delete_installers (NULL);
 
       gimp_updater_set_release (updater, NULL);
       gimp_updater_set_staged (updater, NULL);
       gimp_updater_set_install_on_exit (updater, FALSE);
+    }
+
+  /* What the helper was started with. While there is an attempt whose result
+   * was not looked at, it may just be starting.
+   */
+  if (! attempt && ! helper_running)
+    {
+      const gchar * const names[] =
+      {
+        "install-update.ps1",
+        "install-settings.json",
+        "install-copy.log",
+        "install-setup.log"
+      };
+
+      for (gint i = 0; i < G_N_ELEMENTS (names); i++)
+        {
+          path = gimp_updater_get_path (names[i]);
+          g_unlink (path);
+          g_free (path);
+        }
     }
 
   /* If the helper is still at work, the next start will tell. */

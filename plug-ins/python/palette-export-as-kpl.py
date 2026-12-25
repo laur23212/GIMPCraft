@@ -22,7 +22,7 @@ from gi.repository import Gimp
 from gi.repository import GObject
 from gi.repository import GLib
 from gi.repository import Gio
-import os, sys, tempfile, zipfile
+import os, sys, zipfile
 import xml.etree.ElementTree as ET
 
 def N_(message): return message
@@ -36,54 +36,15 @@ def write_file_str(zfile, fname, data):
     zi.external_attr = int("100644", 8) << 16
     zfile.writestr(zi, data)
 
-def palette_kpl_export(procedure, config, data):
+def write_kpl(palette, comment, read_only, kplfile):
     success = True
-    runmode = config.get_property("run-mode")
-
-    if runmode == Gimp.RunMode.INTERACTIVE:
-        gi.require_version('GimpUi', '3.0')
-        from gi.repository import GimpUi
-        gi.require_version('Gtk', '3.0')
-        from gi.repository import Gtk
-
-        GimpUi.init('python-fu-palette-export-as-kpl')
-        dialog = GimpUi.ProcedureDialog(procedure=procedure, config=config)
-
-        # Fill the dialog.
-        config.set_property("palette", None)
-        config.set_property("file", None)
-
-        dialog.get_label ("options-label", _("Options"), False, False)
-        hbox = dialog.fill_box ("options-box", ["comment", "read-only"])
-        dialog.fill_frame("options-frame", "options-label", False, "options-box")
-
-        dialog.fill (["palette", "file", "options-frame"])
-        dialog.set_ok_label (_("_Export"))
-
-        if not dialog.run():
-            dialog.destroy()
-            return procedure.new_return_values(Gimp.PDBStatusType.CANCEL, GLib.Error())
-
-    palette   = config.get_property("palette")
-    file      = config.get_property("file")
-    comment   = config.get_property("comment")
-    read_only = config.get_property("read-only")
-
-    if file is None or file.peek_path() is None:
-        error = 'No file given'
-        return procedure.new_return_values(Gimp.PDBStatusType.CALLING_ERROR,
-                                           GLib.Error(error))
-
-    tempdir = tempfile.mkdtemp('python-fu-palette-export-as-kpl')
-
-    kplfile = zipfile.ZipFile(file.peek_path() + '.tmpsave', 'w', compression=zipfile.ZIP_STORED)
 
     write_file_str(kplfile, 'mimetype', 'application/x-krita-palette') # must be the first file written
 
     # Filling in palette
     xml_palette = ET.Element('ColorSet')
     a = xml_palette.attrib
-    if comment != "":
+    if comment:
         a['comment'] = comment
     a['name'] = palette.get_name()
     a['version'] = "1.0"
@@ -139,16 +100,64 @@ def palette_kpl_export(procedure, config, data):
         xml = ET.tostring(xml_palette, encoding='UTF-8')
         write_file_str(kplfile, 'colorset.xml', xml)
 
+    return success
+
+def palette_kpl_export(procedure, config, data):
+    runmode = config.get_property("run-mode")
+
+    if runmode == Gimp.RunMode.INTERACTIVE:
+        gi.require_version('GimpUi', '3.0')
+        from gi.repository import GimpUi
+        gi.require_version('Gtk', '3.0')
+        from gi.repository import Gtk
+
+        GimpUi.init('python-fu-palette-export-as-kpl')
+        dialog = GimpUi.ProcedureDialog(procedure=procedure, config=config)
+
+        # Fill the dialog.
+        config.set_property("palette", None)
+        config.set_property("file", None)
+
+        dialog.get_label ("options-label", _("Options"), False, False)
+        hbox = dialog.fill_box ("options-box", ["comment", "read-only"])
+        dialog.fill_frame("options-frame", "options-label", False, "options-box")
+
+        dialog.fill (["palette", "file", "options-frame"])
+        dialog.set_ok_label (_("_Export"))
+
+        if not dialog.run():
+            dialog.destroy()
+            return procedure.new_return_values(Gimp.PDBStatusType.CANCEL, GLib.Error())
+
+    palette   = config.get_property("palette")
+    file      = config.get_property("file")
+    comment   = config.get_property("comment")
+    read_only = config.get_property("read-only")
+
+    if file is None or file.peek_path() is None:
+        error = 'No file given'
+        return procedure.new_return_values(Gimp.PDBStatusType.CALLING_ERROR,
+                                           GLib.Error(error))
+
+    tmpsave = file.peek_path() + '.tmpsave'
+    kplfile = zipfile.ZipFile(tmpsave, 'w', compression=zipfile.ZIP_STORED)
+    try:
+        success = write_kpl(palette, comment, read_only, kplfile)
         kplfile.close()
-        os.rmdir(tempdir)
+    except Exception:
+        # don't leave half a file next to the user's own
+        kplfile.close()
+        os.remove(tmpsave)
+        raise
+
+    if success:
         if os.path.exists(file.peek_path()):
             os.remove(file.peek_path()) # win32 needs that
-        os.rename(file.peek_path() + '.tmpsave', file.peek_path())
+        os.rename(tmpsave, file.peek_path())
 
         return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
     else:
-        kplfile.close()
-        os.rmdir(tempdir)
+        os.remove(tmpsave)
         return procedure.new_return_values(Gimp.PDBStatusType.EXECUTION_ERROR,
                                            GLib.Error('File exporting failed: {}'.format(file.get_path())))
 
