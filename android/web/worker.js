@@ -116,7 +116,7 @@ function fix(p, f, lv) {
   const q = give(m.data);
   if (f.k === 'copy') E.copy(p, w, h, q, m.x, m.y, m.w, m.h, Math.round(f.dx * k), Math.round(f.dy * k), f.blend ? 1 : 0);
   /* three times, the rim of the shadow is not gone at once */
-  else if (f.k === 'shade') for (let i = 0; i < 3; i++) E.unshade(p, w, h, q, m.x, m.y, m.w, m.h, f.v / 100);
+  else if (f.k === 'shade') for (let i = 0; i < 3; i++) E.unshade(p, w, h, q, m.x, m.y, m.w, m.h, f.v / 100, i);
   else E.mark(p, w, h, q, m.x, m.y, m.w, m.h, MARKS[f.k], f.k === 'red' ? .4 : f.v / 100, f.k === 'blur' ? Math.max(.6, L * f.v / 6000) : Math.max(.7, L / 1500));
   E.release(q);
   return p;
@@ -174,7 +174,18 @@ function area(o, lv) {
   const out = take(t, w * h); E.release(s); E.release(i); E.release(t);
   return { x: 0, y: 0, w, h, data: out };
 }
-function portrait(p, o, lv) {
+/* what the user has changed about it: [to the right, down, size, soft edge], from -1 to 1 */
+function changed(m, ar, unit, w, h) {
+  if (!ar || !ar.some((v) => v)) return m;
+  let l = m.w, r = -1, t = m.h, b = -1;
+  for (let y = 0, i = 0; y < m.h; y++) for (let x = 0; x < m.w; x++, i++) if (m.data[i]) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; b = y; }
+  if (r < l) return m;
+  const reach = E.mask_reach(...ar, unit, Math.max(r - l, b - t) + 1), x = Math.max(0, m.x + l - reach), y = Math.max(0, m.y + t - reach), W = Math.min(w, m.x + r + 1 + reach) - x, H = Math.min(h, m.y + b + 1 + reach) - y, big = new Uint8Array(W * H);
+  for (let j = t; j <= b; j++) big.set(m.data.subarray(j * m.w + l, j * m.w + r + 1), (j + m.y - y) * W + l + m.x - x);
+  const q = give(big); E.move_mask(q, W, H, ...ar, unit); const data = take(q, W * H); E.release(q);
+  return { x, y, w: W, h: H, data };
+}
+function portrait(p, o, lv, where) {
   const { w, h, data } = levels[lv], k = scale(lv), f = faces[o.f] && faces[o.f].map((v) => v * k), n = o.n === 'Color of clothes' ? 8 : JOBS.indexOf(o.n);
   let m, radius = Math.min(levels[2].w, levels[2].h) / 90, color = o.color ? parseInt(o.color.slice(1), 16) : -1;
   if (o.f === -2) m = area(o, lv);
@@ -185,6 +196,8 @@ function portrait(p, o, lv) {
     radius = Math.min(Math.max(.06 * frame(faces[o.f]).size, 2), 80);
   } else if (o.s && o.s.length) m = brushed(o.s, k, w, h, .5);
   if (!m) return p;
+  { const g = f || (faces[o.p] && faces[o.p].map((v) => v * k)); m = changed(m, o.ar, g ? frame(g).size : Math.min(w, h) / 5, w, h); }
+  if (where) return m;
   if (n === 11 && f) { if (!(o.f in necks)) { const l = levels[1], q = give(l.data), a = floats(faces[o.f].map((v) => v * scale(1))); necks[o.f] = E.neck(q, l.w, l.h, a); E.release(q); E.release(a); } color = necks[o.f]; }
   const q = give(m.data);
   E.portrait(p, w, h, q, m.x, m.y, m.w, m.h, n, Math.max(1, Math.round(radius * k)), o.v / 100, color);
@@ -204,7 +217,7 @@ function nodes(doc, lv) {
   const { w, h } = levels[lv], hid = doc.hid || {}, out = [];
   if (!hid.fix) (doc.fix || []).forEach((f, i, a) => out.push([f.key, (p) => fix(p, f, lv), i === a.length - 1]));
   if (doc.bg && mask && !hid.bg) out.push([JSON.stringify([doc.bg, mask.id, doc.edge]), (p) => { background(p, doc, lv); return p; }, true]);
-  if (!hid.port) (doc.port || []).forEach((o, i, a) => out.push([JSON.stringify([o.n, o.f, o.v, o.color, o.area, o.key]), (p) => portrait(p, o, lv), i === a.length - 1]));
+  if (!hid.port) (doc.port || []).forEach((o, i, a) => out.push([JSON.stringify([o.n, o.f, o.v, o.color, o.area, o.ar, o.key]), (p) => portrait(p, o, lv), i === a.length - 1]));
   const fun = Object.entries(doc.fun || {}).filter(([i, o]) => faces[i] && Object.values(o.a).some((v) => v));
   if (fun.length && !hid.fun) out.push([JSON.stringify(fun), (p) => { for (const [i, o] of fun) funny(p, w, h, scale(lv), faces[i], o); return p; }, true]);
   return [...out, ...steps(doc, Math.max(w, h)).map(([k, list]) => [k, (p) => run(p, w, h, list)])];
@@ -299,6 +312,13 @@ onmessage = async ({ data: m }) => {
     else if (m.do === 'edge') { const s = give(m.mask.data), i = give(m.data), t = E.mem(m.w * m.h); E.refine(s, m.mask.w, m.mask.h, i, t, m.w, m.h, Math.max(2, Math.max(m.mask.w, m.mask.h) / 160), 0, .16); const a = take(t, m.w * m.h); E.release(s); E.release(i); E.release(t); r = crop(m.data, a, m.w, m.h); }
     else if (m.do === 'previews') r = previews(m);
     else if (m.do === 'part') { const f = faces[m.face], [x, y, w, h] = areaOf(f, levels[2].w, levels[2].h), a = floats(f), t = E.mem(Math.max(1, w * h)); r = { there: !!E.part_mask(a, JOBS.indexOf(m.name), t, x, y, w, h) }; E.release(a); E.release(t); }
+    /* the line around the effects, for the moment when they are moved */
+    else if (m.do === 'where') {
+      const { w, h } = levels[1], data = new Uint8Array(w * h);
+for (const o of m.list) { const a = portrait(0, o, 1, true); if (a && a.data) for (let y = 0, i = 0; y < a.h; y++) for (let x = 0; x < a.w; x++, i++) { const q = (y + a.y) * w + x + a.x; if (a.data[i] > data[q]) data[q] = a.data[i]; } }
+      r = { line: { w, h, data, line: true } };
+    }
+    else if (m.do === 'eyes') { const { w, h, data } = levels[1], p = give(data), k = scale(1), a = floats(faces[m.face].map((v) => v * k)); r = { open: E.eyes_open(p, w, h, a) }; E.release(p); E.release(a); }
     else if (m.do === 'box') { const a = floats(faces[m.face]), o = E.mem(24), ok = E.fx_box(a, FX.indexOf(m.name), m.amount / 100, o); r = { box: ok ? Array.from(new Float32Array(E.memory.buffer, o, 6)) : null }; E.release(a); E.release(o); }
     else if (m.do === 'render') r = render(m.doc, m.level);
     else if (m.do === 'cut') r = { ...levels[m.level], data: null, mask: soft(m.doc, m.level) };

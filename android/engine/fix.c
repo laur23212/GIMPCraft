@@ -467,7 +467,7 @@ smudge (u8 *image, int w, int h, const float *points, int n, float radius, float
  *  on over it. What is finer than the shadow, like wood or grass, stays as it is.
  */
 EXPORT (unshade) void
-unshade (u8 *image, int w, int h, const u8 *mask, int mx, int my, int mw, int mh, float amount)
+unshade (u8 *image, int w, int h, const u8 *mask, int mx, int my, int mw, int mh, float amount, int rest)
 {
   int    margin = MAX (mw, mh) / 4 + 8;
   int    ox = MAX (0, mx - margin), oy = MAX (0, my - margin), ow = MIN (w, mx + mw + margin) - ox, oh = MIN (h, my + mh + margin) - oy;
@@ -526,14 +526,19 @@ unshade (u8 *image, int w, int h, const u8 *mask, int mx, int my, int mw, int mh
             gx = CLAMP ((x - ox + 0.5f) / f - 0.5f, 0.0f, W - 1.0f); gy = CLAMP ((y - oy + 0.5f) / f - 0.5f, 0.0f, H - 1.0f);
             ix = (int) gx; iy = (int) gy; jx = MIN (ix + 1, W - 1); jy = MIN (iy + 1, H - 1); gx -= ix; gy -= iy;
 #define AT(q, s, o) ((q[(size_t) (iy * W + ix) * s + o] * (1 - gx) + q[(size_t) (iy * W + jx) * s + o] * gx) * (1 - gy) + (q[(size_t) (jy * W + ix) * s + o] * (1 - gx) + q[(size_t) (jy * W + jx) * s + o] * gx) * gy)
-            for (c = 0; c < 3; c++)
-              {
-                float low = AT (a, 1, c * n) * table[p[c]] + AT (b, 1, c * n), d = CLAMP (AT (light, 4, c) - low, 0.0f, 1.9f);
+            {
+              float d[3], most = 0.0f;
 
-                /*  a shadow is not that dark, a black sleeve is  */
-                d *= 1.0f - gimp_portrait_step (1.35f, 1.85f, d);
-                p[c] = byte ((p[c] + 2.0f) * expf (m * d) - 2.0f);
-              }
+              for (c = 0; c < 3; c++)
+                {
+                  float low = AT (a, 1, c * n) * table[p[c]] + AT (b, 1, c * n);
+
+                  d[c] = CLAMP (AT (light, 4, c) - low, 0.0f, 1.9f); most = MAX (most, d[c]);
+                }
+              /*  a shadow is not that dark, a black sleeve is. What is left of one is hardly dark  */
+              m *= 1.0f - (rest ? gimp_portrait_step (0.35f, 0.70f, most) : gimp_portrait_step (1.25f, 1.60f, most));
+              for (c = 0; c < 3; c++) p[c] = byte ((p[c] + 2.0f) * expf (m * d[c]) - 2.0f);
+            }
 #undef AT
           }
     }

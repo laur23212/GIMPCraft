@@ -14,7 +14,7 @@
  *          Hair belongs to a person as well, in p.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | Android faces | created
  */
-import { P, put, faces, addBlob, previews, wearBox, hasPart, newId } from './photo.js';
+import { P, put, faces, addBlob, previews, wearBox, hasPart, eyesOpen, whereIs, newId } from './photo.js';
 import { V, hitZoom, draw, near, recenter } from './view.js';
 import { net } from './phone.js';
 import { findFaces, frame, nearest, wearAt, placeOf, FX } from './faces.js';
@@ -30,12 +30,12 @@ const JOB = {
   'Pimples and spots': { heal: 24, hint: 'Tap on a spot' }, 'Stray hairs, straps, tags': { heal: 16, hint: 'Paint over what should go' },
   'Brighter eyes': { v: 70, b: .12 }, 'Fewer dark circles': { v: 60, b: .18 }, 'Smudged mascara': { v: 90, b: .15 }, 'Whiter teeth': { v: 70, b: .1 },
   'Lip color': { v: 70, b: .1, colors: hex('b5303c d64550 d9707a c97b6f 9c4a4a 7a2436 e0457b b03a86 8d5a4c e8896a 5b1f3a d98a94') }, 'Blush': { v: 50, b: .35, colors: hex('e8808a f09a80 d9667a e0a08a c85a5a d980a8') },
-  'Hair color': { v: 90, b: .3, area: true, hint: 'Tap on the hair', colors: hex('1e1a1a 3b2a20 6b4630 9c6a3c d9b070 e8dcc0 8c2f1c b8552a d95f9c 7a4fb5 3a6fc4 9a9a9e') },
+  'Hair color': { v: 90, b: .3, area: true, hint: 'Tap on the hair', colors: hex('b8552a 8c2f1c 6b4630 9c6a3c d9b070 e8dcc0 1e1a1a 3b2a20 d95f9c 7a4fb5 3a6fc4 9a9a9e') },
   'Color of clothes': { v: 100, b: .4, area: true, hint: 'Tap on the piece of clothing', colors: hex('22242a 7a7d84 e8e6e0 b3262e e07a2e e5c04a 3f7d4a 2f8f94 2b4f9c 6a4a9c d96a94 7a5540') },
-  'Fewer wrinkles in clothes': { v: 80, b: .4, area: true, hint: 'Tap on the piece of clothing' }, 'Push into shape': { push: true }
+  'Fewer wrinkles in clothes': { v: 80, b: .4, area: true, hint: 'Tap on the piece of clothing' }, 'Push into shape': { push: true }, 'Eye direction': { gaze: true }
 };
 export const PORTRAIT = {
-  'Skin': ['Smooth skin', 'Less shine', 'Less redness', 'Less foundation', 'Pimples and spots', 'Stray hairs, straps, tags'], 'Eyes, smile': ['Brighter eyes', 'Fewer dark circles', 'Smudged mascara', 'Whiter teeth'],
+  'Skin': ['Smooth skin', 'Less shine', 'Less redness', 'Less foundation', 'Pimples and spots', 'Stray hairs, straps, tags'], 'Eyes, smile': ['Eye direction', 'Brighter eyes', 'Fewer dark circles', 'Smudged mascara', 'Whiter teeth'],
   'Makeup': ['Lip color', 'Blush'], 'Hair, clothes': ['Hair color', 'Color of clothes', 'Fewer wrinkles in clothes', 'Push into shape'], 'More': ['Back to normal']
 };
 const MOOD = ['Smile', 'Sad', 'Angry', 'Surprised', 'Smug'], SHAPE = FX.slice(0, 8), EYES = ['Sunglasses', 'Heart eyes', 'Star eyes', 'Round glasses', 'Eye patch', 'Superhero'];
@@ -46,7 +46,7 @@ export const FACES = {
   'Shape': SHAPE, 'More': ['Surprise me', 'Back to normal']
 };
 const FUN = [...FACES['Dress up'], ...FACES.Moods], first = (n) => (MOOD.includes(n) ? 80 : n === 'Anime' ? 70 : 60);
-const placed = (n) => { const i = FX.indexOf(n); return (i >= 22 && i <= 33) || i === 35 || i === 38 || i >= 40; };
+const placed = (n) => { const i = FX.indexOf(n); return (i >= 22 && i <= 33) || i === 35 || i === 38 || (i >= 40 && i <= 54); };
 
 /* the faces, looked for when they are needed first */
 export async function look() {
@@ -62,7 +62,7 @@ function crop(f) {
 export const crops = () => { if (!U.crops || U.cropsOf !== P.faces) { U.crops = (P.faces || []).map(crop); U.cropsOf = P.faces; } return U.crops; };
 /* the one in front is chosen first */
 const first_ = () => { const s = (P.faces || []).map((f) => frame(f).size); U.who = s.length > 1 ? s.indexOf(Math.max(...s)) : -1; };
-const has = (i) => (U.topic === 'faces' ? Object.values(fun(i).a).some((v) => v) : U.job ? P.doc.port.some((o) => o.n === U.job && (o.f === i || o.p === i)) : P.doc.port.some((o) => o.f === i || o.p === i));
+const has = (i) => (U.topic === 'faces' ? Object.values(fun(i).a).some((v) => v) : U.job === 'Eye direction' ? looks(i) : U.job ? P.doc.port.some((o) => o.n === U.job && (o.f === i || o.p === i)) : looks(i) || P.doc.port.some((o) => o.f === i || o.p === i));
 /* who is changed: a row above the cards, always there when there are several people */
 export const strip = () => (['portrait', 'faces'].includes(U.topic) && (P.faces || []).length > 1 ? [{ i: -1, n: 'Everyone', on: U.who < 0 }, ...crops().map((img, i) => ({ i, img, n: U.ui.T('Person') + ' ' + (i + 1), on: U.who === i, used: has(i) }))] : []);
 export async function choose(i) {
@@ -72,6 +72,7 @@ export async function choose(i) {
 }
 const all = () => (P.faces || []).map((_, i) => i), chosen = () => (U.who < 0 || !(P.faces || [])[U.who] ? all() : [U.who]);
 export function ring() {
+  if (U.job === 'Eye direction' || (U.shape4 && U.job)) return null;
   if (U.who < 0 || (P.faces || []).length < 2 || !P.faces[U.who]) return null;
   const f = P.faces[U.who], F = frame(f); return [(f[20] + f[304]) / 2, (f[21] + f[305]) / 2, 1.3 * F.size, 1.75 * F.size, Math.atan2(F.r[1], F.r[0])];
 }
@@ -84,21 +85,23 @@ export function touch(x, y) {
 /* portrait */
 const mine = (n) => P.doc.port.filter((o) => o.n === n && (U.who < 0 || o.f === U.who || (o.f < 0 && (o.p ?? U.who) === U.who)));
 const edit = (n, f, quick) => { const m = new Set(mine(n)); put({ port: P.doc.port.map((o) => (m.has(o) ? { ...o, ...f(o) } : o)) }, quick); };
-export const jobOn = (n) => mine(n).length > 0;
+export const jobOn = (n) => (n === 'Eye direction' ? chosen().some(looks) : mine(n).length > 0);
 const wanted = {};
 const make = (n, f, more) => ({ n, f, v: JOB[n].v, ...(JOB[n].colors ? { color: wanted[n] || JOB[n].colors[0] } : {}), s: [], key: newId('k'), ...more });
 
 export async function pickJob(n) {
   const j = JOB[n];
-  if (n === 'Back to normal') return put({ port: P.doc.port.filter((o) => U.who >= 0 && o.f !== U.who && o.p !== U.who) });
-  U.job = n; U.paint = '';
+  if (n === 'Back to normal') return put({ fun: gazeOff(chosen()), port: P.doc.port.filter((o) => U.who >= 0 && o.f !== U.who && o.p !== U.who) });
+  U.job = n; U.paint = ''; U.shape4 = false;
   if (j.heal || j.push) return;
-  await look(); await give(n);
+  await look(); if (j.gaze && !(P.faces || []).length) { U.job = ''; return; }
+  await give(n);
 }
 /* to everyone who is chosen and does not have it yet, as strong as the others have it */
 async function give(n) {
   const j = JOB[n], old = P.doc.port.filter((o) => o.n === n), like = old.length ? { v: old[old.length - 1].v, ...(j.colors ? { color: old[old.length - 1].color } : {}) } : {};
   let list = chosen().filter((i) => !old.some((o) => o.f === i || o.p === i));
+  if (j.gaze) return aimAt(chosen().filter((i) => !looks(i)));
   if (j.area) { if (n === 'Hair color' && list.length) { U.paint = 'tap'; F.ready().catch(() => {}); await hair(list, like); } else if (!mine(n).length) { U.paint = 'tap'; F.ready().catch(() => {}); } return; }
   if (!(P.faces || []).length) { if (!old.length) U.paint = '+'; return; }
   if (!list.length) return;
@@ -133,7 +136,7 @@ export function paintJob(stroke) {
   put({ port: P.doc.port.map((o) => (m.includes(o) ? { ...o, s: [...o.s, s], key: newId('k') } : o)) });
 }
 export function jobMode() {
-  const j = JOB[U.job]; V.over = U.paint === '-' ? 'rgba(255,120,110,.5)' : undefined; V.hold = 0;
+  const j = JOB[U.job]; if (j.gaze || (U.shape4 && mine(U.job).length)) return 'aim'; V.over = U.paint === '-' ? 'rgba(255,120,110,.5)' : undefined; V.hold = 0;
   if (j.push) { V.brush = U.wide || 110; return 'push'; }
   if (j.heal) { V.brush = U.wide || j.heal; return 'paint'; }
   if (U.paint === 'tap') return 'tap';
@@ -141,21 +144,66 @@ export function jobMode() {
   const f = P.faces && P.faces[Math.max(U.who, 0)]; V.brush = U.wide || Math.min(Math.max((f ? frame(f).size : Math.min(P.w, P.h) / 5) * j.b * hitZoom(), 18), 120);
   return 'paint';
 }
-export const resetJob = () => edit(U.job, (o) => { const n = make(o.n, o.f, { area: o.area, p: o.p }); if (JOB[o.n].colors) n.color = JOB[o.n].colors[0]; return n; });
-export const dropJob = () => { const m = new Set(mine(U.job)); put({ port: P.doc.port.filter((o) => !m.has(o)) }); U.job = ''; };
+export const resetJob = () => (U.job === 'Eye direction' ? aim(chosen(), () => [0, 0]) : edit(U.job, (o) => { const n = make(o.n, o.f, { area: o.area, p: o.p }); if (JOB[o.n].colors) n.color = JOB[o.n].colors[0]; return n; }));
+export const dropJob = () => { if (U.job === 'Eye direction') { put({ fun: gazeOff(chosen()) }); U.job = ''; return; } const m = new Set(mine(U.job)); put({ port: P.doc.port.filter((o) => !m.has(o)) }); U.job = ''; };
 export function jobSheet() {
   const n = U.job, j = JOB[n], m = mine(n), o = m[0], cards = [], brush = () => range('Brush size', Math.round(V.brush), (v) => { U.wide = V.brush = v; }, 8, 180);
   jobMode();
+  if (j.gaze) return gazeSheet();
+  if (U.shape4 && o) return areaSheet(o); U.shape4 = false;
   if (j.push) return fixSheet([], 'Push into shape');
   if (j.heal) return { cards: [{ n: 'Brush size', d: D.spot, on: true, val: '' + Math.round(V.brush), pick: () => {} }], slider: brush(), hint: j.hint };
   const mode = (k) => ({ on: U.paint === k, pick: () => { U.paint = U.paint === k ? '' : k; U.wide = 0; if (k === 'tap') F.ready().catch(() => {}); } });
   if (j.area) cards.push({ n: 'Tap on it', d: D.tap, ...mode('tap') });
   if (j.colors) { const c = o ? o.color : wanted[n] || j.colors[0], set = (x) => { wanted[n] = x; if (mine(n).length) edit(n, () => ({ color: x })); }; cards.push(...j.colors.map((x) => ({ sw: x, on: c === x, pick: () => set(x) })), { n: 'Any color', d: D.pick, pick: () => U.ui.anyColor(c, set) }); }
-  const ways = [{ n: 'Paint more', d: D.brush, ...mode('+') }, { n: 'Rub away', d: D.eraser, ...mode('-') }];
+  const ways = [...(o ? [{ n: 'Change the area', d: D.size, on: false, pick: () => { U.paint = ''; U.shape4 = true; U.side = 2; } }] : []), { n: 'Paint more', d: D.brush, ...mode('+') }, { n: 'Rub away', d: D.eraser, ...mode('-') }];
   if (U.who >= 0 && o && o.f >= 0 && P.doc.port.some((x) => x.n === n && x.f !== U.who && x.f >= 0)) ways.push({ n: 'Only this person', d: D.person, pick: () => put({ port: P.doc.port.filter((x) => x.n !== n || x.f === U.who) }) });
   /* a color comes first, but not before there is something to color */
   const hint = U.paint === 'tap' ? j.hint : U.paint === '+' ? 'Paint over the place' : U.paint === '-' ? 'Rub over what does not belong' : '';
   return { cards: o ? [...cards, ...ways] : [...ways, ...cards], slider: U.paint === '+' || U.paint === '-' ? brush() : o ? range('How much', o.v, (v) => edit(n, () => ({ v }), true)) : null, hint };
+}
+
+/* where the eyes look: a face effect like the funny ones, one for each eye. The place is
+ * the sine of the angle to the camera, 0, 0 looks into it, see gimpfacegaze.h */
+const GAZE = ['Gaze left', 'Gaze right'], SIDE = .62, UP = .34;
+const only = (o, names) => Object.fromEntries(Object.entries(o).filter(([k]) => names.includes(k)));
+const looks = (i) => GAZE.some((n) => fun(i).a[n]);
+const gazeOff = (list) => { const out = { ...P.doc.fun }; for (const i of list) if (out[i]) out[i] = { a: without(out[i].a, GAZE), p: without(out[i].p, GAZE) }; return out; };
+/* the eyes that are moved. In a mirrored photo the left one is the right one */
+const eyes = () => (U.eye === undefined || U.eye < 0 ? GAZE : [GAZE[P.doc.geo.flip < 0 ? 1 - U.eye : U.eye]]);
+const gazeAt = () => { for (const i of chosen()) for (const n of eyes()) if (fun(i).a[n]) return fun(i).p[n] || [0, 0, 0, 0]; return [0, 0, 0, 0]; };
+const aim = (list, f, quick) => setFun(list, (o) => { const a = { ...o.a }, p = { ...o.p }; for (const n of eyes()) { const [x, y] = f(p[n] || [0, 0]); a[n] = 100; const far = Math.max(1, Math.hypot(x / SIDE, y / UP)); p[n] = [x / far, y / far, 0, 0]; } return { a, p }; }, quick);
+async function aimAt(list) {
+  U.eye = -1; U.axis = 0;
+  if (!list.length) return;
+  const open = await Promise.all(list.map(eyesOpen)), can = list.filter((_, k) => open[k]);
+  if (!can.length) { U.job = ''; return U.ui.toast('The eyes are closed, or too small'); }
+  aim(can, () => [0, 0]);
+  if (can.length === 1) { const f = P.faces[can[0]], F = frame(f); near(F.x, F.y, F.size * .8); }
+}
+/* the area of an effect: [to the right, down, size, soft edge], all from -1 to 1 */
+const AREA = ['Left or right', 'Up or down', 'Smaller or larger', 'Sharp or soft edge'];
+const setArea = (f) => { edit(U.job, (o) => ({ ar: f(o.ar || [0, 0, 0, 0]).map((v) => Math.min(Math.max(v, -1), 1)) }), true); areaLine(); };
+let lineOf = '';
+/* a line around the effect. Without it one would not see what a soft one is doing */
+export async function areaLine() {
+  const list = U.topic === 'portrait' && U.shape4 && U.job ? mine(U.job) : [], key = JSON.stringify(list.map((o) => [o.key, o.f, o.ar]));
+  if (!list.length) { if (lineOf) { lineOf = ''; U.ui.mask(P.doc.mask); } return false; }
+  if (key !== lineOf) { lineOf = key; const m = await whereIs(list); if (lineOf === key) U.ui.mask(m); }
+  return true;
+}
+function areaSheet(o) {
+  const ar = o.ar || [0, 0, 0, 0], i = U.side ?? 2, flip = i ? 1 : P.doc.geo.flip;
+  return { cards: [{ n: 'Done', d: D.keep, pick: () => { U.shape4 = false; } }, ...[2, 3, 0, 1].map((k) => ({ n: AREA[k], d: [D.sides, D.updown, D.size, D.blur][k] || D.looks, on: i === k, val: ar[k] ? (ar[k] > 0 ? '+' : '') + Math.round(ar[k] * 100) : '', pick: () => { U.side = k; } })), { n: 'As it was found', d: D.none, on: !ar.some((v) => v), pick: () => edit(U.job, () => ({ ar: undefined })) }],
+    slider: range(AREA[i], Math.round(ar[i] * 100) * flip, (v) => setArea((a) => a.map((w, k) => (k === i ? v / 100 * flip : w))), -100), hint: 'Drag on the photo to move the effect' };
+}
+V.on.aim = (dx, dy) => {
+  if (U.job !== 'Eye direction') { const o = mine(U.job)[0], g = o && P.faces && P.faces[o.f >= 0 ? o.f : o.p], u = (g ? frame(g).size : Math.min(P.w, P.h) / 5) * .5; if (o) setArea((a) => [a[0] + dx / u, a[1] + dy / u, a[2], a[3]]); return; }
+  const i = chosen().find(looks); if (i === undefined) return; const F = frame(P.faces[i]), s = F.size * F.size * .8; aim(chosen().filter(looks), ([x, y]) => [x + (dx * F.r[0] + dy * F.r[1]) / s, y + (dx * F.d[0] + dy * F.d[1]) / s], true); };
+function gazeSheet() {
+  const p = gazeAt(), flip = P.doc.geo.flip, one = (n, k) => ({ n, d: D.look, on: (U.eye ?? -1) === k, pick: () => { U.eye = k; } }), axis = U.axis || 0, most = axis ? UP : SIDE;
+  return { cards: [{ n: 'To the camera', d: D.aim, on: !p[0] && !p[1], pick: () => aim(chosen().filter(looks), () => [0, 0]) }, { n: 'Left or right', d: D.sides, on: !axis, pick: () => { U.axis = 0; } }, { n: 'Up or down', d: D.updown, on: !!axis, pick: () => { U.axis = 1; } }, one('Both eyes', -1), one('Left eye', 0), one('Right eye', 1)],
+    slider: range(axis ? 'Up or down' : 'Left or right', Math.round(p[axis] / most * 100 * (axis ? 1 : flip)), (v) => aim(chosen().filter(looks), ([x, y]) => (axis ? [x, v / 100 * most] : [v / 100 * most * flip, y]), true), -100), hint: 'Drag on the photo, the eyes follow your finger' };
 }
 
 /* fun faces */
@@ -166,7 +214,7 @@ const rivals = (n) => [MOOD, HAT, EYES].find((l) => l.includes(n)) || [];
 export const funOn = (n) => (SHAPE.includes(n) ? (U.shape || SHAPE[0]) === n : !!amount(n));
 export async function pickFun(n) {
   if (!await look()) return;
-  if (n === 'Back to normal') { V.sel = ''; return setFun(chosen(), () => ({ a: {}, p: {} })); }
+  if (n === 'Back to normal') { V.sel = ''; return setFun(chosen(), (o) => ({ a: only(o.a, GAZE), p: only(o.p, GAZE) })); }
   if (SHAPE.includes(n)) { U.shape = n; return; }
   if (n === 'Surprise me') {
     const any = (l) => { const free = l.filter((x) => !amount(x)); return free[Math.floor(Math.random() * free.length)]; };

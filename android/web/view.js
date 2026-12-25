@@ -138,6 +138,7 @@ export function showMask(mask) {
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
     if (data[i] < 128) continue;
     const edge = x < 2 || y < 2 || x > w - 3 || y > h - 3 || data[i - 2] < 128 || data[i + 2] < 128 || data[i - 2 * w] < 128 || data[i + 2 * w] < 128;
+    if (mask.line && !edge) continue;
     p[4 * i] = edge ? 90 : 56; p[4 * i + 1] = edge ? 190 : 164; p[4 * i + 2] = 255; p[4 * i + 3] = edge ? 255 : 92;
   }
   overlay = overlay && overlay.width === w && overlay.height === h ? overlay : new OffscreenCanvas(w, h);
@@ -219,6 +220,7 @@ function down(e) {
   else if (V.mode === 'draw') { const q = inPhoto(...p), z = hitZoom(); live = { id: V.on.drawId(), stroke: { n: V.pen.n, c: V.pen.c, w: V.pen.w / z, p: [...q] } }; g = { what: 'draw', last: q, z }; draw(); }
   else if (V.mode === 'paint') { const q = inPhoto(...p), z = hitZoom(); live = { id: '', over: V.over || 'rgba(56,164,255,.5)', stroke: { w: V.brush / z, p: [...q] } }; g = { what: 'draw', last: q, z }; loupe = p; draw(); }
   else if (V.mode === 'push') { g = { what: 'push', last: inPhoto(...p), z: hitZoom() }; V.on.pushStart(); loupe = p; if (V.hold) { const f = () => { if (g && g.what === 'push') { V.on.pushed(g.last, g.last, V.brush / g.z); g.t = setTimeout(f, 60); } }; g.t = setTimeout(f, 120); } }
+  else if (V.mode === 'aim') { const q = inPhoto(...p); g = { what: 'aim', last: q }; }
   else if (V.mode === 'mask+' || V.mode === 'mask-') { g = { what: 'mask', last: p }; V.on.maskStart(); brushMask(p, p); }
   else if (V.mode === 'box') g = { what: 'box', p };
   else if (V.mode === 'move') {
@@ -234,7 +236,7 @@ function startTwo() {
   const on = it && V.items && V.mode === 'move' && [a, b, m].some((p) => { const h = hit(...p, s); return h && h.id === it.id; });
   two = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), a: Math.atan2(b[1] - a[1], b[0] - a[0]), m, zoom: V.zoom, x: V.x, y: V.y, it: on ? it : null, at: on ? inPhoto(...m) : null };
 }
-function abandon() { if (live) { if (!live.over) V.on.drawStop(); live = null; } if (g && g.what === 'push') { clearTimeout(g.t); V.on.pushStop(); } if (g && g.what === 'mask') V.on.maskStop(false); else if (g && ['item', 'turn', 'crop'].includes(g.what)) settle(); g = null; box = loupe = null; guides = []; draw(); }
+function abandon() { if (live) { if (!live.over) V.on.drawStop(); live = null; } if (g && g.what === 'push') { clearTimeout(g.t); V.on.pushStop(); } if (g && g.what === 'mask') V.on.maskStop(false); else if (g && ['item', 'turn', 'crop', 'aim'].includes(g.what)) settle(); g = null; box = loupe = null; guides = []; draw(); }
 
 function move(e) {
   if (!fingers.has(e.pointerId)) return;
@@ -262,6 +264,7 @@ function move(e) {
     if (live.over) loupe = p;
     draw();
   } else if (g.what === 'push') { const q = inPhoto(...p); if (!V.hold) V.on.pushed(g.last, q, V.brush / g.z); g.last = q; loupe = p; draw(); }
+  else if (g.what === 'aim') { const q = inPhoto(...p); V.on.aim(q[0] - g.last[0], q[1] - g.last[1]); g.last = q; }
   else if (g.what === 'mask') { brushMask(g.last, p); g.last = p; }
   else if (g.what === 'box') { box = [Math.min(p[0], g.p[0]), Math.min(p[1], g.p[1]), Math.abs(p[0] - g.p[0]), Math.abs(p[1] - g.p[1])]; draw(); }
   else if (g.what === 'pan') { if (V.zoom > 1) { V.x = g.x + p[0] - g.p[0]; V.y = g.y + p[1] - g.p[1]; draw(); } }
@@ -304,6 +307,7 @@ function up(e) {
   else if (quick && h && h.what === 'copy') V.on.copy(h.it.id);
   else if (quick && h && (h.what === 'edit' || (h.what === 'item' && h.again))) V.on.edit(h.it.id);
   else if (quick && h && h.it && ['item', 'pan'].includes(h.what)) V.on.select(h.it.id);
+  else if (quick && V.mode === 'aim' && V.on.touch) V.on.touch(...inPhoto(...p));
   else if (quick && V.mode === 'tap') { const q = inPhoto(...p); if (q[0] >= 0 && q[1] >= 0 && q[0] < P.w && q[1] < P.h) V.on.tap(...q); }
   else if (quick && h && h.what === 'pan') { if (Date.now() - lastTap < 320) { V.zoom = V.zoom > 1 ? 1 : 2.5; V.x = V.zoom > 1 ? (W / 2 - p[0]) * 1.5 : 0; V.y = V.zoom > 1 ? (H / 2 - p[1]) * 1.5 : 0; keepIn(); lastTap = 0; } else { lastTap = Date.now(); if (V.sel) V.on.select(''); else if (V.on.touch) V.on.touch(...inPhoto(...p)); } }
   settle(); tap = null; draw(); V.on.changed();

@@ -2,7 +2,7 @@
  *
  * exports: P (state), doc(), put(), undo(), redo(), openBlob(), openProject(),
  *          preview(), full(), thumbs(), histogram(), cutPicture(),
- *          faces(), addBlob(), removeThing(), moveThing(), previews(), wearBox(), hasPart(),
+ *          faces(), addBlob(), removeThing(), moveThing(), previews(), wearBox(), hasPart(), eyesOpen(), whereIs(),
  *          lean(), lookOf(), cutOther(), DB
  * used_by: app.js, view.js, sheets.js, finder.js
  * rules:   A document is never changed, always replaced: undo keeps the old ones.
@@ -110,6 +110,8 @@ export async function cutOther(bitmap, mask) {
 }
 export const previews = async (face, names, size) => (await ask({ do: 'previews', face, names, size })).list;
 export const wearBox = async (face, name, amount) => (await ask({ do: 'box', face, name, amount })).box;
+export const whereIs = async (list) => (await ask({ do: 'where', list })).line;
+export const eyesOpen = async (face) => (await ask({ do: 'eyes', face })).open;
 export const hasPart = async (face, name) => (await ask({ do: 'part', face, name })).there;
 
 /* the document */

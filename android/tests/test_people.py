@@ -152,6 +152,18 @@ def main():
         g.click('#chips [data-do=out]'); undo_all()
         g.click('#who [data-f="-1"]'); idle(); chip('Hair, clothes'); card('Hair color'); shot('hair'); check('hair belongs to its person', doc('.port.map(o => o.p)') == [0, 1], str(doc('.port.map(o => o.p)')))
         g.click('#chips [data-do=out]') if g.locator('#chips [data-do=out]').count() else None; undo_all()
+        # where the eyes look, and the area of an effect
+        g.click('#who [data-f="0"]'); idle(); chip('Eyes, smile'); card('Eye direction'); a = picture()
+        check('the eyes look into the camera at once', doc(".fun[0].a") == {'Gaze left': 100, 'Gaze right': 100} and doc(".fun[0].p['Gaze left'].slice(0, 2)") == [0, 0], str(doc('.fun')))
+        box = g.locator('canvas').first.bounding_box(); g.mouse.move(box['x'] + 150, box['y'] + 300); g.mouse.down()
+        for i in range(8): g.mouse.move(box['x'] + 150 + i * 6, box['y'] + 300)
+        g.mouse.up(); idle(); now = picture(); shot('gaze'); eyes_only = change(a, now, (0, int(h * .6), w, h))
+        check('and follow the finger', doc(".fun[0].p['Gaze left'][0]") > .1 and change(a, now, left) > .01 and eyes_only == 0 and change(a, now, right) == 0, f"{doc('.fun[0].p')} {change(a, now, left):.3f}")
+        card('Left eye'); card('To the camera'); check('one eye alone', doc(".fun[0].p['Gaze left'][0]") == 0 and doc(".fun[0].p['Gaze right'][0]") > .1, str(doc('.fun[0].p')))
+        g.click('#chips [data-do=off]'); idle(); check('the eyes are as before', change(before, picture()) == 0); undo_all()
+        g.click('#who [data-f="0"]'); idle(); chip('Makeup'); card('Blush'); a = picture(); card('Change the area'); r = g.locator('.track').bounding_box(); g.mouse.click(r['x'] + r['width'] * .9, r['y'] + 28); idle()
+        now = picture(); shot('area'); check('an effect can be made larger', doc('.port[0].ar[2]') > .5 and change(before, now, left) > 1.3 * change(before, a, left), f"{change(before, a, left):.3f} {change(before, now, left):.3f}")
+        card('As it was found'); check('and as it was', change(a, picture()) == 0); undo_all()
         g.click('#back'); idle()
 
         # retouch

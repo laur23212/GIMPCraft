@@ -1,6 +1,7 @@
 /* people.c — Portraits and funny faces, with the code of the desktop.
  *
- * exports: part_mask(), portrait(), neck(), look_of(), take_look(), face_fx(), fx_box()
+ * exports: part_mask(), portrait(), neck(), look_of(), take_look(), face_fx(), fx_box(),
+ *          eyes_open(), move_mask()
  * used_by: web/worker.js
  * related: app/core/gimpfaceeffects.c, app/operations/gimpportrait.h and the masks in
  *          app/core/gimpimage-faces.c: they are included, not copied
@@ -14,6 +15,7 @@
 
 #include "../../app/core/gimpfaceeffects.c"
 #include "../../app/operations/gimpportrait.h"
+#include "../../app/core/gimpmaskarea.h"
 /*  the rings of points and draw_part(), taken out of gimpimage-faces.c by build.sh  */
 #include "face-parts.h"
 
@@ -85,6 +87,30 @@ part_mask (const GimpFace *face, int job, u8 *out, int x, int y, int w, int h)
   free (pixels);
   cairo_surface_destroy (surface);
   return 1;
+}
+
+
+/*  Moves, resizes and softens a mask, which has space for that around it. The values
+ *  are those of a GimpMaskArea
+ */
+EXPORT (move_mask) void
+move_mask (u8 *mask, int w, int h, float x, float y, float size, float soft, float unit)
+{
+  GimpMaskArea area = { x, y, size, soft };
+  size_t       n = (size_t) w * h, i;
+  float       *src = get (n * sizeof (float)), *dest = get (n * sizeof (float));
+
+  for (i = 0; i < n; i++) src[i] = mask[i] / 255.0f;
+  gimp_mask_area_apply (src, dest, w, h, &area, unit);
+  for (i = 0; i < n; i++) mask[i] = byte (dest[i] * 255.0f);
+  free (src); free (dest);
+}
+EXPORT (mask_reach) int
+mask_reach (float x, float y, float size, float soft, float unit, int large)
+{
+  GimpMaskArea area = { x, y, size, soft };
+
+  return gimp_mask_area_get_reach (&area, unit, large);
 }
 
 
@@ -346,6 +372,64 @@ sample_bytes (const u8 *src, int w, int h, double x, double y, float *color)
     color[c] = ((a[c] * (1 - fx) + a[4 * x1 + c] * fx) * (1 - fy) + (b[c] * (1 - fx) + b[4 * x1 + c] * fx) * fy) / 255.0f;
 }
 
+/*  The part of the photo an eye needs, as floats  */
+static float *
+get_eye (const u8 *image, int w, int h, const GimpFace *face, int i, int *x, int *y, int *W, int *H)
+{
+  const float *a = face->points[eye_points[i][0][0]], *b = face->points[eye_points[i][0][EYE_N_LID - 1]];
+  float        reach = hypotf (b[0] - a[0], b[1] - a[1]) * 1.15f + 4.0f, *f;
+  int          r, c;
+
+  *x = MAX (0, (int) ((a[0] + b[0]) / 2 - reach)); *y = MAX (0, (int) ((a[1] + b[1]) / 2 - reach));
+  *W = MIN (w, (int) ((a[0] + b[0]) / 2 + reach) + 1) - *x; *H = MIN (h, (int) ((a[1] + b[1]) / 2 + reach) + 1) - *y;
+  if (*W < 4 || *H < 4) return NULL;
+  f = get ((size_t) *W * *H * 4 * sizeof (float));
+  for (r = 0; r < *H; r++)
+    for (c = 0; c < *W * 4; c++) f[(size_t) r * *W * 4 + c] = image[4 * ((size_t) (r + *y) * w + *x) + c] / 255.0f;
+  return f;
+}
+
+/*  1 for the left eye in the picture and 2 for the right one, when their direction can be changed  */
+EXPORT (eyes_open) int
+eyes_open (const u8 *image, int w, int h, const GimpFace *face)
+{
+  int i, x, y, W, H, found = 0;
+
+  for (i = 0; i < 2; i++)
+    {
+      float *f = get_eye (image, w, h, face, i, &x, &y, &W, &H);
+      Eye    eye;
+
+      if (f && eye_init (&eye, face, i, f, x, y, W, H)) found |= 1 << i;
+      free (f);
+    }
+  return found;
+}
+
+static void
+turn_eyes (u8 *image, int w, int h, const GimpFace *face, const float *amounts, const GimpFacePlace *places)
+{
+  int i, x, y, W, H, r, c, k;
+
+  for (i = 0; i < 2; i++)
+    {
+      int     e = GIMP_FACE_GAZE_LEFT + i;
+      float  *f = amounts[e] > 0.0f ? get_eye (image, w, h, face, i, &x, &y, &W, &H) : NULL;
+      guchar *touched;
+      Eye     eye;
+
+      if (! f) continue;
+      touched = get_empty ((size_t) W * H, 1);
+      if (eye_init (&eye, face, i, f, x, y, W, H))
+        eye_turn (&eye, places[e].x, places[e].y, amounts[e], f, touched, W, H);
+      for (r = 0; r < H; r++)
+        for (c = 0; c < W; c++)
+          if (touched[(size_t) r * W + c])
+            for (k = 0; k < 3; k++) image[4 * ((size_t) (r + y) * w + c + x) + k] = byte (f[4 * ((size_t) r * W + c) + k] * 255.0f);
+      free (touched); free (f);
+    }
+}
+
 /*  The same as gimp_face_effects_render(), in the bytes of the picture  */
 EXPORT (face_fx) void
 face_fx (u8 *image, int w, int h, const GimpFace *face, const float *amounts, const GimpFacePlace *places)
@@ -355,6 +439,10 @@ face_fx (u8 *image, int w, int h, const GimpFace *face, const float *amounts, co
   u8                   *photo;
   int                   x1, y1, x2, y2, W, H, x, y, i, c, wear = 0, bend = 0;
 
+  turn_eyes (image, w, h, face, amounts, places);
+  for (i = 0; i < GIMP_FACE_GAZE_LEFT && amounts[i] == 0.0f; i++);
+  if (i == GIMP_FACE_GAZE_LEFT) return;
+
   gimp_face_effects_get_area (face, amounts, places, &area);
   x1 = MAX (area.x, 0); y1 = MAX (area.y, 0);
   x2 = MIN (area.x + area.width, w); y2 = MIN (area.y + area.height, h);
@@ -362,7 +450,7 @@ face_fx (u8 *image, int w, int h, const GimpFace *face, const float *amounts, co
   if (W < 2 || H < 2) return;
 
   head_init (&head, face, amounts, places);
-  for (i = 0; i < GIMP_FACE_N_EFFECTS; i++)
+  for (i = 0; i < GIMP_FACE_GAZE_LEFT; i++)
     if (amounts[i] != 0.0f)
       {
         wear |= i >= GIMP_FACE_ANIME;

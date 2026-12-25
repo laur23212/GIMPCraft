@@ -245,7 +245,7 @@ export function layers() {
   if (d.look) out.push({ n: U.ui.T('Look') + ': ' + U.ui.T(d.look), img: U.thumbs[d.look], h: hid.look, eye: flag('look'), del: () => put({ look: '' }), open: () => go('looks', 'Looks') });
   d.tools.map((t, i) => out.push({ i, n: U.ui.T(t.n), d: icon(t.n, 'looks'), h: t.h, eye: () => put({ tools: P.doc.tools.map((x) => (x.n === t.n ? { ...x, h: !x.h } : x)) }), del: () => put({ tools: P.doc.tools.filter((x) => x.n !== t.n) }), open: () => { const k = ['adjust', 'looks'].find((q) => groups(q).some((g) => names(q, g).includes(t.n))); go(k, groups(k).find((g) => names(k, g).includes(t.n))); if (TOOLS[t.n].p) { U.tool = t.n; U.par = 0; } } }));
   if (Object.entries(d.adj).some(([k, v]) => k !== 'auto' && v)) out.push({ n: U.ui.T('Light and colors'), d: D.adjust, h: hid.adj, eye: flag('adj'), del: () => put({ adj: {} }), open: () => go('adjust', 'Easy') });
-  if (Object.values(d.fun).some((o) => Object.values(o.a).some((v) => v))) out.push({ n: U.ui.T('Fun Faces'), d: D.faces, h: hid.fun, eye: flag('fun'), del: () => put({ fun: {} }), open: () => go('faces', 'Dress up') });
+  if (Object.values(d.fun).some((o) => Object.values(o.a).some((v) => v))) out.push({ n: U.ui.T(Object.values(d.fun).some((o) => Object.keys(o.a).some((n) => o.a[n] && !n.startsWith('Gaze'))) ? 'Fun Faces' : 'Eye direction'), d: D.faces, h: hid.fun, eye: flag('fun'), del: () => put({ fun: {} }), open: () => go('faces', 'Dress up') });
   if (d.port.length) out.push({ n: U.ui.T('Portrait') + ': ' + [...new Set(d.port.map((o) => U.ui.T(o.n)))].join(', '), d: D.portrait, h: hid.port, eye: flag('port'), del: () => put({ port: [] }), open: () => go('portrait', 'Skin') });
   if (d.bg) out.push({ n: U.ui.T('Background'), d: D.cutout, h: hid.bg, eye: flag('bg'), del: () => put({ bg: null }), open: () => go('cutout', 'Background') });
   if (d.fix.length) out.push({ n: U.ui.T('Retouch'), d: D.retouch, h: hid.fix, eye: flag('fix'), del: () => put({ fix: [] }), open: () => go('retouch', 'Repair') });
@@ -256,4 +256,4 @@ export function layers() {
 /* how one finger works in the topics with people */
 export const handMode = () => (U.topic === 'retouch' ? fixMode() : U.topic === 'portrait' && U.job ? M.jobMode() : 'move');
 export const parts = () => (U.topic === 'faces' ? M.wearables() : U.topic === 'retouch' ? moved() : []);
-export const { look, strip, choose, ring, resetJob, dropJob, forgetFaces } = M;
+export const { look, strip, areaLine, jobOn, choose, ring, resetJob, dropJob, forgetFaces } = M;

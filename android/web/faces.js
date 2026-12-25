@@ -11,7 +11,7 @@
  */
 const S = 640, M = 192, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 
-export const FX = ['Nose length', 'Nose size', 'Eyes', 'Mouth', 'Lips', 'Face width', 'Chin', 'Forehead', 'Smile', 'Sad', 'Angry', 'Surprised', 'Smug', 'Liar’s nose', 'Tiny face', 'Big mouth', 'Bug eyes', 'Alien', 'Balloon', 'Swirl', 'Strong jaw', 'Anime', 'Cat', 'Dog', 'Bunny', 'Flower crown', 'Crown', 'Angel', 'Devil', 'Santa', 'Sunglasses', 'Heart eyes', 'Star eyes', 'In love', 'Crying', 'Clown', 'Freckles', 'Doll cheeks', 'Mustache', 'Beard', 'Party hat', 'Wizard', 'Top hat', 'Cowboy', 'Pirate', 'Graduate', 'Chef', 'Viking', 'Unicorn', 'Reindeer', 'Round glasses', 'Eye patch', 'Superhero', 'Butterflies', 'Bow tie'];
+export const FX = ['Nose length', 'Nose size', 'Eyes', 'Mouth', 'Lips', 'Face width', 'Chin', 'Forehead', 'Smile', 'Sad', 'Angry', 'Surprised', 'Smug', 'Liar’s nose', 'Tiny face', 'Big mouth', 'Bug eyes', 'Alien', 'Balloon', 'Swirl', 'Strong jaw', 'Anime', 'Cat', 'Dog', 'Bunny', 'Flower crown', 'Crown', 'Angel', 'Devil', 'Santa', 'Sunglasses', 'Heart eyes', 'Star eyes', 'In love', 'Crying', 'Clown', 'Freckles', 'Doll cheeks', 'Mustache', 'Beard', 'Party hat', 'Wizard', 'Top hat', 'Cowboy', 'Pirate', 'Graduate', 'Chef', 'Viking', 'Unicorn', 'Reindeer', 'Round glasses', 'Eye patch', 'Superhero', 'Butterflies', 'Bow tie', 'Gaze left', 'Gaze right'];
 export const JOBS = ['Smooth skin', 'Less redness', 'Less shine', 'Fewer dark circles', 'Brighter eyes', 'Whiter teeth', 'Lip color', 'Blush', 'Hair color', 'Fewer wrinkles in clothes', 'Smudged mascara', 'Less foundation'];
 
 /* a part of the photo in another size, by averaging: R, G, B from 0 to 1 */
@@ -52,7 +52,18 @@ async function detect(net, { w, h, p }, scale, boxes) {
     }
   }
 }
+/* which points of the mesh the first ones of output_left_eye and output_right_eye are */
+const EYES = [[33, 7, 163, 144, 145, 153, 154, 155, 133, 246, 161, 160, 159, 158, 157, 173, 130, 25, 110, 24, 23, 22, 26, 112, 243, 247, 30, 29, 27, 28, 56, 190], [263, 249, 390, 373, 374, 380, 381, 382, 362, 466, 388, 387, 386, 385, 384, 398, 359, 255, 339, 254, 253, 252, 256, 341, 463, 467, 260, 259, 257, 258, 286, 414]];
 const overlap = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return w > 0 && h > 0 ? w * h / (a.w * a.h + b.w * b.h - w * h) : 0; };
+
+/* the box around the points, for a second look: the first one comes from another network,
+ * and what this one tells is exact only when the face is where it expects it */
+const around = (f) => {
+  const a = Math.atan2(f[2 * 263 + 1] - f[67], f[2 * 263] - f[66]), dx = Math.cos(a), dy = Math.sin(a); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+  for (let i = 0; i < 468; i++) { const u = f[2 * i] * dx + f[2 * i + 1] * dy, v = f[2 * i + 1] * dx - f[2 * i] * dy; l = Math.min(l, u); r = Math.max(r, u); t = Math.min(t, v); b = Math.max(b, v); }
+  const u = (l + r) / 2, v = (t + b) / 2, x = u * dx - v * dy, y = u * dy + v * dx, w = r - l, h = b - t;
+  return { x: x - w / 2, y: y - h / 2, w, h, eyes: [[f[66], f[67]], [f[526], f[527]]] };
+};
 
 async function points(net, img, b) {
   const size = Math.max(b.w, b.h) * 1.5, a = Math.atan2(b.eyes[1][1] - b.eyes[0][1], b.eyes[1][0] - b.eyes[0][0]), dx = Math.cos(a), dy = Math.sin(a), cx = b.x + b.w / 2, cy = b.y + b.h / 2, reach = Math.ceil(size / 2 * (Math.abs(dx) + Math.abs(dy))) + 1;
@@ -66,8 +77,10 @@ async function points(net, img, b) {
   }
   const out = await net('face-mesh', input);
   if (!(out.conv_faceflag[0] > 0)) return null;
-  const f = new Float32Array(940), put = (i, x, y) => { const u = (x / M - .5) * size, v = (y / M - .5) * size; f[2 * i] = cx + u * dx - v * dy; f[2 * i + 1] = cy + u * dy + v * dx; };
+  const f = new Float32Array(940), put = (i, x, y) => { const u = ((x + .5) / M - .5) * size, v = ((y + .5) / M - .5) * size; f[2 * i] = cx + u * dx - v * dy; f[2 * i + 1] = cy + u * dy + v * dx; };
   for (let i = 0; i < 468; i++) put(i, out.output_mesh_identity[3 * i], out.output_mesh_identity[3 * i + 1]);
+  /* the network looks at the eyes again, more exactly */
+  for (const n of ['output_left_eye', 'output_right_eye']) { const e = out[n], list = EYES[Math.hypot(e[0] - out.output_mesh_identity[99], e[1] - out.output_mesh_identity[100]) < Math.hypot(e[0] - out.output_mesh_identity[789], e[1] - out.output_mesh_identity[790]) ? 0 : 1]; list.forEach((i, k) => put(i, e[2 * k], e[2 * k + 1])); }
   /* "left" can be the one of the person */
   const eye = ['output_left_iris', 'output_right_iris'].map((n) => [0, 1].map((c) => [0, 1, 2, 3, 4].reduce((s, i) => s + out[n][2 * i + c], 0) / 5)).sort((p, r) => p[0] - r[0]);
   put(468, ...eye[0]); put(469, ...eye[1]);
@@ -86,7 +99,7 @@ export async function findFaces(net, picture, width) {
     await detect(net, p, scale, boxes);
   }
   for (const b of boxes.sort((a, d) => d.score - a.score)) if (Math.min(b.w, b.h) >= 24 && kept.every((o) => overlap(b, o) < .3)) kept.push(b);
-  for (const b of kept.sort((a, d) => d.w * d.h - a.w * a.h)) { const f = await points(net, img, b); if (f) found.push(f); if (found.length === 24) break; }
+  for (const b of kept.sort((a, d) => d.w * d.h - a.w * a.h)) { const f = await points(net, img, b), g = f && await points(net, img, around(f)); if (f) found.push(g || f); if (found.length === 24) break; }
   const k = width / c.width;
   return found.map((f) => f.map((v) => v * k)).sort((a, b) => a[2] - b[2]);
 }

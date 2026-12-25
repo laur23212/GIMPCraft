@@ -8,7 +8,7 @@
  */
 import { P, DB, keep, openBlob, openProject, close, save, tidy, undo, redo, settle, full, thumbs, put, preview } from './photo.js';
 import { V, setup, draw, compose, clear, showMask, recenter, change } from './view.js';
-import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove, handMode, look, strip, choose as chooseFace, ring, parts, resetJob, dropJob, forgetFaces } from './sheets.js';
+import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove, handMode, look, strip, choose as chooseFace, ring, areaLine, jobOn, parts, resetJob, dropJob, forgetFaces } from './sheets.js';
 import { TOOLS, LOOKS, BENDS, curveLut, curvePoints } from './tools.js';
 import { drawItem, FONTS, pictures } from './items.js';
 import { savePicture, sendPicture, net } from './phone.js';
@@ -120,14 +120,15 @@ function refresh() {
   const flat = ['retouch', 'portrait', 'faces', 'cutout'].includes(t); if (P.flat !== flat) { P.flat = flat; if (P.doc.tools.some((x) => BENDS.includes(x.n))) preview(); } V.ring = ['portrait', 'faces'].includes(t) ? ring() : null;
   if (V.sel && !(V.fx || P.doc.items).some((i) => i.id === V.sel)) V.sel = '';
   if (!V.items) V.sel = '';
-  V.showMask = t === 'cutout' && !!P.doc.mask && (!P.doc.bg || (cut && /mask/.test(V.mode)));
+  V.showMask = (t === 'cutout' && !!P.doc.mask && (!P.doc.bg || (cut && /mask/.test(V.mode)))) || (t === 'portrait' && !!U.job && !!U.shape4);
+  areaLine();
   if (V.mask !== P.doc.mask) { V.mask = P.doc.mask; showMask(V.mask); }
   now = sheet();
   $('undo').disabled = !P.past.length; $('redo').disabled = !P.next.length;
   $('title').textContent = share ? T('Save and share') : ''; $('history').hidden = $('find').hidden = $('done').hidden = share; $('topics').hidden = share; $('finish').hidden = !share;
   $('hint').textContent = T(now.hint); $('compare').hidden = share || lay || t === 'size'; $('layers').hidden = share || lay || t === 'size'; $('list').hidden = !lay;
   const deep = U.tool || (t === 'portrait' && U.job);
-  $('chips').innerHTML = deep ? `<button class="round" data-do="out" aria-label="${T('Back')}">${svg(LOOK.back)}</button><b>${T(deep)}</b>${U.tool || P.doc.port.some((o) => o.n === U.job) ? `<button class="link" data-do="reset">${T('Reset')}</button><button class="link" data-do="off">${T(U.tool ? 'Remove' : 'Take it away')}</button>` : ''}` : groups(t).map((g) => `<button class="g${g === group() ? ' on' : ''}" data-g="${g}" aria-pressed="${g === group()}"><span>${T(g)}</span></button>`).join('');
+  $('chips').innerHTML = deep ? `<button class="round" data-do="out" aria-label="${T('Back')}">${svg(LOOK.back)}</button><b>${T(deep)}</b>${U.tool || P.doc.port.some((o) => o.n === U.job) || (U.job && jobOn(U.job)) ? `<button class="link" data-do="reset">${T('Reset')}</button><button class="link" data-do="off">${T(U.tool ? 'Remove' : 'Take it away')}</button>` : ''}` : groups(t).map((g) => `<button class="g${g === group() ? ' on' : ''}" data-g="${g}" aria-pressed="${g === group()}"><span>${T(g)}</span></button>`).join('');
   const row = strip(); $('who').hidden = !row.length; $('sheet').classList.toggle('tall', !!row.length); $('who').ariaLabel = T('Who should change?');
   $('who').innerHTML = row.map((f) => `<button data-f="${f.i}" class="${f.on ? 'on' : ''}${f.used ? ' used' : ''}" aria-pressed="${f.on}" aria-label="${esc(T(f.n))}">${f.img ? `<img src="${f.img}" alt="">` : T(f.n)}</button>`).join('');
   cards(); slide(now.slider); if (lay) list(); curve();
