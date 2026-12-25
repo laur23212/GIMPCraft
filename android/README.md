@@ -10,7 +10,7 @@ permission for the internet: photos stay on the phone.
 | `web/` | The interface: HTML and JavaScript without a framework, shown by a WebView |
 | `engine/` | All that is calculated, in C, compiled to WebAssembly. The looks, faces, portraits and healing are the code of the desktop itself: `app/operations/gimpphotolook.h` and `gimpportrait.h`, `app/core/gimpfaceeffects.c`, `gimpinpaint.c` and `gimpfilldetail.h`. `engine/small` has the little of GLib and Cairo they need |
 | `app/` | The Android part, in Java: choosing, taking, saving and sending photos, and the networks with ONNX Runtime: objects (SAM 2.1), faces (YuNet and the MediaPipe face mesh) from `data/models`, and filling holes (LaMa) |
-| `models.py` | Gets LaMa while the app is built, from the same place as the desktop, and stores it with half the size. Without it the app still builds, the engine then fills holes itself |
+| `models.py` | Gets LaMa while the app is built, from the same place as the desktop, and makes it a little smaller. Without it the app still builds, the engine then fills holes itself |
 | `tests/` | `run.sh` uses the interface in a browser, `PhoneTest.java` the app on a virtual phone |
 
 `gather.sh` puts the interface, the engine, the fonts of `design-templates` and the

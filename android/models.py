@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""models.py — Gets the network that fills holes, and makes it half as large.
+"""models.py — Gets the network that fills holes, and makes it a little smaller.
 
 exports: run as a program: models.py, writes models/fill.onnx beside this file
 used_by: .github/workflows/android.yml, app/build.gradle.kts
