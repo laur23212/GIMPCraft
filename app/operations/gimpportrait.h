@@ -365,7 +365,7 @@ gimp_portrait_look_around (GimpPortraitJob  job,
     }
 }
 
-/*  @lab: one pixel, the others like above  */
+/*  @lab: one pixel, the others like above. @strength: see below  */
 static inline void
 gimp_portrait_change (GimpPortraitJob  job,
                       float           *lab,
@@ -386,7 +386,7 @@ gimp_portrait_change (GimpPortraitJob  job,
   float l = L;
   float a = A;
   float b = B;
-  float w = strength;
+  float w = strength > 1.0f ? 1.0f : strength;
   float d;
 
   switch (job)
@@ -425,6 +425,20 @@ gimp_portrait_change (GimpPortraitJob  job,
       l += 0.92f * d + 1.5f;
       a += 0.85f * (wA - sA);
       b += 0.85f * (wB - sB);
+
+      if (strength > 1.0f)
+        {
+          /*  like concealer: the creases, which are finer than the shadow, nearly
+           *  go as well, no violet is left, and it is a little brighter than the
+           *  skin around it. Never more than that, so it can't look like a mask.
+           */
+          float more = strength - 1.0f;
+
+          d  = wL + 2.5f - l;
+          l += more * 0.72f * (d > 0.0f ? d : 0.0f);
+          a += more * 0.75f * (wA - a);
+          b += more * 0.75f * (wB - b);
+        }
       break;
 
     case GIMP_PORTRAIT_EYES:
@@ -537,6 +551,7 @@ gimp_portrait_change (GimpPortraitJob  job,
  * @lab:    L, a and b, one plane after the other, changed in place
  * @x, @y, @columns, @rows: the part that is changed, the rest is around it
  * @radius: the size of a pimple, in pixels
+ * @strength: 1 is all of it. Dark circles go on up to 2
  * @color:  for makeup and hair, in CIE Lab. For less foundation the color of the
  *          skin without it, black if that is not known
  *
