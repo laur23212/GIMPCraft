@@ -11,7 +11,7 @@ import { V, setup, draw, compose, clear, showMask, recenter, change } from './vi
 import { U, NAMES, TOPICS, groups, group, names, go, sheet, layers, pick, remove, handMode, look, ring, wearables, resetJob, dropJob, forgetFaces } from './sheets.js';
 import { TOOLS, LOOKS, curveLut, curvePoints } from './tools.js';
 import { drawItem, FONTS, pictures } from './items.js';
-import { savePicture, sendPicture } from './phone.js';
+import { savePicture, sendPicture, net } from './phone.js';
 import { icon, D } from './icons.js';
 import RO from './ro.js';
 
@@ -270,4 +270,4 @@ setup($('view'));
 await home();
 /* the fonts are drawn on a canvas, which does not wait for them */
 Promise.all(Object.values(FONTS).map((f) => document.fonts.load(`20px ${f}`))).then(() => { for (const k in samples) delete samples[k]; refresh(); });
-window.GC = { P, V, U, refresh, picture, pick, go, open, T, names, groups };
+window.GC = { P, V, U, refresh, picture, pick, go, open, T, names, groups, net };

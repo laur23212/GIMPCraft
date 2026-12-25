@@ -147,7 +147,7 @@ public class PhoneTest {
         js("GC.go('portrait', 'Makeup'); GC.pick('portrait', 'Lip color').then(GC.refresh); 0");
         until("The lips get a color", "GC.P.doc.port.length === 1 && !GC.V.busy", 30);
         shot("9-lips");
-        js("import('./phone.js').then(m => m.net('fill', new Uint8Array(4 * 512 * 512))).then(r => { window.filled = r.picture ? r.picture.length : 1; }, e => { window.filled = String(e); }); 0");
+        js("GC.net('fill', new Uint8Array(4 * 512 * 512)).then(r => { window.filled = r.picture ? r.picture.length : 1; }, e => { window.filled = String(e); }); 0");
         until("The network that fills holes answers", "window.filled", 300);
         String filled = js("window.filled");
         assertTrue("It draws a picture, or is not in this package: " + filled, filled.equals("786432") || filled.equals("1"));

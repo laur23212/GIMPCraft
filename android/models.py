@@ -27,19 +27,32 @@ def source():
 
 def halve(model):
     """Large tables of numbers get 16 bits, and are made 32 bits again when it is opened."""
+    import onnx
     from onnx import TensorProto, helper, numpy_helper
-    nodes, used = [], {i.name for i in model.graph.input}
+    def smaller(t):
+        x = numpy_helper.to_array(t) if t.data_type == TensorProto.FLOAT and np.prod(t.dims) >= 1024 else None
+        return None if x is None or np.abs(x).max() > 60000 else x.astype(np.float16)
+
+    def widen(name):
+        return helper.make_node('Cast', [name + '.half'], [name], name=name + '.cast', to=TensorProto.FLOAT)
+
+    nodes, inputs = [], {i.name for i in model.graph.input}
     for t in model.graph.initializer:
-        if t.data_type != TensorProto.FLOAT or np.prod(t.dims) < 1024 or t.name in used:
+        x = None if t.name in inputs else smaller(t)
+        if x is not None:
+            nodes.append(widen(t.name))
+            t.CopyFrom(numpy_helper.from_array(x, t.name + '.half'))
+    for n in model.graph.node:
+        value = next((a for a in n.attribute if n.op_type == 'Constant' and a.name == 'value'), None)
+        x = smaller(value.t) if value else None
+        if x is None:
+            nodes.append(n)
             continue
-        x, name = numpy_helper.to_array(t), t.name
-        if np.abs(x).max() > 60000:
-            continue
-        t.CopyFrom(numpy_helper.from_array(x.astype(np.float16), name + '.half'))
-        nodes.append(helper.make_node('Cast', [name + '.half'], [name], name=name + '.cast', to=TensorProto.FLOAT))
-    rest = list(model.graph.node)
+        name = n.output[0]
+        nodes += [helper.make_node('Constant', [], [name + '.half'], value=numpy_helper.from_array(x)), widen(name)]
+    nodes = [onnx.NodeProto.FromString(n.SerializeToString()) for n in nodes]
     del model.graph.node[:]
-    model.graph.node.extend(nodes + rest)
+    model.graph.node.extend(nodes)
     return model
 
 
