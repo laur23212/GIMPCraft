@@ -11,6 +11,7 @@
 package io.github.laur23212.gimpcraft;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -238,8 +239,10 @@ public class MainActivity extends Activity {
         });
     }
 
+    /* phones before Android 13, the newer ones use the callback in onCreate */
     @Override
     @SuppressWarnings("deprecation")
+    @SuppressLint("GestureBackNavigation")
     public void onBackPressed() {
         back();
     }

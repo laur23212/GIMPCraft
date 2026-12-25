@@ -35,7 +35,7 @@ const G = {
 export const groups = (t) => Object.keys(G[t]);
 export const names = (t, g) => G[t][g].filter((n) => n[0] !== '*');
 export const group = () => groups(U.topic)[U.grp[U.topic] || 0];
-export const go = (topic, g) => { if (topic !== U.topic && !['layers', 'share'].includes(U.topic)) U.prev = U.topic; U.topic = topic; if (g) U.grp[topic] = groups(topic).indexOf(g); U.tool = ''; U.pick = false; };
+export const go = (topic, g) => { if (topic !== U.topic && !['layers', 'share'].includes(U.topic)) U.prev = U.topic; U.topic = topic; if (topic === 'cutout') F.ready().catch(() => {}); if (g) U.grp[topic] = groups(topic).indexOf(g); U.tool = ''; U.pick = false; };
 
 const item = () => P.doc.items.find((i) => i.id === V.sel);
 const long = () => Math.max(P.w, P.h), sign = (v) => (v > 0 ? '+' : '') + v, newId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);

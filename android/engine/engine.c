@@ -35,7 +35,26 @@ enum { OP_LUT = 1, OP_MATRIX, OP_HSL, OP_LOOK, OP_VIGNETTE, OP_NOISE, OP_THRESHO
 
 static float luts[N_LUTS][3][LUT_SIZE + 1];
 
-EXPORT (mem)     void  *mem     (int size)  { return malloc (size); }
+/*  Without memory all stops here, worker.js starts again and tells the user  */
+static void *
+get (size_t size)
+{
+  void *p = malloc (size);
+
+  if (! p) __builtin_trap ();
+  return p;
+}
+
+static void *
+get_empty (size_t n, size_t size)
+{
+  void *p = calloc (n, size);
+
+  if (! p) __builtin_trap ();
+  return p;
+}
+
+EXPORT (mem)     void  *mem     (int size)  { return get (size); }
 EXPORT (release) void   release (void *p)   { free (p); }
 EXPORT (lut)     float *lut     (int index) { return luts[index][0]; }
 
@@ -176,7 +195,7 @@ point_row (float *row, int n, int y, int w, int h, const float *op)
 EXPORT (points) void
 points (u8 *image, int w, int h, const float *ops, int n_ops)
 {
-  float *row = malloc (sizeof (float) * 4 * w);
+  float *row = get (sizeof (float) * 4 * w);
   int    x, y, i;
 
   for (y = 0; y < h; y++, image += 4 * w)
@@ -200,8 +219,8 @@ static void
 blur_floats (float *p, int w, int h, float sigma)
 {
   int    r = MAX (1, (int) ceilf (sigma * 2.8f)), i, x, y, c;
-  float *k = malloc (sizeof (float) * (r + 1)), sum = 0.0f;
-  float *line = malloc (sizeof (float) * 4 * (MAX (w, h) + 2 * r));
+  float *k = get (sizeof (float) * (r + 1)), sum = 0.0f;
+  float *line = get (sizeof (float) * 4 * (MAX (w, h) + 2 * r));
   float *ring;
 
   for (i = 0; i <= r; i++)
@@ -231,7 +250,7 @@ blur_floats (float *p, int w, int h, float sigma)
     }
 
   /*  the rows above are needed as they were, the ones below still are  */
-  ring = malloc (sizeof (float) * 4 * w * (r + 1));
+  ring = get (sizeof (float) * 4 * w * (r + 1));
 
   for (y = 0; y < h; y++)
     {
@@ -258,7 +277,7 @@ small_blur (const u8 *src, const u8 *weight, int w, int h, float sigma, int *sw,
 {
   int    f = MAX (1, (int) (sigma / 2.5f)), x, y, c;
   int    W = (w + f - 1) / f, H = (h + f - 1) / f;
-  float *p = calloc ((size_t) W * H * 4, sizeof (float));
+  float *p = get_empty ((size_t) W * H * 4, sizeof (float));
 
   for (y = 0; y < h; y++)
     for (x = 0; x < w; x++, src += 4)
@@ -326,7 +345,7 @@ background (u8 *image, const u8 *mask, const u8 *other, int w, int h, int kind, 
   if (kind == 0)
     {
       size_t n = (size_t) w * h, i;
-      u8    *away = malloc (n);
+      u8    *away = get (n);
 
       if (amount < 0.2f) { free (away); return; }
       for (i = 0; i < n; i++) away[i] = 255 - mask[i];
@@ -357,7 +376,7 @@ EXPORT (refine) void
 refine (const u8 *small, int sw, int sh, const u8 *image, u8 *out, int w, int h, float radius, float grow, float soft)
 {
   size_t n = (size_t) sw * sh, i;
-  float *a = malloc (n * 4 * sizeof (float)), *b = malloc (n * 4 * sizeof (float)), s[4];
+  float *a = get (n * 4 * sizeof (float)), *b = get (n * 4 * sizeof (float)), s[4];
   float  fx = (float) w / sw, fy = (float) h / sh;
   int    x, y;
 
@@ -504,8 +523,8 @@ denoise (const u8 *src, u8 *dst, int w, int h, int r, float strength)
 EXPORT (lens_blur) void
 lens_blur (const u8 *src, u8 *dst, int w, int h, int r, float shine)
 {
-  double *sum = malloc (sizeof (double) * 4 * (w + 1));
-  float  *out = calloc ((size_t) w * h * 4, sizeof (float)), gamma[256];
+  double *sum = get (sizeof (double) * 4 * (w + 1));
+  float  *out = get_empty ((size_t) w * h * 4, sizeof (float)), gamma[256];
   int     x, y, j, c;
 
   for (x = 0; x < 256; x++) gamma[x] = powf (x / 255.0f, 1.0f + 3.0f * shine);
@@ -608,7 +627,7 @@ EXPORT (paint) void
 paint (const u8 *src, u8 *dst, int w, int h, int r)
 {
   int       rows = 2 * r + 2, W = w + 1, x, y, c, k;
-  double   *sat = malloc (sizeof (double) * 5 * W * rows), *acc = calloc (5 * (size_t) W, sizeof (double));
+  double   *sat = get (sizeof (double) * 5 * W * rows), *acc = get_empty (5 * (size_t) W, sizeof (double));
   int       done = -1;
 
 #define SAT(yy) (sat + (size_t) 5 * W * ((yy) % rows))

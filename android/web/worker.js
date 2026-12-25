@@ -10,9 +10,11 @@
 import { steps, LOOKS, LUT_SIZE } from './tools.js';
 
 let E, levels = [], kept = {}, mask = null, masks = {}, other = null;
-const engine = WebAssembly.instantiateStreaming(fetch('engine.wasm')).catch(async () => WebAssembly.instantiate(await (await fetch('engine.wasm')).arrayBuffer())).then((r) => { E = r.instance.exports; E._initialize(); });
+const code = fetch('engine.wasm').then((r) => r.arrayBuffer()).then((b) => WebAssembly.compile(b));
+const start = async () => { E = (await WebAssembly.instantiate(await code)).exports; E._initialize(); };
+const engine = start();
 const u8 = () => new Uint8Array(E.memory.buffer);
-const give = (data) => { const p = E.mem(data.length); if (!p) throw new Error('memory'); u8().set(data, p); return p; };
+const give = (data) => { const p = E.mem(data.length); u8().set(data, p); return p; };
 const take = (p, n) => u8().slice(p, p + n);
 
 function background(p, doc, lv) {
@@ -67,7 +69,7 @@ function run(p, w, h, list) {
     flush();
     const [name, ...v] = s;
     if (['denoise', 'lens_blur', 'motion', 'paint', 'lines', 'remap'].includes(name)) {
-      const q = E.mem(n); if (!q) throw new Error('memory');
+      const q = E.mem(n);
       E[name](p, q, w, h, ...v); E.release(p); p = q;
     } else E[name](p, w, h, ...v);
   }
@@ -113,5 +115,9 @@ onmessage = async ({ data: m }) => {
     else if (m.do === 'thumbs') r = thumbs(m.size);
     else if (m.do === 'histogram') { const { w, h } = levels[1], x = render({ ...m.doc }, 1), p = give(x.data), b = E.mem(4096); E.histogram(p, w, h, b); r = { bins: new Uint32Array(E.memory.buffer.slice(b, b + 4096)) }; E.release(p); E.release(b); }
     postMessage({ id: m.id, ...r }, [r.data, r.mask].filter((x) => x && m.do === 'render').map((x) => x.buffer));
-  } catch (e) { postMessage({ id: m.id, error: String(e && e.message || e) }); }
+  } catch (e) {
+    /* the engine stops when there is no memory left: a new one has all of it again */
+    if (e instanceof WebAssembly.RuntimeError) { await start(); e = new Error('memory'); }
+    postMessage({ id: m.id, error: String(e && e.message || e) });
+  }
 };
