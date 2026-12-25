@@ -212,6 +212,7 @@
         <submenu>
           <attribute name="label" translatable="yes" context="image-action">_Adjustments</attribute>
           <section>
+            <item><attribute name="action">app.filters-light-color</attribute></item>
             <item><attribute name="action">app.filters-brightness-contrast</attribute></item>
             <item><attribute name="action">app.filters-levels</attribute></item>
             <item><attribute name="action">app.filters-curves</attribute></item>
@@ -222,6 +223,9 @@
             <item><attribute name="action">app.filters-hue-saturation</attribute></item>
             <item><attribute name="action">app.filters-replace-color</attribute></item>
             <item><attribute name="action">app.filters-color-warper</attribute></item>
+            <item><attribute name="action">app.filters-selective-color</attribute></item>
+            <item><attribute name="action">app.filters-color-lookup</attribute></item>
+            <item><attribute name="action">app.filters-gradient-map</attribute></item>
             <item><attribute name="action">app.filters-hue-chroma</attribute></item>
             <item><attribute name="action">app.filters-color-balance</attribute></item>
             <item><attribute name="action">app.filters-color-temperature</attribute></item>
@@ -363,6 +367,7 @@
       </section>
       <section>
         <attribute name="section-name" translatable="no">Properties</attribute>
+        <item><attribute name="action">app.image-pixel-check</attribute></item>
         <item><attribute name="action">app.image-properties</attribute></item>
         <submenu>
           <attribute name="label" translatable="yes" context="image-action">Meta_data</attribute>
@@ -389,6 +394,7 @@
         <submenu>
           <attribute name="label" translatable="yes" context="layers-action">New Ad_justment Layer</attribute>
           <section>
+            <item><attribute name="action">app.layers-adjustment-light-color</attribute></item>
             <item><attribute name="action">app.layers-adjustment-brightness-contrast</attribute></item>
             <item><attribute name="action">app.layers-adjustment-levels</attribute></item>
             <item><attribute name="action">app.layers-adjustment-curves</attribute></item>
@@ -400,6 +406,9 @@
             <item><attribute name="action">app.layers-adjustment-color-warper</attribute></item>
             <item><attribute name="action">app.layers-adjustment-color-temperature</attribute></item>
             <item><attribute name="action">app.layers-adjustment-black-white</attribute></item>
+            <item><attribute name="action">app.layers-adjustment-selective-color</attribute></item>
+            <item><attribute name="action">app.layers-adjustment-color-lookup</attribute></item>
+            <item><attribute name="action">app.layers-adjustment-gradient-map</attribute></item>
             <item><attribute name="action">app.layers-adjustment-colorize</attribute></item>
           </section>
           <section>
@@ -411,6 +420,19 @@
         <item><attribute name="action">app.layers-duplicate</attribute></item>
         <item><attribute name="action">app.layers-group</attribute></item>
         <item><attribute name="action">app.layers-delete</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="action">app.filters-layer-style</attribute></item>
+        <item><attribute name="action">app.filters-blend-if</attribute></item>
+        <item><attribute name="action">app.layers-clipping-mask</attribute></item>
+        <submenu>
+          <attribute name="label" translatable="yes" context="layers-action">_Retouching Setup</attribute>
+          <item><attribute name="action">app.layers-separate-frequencies</attribute></item>
+          <item><attribute name="action">app.layers-dodge-burn</attribute></item>
+          <item><attribute name="action">app.layers-luminosity-masks</attribute></item>
+        </submenu>
+        <item><attribute name="action">app.layers-comps</attribute></item>
+        <item><attribute name="action">app.layers-make-editable</attribute></item>
       </section>
       <section>
         <attribute name="section-name" translatable="no">Crop</attribute>

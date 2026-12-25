@@ -32,6 +32,13 @@ face effects and the portrait jobs of Easy Mode (`app/core/gimpfacefinder.cc`):
   (see `LICENSE.MediaPipe`), as
   [converted by PINTO0309](https://github.com/PINTO0309/PINTO_model_zoo/tree/main/282_face_landmark_with_attention).
 
+`text-detector.onnx` and `text-reader.onnx` read the texts of a picture, for "Make
+Editable" (`app/core/gimptextfinder.cc`). They are the small models of
+[PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR), Copyright PaddlePaddle
+Authors, under the Apache License 2.0 (see `LICENSE.PaddleOCR`), as converted to
+ONNX for [RapidOCR](https://github.com/RapidAI/RapidOCR) 3.10.1. The letters they
+know, also the Romanian ones, are listed in the metadata of the reader.
+
 What removes people from photos is also downloaded on first use, by
 `app/dialogs/remove-object.c`: [LaMa](https://github.com/advimman/lama), Copyright
 Samsung Research, under the Apache License 2.0, as

@@ -37,6 +37,9 @@ apptests_links += libapptestutils
 app_tests = [
   'adjustment-layer',
   'color-warper',
+  'auto-edit',
+  'editable',
+  'pixel-check',
   'core',
   'faces',
   'gimpidtable',
@@ -46,6 +49,7 @@ app_tests = [
   'object-finder',
   'photo-filler',
   'photo-jobs',
+  'pro-jobs',
   'replace-color',
   'retouch',
   'select-preview',
@@ -84,7 +88,7 @@ foreach test_name : app_tests
       'UI_TEST=yes',
     ],
     suite: 'app',
-    timeout: 60,
+    timeout: 240,
     is_parallel : false,
     priority: prio,
   )

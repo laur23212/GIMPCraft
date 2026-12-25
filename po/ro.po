@@ -34483,3 +34483,827 @@ msgstr "Cât de estompat"
 #: app/display/gimpeasyblur.c
 msgid "Recommended"
 msgstr "Recomandat"
+
+msgctxt "filters-action"
+msgid "_Blend If..."
+msgstr "_Amestecă dacă..."
+
+msgctxt "filters-action"
+msgid "Color Loo_kup..."
+msgstr "Tabel de cu_lori (LUT)..."
+
+msgctxt "filters-action"
+msgid "_Gradient Map..."
+msgstr "Hartă de _degrade..."
+
+msgctxt "filters-action"
+msgid "La_yer Style..."
+msgstr "Stil de stra_t..."
+
+msgctxt "filters-action"
+msgid "_Light & Color..."
+msgstr "_Lumină și culoare..."
+
+msgctxt "filters-action"
+msgid "_Selective Color..."
+msgstr "Culoare _selectivă..."
+
+msgctxt "layers-action"
+msgid "Create or Release Clippin_g Mask"
+msgstr "Creează sau eliberează masca de tăiere"
+
+msgctxt "layers-action"
+msgid "Show the selected layers only where the layer below them is"
+msgstr "Arată straturile selectate doar unde se află stratul de sub ele"
+
+msgctxt "layers-action"
+msgid "_Frequency Separation..."
+msgstr "Separare de _frecvențe..."
+
+msgctxt "layers-action"
+msgid "Split the layer in texture and color, to retouch one without the other"
+msgstr "Împarte stratul în textură și culoare, pentru a o retușa pe una fără cealaltă"
+
+msgctxt "layers-action"
+msgid "_Dodge & Burn Layer"
+msgstr "Strat pentru _luminat și întunecat"
+
+msgctxt "layers-action"
+msgid "Add a gray layer: paint on it with white to lighten, with black to darken"
+msgstr "Adaugă un strat gri: pictează pe el cu alb pentru a lumina, cu negru pentru a întuneca"
+
+msgctxt "layers-action"
+msgid "_Luminosity Masks"
+msgstr "Măști de _luminozitate"
+
+msgctxt "layers-action"
+msgid "Save selections of the lights, the midtones and the darks as channels"
+msgstr "Salvează selecții cu luminile, tonurile medii și umbrele drept canale"
+
+msgctxt "layers-action"
+msgid "Layer Com_ps..."
+msgstr "Versiuni de straturi..."
+
+msgctxt "layers-action"
+msgid "Keep several versions of a design in one image"
+msgstr "Păstrează mai multe versiuni ale unui design într-o singură imagine"
+
+msgctxt "layers-action"
+msgid "New Light & Color Adjustment Layer..."
+msgstr "Strat nou de ajustare Lumină și culoare..."
+
+msgctxt "layers-action"
+msgid "Light & C_olor..."
+msgstr "Lumină și cul_oare..."
+
+msgctxt "layers-action"
+msgid "Exposure, highlights, shadows, white balance, clarity and haze of what is below, all in one place"
+msgstr "Expunerea, luminile, umbrele, balansul de alb, claritatea și ceața pentru ce se află dedesubt, toate la un loc"
+
+msgctxt "layers-action"
+msgid "New Selective Color Adjustment Layer..."
+msgstr "Strat nou de ajustare Culoare selectivă..."
+
+msgctxt "layers-action"
+msgid "_Selective Color..."
+msgstr "Culoare _selectivă..."
+
+msgctxt "layers-action"
+msgid "Change only the reds, the blues, the whites ... of what is below"
+msgstr "Schimbă doar nuanțele de roșu, de albastru, de alb ... din ce se află dedesubt"
+
+msgctxt "layers-action"
+msgid "New Color Lookup Adjustment Layer..."
+msgstr "Strat nou de ajustare Tabel de culori (LUT)..."
+
+msgctxt "layers-action"
+msgid "Color Loo_kup..."
+msgstr "Tabel de culori (LUT)..."
+
+msgctxt "layers-action"
+msgid "Give what is below the color grade of a .cube file"
+msgstr "Dă imaginii de dedesubt culorile dintr-un fișier .cube"
+
+msgctxt "layers-action"
+msgid "New Gradient Map Adjustment Layer..."
+msgstr "Strat nou de ajustare Hartă de degrade..."
+
+msgctxt "layers-action"
+msgid "_Gradient Map..."
+msgstr "Hartă de de_grade..."
+
+msgctxt "layers-action"
+msgid "Give the shadows, the midtones and the highlights below a color each"
+msgstr "Dă câte o culoare umbrelor, tonurilor medii și luminilor de dedesubt"
+
+msgid "Frequency Separation"
+msgstr "Separare de frecvențe"
+
+msgid "Radius in pixels. Just large enough that the texture you want to keep, like pores, is gone from the color layer:"
+msgstr "Raza în pixeli. Atât de mare încât textura pe care vrei să o păstrezi, de exemplu porii, să dispară din stratul de culoare:"
+
+msgid "Nine masks were added to the Channels dialog. Use \"Channel to Selection\" there, then add an adjustment layer."
+msgstr "Nouă măști au fost adăugate în panoul Canale. Folosește acolo „Canal în selecție”, apoi adaugă un strat de ajustare."
+
+msgid "Copy the colors of a photo"
+msgstr "Copiază culorile unei fotografii"
+
+msgid "Choose one you like, and yours gets its mood"
+msgstr "Alege una care îți place, iar a ta îi preia atmosfera"
+
+msgid "One thing at a time"
+msgstr "Câte un lucru pe rând"
+
+msgid "Straighten automatically"
+msgstr "Îndreaptă automat"
+
+msgid "Finds the horizon or the walls"
+msgstr "Găsește orizontul sau pereții"
+
+msgid "Make a sticker"
+msgstr "Fă un sticker"
+
+msgid "The subject with a white edge. Save it as PNG"
+msgstr "Subiectul cu margine albă. Salvează-l ca PNG"
+
+msgid "Closed eyes?"
+msgstr "Ochi închiși?"
+
+msgid "Better face from another shot"
+msgstr "O față mai reușită din altă poză"
+
+msgid "From a second photo of the same moment, for example of a group"
+msgstr "Dintr-o a doua poză din același moment, de exemplu de grup"
+
+msgid "Many photos at once"
+msgstr "Multe fotografii deodată"
+
+msgid "Improve, resize and sign a whole folder"
+msgstr "Îmbunătățește, redimensionează și semnează un dosar întreg"
+
+msgid "Put the text behind the person"
+msgstr "Pune textul în spatele persoanei"
+
+msgid "Add a text first. Like on the cover of a magazine"
+msgstr "Adaugă mai întâi un text. Ca pe coperta unei reviste"
+
+msgid "Only the subject in color"
+msgstr "Doar subiectul color"
+
+msgid "Everything around it becomes gray"
+msgstr "Tot ce este în jur devine gri"
+
+msgid "No face was found in this photo."
+msgstr "Nu s-a găsit nicio față în această fotografie."
+
+msgid "These two photos do not show the same moment. Choose another shot from the same series, taken from the same place."
+msgstr "Aceste două fotografii nu arată același moment. Alege o altă poză din aceeași serie, făcută din același loc."
+
+msgid "This person was not found at the same place in the other photo."
+msgstr "Această persoană nu a fost găsită în același loc în cealaltă fotografie."
+
+msgid "Everyone already looks as good here as in the other photo. To take a face anyway, choose the person above first."
+msgstr "Toți arată deja la fel de bine aici ca în cealaltă fotografie. Pentru a lua totuși o față, alege mai întâi persoana, mai sus."
+
+msgid "No clear horizon or wall was found. Use \"Crop\" and drag outside of the frame to turn the photo."
+msgstr "Nu s-a găsit un orizont sau un perete clar. Folosește „Decupează” și trage în afara cadrului pentru a roti fotografia."
+
+msgid "This photo is straight already."
+msgstr "Această fotografie este deja dreaptă."
+
+msgid "Choose a photo with colors you like"
+msgstr "Alege o fotografie cu culori care îți plac"
+
+msgid "Choose another shot of the same moment"
+msgstr "Alege o altă poză din același moment"
+
+msgid "Before"
+msgstr "Înainte"
+
+msgid "Hold it down to see the photo without your edits"
+msgstr "Ține apăsat pentru a vedea fotografia fără modificările tale"
+
+msgid "Natural retouch"
+msgstr "Retuș natural"
+
+msgid "Skin, eyes, teeth and shine in one click"
+msgstr "Pielea, ochii, dinții și luciul, dintr-un clic"
+
+msgid "Natural edit"
+msgstr "Editare naturală"
+
+msgid "Portrait edit"
+msgstr "Editare de portret"
+
+msgid "Landscape edit"
+msgstr "Editare de peisaj"
+
+msgid "Food edit"
+msgstr "Editare de mâncare"
+
+msgid "Night edit"
+msgstr "Editare de noapte"
+
+msgid "Punchy edit"
+msgstr "Editare intensă"
+
+msgid "Product edit"
+msgstr "Editare de produs"
+
+msgid "Old photo edit"
+msgstr "Editare de poză veche"
+
+msgid "Document edit"
+msgstr "Editare de document"
+
+msgid "Light and color"
+msgstr "Lumină și culoare"
+
+msgctxt "undo-type"
+msgid "One-Click Edit"
+msgstr "Editare dintr-un clic"
+
+msgctxt "undo-type"
+msgid "Light and Color"
+msgstr "Lumină și culoare"
+
+msgctxt "undo-type"
+msgid "Match Colors"
+msgstr "Potrivește culorile"
+
+msgid "Matched colors"
+msgstr "Culori potrivite"
+
+msgctxt "undo-type"
+msgid "Color Pop"
+msgstr "Doar subiectul color"
+
+msgid "Gray surroundings"
+msgstr "Împrejurimi gri"
+
+msgid "Text Size"
+msgstr "Mărimea textului"
+
+msgctxt "undo-type"
+msgid "Bring to Front"
+msgstr "Adu în față"
+
+msgid "In front of the text"
+msgstr "În fața textului"
+
+msgctxt "undo-type"
+msgid "Make Sticker"
+msgstr "Fă sticker"
+
+msgid "Sticker"
+msgstr "Sticker"
+
+msgid "Edge of the sticker"
+msgstr "Marginea stickerului"
+
+msgid "Better face"
+msgstr "Față mai reușită"
+
+msgctxt "undo-type"
+msgid "Better Face"
+msgstr "Față mai reușită"
+
+msgctxt "undo-type"
+msgid "Frequency Separation"
+msgstr "Separare de frecvențe"
+
+msgid "Texture"
+msgstr "Textură"
+
+msgid "Colors"
+msgstr "Culori"
+
+msgid "Dodge & Burn"
+msgstr "Luminat și întunecat"
+
+msgid "Lights 1"
+msgstr "Lumini 1"
+
+msgid "Lights 2"
+msgstr "Lumini 2"
+
+msgid "Lights 3"
+msgstr "Lumini 3"
+
+msgid "Midtones 1"
+msgstr "Tonuri medii 1"
+
+msgid "Midtones 2"
+msgstr "Tonuri medii 2"
+
+msgid "Midtones 3"
+msgstr "Tonuri medii 3"
+
+msgid "Darks 1"
+msgstr "Umbre 1"
+
+msgid "Darks 2"
+msgstr "Umbre 2"
+
+msgid "Darks 3"
+msgstr "Umbre 3"
+
+msgctxt "undo-type"
+msgid "Luminosity Masks"
+msgstr "Măști de luminozitate"
+
+msgctxt "undo-type"
+msgid "Create Clipping Mask"
+msgstr "Creează mască de tăiere"
+
+msgid "Clipped to %s"
+msgstr "Tăiat după %s"
+
+msgctxt "undo-type"
+msgid "Release Clipping Mask"
+msgstr "Eliberează masca de tăiere"
+
+msgctxt "undo-type"
+msgid "Apply Layer Comp"
+msgstr "Aplică versiunea de straturi"
+
+msgid "Version %d"
+msgstr "Versiunea %d"
+
+msgid "Layer Comps"
+msgstr "Versiuni de straturi"
+
+msgid "Several versions of a design in one image"
+msgstr "Mai multe versiuni ale unui design într-o singură imagine"
+
+msgid "_Update"
+msgstr "Act_ualizează"
+
+msgid "A comp remembers which layers are visible, where they are, and their opacity and mode. Click on one to show it."
+msgstr "O versiune ține minte ce straturi sunt vizibile, unde se află, opacitatea și modul lor. Fă clic pe una pentru a o arăta."
+
+msgid "Name of a new comp"
+msgstr "Numele unei versiuni noi"
+
+msgid "_Save Comp"
+msgstr "_Salvează versiunea"
+
+msgctxt "auto-edit"
+msgid "Natural"
+msgstr "Natural"
+
+msgctxt "auto-edit"
+msgid "People"
+msgstr "Oameni"
+
+msgctxt "auto-edit"
+msgid "Landscape"
+msgstr "Peisaj"
+
+msgctxt "auto-edit"
+msgid "Food"
+msgstr "Mâncare"
+
+msgctxt "auto-edit"
+msgid "Night"
+msgstr "Noapte"
+
+msgctxt "auto-edit"
+msgid "Punchy"
+msgstr "Intens"
+
+msgctxt "auto-edit"
+msgid "Product"
+msgstr "Produs"
+
+msgctxt "auto-edit"
+msgid "Old photo"
+msgstr "Poză veche"
+
+msgctxt "auto-edit"
+msgid "Document"
+msgstr "Document"
+
+msgid "Without any edit"
+msgstr "Fără nicio editare"
+
+msgid "Repairs light and colors, and looks as if nothing was done"
+msgstr "Repară lumina și culorile și arată ca și cum nu s-a făcut nimic"
+
+msgid "Soft light and warm skin"
+msgstr "Lumină blândă și piele caldă"
+
+msgid "Blue skies, green trees, no haze"
+msgstr "Cer albastru, copaci verzi, fără ceață"
+
+msgid "Fresh, warm and appetizing"
+msgstr "Proaspăt, cald și apetisant"
+
+msgid "Calms bright lamps and shows what is in the dark"
+msgstr "Domolește lămpile puternice și arată ce este în întuneric"
+
+msgid "Strong contrast and colors, for social networks"
+msgstr "Contrast și culori puternice, pentru rețele sociale"
+
+msgid "Light and clean, with true colors. For things you sell"
+msgstr "Luminos și curat, cu culori reale. Pentru lucruri pe care le vinzi"
+
+msgid "Brings faded colors and contrast back"
+msgstr "Readuce culorile șterse și contrastul"
+
+msgid "White paper and black letters, for notes and receipts"
+msgstr "Hârtie albă și litere negre, pentru notițe și bonuri"
+
+msgid "Darker or lighter"
+msgstr "Mai întunecat sau mai luminos"
+
+msgid "Softer or more contrast"
+msgstr "Contrast mai slab sau mai puternic"
+
+msgid "Dark areas"
+msgstr "Zone întunecate"
+
+msgid "Bright areas"
+msgstr "Zone luminoase"
+
+msgid "Cooler or warmer"
+msgstr "Mai rece sau mai cald"
+
+msgid "Paler or stronger colors"
+msgstr "Culori mai palide sau mai puternice"
+
+msgid "Softer or clearer details"
+msgstr "Detalii mai moi sau mai clare"
+
+msgid "More or less haze"
+msgstr "Mai multă sau mai puțină ceață"
+
+msgid "Change it yourself"
+msgstr "Modifică singur"
+
+msgid "This is not a complete .cube file"
+msgstr "Acesta nu este un fișier .cube complet"
+
+msgid "Blend If"
+msgstr "Amestecă dacă"
+
+msgid "Hide the dark or the light parts of a layer, with soft transitions"
+msgstr "Ascunde părțile întunecate sau luminoase ale unui strat, cu treceri line"
+
+msgid "Hidden below"
+msgstr "Ascuns sub"
+
+msgid "What is darker than this can't be seen"
+msgstr "Ce este mai întunecat de atât nu se vede"
+
+msgid "Visible from"
+msgstr "Vizibil de la"
+
+msgid "What is lighter than this can be seen completely"
+msgstr "Ce este mai luminos de atât se vede complet"
+
+msgid "Visible up to"
+msgstr "Vizibil până la"
+
+msgid "What is darker than this can be seen completely"
+msgstr "Ce este mai întunecat de atât se vede complet"
+
+msgid "Hidden above"
+msgstr "Ascuns peste"
+
+msgid "What is lighter than this can't be seen"
+msgstr "Ce este mai luminos de atât nu se vede"
+
+msgid "Color Lookup"
+msgstr "Tabel de culori (LUT)"
+
+msgid "Apply a color grade from a .cube file"
+msgstr "Aplică o gradare de culoare dintr-un fișier .cube"
+
+msgid "What the grade is called"
+msgstr "Cum se numește gradarea"
+
+msgid "Table"
+msgstr "Tabel"
+
+msgid "What is in the .cube file"
+msgstr "Ce se află în fișierul .cube"
+
+msgid "Midtones"
+msgstr "Tonuri medii"
+
+msgid "Gradient Map"
+msgstr "Hartă de degrade"
+
+msgid "Give the shadows, the midtones and the highlights a color each"
+msgstr "Dă câte o culoare umbrelor, tonurilor medii și luminilor"
+
+msgid "Midpoint"
+msgstr "Punct de mijloc"
+
+msgid "How light the midtones are"
+msgstr "Cât de luminoase sunt tonurile medii"
+
+msgid "_Keep the light"
+msgstr "_Păstrează lumina"
+
+msgid "Only the colors change, not how light it is"
+msgstr "Se schimbă doar culorile, nu și luminozitatea"
+
+msgid "How light the photo is, in stops"
+msgstr "Cât de luminoasă este fotografia, în trepte"
+
+msgid "Lighter lights and darker shadows"
+msgstr "Lumini mai luminoase și umbre mai întunecate"
+
+msgid "Less brings back bright skies"
+msgstr "Mai puțin readuce cerul prea luminos"
+
+msgid "More shows what is hidden in the dark"
+msgstr "Mai mult arată ce se ascunde în întuneric"
+
+msgid "Whites"
+msgstr "Alburi"
+
+msgid "Where white begins"
+msgstr "De unde începe albul"
+
+msgid "Blacks"
+msgstr "Negruri"
+
+msgid "Where black begins"
+msgstr "De unde începe negrul"
+
+msgid "From blue to golden"
+msgstr "De la albastru la auriu"
+
+msgid "Tint"
+msgstr "Nuanță"
+
+msgid "From green to magenta"
+msgstr "De la verde la magenta"
+
+msgid "Stronger pale colors, skin stays natural"
+msgstr "Culori palide mai puternice, pielea rămâne naturală"
+
+msgid "How strong all colors are"
+msgstr "Cât de puternice sunt toate culorile"
+
+msgid "Clarity"
+msgstr "Claritate"
+
+msgid "Contrast of small areas. Less makes skin soft"
+msgstr "Contrastul zonelor mici. Mai puțin face pielea fină"
+
+msgid "Dehaze"
+msgstr "Elimină ceața"
+
+msgid "Takes haze and fog away, or adds it"
+msgstr "Îndepărtează ceața sau o adaugă"
+
+msgid "Even Light"
+msgstr "Lumină uniformă"
+
+msgid "Makes the light the same everywhere. For photos of paper, walls and paintings"
+msgstr "Face lumina la fel peste tot. Pentru fotografii cu hârtie, pereți și tablouri"
+
+msgid "Light & Color"
+msgstr "Lumină și culoare"
+
+msgid "Exposure, highlights, shadows, white balance, clarity, haze and more in one place"
+msgstr "Expunere, lumini, umbre, balans de alb, claritate, ceață și altele la un loc"
+
+msgid "Selective Color"
+msgstr "Culoare selectivă"
+
+msgid "Add ink to, or take it from, one range of colors"
+msgstr "Adaugă sau scoate cerneală dintr-o singură gamă de culori"
+
+msgid "_Relative"
+msgstr "_Relativ"
+
+msgid "A part of the ink that is there already, instead of the same amount everywhere"
+msgstr "O parte din cerneala existentă, în loc de aceeași cantitate peste tot"
+
+msgid "Hide what is dark"
+msgstr "Ascunde ce este întunecat"
+
+msgid "Hide what is light"
+msgstr "Ascunde ce este luminos"
+
+msgid "Any .cube file works, for example from film looks or from a video editor. It is saved with the image."
+msgstr "Merge orice fișier .cube, de exemplu din stiluri de film sau dintr-un editor video. Se salvează împreună cu imaginea."
+
+msgid "Choose a .cube file"
+msgstr "Alege un fișier .cube"
+
+msgid "Color grades (*.cube)"
+msgstr "Gradări de culoare (*.cube)"
+
+msgid "White Balance"
+msgstr "Balans de alb"
+
+msgid "Tone"
+msgstr "Ton"
+
+msgid "Detail"
+msgstr "Detaliu"
+
+msgid "Reds"
+msgstr "Roșuri"
+
+msgid "Yellows"
+msgstr "Galbenuri"
+
+msgid "Greens"
+msgstr "Verzuri"
+
+msgid "Cyans"
+msgstr "Cyanuri"
+
+msgid "Blues"
+msgstr "Albastruri"
+
+msgid "Magentas"
+msgstr "Magente"
+
+msgid "Neutrals"
+msgstr "Neutre"
+
+msgid "_Colors:"
+msgstr "_Culori:"
+
+msgctxt "layers-action"
+msgid "_Retouching Setup"
+msgstr "Pregăti_re pentru retuș"
+
+msgctxt "image-action"
+msgid "Pi_xel Check..."
+msgstr "Verificare la pi_xel..."
+
+msgctxt "image-action"
+msgid "Find thin lines, gaps and layers which are a few pixels off, and fix them"
+msgstr "Găsește linii subțiri, goluri și straturi deplasate cu câțiva pixeli și le corectează"
+
+msgctxt "layers-action"
+msgid "Make Picture _Editable"
+msgstr "Fă imaginea _editabilă"
+
+msgctxt "layers-action"
+msgid "Turn the texts of a flat picture into real texts, and its elements into layers"
+msgstr "Transformă textele unei imagini simple în texte adevărate, iar elementele ei în straturi"
+
+msgid "Looking for texts and elements"
+msgstr "Se caută texte și elemente"
+
+msgid "Texts: %d. Elements: %d. Drag them where you want. To write something else, click on a text with the Text tool. The old picture is hidden below them."
+msgstr "Texte: %d. Elemente: %d. Trage-le unde vrei. Ca să scrii altceva, fă clic pe un text cu unealta Text. Imaginea veche este ascunsă sub ele."
+
+msgid "No texts or elements were found that could be taken out of this picture."
+msgstr "Nu s-au găsit texte sau elemente care să poată fi scoase din această imagine."
+
+msgid "Texts can not be read on this computer, a part of GIMPCraft is missing."
+msgstr "Textele nu pot fi citite pe acest calculator, lipsește o parte din GIMPCraft."
+
+msgid "What draws the hidden parts could not be downloaded: %s"
+msgstr "Ce desenează părțile ascunse nu a putut fi descărcat: %s"
+
+msgid "Downloading what draws the hidden parts"
+msgstr "Se descarcă ce desenează părțile ascunse"
+
+msgid "Make Editable"
+msgstr "Fă editabil"
+
+msgctxt "undo-type"
+msgid "Make Editable"
+msgstr "Fă editabil"
+
+msgid "_Without It"
+msgstr "_Fără el"
+
+msgid "Download the AI that draws what is hidden behind texts and things?"
+msgstr "Descarci AI-ul care desenează ce este ascuns în spatele textelor și al obiectelor?"
+
+msgid "It is a download of %d MB from huggingface.co, needed only once. Your images stay on this computer. Without it, plain backgrounds look the same, but photos behind a thing are only filled roughly."
+msgstr "Este o descărcare de %d MB de pe huggingface.co, necesară o singură dată. Imaginile tale rămân pe acest calculator. Fără el, fundalurile simple arată la fel, dar fotografiile din spatele unui obiect sunt completate doar aproximativ."
+
+msgid "Check every edge"
+msgstr "Verifică fiecare margine"
+
+msgid "Finds lines and gaps you may have missed, and fixes them"
+msgstr "Găsește linii și goluri pe care poate nu le-ai văzut și le corectează"
+
+msgid "Change the texts of a poster"
+msgstr "Schimbă textele unui afiș"
+
+msgid "Reads a flat picture. Its texts and elements can be changed then"
+msgstr "Citește o imagine simplă. Apoi textele și elementele ei pot fi schimbate"
+
+msgid "Take a poster apart"
+msgstr "Desfă un afiș în bucăți"
+
+msgid "Makes texts and layers out of a flat picture"
+msgstr "Face texte și straturi dintr-o imagine simplă"
+
+msgid "Element %d"
+msgstr "Elementul %d"
+
+msgctxt "pixel-check"
+msgid "on the left"
+msgstr "în stânga"
+
+msgctxt "pixel-check"
+msgid "on the right"
+msgstr "în dreapta"
+
+msgctxt "pixel-check"
+msgid "at the top"
+msgstr "sus"
+
+msgctxt "pixel-check"
+msgid "at the bottom"
+msgstr "jos"
+
+msgid "“%s” is as large as the image, but moved by %d × %d pixels"
+msgstr "„%s” este cât imaginea, dar deplasat cu %d × %d pixeli"
+
+msgid "The edge of “%s” %s is between two pixels, so it looks blurred"
+msgstr "Marginea lui „%s” %s este între doi pixeli, așa că pare neclară"
+
+msgctxt "undo-type"
+msgid "Fix Pixels"
+msgstr "Corectează pixelii"
+
+msgid "Fix"
+msgstr "Corectează"
+
+msgid "Every edge is where it should be."
+msgstr "Fiecare margine este unde trebuie."
+
+msgid "Pixel Check"
+msgstr "Verificare la pixel"
+
+msgid "Finds what is a few pixels off"
+msgstr "Găsește ce este deplasat cu câțiva pixeli"
+
+msgid "Check _Again"
+msgstr "Verifică _din nou"
+
+msgid "Fix _All"
+msgstr "Corectează _tot"
+
+#, c-format
+msgid "“%s” ends %d pixel before the edge of the image %s"
+msgid_plural "“%s” ends %d pixels before the edge of the image %s"
+msgstr[0] "„%s” se termină cu %d pixel înainte de marginea imaginii, %s"
+msgstr[1] "„%s” se termină cu %d pixeli înainte de marginea imaginii, %s"
+msgstr[2] "„%s” se termină cu %d de pixeli înainte de marginea imaginii, %s"
+
+#, c-format
+msgid "“%s” has a line of another color, %d pixel wide, %s"
+msgid_plural "“%s” has a line of another color, %d pixels wide, %s"
+msgstr[0] "„%s” are o linie de altă culoare, lată de %d pixel, %s"
+msgstr[1] "„%s” are o linie de altă culoare, lată de %d pixeli, %s"
+msgstr[2] "„%s” are o linie de altă culoare, lată de %d de pixeli, %s"
+
+#, c-format
+msgid "“%s” has forgotten pixels in %d place"
+msgid_plural "“%s” has forgotten pixels in %d places"
+msgstr[0] "„%s” are pixeli uitați într-un loc (%d)"
+msgstr[1] "„%s” are pixeli uitați în %d locuri"
+msgstr[2] "„%s” are pixeli uitați în %d de locuri"
+
+#, c-format
+msgid "There is a gap of %d pixel between “%s” and “%s”"
+msgid_plural "There is a gap of %d pixels between “%s” and “%s”"
+msgstr[0] "Este un gol de %d pixel între „%s” și „%s”"
+msgstr[1] "Este un gol de %d pixeli între „%s” și „%s”"
+msgstr[2] "Este un gol de %d de pixeli între „%s” și „%s”"
+
+#, c-format
+msgid "“%s” is %d pixel away from the middle of the height"
+msgid_plural "“%s” is %d pixels away from the middle of the height"
+msgstr[0] "„%s” este la %d pixel de mijlocul înălțimii"
+msgstr[1] "„%s” este la %d pixeli de mijlocul înălțimii"
+msgstr[2] "„%s” este la %d de pixeli de mijlocul înălțimii"
+
+#, c-format
+msgid "“%s” is %d pixel away from the middle of the width"
+msgid_plural "“%s” is %d pixels away from the middle of the width"
+msgstr[0] "„%s” este la %d pixel de mijlocul lățimii"
+msgstr[1] "„%s” este la %d pixeli de mijlocul lățimii"
+msgstr[2] "„%s” este la %d de pixeli de mijlocul lățimii"
+
+#, c-format
+msgid "“%s” is %d pixel off from “%s”"
+msgid_plural "“%s” is %d pixels off from “%s”"
+msgstr[0] "„%s” este deplasat cu %d pixel față de „%s”"
+msgstr[1] "„%s” este deplasat cu %d pixeli față de „%s”"
+msgstr[2] "„%s” este deplasat cu %d de pixeli față de „%s”"
+
+#, c-format
+msgid "%d thing is not exact. Click on it to see the place."
+msgid_plural "%d things are not exact. Click on one to see the place."
+msgstr[0] "%d lucru nu este exact. Fă clic pe el ca să vezi locul."
+msgstr[1] "%d lucruri nu sunt exacte. Fă clic pe unul ca să vezi locul."
+msgstr[2] "%d de lucruri nu sunt exacte. Fă clic pe unul ca să vezi locul."

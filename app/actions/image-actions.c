@@ -201,6 +201,13 @@ static const GimpActionEntry image_actions[] =
     image_configure_grid_cmd_callback,
     GIMP_HELP_IMAGE_GRID },
 
+  { "image-pixel-check", GIMP_ICON_TOOL_ALIGN,
+    NC_("image-action", "Pi_xel Check..."), NULL, { NULL },
+    NC_("image-action",
+        "Find thin lines, gaps and layers which are a few pixels off, and fix them"),
+    image_pixel_check_cmd_callback,
+    GIMP_HELP_IMAGE_PIXEL_CHECK },
+
   { "image-properties", "dialog-information",
     NC_("image-action", "Image Pr_operties"), NULL, { "<alt>Return", NULL },
     NC_("image-action", "Display information about this image"),
@@ -634,6 +641,7 @@ image_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("image-clear-notes",         image);
   SET_SENSITIVE ("image-save-as-template",    image);
   SET_SENSITIVE ("image-configure-grid",      image);
+  SET_SENSITIVE ("image-pixel-check",         image);
   SET_SENSITIVE ("image-properties",          image);
 
 #undef SET_LABEL

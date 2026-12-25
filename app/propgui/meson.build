@@ -1,5 +1,9 @@
 libapppropgui_sources = [
+  'gimppropgui-blend-if.c',
   'gimppropgui-channel-mixer.c',
+  'gimppropgui-color-lookup.c',
+  'gimppropgui-light-color.c',
+  'gimppropgui-selective-color.c',
   'gimppropgui-color-balance.c',
   'gimppropgui-color-rotate.c',
   'gimppropgui-color-to-alpha.c',

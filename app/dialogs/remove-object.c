@@ -17,7 +17,7 @@
 
 /* remove-object.c — Removes what is selected from a photo, in the background.
  *
- * exports: remove_object_start()
+ * exports: remove_object_start(), remove_object_get_model()
  * used_by: app/actions/edit-commands.c
  * related: app/core/gimpphotofiller.cc — does the work
  *          app/core/gimpdreamfile.c — prepares what was downloaded
@@ -157,6 +157,8 @@ typedef struct
 
   GimpProgress   *progress;
   guint           pulse_id;
+
+  RemoveObjectModelFunc func; /*  somebody else needs the model, or NULL  */
 } Job;
 
 
@@ -285,6 +287,26 @@ remove_object_free (Job *job)
     running = NULL;
 
   g_free (job);
+}
+
+/*  Ends the job, and tells who wanted the model where it is  */
+static void
+remove_object_give_model (Job      *job,
+                          gboolean  found)
+{
+  RemoveObjectModelFunc  func    = job->func;
+  GimpDisplay           *display = job->display;
+  gchar                 *model   = NULL;
+
+  if (found)
+    model = g_build_filename (job->folder, job->files[0].name, NULL);
+
+  remove_object_free (job);
+
+  if (display)
+    func (display, model);
+
+  g_free (model);
 }
 
 static void
@@ -593,7 +615,10 @@ remove_object_download_done (GObject      *source,
 
   if (g_task_propagate_boolean (G_TASK (result), &error) && job->display)
     {
-      remove_object_find (job);
+      if (job->func)
+        remove_object_give_model (job, TRUE);
+      else
+        remove_object_find (job);
       return;
     }
 
@@ -604,14 +629,21 @@ remove_object_download_done (GObject      *source,
     {
       gchar *text;
 
-      text = g_strdup_printf (_("What is needed to remove people could not be "
+      text = g_strdup_printf (job->func ?
+                              _("What draws the hidden parts could not be "
+                                "downloaded: %s") :
+                              _("What is needed to remove people could not be "
                                 "downloaded: %s"), error->message);
       remove_object_message (job, GIMP_MESSAGE_ERROR, text);
       g_free (text);
     }
 
   g_clear_error (&error);
-  remove_object_free (job);
+
+  if (job->func)
+    remove_object_give_model (job, FALSE);
+  else
+    remove_object_free (job);
 }
 
 static void
@@ -626,8 +658,11 @@ remove_object_download (Job *job)
   job->megabytes = 0;
   job->done      = 0;
 
-  remove_object_start_progress (job, _("Downloading what is needed to "
-                                       "remove people"));
+  remove_object_start_progress (job,
+                                job->func ?
+                                _("Downloading what draws the hidden parts") :
+                                _("Downloading what is needed to "
+                                  "remove people"));
 
   task = g_task_new (NULL, job->download, remove_object_download_done, job);
   g_task_set_task_data (task, job, NULL);
@@ -647,6 +682,8 @@ remove_object_question_response (GtkWidget *dialog,
 
   if (response == GTK_RESPONSE_OK)
     remove_object_download (job);
+  else if (job->func && response == GTK_RESPONSE_CANCEL)
+    remove_object_give_model (job, FALSE);
   else
     remove_object_free (job);
 }
@@ -656,13 +693,16 @@ remove_object_ask (Job *job)
 {
   GtkWidget *dialog;
 
-  dialog = gimp_message_dialog_new (_("Remove from Photo"), GIMP_ICON_DIALOG_QUESTION,
+  dialog = gimp_message_dialog_new (job->func ? _("Make Editable") :
+                                                _("Remove from Photo"), GIMP_ICON_DIALOG_QUESTION,
                                     GTK_WIDGET (gimp_display_get_shell (job->display)),
                                     GTK_DIALOG_DESTROY_WITH_PARENT,
                                     gimp_standard_help_func,
-                                    GIMP_HELP_EDIT_REMOVE_OBJECT,
+                                    job->func ? GIMP_HELP_LAYER_MAKE_EDITABLE :
+                                                GIMP_HELP_EDIT_REMOVE_OBJECT,
 
-                                    _("_Cancel"),   GTK_RESPONSE_CANCEL,
+                                    job->func ? _("_Without It") : _("_Cancel"),
+                                                    GTK_RESPONSE_CANCEL,
                                     _("_Download"), GTK_RESPONSE_OK,
 
                                     NULL);
@@ -677,6 +717,9 @@ remove_object_ask (Job *job)
                                      job->reimagine ?
                                      _("Download the AI that draws what could "
                                        "be behind it?") :
+                                     job->func ?
+                                     _("Download the AI that draws what is "
+                                       "hidden behind texts and things?") :
                                      _("Download what is needed to remove people?"));
   gimp_message_box_set_text (GIMP_MESSAGE_DIALOG (dialog)->box,
                              job->reimagine ?
@@ -685,6 +728,12 @@ remove_object_ask (Job *job)
                                "ready takes 4 GB of free disk space, and "
                                "drawing about 6 GB of memory. Your images stay "
                                "on this computer.") :
+                             job->func ?
+                             _("It is a download of %d MB from "
+                               "huggingface.co, needed only once. Your images "
+                               "stay on this computer. Without it, plain "
+                               "backgrounds look the same, but photos behind "
+                               "a thing are only filled roughly.") :
                              _("It is a download of %d MB from "
                                "huggingface.co, needed only once. Your images "
                                "stay on this computer."),
@@ -804,4 +853,52 @@ remove_object_start (GimpDisplay *display,
     remove_object_download (job);
   else
     remove_object_find (job);
+}
+
+void
+remove_object_get_model (GimpDisplay           *display,
+                         RemoveObjectModelFunc  func)
+{
+  Job *job;
+
+  g_return_if_fail (GIMP_IS_DISPLAY (display));
+  g_return_if_fail (func != NULL);
+
+  if (! gimp_photo_filler_is_supported ())
+    {
+      func (display, NULL);
+      return;
+    }
+
+  if (running && ! running->question && ! running->download && ! running->async)
+    remove_object_free (running);
+
+  if (running)
+    {
+      if (running->question)
+        gtk_window_present (GTK_WINDOW (running->question));
+      else
+        gimp_message_literal (display->gimp, G_OBJECT (display),
+                              GIMP_MESSAGE_WARNING,
+                              _("Something is being removed already. Please "
+                                "wait until it is done, or cancel it."));
+      return;
+    }
+
+  job = running = g_new0 (Job, 1);
+
+  job->display = display;
+  job->image   = g_object_ref (gimp_display_get_image (display));
+  job->folder  = remove_object_get_folder ();
+  job->files   = quick_files;
+  job->n_files = G_N_ELEMENTS (quick_files);
+  job->func    = func;
+
+  g_signal_connect (display, "disconnect",
+                    G_CALLBACK (remove_object_disconnect), job);
+
+  if (remove_object_get_missing (job) > 0)
+    remove_object_ask (job);
+  else
+    remove_object_give_model (job, TRUE);
 }

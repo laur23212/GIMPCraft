@@ -9,6 +9,7 @@ python_plugins = [
   { 'name': 'palette-offset' },
   { 'name': 'palette-sort' },
   { 'name': 'palette-to-gradient' },
+  { 'name': 'process-photos' },
   { 'name': 'python-eval' },
   { 'name': 'spyro-plus' },
 ]

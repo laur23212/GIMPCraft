@@ -590,6 +590,36 @@ static const GimpStringActionEntry filters_interactive_actions[] =
     "gegl:recursive-transform",
     GIMP_HELP_FILTER_RECURSIVE_TRANSFORM },
 
+  { "filters-blend-if", GIMP_ICON_TRANSPARENCY,
+    NC_("filters-action", "_Blend If..."), NULL, { NULL }, NULL,
+    "gimp:blend-if",
+    GIMP_HELP_FILTER_BLEND_IF },
+
+  { "filters-color-lookup", GIMP_ICON_GEGL,
+    NC_("filters-action", "Color Loo_kup..."), NULL, { NULL }, NULL,
+    "gimp:color-lookup",
+    GIMP_HELP_FILTER_COLOR_LOOKUP },
+
+  { "filters-gradient-map", GIMP_ICON_GEGL,
+    NC_("filters-action", "_Gradient Map..."), NULL, { NULL }, NULL,
+    "gimp:gradient-map",
+    GIMP_HELP_FILTER_GRADIENT_MAP },
+
+  { "filters-layer-style", GIMP_ICON_EFFECT,
+    NC_("filters-action", "La_yer Style..."), NULL, { NULL }, NULL,
+    "gegl:styles",
+    GIMP_HELP_FILTER_LAYER_STYLE },
+
+  { "filters-light-color", GIMP_ICON_TOOL_EXPOSURE,
+    NC_("filters-action", "_Light & Color..."), NULL, { NULL }, NULL,
+    "gimp:light-color",
+    GIMP_HELP_FILTER_LIGHT_COLOR },
+
+  { "filters-selective-color", GIMP_ICON_GEGL,
+    NC_("filters-action", "_Selective Color..."), NULL, { NULL }, NULL,
+    "gimp:selective-color",
+    GIMP_HELP_FILTER_SELECTIVE_COLOR },
+
   { "filters-replace-color", GIMP_ICON_GEGL,
     NC_("filters-action", "_Replace Color..."), NULL, { NULL }, NULL,
     "gimp:replace-color",
@@ -980,6 +1010,11 @@ filters_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("filters-mono-mixer",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-noise-hsv",         writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-red-eye-removal",   writable && ! gray, filters_get_grayscale_reason (drawable, gray));
+  SET_SENSITIVE ("filters-blend-if",          writable && alpha,  filters_get_alpha_reason (drawable, alpha));
+  SET_SENSITIVE ("filters-color-lookup",      writable && ! gray, filters_get_grayscale_reason (drawable, gray));
+  SET_SENSITIVE ("filters-gradient-map",      writable && ! gray, filters_get_grayscale_reason (drawable, gray));
+  SET_SENSITIVE ("filters-layer-style",       writable && alpha,  filters_get_alpha_reason (drawable, alpha));
+  SET_SENSITIVE ("filters-selective-color",   writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-replace-color",     writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-saturation",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-semi-flatten",      writable && alpha,  filters_get_alpha_reason (drawable, alpha));

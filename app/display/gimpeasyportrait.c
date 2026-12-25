@@ -1177,6 +1177,89 @@ easy_portrait_clear (GtkWidget    *button,
   easy_portrait_update_cards (portrait);
 }
 
+/*  Everything a photographer does to every portrait, but gently. What is there
+ *  already stays as it is.
+ */
+static void
+easy_portrait_everything (GtkWidget    *button,
+                          EasyPortrait *portrait)
+{
+  static const struct
+  {
+    gint    job;
+    gdouble opacity;
+  }
+  steps[] =
+  {
+    { GIMP_PORTRAIT_SMOOTH_SKIN,  0.50 },
+    { GIMP_PORTRAIT_REDNESS,      0.40 },
+    { GIMP_PORTRAIT_SHINE,        0.50 },
+    { GIMP_PORTRAIT_DARK_CIRCLES, 0.55 },
+    { GIMP_PORTRAIT_EYES,         0.40 },
+    { GIMP_PORTRAIT_TEETH,        0.50 }
+  };
+  GimpImage *image = portrait->image;
+  gint       radius;
+  gint       i, j;
+
+  if (! image)
+    return;
+
+  easy_portrait_close (portrait);
+  gimp_set_busy (portrait->context->gimp);
+  easy_portrait_update_face (portrait);
+
+  if (gimp_image_get_n_faces (image) == 0)
+    {
+      gimp_unset_busy (portrait->context->gimp);
+      gimp_message_literal (portrait->context->gimp, G_OBJECT (button),
+                            GIMP_MESSAGE_WARNING,
+                            _("No face was found in this photo."));
+      return;
+    }
+
+  radius = RINT (0.06 * gimp_image_get_face_size (image,
+                                                  MAX (0, portrait->face)));
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
+                               _("Natural retouch"));
+
+  for (i = 0; i < G_N_ELEMENTS (steps); i++)
+    for (j = 0; j < G_N_ELEMENTS (jobs); j++)
+      {
+        GimpLayer *layer;
+        GList     *layers;
+
+        if (! jobs[j].text || jobs[j].how || jobs[j].job != steps[i].job)
+          continue;
+
+        layers = find_layers (image, &jobs[j], portrait->face);
+
+        if (layers)
+          {
+            g_list_free (layers);
+            continue;
+          }
+
+        layer = gimp_image_add_portrait_layer (image, gettext (jobs[j].title),
+                                               jobs[j].icon, jobs[j].job,
+                                               CLAMP (radius, 2, 80), NULL,
+                                               steps[i].opacity);
+
+        /*  no teeth can be seen, for example  */
+        if (! gimp_image_paint_face_mask (image, layer, portrait->face,
+                                          jobs[j].job))
+          gimp_image_remove_layer (image, layer, TRUE, NULL);
+      }
+
+  gimp_image_undo_group_end (image);
+  gimp_unset_busy (portrait->context->gimp);
+
+  gimp_easy_select_photo (image);
+  gimp_image_flush (image);
+  easy_portrait_update_cards (portrait);
+}
+
 /*  Choosing someone changes nothing, and the controls stay open if this person
  *  has the effect too. But an effect that was only just clicked on, before
  *  someone was chosen, was meant for this person: it goes there.
@@ -1395,6 +1478,7 @@ gimp_easy_portrait_new (GimpContext *context)
   EasyPortrait *portrait;
   GtkWidget    *hbox;
   GtkWidget    *button;
+  GtkWidget    *card;
   gint          i;
 
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
@@ -1411,6 +1495,13 @@ gimp_easy_portrait_new (GimpContext *context)
   portrait->chooser =
     gimp_easy_face_chooser_new (G_CALLBACK (easy_portrait_face_chosen), portrait);
   gtk_box_pack_start (GTK_BOX (portrait->box), portrait->chooser, FALSE, FALSE, 0);
+
+  card = gimp_easy_card_new ("gimp-effects", _("Natural retouch"),
+                             _("Skin, eyes, teeth and shine in one click"), NULL);
+  gtk_box_pack_start (GTK_BOX (portrait->box), card, FALSE, FALSE, 0);
+  g_signal_connect (card, "clicked",
+                    G_CALLBACK (easy_portrait_everything),
+                    portrait);
 
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_style_context_add_class (gtk_widget_get_style_context (hbox), "buttons");

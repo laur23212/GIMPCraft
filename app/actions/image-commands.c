@@ -72,6 +72,7 @@
 #include "dialogs/image-merge-layers-dialog.h"
 #include "dialogs/image-new-dialog.h"
 #include "dialogs/image-properties-dialog.h"
+#include "dialogs/pixel-check-dialog.h"
 #include "dialogs/image-scale-dialog.h"
 #include "dialogs/print-size-dialog.h"
 #include "dialogs/resize-dialog.h"
@@ -1338,6 +1339,31 @@ image_configure_grid_cmd_callback (GimpAction *action,
                                 gtk_widget_get_toplevel (GTK_WIDGET (shell)));
 
       dialogs_attach_dialog (G_OBJECT (image), GRID_DIALOG_KEY, dialog);
+    }
+
+  gtk_window_present (GTK_WINDOW (dialog));
+}
+
+void
+image_pixel_check_cmd_callback (GimpAction *action,
+                                GVariant   *value,
+                                gpointer    data)
+{
+  GimpImage   *image;
+  GimpDisplay *display;
+  GtkWidget   *dialog;
+  return_if_no_image (image, data);
+  return_if_no_display (display, data);
+
+#define PIXEL_CHECK_DIALOG_KEY "gimpcraft-pixel-check-dialog"
+
+  dialog = dialogs_get_dialog (G_OBJECT (image), PIXEL_CHECK_DIALOG_KEY);
+
+  if (! dialog)
+    {
+      dialog = pixel_check_dialog_new (image, action_data_get_context (data),
+                                       display);
+      dialogs_attach_dialog (G_OBJECT (image), PIXEL_CHECK_DIALOG_KEY, dialog);
     }
 
   gtk_window_present (GTK_WINDOW (dialog));

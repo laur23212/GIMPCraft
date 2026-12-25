@@ -17,13 +17,23 @@
 
 /* remove-object.h — Removes what is selected from a photo, in the background.
  *
- * exports: remove_object_start()
- * used_by: app/actions/edit-commands.c → edit_remove_object_cmd_callback
+ * exports: remove_object_start(), remove_object_get_model()
+ * used_by: app/actions/edit-commands.c → edit_remove_object_cmd_callback,
+ *          app/actions/layers-commands.c → layers_make_editable_cmd_callback
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | remove people | created
  */
 
 #pragma once
 
 
-void   remove_object_start (GimpDisplay *display,
-                            gboolean     reimagine);
+/*  @model is NULL if the user does not want to download it, or can't  */
+typedef void (* RemoveObjectModelFunc) (GimpDisplay *display,
+                                        const gchar *model);
+
+
+void   remove_object_start     (GimpDisplay           *display,
+                                gboolean               reimagine);
+
+/*  Asks before a download. Only calls @func while @display is open  */
+void   remove_object_get_model (GimpDisplay           *display,
+                                RemoveObjectModelFunc  func);

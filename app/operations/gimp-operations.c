@@ -45,6 +45,11 @@
 #include "gimpoperationoffset.h"
 #include "gimpoperationprofiletransform.h"
 #include "gimpoperationphotolook.h"
+#include "gimpoperationlightcolor.h"
+#include "gimpoperationselectivecolor.h"
+#include "gimpoperationgradientmap.h"
+#include "gimpoperationcolorlookup.h"
+#include "gimpoperationblendif.h"
 #include "gimpoperationportrait.h"
 #include "gimpoperationreplacecolor.h"
 #include "gimpoperationscalarmultiply.h"
@@ -158,6 +163,11 @@ gimp_operations_init (Gimp *gimp)
   g_type_class_ref (GIMP_TYPE_OPERATION_REPLACE_COLOR);
   g_type_class_ref (GIMP_TYPE_OPERATION_PORTRAIT);
   g_type_class_ref (GIMP_TYPE_OPERATION_PHOTO_LOOK);
+  g_type_class_ref (GIMP_TYPE_OPERATION_LIGHT_COLOR);
+  g_type_class_ref (GIMP_TYPE_OPERATION_SELECTIVE_COLOR);
+  g_type_class_ref (GIMP_TYPE_OPERATION_GRADIENT_MAP);
+  g_type_class_ref (GIMP_TYPE_OPERATION_COLOR_LOOKUP);
+  g_type_class_ref (GIMP_TYPE_OPERATION_BLEND_IF);
   g_type_class_ref (GIMP_TYPE_OPERATION_TITLE_STYLE);
   g_type_class_ref (GIMP_TYPE_OPERATION_CURVES);
   g_type_class_ref (GIMP_TYPE_OPERATION_DESATURATE);

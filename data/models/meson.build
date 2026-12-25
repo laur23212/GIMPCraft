@@ -1,4 +1,5 @@
-# The neural networks of the selection tools and of the face effects, see
+# The neural networks of the selection tools, the face effects and of what reads
+# texts, see
 # README.md
 if onnxruntime.found()
   install_data(
@@ -9,7 +10,10 @@ if onnxruntime.found()
     'face-mesh.onnx',
     'object-decoder.onnx',
     'object-encoder.onnx',
+    'text-detector.onnx',
+    'text-reader.onnx',
     'LICENSE.MediaPipe',
+    'LICENSE.PaddleOCR',
     'LICENSE.SAM2',
     'LICENSE.YuNet',
     install_dir: gimpdatadir / 'models',

@@ -981,6 +981,14 @@ gui_get_mount_operation (Gimp         *gimp,
   return gtk_mount_operation_new (GTK_WINDOW (toplevel));
 }
 
+static gboolean
+gui_is_easy_mode (Gimp *gimp)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (gimp->config);
+
+  return config->single_window_mode && config->easy_layout;
+}
+
 static GimpColorProfilePolicy
 gui_query_profile_policy (Gimp                      *gimp,
                           GimpImage                 *image,
@@ -990,6 +998,12 @@ gui_query_profile_policy (Gimp                      *gimp,
                           gboolean                  *bpc,
                           gboolean                  *dont_ask)
 {
+  /*  Whoever chose Easy Mode doesn't want to know what a color profile is. To
+   *  keep it is always right.
+   */
+  if (gui_is_easy_mode (gimp))
+    return GIMP_COLOR_PROFILE_POLICY_KEEP;
+
   return color_profile_import_dialog_run (image, context, NULL,
                                           dest_profile,
                                           intent, bpc,
@@ -1002,6 +1016,10 @@ gui_query_rotation_policy (Gimp        *gimp,
                            GimpContext *context,
                            gboolean    *dont_ask)
 {
+  /*  The right way up, as everywhere else  */
+  if (gui_is_easy_mode (gimp))
+    return GIMP_METADATA_ROTATION_POLICY_ROTATE;
+
   return metadata_rotation_import_dialog_run (image, context,
                                               NULL, dont_ask);
 }

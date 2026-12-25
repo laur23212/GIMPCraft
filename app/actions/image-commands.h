@@ -117,6 +117,9 @@ void   image_clear_notes_cmd_callback              (GimpAction *action,
 void   image_configure_grid_cmd_callback           (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);
+void   image_pixel_check_cmd_callback              (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
 void   image_properties_cmd_callback               (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);

@@ -27,7 +27,9 @@
 #include "operations/layer-modes/gimp-layer-modes.h"
 
 #include "core/gimpchannel.h"
+#include "core/gimpgrouplayer.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-pro-jobs.h"
 #include "core/gimplayer.h"
 #include "core/gimplayer-floating-selection.h"
 #include "core/gimplinklayer.h"
@@ -118,6 +120,49 @@ static const GimpActionEntry layers_actions[] =
     NC_("layers-action", "Move what is selected to a new layer"),
     layers_via_cut_cmd_callback,
     GIMP_HELP_LAYER_NEW },
+
+  { "layers-clipping-mask", GIMP_ICON_GO_DOWN,
+    NC_("layers-action", "Create or Release Clippin_g Mask"), NULL,
+    { "<primary><alt>G", NULL },
+    NC_("layers-action",
+        "Show the selected layers only where the layer below them is"),
+    layers_clipping_mask_cmd_callback,
+    GIMP_HELP_LAYER_CLIPPING_MASK },
+
+  { "layers-separate-frequencies", GIMP_ICON_TOOL_HEAL,
+    NC_("layers-action", "_Frequency Separation..."), NULL, { NULL },
+    NC_("layers-action",
+        "Split the layer in texture and color, to retouch one without the other"),
+    layers_separate_frequencies_cmd_callback,
+    GIMP_HELP_LAYER_RETOUCH_SETUP },
+
+  { "layers-dodge-burn", GIMP_ICON_TOOL_DODGE,
+    NC_("layers-action", "_Dodge & Burn Layer"), NULL, { NULL },
+    NC_("layers-action",
+        "Add a gray layer: paint on it with white to lighten, with black to darken"),
+    layers_dodge_burn_cmd_callback,
+    GIMP_HELP_LAYER_RETOUCH_SETUP },
+
+  { "layers-luminosity-masks", GIMP_ICON_CHANNEL,
+    NC_("layers-action", "_Luminosity Masks"), NULL, { NULL },
+    NC_("layers-action",
+        "Save selections of the lights, the midtones and the darks as channels"),
+    layers_luminosity_masks_cmd_callback,
+    GIMP_HELP_LAYER_RETOUCH_SETUP },
+
+  { "layers-make-editable", GIMP_ICON_TOOL_TEXT,
+    NC_("layers-action", "Make Picture _Editable"), NULL, { NULL },
+    NC_("layers-action",
+        "Turn the texts of a flat picture into real texts, and its elements into layers"),
+    layers_make_editable_cmd_callback,
+    GIMP_HELP_LAYER_MAKE_EDITABLE },
+
+  { "layers-comps", GIMP_ICON_DIALOG_LAYERS,
+    NC_("layers-action", "Layer Com_ps..."), NULL, { NULL },
+    NC_("layers-action",
+        "Keep several versions of a design in one image"),
+    layers_comps_cmd_callback,
+    GIMP_HELP_LAYER_COMPS },
 
   { "layers-duplicate", GIMP_ICON_OBJECT_DUPLICATE,
     NC_("layers-action", "D_uplicate Layers"), NULL, { NULL },
@@ -305,6 +350,13 @@ static const GimpActionEntry layers_actions[] =
  */
 static const GimpStringActionEntry layers_adjustment_actions[] =
 {
+  { "layers-adjustment-light-color", GIMP_ICON_TOOL_EXPOSURE,
+    NC_("layers-action", "New Light & Color Adjustment Layer..."),
+    NC_("layers-action", "Light & C_olor..."), { NULL },
+    NC_("layers-action", "Exposure, highlights, shadows, white balance, clarity and haze of what is below, all in one place"),
+    "gimp:light-color",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
   { "layers-adjustment-brightness-contrast", GIMP_ICON_TOOL_BRIGHTNESS_CONTRAST,
     NC_("layers-action", "New Brightness-Contrast Adjustment Layer..."),
     NC_("layers-action", "B_rightness-Contrast..."), { NULL },
@@ -366,6 +418,27 @@ static const GimpStringActionEntry layers_adjustment_actions[] =
     NC_("layers-action", "Black & _White..."), { NULL },
     NC_("layers-action", "Make what is below black and white, and choose how light each color gets"),
     "gegl:mono-mixer",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-selective-color", GIMP_ICON_TOOL_COLOR_BALANCE,
+    NC_("layers-action", "New Selective Color Adjustment Layer..."),
+    NC_("layers-action", "_Selective Color..."), { NULL },
+    NC_("layers-action", "Change only the reds, the blues, the whites ... of what is below"),
+    "gimp:selective-color",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-color-lookup", GIMP_ICON_TOOL_COLOR_PICKER,
+    NC_("layers-action", "New Color Lookup Adjustment Layer..."),
+    NC_("layers-action", "Color Loo_kup..."), { NULL },
+    NC_("layers-action", "Give what is below the color grade of a .cube file"),
+    "gimp:color-lookup",
+    GIMP_HELP_LAYER_NEW_ADJUSTMENT },
+
+  { "layers-adjustment-gradient-map", GIMP_ICON_TOOL_GRADIENT,
+    NC_("layers-action", "New Gradient Map Adjustment Layer..."),
+    NC_("layers-action", "_Gradient Map..."), { NULL },
+    NC_("layers-action", "Give the shadows, the midtones and the highlights below a color each"),
+    "gimp:gradient-map",
     GIMP_HELP_LAYER_NEW_ADJUSTMENT },
 
   { "layers-adjustment-colorize", GIMP_ICON_TOOL_COLORIZE,
@@ -1260,6 +1333,18 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-alpha-selection-subtract",  n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-alpha-selection-intersect", n_selected_layers > 0 && !fs && !ac);
 
+  SET_SENSITIVE ("layers-clipping-mask",
+                 n_selected_layers > 0 && !fs && !ac &&
+                 (gimp_layer_is_clipped (layers->data) ||
+                  gimp_image_can_clip_layers (image, layers)));
+  SET_SENSITIVE ("layers-separate-frequencies",
+                 n_selected_layers == 1 && !fs && !ac && ! indexed &&
+                 have_no_groups && ! GIMP_IS_GROUP_LAYER (layers->data));
+  SET_SENSITIVE ("layers-dodge-burn",       image && !fs && ! indexed);
+  SET_SENSITIVE ("layers-luminosity-masks", image && !fs);
+  SET_SENSITIVE ("layers-comps",            image);
+  SET_SENSITIVE ("layers-make-editable",    image && !fs);
+
   for (gint i = 0; i < G_N_ELEMENTS (layers_adjustment_actions); i++)
     {
       const gchar *operation = layers_adjustment_actions[i].value;
@@ -1274,6 +1359,9 @@ layers_actions_update (GimpActionGroup *group,
                 ! strcmp (operation, "gimp:color-warper")      ||
                 ! strcmp (operation, "gegl:color-temperature") ||
                 ! strcmp (operation, "gegl:mono-mixer")        ||
+                ! strcmp (operation, "gimp:selective-color")   ||
+                ! strcmp (operation, "gimp:color-lookup")      ||
+                ! strcmp (operation, "gimp:gradient-map")      ||
                 ! strcmp (operation, "gimp:colorize")))
         reason = _("This does not work in a grayscale image.");
 

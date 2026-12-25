@@ -43,7 +43,9 @@
 #include "core/gimpdrawablefilter.h"
 #include "core/gimpgrouplayer.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-editable.h"
 #include "core/gimpimage-merge.h"
+#include "core/gimpimage-pro-jobs.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
 #include "core/gimpitemundo.h"
@@ -58,6 +60,7 @@
 #include "core/gimppickable-auto-shrink.h"
 #include "core/gimpselection.h"
 #include "core/gimprasterizable.h"
+#include "core/gimptextfinder.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimpundostack.h"
 #include "core/gimpprogress.h"
@@ -90,7 +93,9 @@
 
 #include "dialogs/dialogs.h"
 #include "dialogs/layer-add-mask-dialog.h"
+#include "dialogs/layer-comps-dialog.h"
 #include "dialogs/layer-options-dialog.h"
+#include "dialogs/remove-object.h"
 #include "dialogs/resize-dialog.h"
 #include "dialogs/scale-dialog.h"
 
@@ -712,6 +717,209 @@ layers_new_adjustment_cmd_callback (GimpAction *action,
           GIMP_FILTER_TOOL (tool)->existing_filter == filter)
         gimp_filter_tool_set_cancel_undo (GIMP_FILTER_TOOL (tool), undo);
     }
+}
+
+void
+layers_clipping_mask_cmd_callback (GimpAction *action,
+                                   GVariant   *value,
+                                   gpointer    data)
+{
+  GimpImage *image;
+  GList     *layers;
+  return_if_no_layers (image, layers, data);
+
+  /*  the list changes along with the layers  */
+  layers = g_list_copy (layers);
+
+  if (gimp_layer_is_clipped (layers->data))
+    gimp_image_release_layers (image, layers);
+  else
+    gimp_image_clip_layers (image, layers);
+
+  g_list_free (layers);
+  gimp_image_flush (image);
+}
+
+static void
+layers_separate_frequencies_callback (GtkWidget *dialog,
+                                      gdouble    radius,
+                                      gpointer   data)
+{
+  GimpImage *image  = GIMP_IMAGE (data);
+  GList     *layers = gimp_image_get_selected_layers (image);
+
+  if (layers && ! layers->next && ! GIMP_IS_GROUP_LAYER (layers->data))
+    {
+      gimp_set_busy (image->gimp);
+      gimp_image_separate_frequencies (image, layers->data, radius);
+      gimp_unset_busy (image->gimp);
+      gimp_image_flush (image);
+    }
+}
+
+void
+layers_separate_frequencies_cmd_callback (GimpAction *action,
+                                          GVariant   *value,
+                                          gpointer    data)
+{
+  GimpImage *image;
+  GList     *layers;
+  GtkWidget *widget;
+  GtkWidget *dialog;
+  gdouble    radius;
+  return_if_no_layers (image, layers, data);
+  return_if_no_widget (widget, data);
+
+  /*  pores and hair are finer than this in a usual portrait  */
+  radius = CLAMP (MIN (gimp_image_get_width (image),
+                       gimp_image_get_height (image)) / 350.0, 2.0, 30.0);
+
+  dialog = gimp_query_double_box (_("Frequency Separation"),
+                                  gtk_widget_get_toplevel (widget),
+                                  gimp_standard_help_func,
+                                  GIMP_HELP_LAYER_RETOUCH_SETUP,
+                                  _("Radius in pixels. Just large enough that "
+                                    "the texture you want to keep, like pores, "
+                                    "is gone from the color layer:"),
+                                  radius, 0.5, 300.0, 1,
+                                  G_OBJECT (image), "disconnect",
+                                  layers_separate_frequencies_callback,
+                                  image, NULL);
+  gtk_window_present (GTK_WINDOW (dialog));
+}
+
+void
+layers_dodge_burn_cmd_callback (GimpAction *action,
+                                GVariant   *value,
+                                gpointer    data)
+{
+  GimpImage *image;
+  return_if_no_image (image, data);
+
+  gimp_image_add_dodge_burn_layer (image);
+  gimp_image_flush (image);
+}
+
+void
+layers_luminosity_masks_cmd_callback (GimpAction *action,
+                                      GVariant   *value,
+                                      gpointer    data)
+{
+  GimpImage *image;
+  return_if_no_image (image, data);
+
+  gimp_set_busy (image->gimp);
+  gimp_image_add_luminosity_masks (image);
+  gimp_unset_busy (image->gimp);
+  gimp_image_flush (image);
+
+  gimp_message_literal (image->gimp, NULL, GIMP_MESSAGE_INFO,
+                        _("Nine masks were added to the Channels dialog. Use "
+                          "\"Channel to Selection\" there, then add an "
+                          "adjustment layer."));
+}
+
+static void
+layers_make_editable (GimpDisplay *display,
+                      const gchar *model)
+{
+  Gimp               *gimp  = display->gimp;
+  GimpImage          *image = gimp_display_get_image (display);
+  GimpProgress       *progress;
+  GimpEditableResult  result;
+  gboolean            done;
+
+  if (! image)
+    return;
+
+  tool_manager_control_active (gimp, GIMP_TOOL_ACTION_COMMIT, display);
+
+  gimp_set_busy (gimp);
+  progress = gimp_progress_start (GIMP_PROGRESS (display), FALSE,
+                                  _("Looking for texts and elements"));
+
+  done = gimp_image_make_editable (image, gimp_get_user_context (gimp), model,
+                                   progress, &result);
+
+  if (progress)
+    gimp_progress_end (progress);
+  gimp_unset_busy (gimp);
+
+  gimp_image_flush (image);
+
+  if (done)
+    {
+      GimpToolInfo *move   = gimp_get_tool_info (gimp, "gimp-move-tool");
+      GList        *layers = g_list_prepend (NULL,
+                                             gimp_image_get_layer_iter (image)->data);
+
+      gimp_image_set_selected_layers (image, layers);
+      g_list_free (layers);
+      gimp_image_flush (image);
+
+      /*  everything can be dragged right away  */
+      if (move)
+        {
+          g_object_set (move->tool_options, "move-current", FALSE, NULL);
+          gimp_context_set_tool (gimp_get_user_context (gimp), move);
+        }
+
+      gimp_message (gimp, G_OBJECT (display), GIMP_MESSAGE_INFO,
+                    _("Texts: %d. Elements: %d. Drag them where you want. To "
+                      "write something else, click on a text with the Text "
+                      "tool. The old picture is hidden below them."),
+                    result.n_texts, result.n_elements);
+    }
+  else
+    gimp_message_literal (gimp, G_OBJECT (display), GIMP_MESSAGE_INFO,
+                          _("No texts or elements were found that could be "
+                            "taken out of this picture."));
+}
+
+void
+layers_make_editable_cmd_callback (GimpAction *action,
+                                   GVariant   *value,
+                                   gpointer    data)
+{
+  GimpDisplay *display;
+  return_if_no_display (display, data);
+
+  if (! gimp_text_finder_is_available ())
+    {
+      gimp_message_literal (display->gimp, G_OBJECT (display),
+                            GIMP_MESSAGE_WARNING,
+                            _("Texts can not be read on this computer, a part of "
+                              "GIMPCraft is missing."));
+      return;
+    }
+
+  /*  a neural network draws what was hidden, it asks before its download  */
+  remove_object_get_model (display, layers_make_editable);
+}
+
+void
+layers_comps_cmd_callback (GimpAction *action,
+                           GVariant   *value,
+                           gpointer    data)
+{
+  GimpImage *image;
+  GtkWidget *widget;
+  GtkWidget *dialog;
+  return_if_no_image (image, data);
+  return_if_no_widget (widget, data);
+
+#define COMPS_DIALOG_KEY "gimpcraft-layer-comps-dialog"
+
+  dialog = dialogs_get_dialog (G_OBJECT (image), COMPS_DIALOG_KEY);
+
+  if (! dialog)
+    {
+      dialog = layer_comps_dialog_new (image, action_data_get_context (data),
+                                       gtk_widget_get_toplevel (widget));
+      dialogs_attach_dialog (G_OBJECT (image), COMPS_DIALOG_KEY, dialog);
+    }
+
+  gtk_window_present (GTK_WINDOW (dialog));
 }
 
 void

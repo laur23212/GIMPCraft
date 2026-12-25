@@ -46,6 +46,7 @@
       <submenu>
         <attribute name="label" translatable="yes" context="layers-action">New Adjustment Layer</attribute>
         <section>
+          <item><attribute name="action">app.layers-adjustment-light-color</attribute></item>
           <item><attribute name="action">app.layers-adjustment-brightness-contrast</attribute></item>
           <item><attribute name="action">app.layers-adjustment-levels</attribute></item>
           <item><attribute name="action">app.layers-adjustment-curves</attribute></item>
@@ -57,6 +58,9 @@
           <item><attribute name="action">app.layers-adjustment-color-warper</attribute></item>
           <item><attribute name="action">app.layers-adjustment-color-temperature</attribute></item>
           <item><attribute name="action">app.layers-adjustment-black-white</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-selective-color</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-color-lookup</attribute></item>
+          <item><attribute name="action">app.layers-adjustment-gradient-map</attribute></item>
           <item><attribute name="action">app.layers-adjustment-colorize</attribute></item>
         </section>
         <section>
@@ -83,6 +87,10 @@
         <item><attribute name="action">app.layers-merge-down</attribute></item>
         <item><attribute name="action">app.layers-merge-group</attribute></item>
         <item><attribute name="action">app.layers-delete</attribute></item>
+      </section>
+      <section>
+        <item><attribute name="action">app.filters-layer-style</attribute></item>
+        <item><attribute name="action">app.layers-clipping-mask</attribute></item>
       </section>
       <section>
         <item><attribute name="action">app.layers-text-to-path</attribute></item>

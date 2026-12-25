@@ -36,6 +36,8 @@ libappdialogs_sources = [
   'item-options-dialog.c',
   'keyboard-shortcuts-dialog.c',
   'layer-add-mask-dialog.c',
+  'layer-comps-dialog.c',
+  'pixel-check-dialog.c',
   'layer-options-dialog.c',
   'lebl-dialog.c',
   'metadata-rotation-import-dialog.c',

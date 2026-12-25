@@ -44,12 +44,146 @@
 #include "gimplayer.h"
 #include "gimplayer-floating-selection.h"
 #include "gimplayer-new.h"
+#include "gimplayermask.h"
 #include "gimppickable.h"
 #include "gimpprogress.h"
 #include "gimprasterizable.h"
 #include "gimpselection.h"
 
 #include "gimp-intl.h"
+
+
+#define EDGE_PIXELS 16    /*  more than every interpolation looks at  */
+
+
+/*  private functions  */
+
+/*  An edge in the middle of a pixel becomes blurred. When a whole layer is only
+ *  scaled, moved, or turned by 90 degrees, this puts its edges on whole pixels.
+ *  Edges of two layers that touch each other are moved in the same way, so there
+ *  never is a gap between them. Returns FALSE for all others.
+ */
+static gboolean
+gimp_drawable_transform_snap (GimpDrawable  *drawable,
+                              GimpMatrix3   *matrix,
+                              gint           u1,
+                              gint           v1,
+                              gint           u2,
+                              gint           v2,
+                              GeglRectangle *target)
+{
+  GimpMatrix3 m      = *matrix;
+  gint        width  = u2 - u1;
+  gint        height = v2 - v1;
+  gdouble     x1, y1, x2, y2;
+  gboolean    turned;
+  gint        i, j;
+
+  if (! (GIMP_IS_LAYER (drawable) || GIMP_IS_LAYER_MASK (drawable)) ||
+      width  != gimp_item_get_width  (GIMP_ITEM (drawable))         ||
+      height != gimp_item_get_height (GIMP_ITEM (drawable))         ||
+      fabs (m.coeff[2][2]) < 1e-12)
+    return FALSE;
+
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      m.coeff[i][j] /= matrix->coeff[2][2];
+
+  if (fabs (m.coeff[2][0]) * width > 1e-6 || fabs (m.coeff[2][1]) * height > 1e-6)
+    return FALSE;
+
+  if (fabs (m.coeff[0][1]) * height < 1e-3 && fabs (m.coeff[1][0]) * width < 1e-3)
+    turned = FALSE;
+  else if (fabs (m.coeff[0][0]) * width < 1e-3 && fabs (m.coeff[1][1]) * height < 1e-3)
+    turned = TRUE;
+  else
+    return FALSE;
+
+  gimp_matrix3_transform_point (&m, u1, v1, &x1, &y1);
+  gimp_matrix3_transform_point (&m, u2, v2, &x2, &y2);
+
+  /*  the half always goes in the same direction, unlike with rint()  */
+  x1 = floor (x1 + 0.5 + 1e-6);
+  y1 = floor (y1 + 0.5 + 1e-6);
+  x2 = floor (x2 + 0.5 + 1e-6);
+  y2 = floor (y2 + 0.5 + 1e-6);
+
+  if (x1 == x2 || y1 == y2)
+    return FALSE;
+
+  gimp_matrix3_identity (&m);
+
+  if (turned)
+    {
+      m.coeff[0][0] = 0.0;
+      m.coeff[1][1] = 0.0;
+      m.coeff[0][1] = (x2 - x1) / height;
+      m.coeff[1][0] = (y2 - y1) / width;
+      m.coeff[0][2] = x1 - m.coeff[0][1] * v1;
+      m.coeff[1][2] = y1 - m.coeff[1][0] * u1;
+    }
+  else
+    {
+      m.coeff[0][0] = (x2 - x1) / width;
+      m.coeff[1][1] = (y2 - y1) / height;
+      m.coeff[0][2] = x1 - m.coeff[0][0] * u1;
+      m.coeff[1][2] = y1 - m.coeff[1][1] * v1;
+    }
+
+  *matrix = m;
+
+  *target = *GEGL_RECTANGLE (MIN (x1, x2), MIN (y1, y2),
+                             fabs (x2 - x1), fabs (y2 - y1));
+
+  return TRUE;
+}
+
+/*  The pixels at the edge are repeated outside, so that they are not mixed with
+ *  the emptiness there.
+ */
+static GeglBuffer *
+gimp_drawable_transform_repeat_edges (GeglBuffer *buffer)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (buffer);
+  GeglRectangle        larger;
+  GeglBuffer          *result;
+
+  larger.x      = extent->x - EDGE_PIXELS;
+  larger.y      = extent->y - EDGE_PIXELS;
+  larger.width  = extent->width  + 2 * EDGE_PIXELS;
+  larger.height = extent->height + 2 * EDGE_PIXELS;
+
+  result = gegl_buffer_new (&larger, gegl_buffer_get_format (buffer));
+  gegl_buffer_copy (buffer, &larger, GEGL_ABYSS_CLAMP, result, &larger);
+
+  return result;
+}
+
+static void
+gimp_drawable_transform_clear_outside (GeglBuffer          *buffer,
+                                       const GeglRectangle *rect)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (buffer);
+  gint                 right  = extent->x + extent->width;
+  gint                 bottom = extent->y + extent->height;
+
+  if (rect->x > extent->x)
+    gegl_buffer_clear (buffer, GEGL_RECTANGLE (extent->x, extent->y,
+                                               rect->x - extent->x,
+                                               extent->height));
+  if (rect->x + rect->width < right)
+    gegl_buffer_clear (buffer, GEGL_RECTANGLE (rect->x + rect->width, extent->y,
+                                               right - rect->x - rect->width,
+                                               extent->height));
+  if (rect->y > extent->y)
+    gegl_buffer_clear (buffer, GEGL_RECTANGLE (extent->x, extent->y,
+                                               extent->width,
+                                               rect->y - extent->y));
+  if (rect->y + rect->height < bottom)
+    gegl_buffer_clear (buffer, GEGL_RECTANGLE (extent->x, rect->y + rect->height,
+                                               extent->width,
+                                               bottom - rect->y - rect->height));
+}
 
 
 /*  public functions  */
@@ -74,6 +208,8 @@ gimp_drawable_transform_buffer_affine (GimpDrawable            *drawable,
   gint         u1, v1, u2, v2;  /* source bounding box */
   gint         x1, y1, x2, y2;  /* target bounding box */
   GimpMatrix3  gegl_matrix;
+  GeglRectangle target;
+  gboolean     snapped;
 
   g_return_val_if_fail (GIMP_IS_DRAWABLE (drawable), NULL);
   g_return_val_if_fail (gimp_item_is_attached (GIMP_ITEM (drawable)), NULL);
@@ -101,6 +237,8 @@ gimp_drawable_transform_buffer_affine (GimpDrawable            *drawable,
   u2 = u1 + gegl_buffer_get_width  (orig_buffer);
   v2 = v1 + gegl_buffer_get_height (orig_buffer);
 
+  snapped = gimp_drawable_transform_snap (drawable, &m, u1, v1, u2, v2, &target);
+
   /*  Find the bounding coordinates of target */
   gimp_transform_resize_boundary (&m, clip_result,
                                   u1, v1, u2, v2,
@@ -116,10 +254,27 @@ gimp_drawable_transform_buffer_affine (GimpDrawable            *drawable,
   gimp_matrix3_mult (&m, &gegl_matrix);
   gimp_matrix3_translate (&gegl_matrix, -x1, -y1);
 
-  gimp_gegl_apply_transform (orig_buffer, progress, NULL,
-                             new_buffer,
-                             interpolation_type,
-                             &gegl_matrix);
+  if (snapped && interpolation_type != GIMP_INTERPOLATION_NONE)
+    {
+      GeglBuffer *larger = gimp_drawable_transform_repeat_edges (orig_buffer);
+
+      gimp_gegl_apply_transform (larger, progress, NULL,
+                                 new_buffer,
+                                 interpolation_type,
+                                 &gegl_matrix);
+      g_object_unref (larger);
+
+      target.x -= x1;
+      target.y -= y1;
+      gimp_drawable_transform_clear_outside (new_buffer, &target);
+    }
+  else
+    {
+      gimp_gegl_apply_transform (orig_buffer, progress, NULL,
+                                 new_buffer,
+                                 interpolation_type,
+                                 &gegl_matrix);
+    }
 
   *new_offset_x = x1;
   *new_offset_y = y1;

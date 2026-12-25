@@ -161,10 +161,15 @@ app/core/gimpgradient-load.c
 app/core/gimpgradient-save.c
 app/core/gimpgrid.c
 app/core/gimpgrouplayer.c
+app/core/gimpimage-auto-edit.c
+app/core/gimpimage-editable.c
+app/core/gimpimage-pixel-check.c
+app/core/gimpimage-best-face.c
 app/core/gimpimage-frames.c
 app/core/gimpimage-faces.c
 app/core/gimpimage-photo-jobs.c
 app/core/gimpimage-marks.c
+app/core/gimpimage-pro-jobs.c
 app/core/gimpimage.c
 app/core/gimpimage-arrange.c
 app/core/gimpimage-color-profile.c
@@ -247,6 +252,8 @@ app/dialogs/input-devices-dialog.c
 app/dialogs/item-options-dialog.c
 app/dialogs/keyboard-shortcuts-dialog.c
 app/dialogs/layer-add-mask-dialog.c
+app/dialogs/layer-comps-dialog.c
+app/dialogs/pixel-check-dialog.c
 app/dialogs/layer-options-dialog.c
 app/dialogs/lebl-dialog.c
 app/dialogs/metadata-rotation-import-dialog.c
@@ -290,6 +297,7 @@ app/display/gimpdisplayshell-selectionbar.c
 app/display/gimpdisplayshell-title.c
 app/display/gimpdisplayshell-tool-events.c
 app/display/gimpdisplayshell-utils.c
+app/display/gimpeasyauto.c
 app/display/gimpeasyblur.c
 app/display/gimpeasyfaces.c
 app/display/gimpeasylooks.c
@@ -326,6 +334,12 @@ app/file-data/file-data.c
 app/gegl/gimp-babl.c
 app/gegl/gimp-gegl-enums.c
 
+app/operations/gimpcolorlookup.c
+app/operations/gimpoperationblendif.c
+app/operations/gimpoperationcolorlookup.c
+app/operations/gimpoperationgradientmap.c
+app/operations/gimpoperationlightcolor.c
+app/operations/gimpoperationselectivecolor.c
 app/operations/operations-enums.c
 app/operations/gimpbrightnesscontrastconfig.c
 app/operations/gimpcolorbalanceconfig.c
@@ -451,8 +465,10 @@ app/plug-in/gimptemporaryprocedure.c
 app/plug-in/plug-in-enums.c
 app/plug-in/plug-in-rc.c
 
+app/propgui/gimppropgui-blend-if.c
 app/propgui/gimppropgui-channel-mixer.c
 app/propgui/gimppropgui-color-balance.c
+app/propgui/gimppropgui-color-lookup.c
 app/propgui/gimppropgui-color-rotate.c
 app/propgui/gimppropgui-color-to-alpha.c
 app/propgui/gimppropgui-color-warper.c
@@ -461,6 +477,7 @@ app/propgui/gimppropgui-diffraction-patterns.c
 app/propgui/gimppropgui-focus-blur.c
 app/propgui/gimppropgui-generic.c
 app/propgui/gimppropgui-hue-saturation.c
+app/propgui/gimppropgui-light-color.c
 app/propgui/gimppropgui-motion-blur-circular.c
 app/propgui/gimppropgui-motion-blur-linear.c
 app/propgui/gimppropgui-motion-blur-zoom.c
@@ -468,6 +485,7 @@ app/propgui/gimppropgui-newsprint.c
 app/propgui/gimppropgui-panorama-projection.c
 app/propgui/gimppropgui-recursive-transform.c
 app/propgui/gimppropgui-replace-color.c
+app/propgui/gimppropgui-selective-color.c
 app/propgui/gimppropgui-shadows-highlights.c
 app/propgui/gimppropgui-spiral.c
 app/propgui/gimppropgui-supernova.c

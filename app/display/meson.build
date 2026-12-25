@@ -86,6 +86,7 @@ libappdisplay_sources = [
   'gimpdisplayshell-utils.c',
   'gimpdisplayshell.c',
   'gimpmodifiersmanager.c',
+  'gimpeasyauto.c',
   'gimpeasyblur.c',
   'gimpeasyfaces.c',
   'gimpeasylooks.c',

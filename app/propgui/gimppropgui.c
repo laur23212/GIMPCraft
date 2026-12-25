@@ -62,6 +62,10 @@
 #include "gimppropgui-panorama-projection.h"
 #include "gimppropgui-recursive-transform.h"
 #include "gimppropgui-replace-color.h"
+#include "gimppropgui-blend-if.h"
+#include "gimppropgui-color-lookup.h"
+#include "gimppropgui-light-color.h"
+#include "gimppropgui-selective-color.h"
 #include "gimppropgui-shadows-highlights.h"
 #include "gimppropgui-spiral.h"
 #include "gimppropgui-supernova.h"
@@ -466,6 +470,14 @@ gui_new_funcs[] =
     _gimp_prop_gui_new_color_warper },
   { "GimpGegl-gimp-replace-color-config",
     _gimp_prop_gui_new_replace_color },
+  { "GimpGegl-gimp-blend-if-config",
+    _gimp_prop_gui_new_blend_if },
+  { "GimpGegl-gimp-color-lookup-config",
+    _gimp_prop_gui_new_color_lookup },
+  { "GimpGegl-gimp-light-color-config",
+    _gimp_prop_gui_new_light_color },
+  { "GimpGegl-gimp-selective-color-config",
+    _gimp_prop_gui_new_selective_color },
   { "GimpGegl-gegl-color-rotate-config",
     _gimp_prop_gui_new_color_rotate },
   { "GimpGegl-gegl-color-to-alpha-config",

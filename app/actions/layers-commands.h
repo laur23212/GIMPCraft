@@ -68,6 +68,26 @@ void   layers_lower_to_bottom_cmd_callback    (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
 
+void   layers_clipping_mask_cmd_callback      (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_separate_frequencies_cmd_callback(GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_dodge_burn_cmd_callback         (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_luminosity_masks_cmd_callback   (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_comps_cmd_callback              (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+
+void   layers_make_editable_cmd_callback      (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+
 void   layers_via_copy_cmd_callback           (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);

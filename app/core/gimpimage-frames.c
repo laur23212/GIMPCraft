@@ -309,13 +309,16 @@ gimp_frame_set_contents (GimpLayer *frame,
 
       gimp_image_add_layer (image, list->data, frame, index++, TRUE);
 
+      /*  without the 1e-6, what is nearly 0 could become -1, and leave a line of
+       *  the frame empty
+       */
       gimp_item_scale (item, width, height,
                        rect.x + floor ((rect.width -
                                         bounds.width * scale) / 2.0 +
-                                       (off_x - bounds.x) * scale),
+                                       (off_x - bounds.x) * scale + 1e-6),
                        rect.y + floor ((rect.height -
                                         bounds.height * scale) / 2.0 +
-                                       (off_y - bounds.y) * scale),
+                                       (off_y - bounds.y) * scale + 1e-6),
                        GIMP_INTERPOLATION_CUBIC, NULL);
     }
 

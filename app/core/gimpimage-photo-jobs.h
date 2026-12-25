@@ -33,6 +33,8 @@
 /*  a portrait layer with the job "hair", for clothes  */
 #define GIMP_PHOTO_JOB_CLOTHES    "clothes"
 #define GIMP_PHOTO_JOB_FACES      "faces"
+/*  from another shot, see gimpimage-best-face.h  */
+#define GIMP_PHOTO_JOB_BETTER_FACE "better-face"
 #define GIMP_PHOTO_JOB_LOOK       "look"
 #define GIMP_PHOTO_JOB_BACKGROUND "background"
 #define GIMP_PHOTO_JOB_EDGE       "edge"

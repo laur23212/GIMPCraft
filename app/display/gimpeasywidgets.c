@@ -39,6 +39,7 @@
 #include "core/gimpadjustmentlayer.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-faces.h"
+#include "core/gimpimage-auto-edit.h"
 #include "core/gimpimage-photo-jobs.h"
 #include "core/gimplayer.h"
 
@@ -498,6 +499,11 @@ gimp_easy_select_photo (GimpImage *image)
     if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_CLOTHES)  ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_FACES)    ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BETTER_FACE) ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LIGHT)    ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_MATCH)    ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_COLOR_POP) ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_FRONT)    ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LOOK)     ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER))
       {

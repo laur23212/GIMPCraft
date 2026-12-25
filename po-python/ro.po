@@ -1304,3 +1304,114 @@ msgstr "Cele mai bune rezultate. Pentru plăci video cu 8 GB."
 #: plug-ins/python/local-ai/fill_engine.py
 msgid "The smallest and fastest. For graphics cards with 4 GB."
 msgstr "Cel mai mic și mai rapid. Pentru plăci video cu 4 GB."
+
+msgid "Natural"
+msgstr "Natural"
+
+msgid "People"
+msgstr "Oameni"
+
+msgid "Landscape"
+msgstr "Peisaj"
+
+msgid "Food"
+msgstr "Mâncare"
+
+msgid "Night"
+msgstr "Noapte"
+
+msgid "Punchy"
+msgstr "Intens"
+
+msgid "Product"
+msgstr "Produs"
+
+msgid "Old photo"
+msgstr "Poză veche"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "It could not be opened"
+msgstr "Nu a putut fi deschisă"
+
+msgid "It could not be saved"
+msgstr "Nu a putut fi salvată"
+
+msgid "Choose the folder with your photos."
+msgstr "Alege dosarul cu fotografiile tale."
+
+msgid "This is not a complete .cube file"
+msgstr "Acesta nu este un fișier .cube complet"
+
+msgid "There are no photos in this folder."
+msgstr "Nu există fotografii în acest dosar."
+
+msgid "Processing photos"
+msgstr "Se prelucrează fotografiile"
+
+msgid "{done} of {all} photos are ready in {folder}"
+msgstr "{done} din {all} fotografii sunt gata în {folder}"
+
+msgid "Give a whole folder of photos the same edit, size and signature"
+msgstr "Dă unui dosar întreg de fotografii aceeași editare, mărime și semnătură"
+
+msgid "Opens every photo of a folder, improves it, resizes it, signs it and saves a copy in another folder. The originals stay as they are."
+msgstr "Deschide fiecare fotografie dintr-un dosar, o îmbunătățește, o redimensionează, o semnează și salvează o copie în alt dosar. Originalele rămân neschimbate."
+
+msgid "_Process Many Photos..."
+msgstr "_Prelucrează multe fotografii..."
+
+msgid "_Photos in"
+msgstr "_Fotografii din"
+
+msgid "The folder with the photos"
+msgstr "Dosarul cu fotografiile"
+
+msgid "Save _copies in"
+msgstr "Salvează _copiile în"
+
+msgid "Without one, a new folder is made next to the photos"
+msgstr "Dacă nu alegi, se creează un dosar nou lângă fotografii"
+
+msgid "Leave as it is"
+msgstr "Lasă cum este"
+
+msgid "_Improve"
+msgstr "_Îmbunătățește"
+
+msgid "Each photo is improved on its own"
+msgstr "Fiecare fotografie este îmbunătățită separat"
+
+msgid "Color _grade"
+msgstr "_Gradare de culoare"
+
+msgid "A .cube file, for the same look everywhere"
+msgstr "Un fișier .cube, pentru același aspect peste tot"
+
+msgid "Longest _side"
+msgstr "_Latura cea mai lungă"
+
+msgid "In pixels, larger photos are made smaller. 0 keeps the size"
+msgstr "În pixeli, fotografiile mai mari sunt micșorate. 0 păstrează mărimea"
+
+msgid "_Signature"
+msgstr "_Semnătură"
+
+msgid "Written in the corner, for example your name"
+msgstr "Scrisă în colț, de exemplu numele tău"
+
+msgid "The same as before"
+msgstr "La fel ca înainte"
+
+msgid "File _type"
+msgstr "_Tip de fișier"
+
+msgid "File type"
+msgstr "Tip de fișier"
+
+msgid "_Quality"
+msgstr "_Calitate"
+
+msgid "For JPEG and WebP"
+msgstr "Pentru JPEG și WebP"
