@@ -31,7 +31,8 @@ needs JDK 17, the Android SDK, Gradle 8.14 and `pip install ziglang`:
 
 ## Publish a version
 
-Push a tag like `android-v0.2.0`, with the news in `NOTES.md`. It becomes a
+Write the news into `NOTES.md`, then on GitHub: Actions > Android app > Run workflow,
+with a version like `0.2.0`. It becomes a
 **pre-release**: the desktop versions look for updates in the newest normal release
 and would not find their files in one with only an app.
 
