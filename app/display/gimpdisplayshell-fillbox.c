@@ -35,6 +35,7 @@
 
 #include "config.h"
 
+#include <math.h>
 #include <string.h>
 
 #include <gegl.h>
@@ -80,6 +81,8 @@
 #define RESULT_PARASITE "gimpcraft-ai-fill"
 
 #define PULSE_INTERVAL  150  /* ms */
+
+#define TYPICAL_SECONDS 240.0  /*  for one result, until one was timed  */
 
 
 /*  How to choose the area  */
@@ -135,6 +138,8 @@ typedef struct
 
   GimpAiRun        *run;         /*  NULL while nothing is done  */
   gdouble           value;       /*  how far it is               */
+  gint64            started;     /*  when the drawing began      */
+  gdouble           expected;    /*  seconds, 0 if not drawing   */
   gboolean          choosing;    /*  it only asks for the model  */
   const gchar      *window;      /*  the argument for it         */
   guint             pulse_id;
@@ -146,7 +151,8 @@ typedef struct
 } FillBox;
 
 
-static void   fill_box_update (FillBox *box);
+static void       fill_box_update    (FillBox *box);
+static gboolean   fill_box_has_model (void);
 
 
 /*  the fill  */
@@ -222,6 +228,83 @@ fill_box_set_argument (const gchar *name,
     }
 }
 
+/*  Loading the model takes most of the time and reports nothing, so the bar
+ *  goes by how long it took before
+ */
+static gchar *
+fill_box_time_path (void)
+{
+  return g_build_filename (gimp_directory (), "local-ai", "fill-seconds", NULL);
+}
+
+/*  each further result takes less, the model is loaded only once  */
+static gdouble
+fill_box_work (FillBox *box)
+{
+  gint count = (box->command.type == GIMP_AI_COMMAND_REMOVE ?
+                1 : gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (box->count)));
+
+  return 0.6 + 0.4 * count;
+}
+
+static gdouble
+fill_box_expected_time (FillBox *box)
+{
+  gchar   *path    = fill_box_time_path ();
+  gchar   *text    = NULL;
+  gdouble  seconds = 0.0;
+
+  if (g_file_get_contents (path, &text, NULL, NULL))
+    seconds = g_ascii_strtod (text, NULL);
+
+  if (! (seconds >= 1.0 && seconds <= 3600.0))
+    seconds = TYPICAL_SECONDS;
+
+  g_free (text);
+  g_free (path);
+
+  return seconds * fill_box_work (box);
+}
+
+static void
+fill_box_remember_time (FillBox *box)
+{
+  gchar   *path    = fill_box_time_path ();
+  gdouble  seconds = ((g_get_monotonic_time () - box->started) /
+                      (gdouble) G_USEC_PER_SEC / fill_box_work (box));
+  gchar    text[G_ASCII_DTOSTR_BUF_SIZE];
+
+  g_ascii_formatd (text, sizeof (text), "%.0f", seconds);
+  g_file_set_contents (path, text, -1, NULL);
+
+  g_free (path);
+}
+
+/*  Evenly while it is as long as expected, then slower and slower: it only is
+ *  full when the result is there
+ */
+static void
+fill_box_show_progress (FillBox *box)
+{
+  gdouble  passed = ((g_get_monotonic_time () - box->started) /
+                     (gdouble) G_USEC_PER_SEC / box->expected);
+  gdouble  shown  = (passed < 0.9 ?
+                     passed : 0.9 + 0.09 * (1.0 - exp ((0.9 - passed) * 4.0)));
+  gchar   *text;
+
+  /*  the steps of drawing are in the second half  */
+  if (box->value > 0.0 && box->value < 1.0)
+    shown = MAX (shown, 0.5 + 0.4 * box->value);
+
+  shown = MAX (shown, gtk_progress_bar_get_fraction (GTK_PROGRESS_BAR (box->bar)));
+
+  gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), shown);
+
+  text = g_strdup_printf ("%d%%", (gint) (100.0 * shown));
+  gtk_progress_bar_set_text (GTK_PROGRESS_BAR (box->bar), text);
+  g_free (text);
+}
+
 static void
 fill_box_set_progress (gdouble  value,
                        gpointer data)
@@ -230,7 +313,9 @@ fill_box_set_progress (gdouble  value,
 
   box->value = value;
 
-  if (value > 0.0 && value < 1.0)
+  if (box->expected > 0.0)
+    fill_box_show_progress (box);
+  else if (value > 0.0 && value < 1.0)
     gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), value);
 }
 
@@ -239,10 +324,9 @@ fill_box_pulse (gpointer data)
 {
   FillBox *box = data;
 
-  /*  nobody knows how long it takes to load the model, or what comes after
-   *  the last step
-   */
-  if (box->value <= 0.0 || box->value >= 1.0)
+  if (box->expected > 0.0)
+    fill_box_show_progress (box);
+  else if (box->value <= 0.0 || box->value >= 1.0)
     gtk_progress_bar_pulse (GTK_PROGRESS_BAR (box->bar));
 
   return G_SOURCE_CONTINUE;
@@ -263,6 +347,11 @@ fill_box_finished (const gchar *error,
 
   gimp_ai_results_end (box->results);
 
+  /*  only a run with a result tells how long one takes  */
+  if (box->expected > 0.0 && ! error && gtk_widget_get_sensitive (box->stop) &&
+      gimp_ai_results_pending (box->results))
+    fill_box_remember_time (box);
+
   fill_box_update (box);
 }
 
@@ -281,6 +370,17 @@ fill_box_run (FillBox     *box,
 
   gtk_widget_set_sensitive (box->stop, TRUE);
   gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), 0.0);
+  gtk_progress_bar_set_show_text (GTK_PROGRESS_BAR (box->bar), FALSE);
+
+  /*  without a model it first asks for one, that has a bar of its own  */
+  box->expected = 0.0;
+  if (! box->choosing && fill_box_has_model ())
+    {
+      box->started  = g_get_monotonic_time ();
+      box->expected = fill_box_expected_time (box);
+      gtk_progress_bar_set_show_text (GTK_PROGRESS_BAR (box->bar), TRUE);
+    }
+
   box->pulse_id = g_timeout_add (PULSE_INTERVAL, fill_box_pulse, box);
 
   box->run = gimp_ai_run_new (box->shell->display->gimp, box->shell->display,
@@ -908,13 +1008,6 @@ gimp_display_shell_fill_box_place (GimpDisplayShell   *shell,
   g_return_if_fail (shell->fill_box != NULL);
 
   box = shell->fill_box;
-
-  /*  to not be in the way while something is dragged  */
-  if (shell->grab_seat)
-    {
-      gtk_widget_hide (box->frame);
-      return;
-    }
 
   /*  hidden widgets have no size  */
   gtk_widget_show (box->frame);

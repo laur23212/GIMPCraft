@@ -351,7 +351,8 @@ gimp_overlay_box_pick_embedded_child (GdkWindow      *parent,
 {
   GList *list;
 
-  for (list = box->children; list; list = g_list_next (list))
+  /*  the last one is drawn on top  */
+  for (list = g_list_last (box->children); list; list = g_list_previous (list))
     {
       GimpOverlayChild *child = list->data;
 

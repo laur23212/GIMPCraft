@@ -489,6 +489,10 @@ gimp_overlay_child_pick (GimpOverlayBox   *box,
   g_return_val_if_fail (GIMP_IS_OVERLAY_BOX (box), FALSE);
   g_return_val_if_fail (child != NULL, FALSE);
 
+  /*  a hidden one would take the clicks of what is where it was  */
+  if (! gtk_widget_get_visible (child->widget))
+    return FALSE;
+
   gimp_overlay_child_from_embedder (child->window,
                                     box_x, box_y,
                                     &child_x, &child_y,
