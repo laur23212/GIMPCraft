@@ -34,6 +34,7 @@
 #include "core/gimpdatafactory.h"
 
 #include "gimpbrushfactoryview.h"
+#include "gimpcontainerbox.h"
 #include "gimpcontainerview.h"
 #include "gimpeditor.h"
 #include "gimpmenufactory.h"
@@ -49,6 +50,8 @@ enum
 
 
 static void   gimp_brush_factory_view_dispose         (GObject              *object);
+
+static void   gimp_brush_factory_view_style_updated   (GtkWidget            *widget);
 
 static void   gimp_brush_factory_view_select_item     (GimpContainerEditor  *editor,
                                                        GimpViewable         *viewable);
@@ -74,6 +77,8 @@ gimp_brush_factory_view_class_init (GimpBrushFactoryViewClass *klass)
   GimpContainerEditorClass *editor_class = GIMP_CONTAINER_EDITOR_CLASS (klass);
 
   object_class->dispose     = gimp_brush_factory_view_dispose;
+
+  GTK_WIDGET_CLASS (klass)->style_updated = gimp_brush_factory_view_style_updated;
 
   editor_class->select_item = gimp_brush_factory_view_select_item;
 
@@ -111,6 +116,29 @@ gimp_brush_factory_view_init (GimpBrushFactoryView *view)
                     view);
 
   gimp_data_factory_view_show_follow_theme_toggle (GIMP_DATA_FACTORY_VIEW (view), TRUE);
+}
+
+/*  The panels have their height in pixels. With large text there would be only
+ *  one row of brushes left, so the list asks for a few then.
+ */
+static void
+gimp_brush_factory_view_style_updated (GtkWidget *widget)
+{
+  GimpContainerEditor *editor = GIMP_CONTAINER_EDITOR (widget);
+  PangoLayout         *layout;
+  gint                 line;
+
+  GTK_WIDGET_CLASS (parent_class)->style_updated (widget);
+
+  if (! GIMP_IS_CONTAINER_BOX (editor->view))
+    return;
+
+  layout = gtk_widget_create_pango_layout (widget, "X");
+  pango_layout_get_pixel_size (layout, NULL, &line);
+  g_object_unref (layout);
+
+  gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (GIMP_CONTAINER_BOX (editor->view)->scrolled_win),
+                                              line >= 21 ? 5 * line : -1);
 }
 
 static void

@@ -557,6 +557,33 @@ gimp_color_editor_new (GimpContext *context)
                        NULL);
 }
 
+/*  The panels have their height in pixels. With large text the wheel would be
+ *  cut in half, so it asks for more then.
+ */
+static void
+gimp_color_editor_fit_text (GimpColorEditor *editor)
+{
+  GtkWidget    *scrolled = gtk_widget_get_ancestor (editor->vbox,
+                                                    GTK_TYPE_SCROLLED_WINDOW);
+  PangoLayout  *layout   = gtk_widget_create_pango_layout (editor->vbox, "X");
+  GdkDisplay   *display  = gtk_widget_get_display (editor->vbox);
+  GdkMonitor   *monitor  = gdk_display_get_monitor (display, 0);
+  GdkRectangle  area     = { 0, };
+  gint          line;
+
+  pango_layout_get_pixel_size (layout, NULL, &line);
+  g_object_unref (layout);
+
+  if (monitor)
+    gdk_monitor_get_workarea (monitor, &area);
+
+  if (scrolled)
+    gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (scrolled),
+                                                line >= 21 && area.height ?
+                                                MIN (11 * line, area.height / 4) :
+                                                -1);
+}
+
 static void
 gimp_color_editor_style_updated (GtkWidget *widget)
 {
@@ -580,6 +607,8 @@ gimp_color_editor_style_updated (GtkWidget *widget)
                                (gint) (icon_height * 1.75));
 
   GTK_WIDGET_GET_CLASS (notebook)->style_updated (GTK_WIDGET (notebook));
+
+  gimp_color_editor_fit_text (GIMP_COLOR_EDITOR (widget));
 }
 
 
