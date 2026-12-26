@@ -46,7 +46,7 @@
 
 #include "tools/tools-enums.h"
 
-#include "config/gimpcoreconfig.h"
+#include "config/gimpdisplayconfig.h"
 
 #include "core/gimp.h"
 #include "core/gimpchannel.h"
@@ -91,6 +91,7 @@
 #include "gimpeasystickers.h"
 #include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
+#include "gimpguidance.h"
 #include "gimpreimaginebox.h"
 
 #include "gimp-intl.h"
@@ -153,6 +154,14 @@ typedef struct
   const gchar *text;
   const Job   *jobs;
 } Page;
+
+/*  For who is new, see gimpguidance.h  */
+typedef struct
+{
+  const gchar *page;
+  const gchar *text;
+  const gchar *more;
+} PageTip;
 
 typedef struct
 {
@@ -647,6 +656,39 @@ static const Page pages[] =
   { "layers",  "gimp-layers",      N_("Layers"),
     N_("Everything you add lies on its own sheet, on top of the others. Click "
        "on one to work on it, click on the eye to hide it."), layer_jobs }
+};
+
+static const PageTip page_tips[] =
+{
+  { "adjust",
+    N_("Start here with most photos: click on a small picture, then move \"How much\"."),
+    N_("A little is often enough. Hold \"Before\" at the top to compare with the "
+       "photo as it was. Nothing is lost: Undo goes back step by step.") },
+  { "portrait",
+    N_("The faces are found for you. One click is enough, then make it weaker."),
+    N_("If it did not catch everything, open the card and paint over what is "
+       "missing. With several people you can choose who it is for.") },
+  { "effects",
+    N_("A look changes all of the photo. Try several, only the last one stays."),
+    NULL },
+  { "retouch",
+    N_("For small things paint a little over their edge, also over their shadow."),
+    N_("\"Remove something small\" continues what is around it and is quick. "
+       "\"Remove a person\" is for large things. \"Put something else there\" is "
+       "the only one that lets an AI draw something new.") },
+  { "cut-out",
+    N_("Select the person or thing first, then choose what happens to the rest."),
+    N_("\"Remove the background\" does both at once. Is an edge not right? Paint "
+       "over it, and hold Ctrl to take away what is too much.") },
+  { "size",
+    N_("Cut the edges before you change the size: small photos can't get sharp "
+       "again."), NULL },
+  { "text",
+    N_("A text stays a text. Click on it later to change the words or the color."),
+    NULL },
+  { "layers",
+    N_("If nothing happens when you paint or move, another layer is chosen. Look "
+       "which one is marked here."), NULL }
 };
 
 static const guint32 background_colors[] =
@@ -1755,6 +1797,7 @@ easy_panel_add_page (EasyPanel  *panel,
   GtkWidget *vbox;
   GtkWidget *label;
   const Job *job;
+  gint       i;
 
   scrolled = gtk_scrolled_window_new (NULL, NULL);
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
@@ -1777,6 +1820,20 @@ easy_panel_add_page (EasyPanel  *panel,
   gtk_style_context_add_class (gtk_widget_get_style_context (label),
                                "page-text");
   gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+
+  for (i = 0; i < G_N_ELEMENTS (page_tips); i++)
+    if (! strcmp (page_tips[i].page, page->name))
+      {
+        gchar *name = g_strdup_printf ("page-%s", page->name);
+
+        gtk_box_pack_start (GTK_BOX (vbox),
+                            gimp_guidance_new (GIMP_DISPLAY_CONFIG (panel->gimp->config),
+                                               name, gettext (page_tips[i].text),
+                                               page_tips[i].more ?
+                                               gettext (page_tips[i].more) : NULL),
+                            FALSE, FALSE, 0);
+        g_free (name);
+      }
 
   for (job = page->jobs; job->type != JOB_END; job++)
     {

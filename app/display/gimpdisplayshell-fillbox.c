@@ -23,6 +23,7 @@
  *          the model if it is not on this computer yet
  *          gimpdisplayshell-selectionbar.c — says when it has to move
  *          gimpairun.c, gimpairesults.c — also for AI Reimagine
+ *          app/core/gimpaicommand.c — what needs no AI, like "remove this"
  * rules:   The image, the results and the box itself may go away at any time
  *          while the plug-in works.
  *          RESULT_PARASITE and the names of the arguments are the same in
@@ -51,6 +52,7 @@
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-ai-command.h"
 #include "core/gimptoolinfo.h"
 
 #include "menus/menus.h"
@@ -68,6 +70,8 @@
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-fillbox.h"
 #include "gimpdisplayshell-selectionbar.h"
+#include "gimpdisplayshell-tip.h"
+#include "gimpguidance.h"
 
 #include "gimp-intl.h"
 
@@ -120,6 +124,7 @@ typedef struct
   GtkWidget        *entry;
   GtkWidget        *count;
   GtkWidget        *generate;
+  GtkWidget        *draw;        /*  instead of a tool of GIMPCraft     */
   GtkWidget        *working;
   GtkWidget        *bar;
   GtkWidget        *stop;
@@ -130,6 +135,7 @@ typedef struct
   const gchar      *window;      /*  the argument for it         */
   guint             pulse_id;
   gchar            *error;       /*  shown until something is changed  */
+  GimpAiCommand     command;     /*  what a tool of GIMPCraft can do   */
 
   GimpAiResults    *results;
   GeglBuffer       *area_filled; /*  the selection of the results      */
@@ -276,17 +282,23 @@ fill_box_run (FillBox     *box,
   fill_box_update (box);
 }
 
+/*  such as a line around something which is not closed yet  */
 static void
-fill_box_generate (GtkWidget *widget,
-                   FillBox   *box)
+fill_box_finish_area (FillBox *box)
+{
+  tool_manager_control_active (box->shell->display->gimp,
+                               GIMP_TOOL_ACTION_COMMIT,
+                               box->shell->display);
+}
+
+static void
+fill_box_draw (GtkWidget *widget,
+               FillBox   *box)
 {
   if (box->run)
     return;
 
-  /*  such as a line around something which is not closed yet  */
-  tool_manager_control_active (box->shell->display->gimp,
-                               GIMP_TOOL_ACTION_COMMIT,
-                               box->shell->display);
+  fill_box_finish_area (box);
 
   if (gimp_channel_is_empty (gimp_image_get_mask (box->image)))
     {
@@ -309,6 +321,65 @@ fill_box_generate (GtkWidget *widget,
   gimp_ai_results_begin (box->results);
 
   fill_box_run (box, "ask");
+}
+
+/*  With a tool of GIMPCraft if there is one for it, else the AI draws  */
+static void
+fill_box_generate (GtkWidget *widget,
+                   FillBox   *box)
+{
+  gchar *message = NULL;
+
+  if (box->run)
+    return;
+
+  if (box->command.type == GIMP_AI_COMMAND_NONE)
+    {
+      fill_box_draw (widget, box);
+      return;
+    }
+
+  fill_box_finish_area (box);
+
+  /*  this one has a neural network, and shows its own progress  */
+  if (gimp_ai_command_is_large (&box->command, box->image))
+    {
+      gimp_context_set_display (box->context, box->shell->display);
+      gimp_ui_manager_activate_action (menus_get_image_manager_singleton (box->shell->display->gimp),
+                                       "edit", "edit-remove-object");
+      return;
+    }
+
+  gimp_set_busy (box->shell->display->gimp);
+  gimp_ai_command_run (&box->command, box->image, &message);
+  gimp_unset_busy (box->shell->display->gimp);
+
+  /*  the selection may be gone, that is not a reason to forget the message  */
+  g_free (box->error);
+  box->error = message;
+
+  fill_box_update (box);
+}
+
+static void
+fill_box_entry_changed (GtkEntry *entry,
+                        FillBox  *box)
+{
+  const gchar *text = gtk_entry_get_text (entry);
+
+  if (! gimp_ai_command_parse (text, &box->command))
+    {
+      gchar *stripped = g_strstrip (g_strdup (text));
+
+      /*  nothing at all means that it should go  */
+      if (! *stripped)
+        box->command.type = GIMP_AI_COMMAND_REMOVE;
+
+      g_free (stripped);
+    }
+
+  g_clear_pointer (&box->error, g_free);
+  fill_box_update (box);
 }
 
 static void
@@ -384,6 +455,9 @@ fill_box_update (FillBox *box)
   GimpToolInfo *tool    = gimp_context_get_tool (box->context);
   gboolean      working = (box->run != NULL);
   gboolean      empty   = gimp_channel_is_empty (gimp_image_get_mask (box->image));
+  gboolean      tool_does_it = (box->command.type != GIMP_AI_COMMAND_NONE);
+  gchar        *does    = NULL;
+  const gchar  *missing = NULL;
   const gchar  *hint;
   gint          i;
 
@@ -408,16 +482,35 @@ fill_box_update (FillBox *box)
     hint = _("Choose a model in the window.");
   else if (working)
     hint = _("Only the area you chose changes. It runs on this computer.");
+  else if (tool_does_it && *gtk_entry_get_text (GTK_ENTRY (box->entry)))
+    {
+      missing = gimp_ai_command_get_missing (&box->command, box->image);
+      hint    = missing;
+
+      if (! hint)
+        hint = does = gimp_ai_command_describe (&box->command, box->image);
+    }
   else if (empty)
     hint = _("Choose one of these, then mark the area to fill.");
   else
-    hint = _("Say what should be there, or leave it empty to remove.");
+    hint = _("Say what should be there or what to change, or leave it empty to "
+             "remove.");
 
   gtk_label_set_text (GTK_LABEL (box->hint), hint);
+  g_free (does);
+
+  /*  the AI is still there for who wants something new  */
+  gtk_button_set_label (GTK_BUTTON (box->generate),
+                        tool_does_it ? _("Do It") : _("Generate"));
+  gtk_widget_set_visible (box->draw, tool_does_it);
+  gtk_widget_set_sensitive (box->draw, ! empty);
 
   gtk_widget_set_visible (box->ask, ! working);
   gtk_widget_set_visible (box->working, working);
-  gtk_widget_set_sensitive (box->generate, ! empty);
+  gtk_widget_set_sensitive (box->generate,
+                            tool_does_it ?
+                            ! gimp_ai_command_get_missing (&box->command, box->image) :
+                            ! empty);
 
   gimp_ai_results_update (box->results, ! working);
 
@@ -527,6 +620,23 @@ fill_box_create_area (FillBox   *box,
                                 G_CALLBACK (fill_box_close_clicked));
   gtk_box_set_child_packing (GTK_BOX (row), button,
                              FALSE, FALSE, 0, GTK_PACK_END);
+
+  button = gimp_guidance_button_new (_("How AI Fill works"),
+                                     _("Mark a place, then say what you want.\n\n"
+                                       "\342\200\242 \"Remove the switch\", \"make my hair "
+                                       "green\", \"brighter\": GIMPCraft has tools for "
+                                       "these. They are quick, need no download, and "
+                                       "change nothing else.\n"
+                                       "\342\200\242 \"A red vase\", \"replace it with a "
+                                       "window\": an AI draws it. All of the place you "
+                                       "marked is drawn anew, so mark only what may "
+                                       "change.\n"
+                                       "\342\200\242 To remove something, mark its shadow as "
+                                       "well.\n\n"
+                                       "The AI makes mistakes with letters, hands and "
+                                       "faces. Make several results and compare them. "
+                                       "Everything runs on this computer."));
+  gtk_box_pack_end (GTK_BOX (row), button, FALSE, FALSE, 0);
 }
 
 static void
@@ -562,12 +672,16 @@ fill_box_create (FillBox *box)
 
   box->entry = gtk_entry_new ();
   gtk_entry_set_placeholder_text (GTK_ENTRY (box->entry),
-                                  _("What should be there?"));
+                                  _("\"Remove the switch\", \"a red vase\"..."));
   gtk_box_pack_start (GTK_BOX (row), box->entry, TRUE, TRUE, 0);
   gtk_widget_show (box->entry);
   g_signal_connect (box->entry, "activate",
                     G_CALLBACK (fill_box_generate),
                     box);
+  g_signal_connect (box->entry, "changed",
+                    G_CALLBACK (fill_box_entry_changed),
+                    box);
+  box->command.type = GIMP_AI_COMMAND_REMOVE;
 
   box->count = gtk_spin_button_new_with_range (1, 4, 1);
   gtk_spin_button_set_value (GTK_SPIN_BUTTON (box->count), 3);
@@ -587,6 +701,13 @@ fill_box_create (FillBox *box)
                                        NULL, NULL,
                                        G_CALLBACK (fill_box_generate));
   gtk_button_set_relief (GTK_BUTTON (box->generate), GTK_RELIEF_NORMAL);
+
+  box->draw = fill_box_add_button (box, row,
+                                   gtk_button_new_with_label (_("Draw with AI")),
+                                   NULL,
+                                   _("Lets the AI draw it instead. It needs a "
+                                     "download the first time"),
+                                   G_CALLBACK (fill_box_draw));
 
   /*  while it works  */
   box->working = row = fill_box_add_row (vbox);
@@ -664,6 +785,7 @@ gimp_display_shell_fill_box_open (GimpDisplayShell *shell)
                         box);
     }
 
+  gimp_display_shell_tip_hide (shell);
   fill_box_update (box);
   gtk_widget_show (box->frame);
 

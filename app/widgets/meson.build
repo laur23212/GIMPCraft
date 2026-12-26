@@ -209,6 +209,7 @@ libappwidgets_sources = [
   'gimpsamplepointeditor.c',
   'gimpsavedialog.c',
   'gimpsearchpopup.c',
+  'gimpscopes.c',
   'gimpselectiondata.c',
   'gimpselectioneditor.c',
   'gimpsessioninfo-aux.c',

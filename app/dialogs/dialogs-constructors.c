@@ -56,6 +56,7 @@
 #include "widgets/gimppaletteeditor.h"
 #include "widgets/gimppatternfactoryview.h"
 #include "widgets/gimpsamplepointeditor.h"
+#include "widgets/gimpscopes.h"
 #include "widgets/gimpselectioneditor.h"
 #include "widgets/gimpsymmetryeditor.h"
 #include "widgets/gimptemplateview.h"
@@ -838,6 +839,15 @@ dialogs_histogram_editor_new (GimpDialogFactory *factory,
                               gint               view_size)
 {
   return gimp_histogram_editor_new ();
+}
+
+GtkWidget *
+dialogs_scopes_new (GimpDialogFactory *factory,
+                    GimpContext       *context,
+                    GimpUIManager     *ui_manager,
+                    gint               view_size)
+{
+  return gimp_scopes_new (context->gimp);
 }
 
 GtkWidget *

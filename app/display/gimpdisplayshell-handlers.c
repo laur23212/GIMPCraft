@@ -67,6 +67,7 @@
 #include "gimpdisplayshell-scroll.h"
 #include "gimpdisplayshell-selection.h"
 #include "gimpdisplayshell-selectionbar.h"
+#include "gimpdisplayshell-tip.h"
 #include "gimpdisplayshell-title.h"
 #include "gimpimagewindow.h"
 #include "gimpstatusbar.h"
@@ -408,6 +409,7 @@ gimp_display_shell_connect (GimpDisplayShell *shell)
                     shell);
 
   gimp_display_shell_selection_bar_connect    (shell, image);
+  gimp_display_shell_tip_connect              (shell);
   gimp_display_shell_active_paths_handler     (image, shell);
   gimp_display_shell_quick_mask_changed_handler (image, shell);
   gimp_display_shell_profile_changed_handler    (GIMP_COLOR_MANAGED (image),
@@ -575,6 +577,7 @@ gimp_display_shell_disconnect (GimpDisplayShell *shell)
                                            list->data);
     }
 
+  gimp_display_shell_tip_disconnect           (shell);
   gimp_display_shell_selection_bar_disconnect (shell, image);
 
   g_signal_handlers_disconnect_by_func (image,

@@ -450,6 +450,13 @@ _("Save the tool options when GIMP exits.")
 _("When enabled, all paint tools will show a preview of the current " \
   "brush's outline.")
 
+#define SHOW_GUIDANCE_BLURB \
+_("When enabled, short tips are shown where they help, until you have " \
+  "read them.")
+
+#define GUIDANCE_SEEN_BLURB \
+"The tips which are not shown any longer."
+
 #define SHOW_SELECTION_BAR_BLURB \
 _("When enabled, a bar with the most used next steps is shown next to " \
   "the selection.")

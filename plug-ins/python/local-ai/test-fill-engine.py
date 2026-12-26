@@ -72,6 +72,12 @@ class Prompts(unittest.TestCase):
                 for amount in fe.MODELS[model].amounts:
                     self.assertIn('a red hat', fe.reimagine_prompt(model, style, amount, ' a red hat. '))
 
+    def test_fill(self):
+        self.assertEqual(fe.fill_prompt('flux', '  '), fe.MODELS['flux'].empty)
+        self.assertEqual(fe.fill_prompt('sdxl', 'a red vase.'), 'a red vase')
+        self.assertTrue(fe.fill_prompt('flux', 'a red vase').startswith('Add a red vase. '))
+        self.assertTrue(fe.fill_prompt('flux', 'Replace it with a vase.').startswith('Replace it with a vase. '))
+
     def test_only_words(self):
         self.assertEqual(fe.reimagine_prompt('sdxl', '', 'medium', 'a castle'), 'a castle')
         self.assertTrue(fe.reimagine_prompt('flux', '', 'little', 'Make it a castle.').startswith('Make it a castle. Keep'))

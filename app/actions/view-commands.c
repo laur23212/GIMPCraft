@@ -773,6 +773,25 @@ view_toggle_selection_bar_cmd_callback (GimpAction *action,
     g_object_set (display->config, "show-selection-bar", active, NULL);
 }
 
+/*  Switching them on again also brings back those which were read  */
+void
+view_toggle_guidance_cmd_callback (GimpAction *action,
+                                   GVariant   *value,
+                                   gpointer    data)
+{
+  GimpDisplay *display;
+  gboolean     active;
+  return_if_no_display (display, data);
+
+  active = g_variant_get_boolean (value);
+
+  if (active != display->config->show_guidance)
+    g_object_set (display->config,
+                  "guidance-seen", active ? "" : display->config->guidance_seen,
+                  "show-guidance", active,
+                  NULL);
+}
+
 void
 view_toggle_layer_boundary_cmd_callback (GimpAction *action,
                                          GVariant   *value,

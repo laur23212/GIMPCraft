@@ -36206,3 +36206,487 @@ msgstr "Cât se schimbă?"
 #: app/display/gimpreimaginebox.c
 msgid "Keep faces as they are"
 msgstr "Păstrează fețele așa cum sunt"
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Sc_opes Dialog"
+msgstr "Fereastra Analiză"
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Sc_opes"
+msgstr "Analiză"
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "Open the waveform, the vectorscope and other scopes"
+msgstr "Deschide forma de undă, vectorscopul și alte grafice de analiză"
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "New Color Warper Adjustment Layer..."
+msgstr "Strat nou de ajustare Deformare culori..."
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "Color _Warper..."
+msgstr "_Deformare culori..."
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "Drag colors of what is below to other colors"
+msgstr "Trage culorile de dedesubt spre alte culori"
+
+#: app/actions/view-actions.c
+msgctxt "view-action"
+msgid "Show _Tips"
+msgstr "Arată _sfaturile"
+
+#: app/actions/view-actions.c
+msgctxt "view-action"
+msgid "Show short tips where they help, also those you have read already"
+msgstr "Arată sfaturi scurte acolo unde ajută, inclusiv pe cele citite deja"
+
+#: app/config/gimprc-blurbs.h
+msgid ""
+"When enabled, short tips are shown where they help, until you have read them."
+msgstr "Dacă este activat, apar sfaturi scurte acolo unde ajută, până le citești."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Only the color of the hair changes, the haircut stays."
+msgstr "Se schimbă doar culoarea părului, tunsoarea rămâne."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Only the color of the lips changes."
+msgstr "Se schimbă doar culoarea buzelor."
+
+#: app/core/gimpimage-ai-command.c
+msgid "The skin gets softer, the face stays the same."
+msgstr "Pielea devine mai fină, fața rămâne aceeași."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Calms red places, the face stays the same."
+msgstr "Calmează zonele roșii, fața rămâne aceeași."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Like powder, the face stays the same."
+msgstr "Ca o pudră, fața rămâne aceeași."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Below the eyes, the face stays the same."
+msgstr "Sub ochi, fața rămâne aceeași."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Clear and awake, the eyes keep their color."
+msgstr "Limpezi și odihniți, ochii își păstrează culoarea."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Takes the yellow away, the smile stays."
+msgstr "Elimină galbenul, zâmbetul rămâne."
+
+#: app/core/gimpimage-ai-command.c
+msgid "No face was found. Select the place, then try again."
+msgstr "Nu am găsit nicio față. Selectează locul, apoi încearcă din nou."
+
+#: app/core/gimpimage-ai-command.c
+#, c-format
+msgid "Done: %s. It is a layer, so you can make it paler or delete it."
+msgstr "Gata: %s. Este un strat, îl poți face mai slab sau îl poți șterge."
+
+#: app/core/gimpimage-ai-command.c
+msgid ""
+"Nothing to change was found in the face. Undo it, or paint white on the mask "
+"of the new layer."
+msgstr "Nu am găsit pe față ce să schimb. Anulează sau pictează cu alb pe masca stratului nou."
+
+#: app/core/gimpimage-ai-command.c
+msgid "No face was found, so all of the selection was changed."
+msgstr "Nu am găsit nicio față, așa că s-a schimbat toată selecția."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Removed"
+msgstr "Eliminat"
+
+#: app/core/gimpimage-ai-command.c
+msgid "Without the shadow"
+msgstr "Fără umbră"
+
+#: app/core/gimpimage-ai-command.c
+msgid "There is nothing around it to continue from. Select a smaller place."
+msgstr "Nu este nimic în jur de unde să continue. Selectează un loc mai mic."
+
+#: app/core/gimpimage-ai-command.c
+msgid ""
+"Done. If a trace of it is left, select a little more than the thing itself, "
+"also its shadow."
+msgstr "Gata. Dacă a rămas o urmă, selectează puțin mai mult decât obiectul, și umbra lui."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Light and Color"
+msgstr "Lumină și culoare"
+
+#: app/core/gimpimage-ai-command.c
+msgid "Sharpen"
+msgstr "Accentuare"
+
+#: app/core/gimpimage-ai-command.c
+msgid "Remove from Photo: continues what is behind it, nothing else is drawn."
+msgstr "Elimină din fotografie: continuă ce este în spate, nu desenează altceva."
+
+#: app/core/gimpimage-ai-command.c
+msgid ""
+"Repair: continues the wall, the grass or what else is around it, with its "
+"light. Takes a moment."
+msgstr "Reparare: continuă peretele, iarba sau ce este în jur, cu aceeași lumină. Durează puțin."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Erase Shadow: what is below the shadow stays, only brighter."
+msgstr "Șterge umbra: ce este sub umbră rămâne, doar mai luminos."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Remove the background: what you selected stays."
+msgstr "Elimină fundalul: rămâne ce ai selectat."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Blur the background: what you selected stays sharp."
+msgstr "Estompează fundalul: ce ai selectat rămâne clar."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Another background: one color, what you selected stays."
+msgstr "Alt fundal: o singură culoare, rămâne ce ai selectat."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Change its color: folds, light and shadows stay."
+msgstr "Schimbă culoarea: cutele, lumina și umbrele rămân."
+
+#: app/core/gimpimage-ai-command.c
+msgid ""
+"Light and color: nothing is drawn anew. It is a layer, so you can change it "
+"later."
+msgstr "Lumină și culoare: nimic nu este redesenat. Este un strat, îl poți modifica mai târziu."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Blur: nothing is drawn anew."
+msgstr "Estompare: nimic nu este redesenat."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Sharpen: clearer edges, nothing is drawn anew."
+msgstr "Accentuare: margini mai clare, nimic nu este redesenat."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Select what should go, then try again."
+msgstr "Selectează ce trebuie să dispară, apoi încearcă din nou."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Select what should get the color, then try again."
+msgstr "Selectează ce trebuie colorat, apoi încearcă din nou."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Select the person or thing in front first, then try again."
+msgstr "Selectează întâi persoana sau obiectul din față, apoi încearcă din nou."
+
+#: app/core/gimpimage-ai-command.c
+msgid "The background is removed already."
+msgstr "Fundalul este deja eliminat."
+
+#: app/core/gimpimage-ai-command.c
+msgid "Another color"
+msgstr "Altă culoare"
+
+#: app/core/gimpimage-ai-command.c
+msgid "Done. It is a layer of its own, so you can change or delete it later."
+msgstr "Gata. Este un strat separat, îl poți modifica sau șterge mai târziu."
+
+#: app/dialogs/dialogs.c
+msgid "Scopes"
+msgstr "Analiză"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid ""
+"Say what should be there or what to change, or leave it empty to remove."
+msgstr "Spune ce să apară sau ce să se schimbe. Lasă gol ca să elimini."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Do It"
+msgstr "Aplică"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "How AI Fill works"
+msgstr "Cum funcționează Umplerea cu AI"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid ""
+"Mark a place, then say what you want.\n"
+"\n"
+"• \"Remove the switch\", \"make my hair green\", \"brighter\": GIMPCraft has "
+"tools for these. They are quick, need no download, and change nothing else.\n"
+"• \"A red vase\", \"replace it with a window\": an AI draws it. All of the "
+"place you marked is drawn anew, so mark only what may change.\n"
+"• To remove something, mark its shadow as well.\n"
+"\n"
+"The AI makes mistakes with letters, hands and faces. Make several results "
+"and compare them. Everything runs on this computer."
+msgstr "Marchează un loc, apoi spune ce vrei.\n\n• „Șterge întrerupătorul”, „fă-mi părul verde”, „mai luminos”: pentru acestea GIMPCraft are unelte. Sunt rapide, nu cer descărcări și nu schimbă nimic altceva.\n• „O vază roșie”, „înlocuiește cu o fereastră”: desenează un AI. Tot locul marcat este redesenat, așa că marchează doar ce se poate schimba.\n• Ca să elimini ceva, marchează și umbra lui.\n\nAI-ul greșește la litere, mâini și fețe. Fă mai multe rezultate și compară-le. Totul rulează pe acest calculator."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "\"Remove the switch\", \"a red vase\"..."
+msgstr "„Șterge întrerupătorul”, „o vază roșie”..."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Draw with AI"
+msgstr "Desenează cu AI"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Lets the AI draw it instead. It needs a download the first time"
+msgstr "Lasă AI-ul să deseneze. Prima dată are nevoie de o descărcare"
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Drag to move a layer. If the wrong one moves, choose the right one in the "
+"Layers panel first."
+msgstr "Trage ca să muți un strat. Dacă se mută altul, alege-l întâi pe cel bun în panoul Straturi."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Drag the edges of the frame, then press Enter. Drag outside of the frame to "
+"turn the picture."
+msgstr "Trage marginile cadrului, apoi apasă Enter. Trage în afara cadrului ca să rotești imaginea."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Drag a box. What you do next only changes what is inside. Shift adds another "
+"one, Ctrl takes away."
+msgstr "Trage un dreptunghi. Ce faci apoi schimbă doar interiorul. Shift adaugă altul, Ctrl scade."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Drag a circle. What you do next only changes what is inside. Shift adds "
+"another one, Ctrl takes away."
+msgstr "Trage un cerc. Ce faci apoi schimbă doar interiorul. Shift adaugă altul, Ctrl scade."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Draw around something, or click from corner to corner. Enter finishes."
+msgstr "Desenează în jurul obiectului sau fă clic din colț în colț. Enter încheie."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Paint over what you want, the edges are found for you. Hold Ctrl to take "
+"away."
+msgstr "Pictează peste ce vrei, marginile sunt găsite automat. Ține Ctrl ca să scazi."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Point at a person or a thing, and click when it turns blue. Click on more to "
+"add it."
+msgstr "Mergi peste o persoană sau un obiect și fă clic când devine albastru. Fă clic și pe altele ca să le adaugi."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Click on a color. All of it around that place is selected, good for plain "
+"backgrounds."
+msgstr "Fă clic pe o culoare. Se selectează toată zona din jur cu ea, bun pentru fundaluri simple."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"This paints on the chosen layer. Make a new layer first, then the photo "
+"stays as it is."
+msgstr "Pictează pe stratul ales. Fă întâi un strat nou și fotografia rămâne neschimbată."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Erased is gone from this layer. A layer mask only hides it, so you can bring "
+"it back."
+msgstr "Ce ștergi dispare din acest strat. O mască doar ascunde, deci poți aduce înapoi."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Click into an area to fill it with the chosen color."
+msgstr "Fă clic într-o zonă ca să o umpli cu culoarea aleasă."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Draw a line around the bad place, then drag it to a good one."
+msgstr "Desenează o linie în jurul locului cu defect, apoi trage-o peste unul bun."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Paint over a place to make it lighter, or darker while you hold Ctrl."
+msgstr "Pictează peste un loc ca să îl luminezi. Ține Ctrl ca să îl întuneci."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid ""
+"Click for corners, click and drag for curves. A click on the first point "
+"closes it."
+msgstr "Clic pentru colțuri, clic și tragere pentru curbe. Un clic pe primul punct închide forma."
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Do not show this tip again"
+msgstr "Nu mai arăta acest sfat"
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Got it"
+msgstr "Am înțeles"
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "No tips"
+msgstr "Fără sfaturi"
+
+#: app/display/gimpdisplayshell-tip.c
+msgid "Do not show any tips. View > Show Tips brings them back"
+msgstr "Nu mai arăta niciun sfat. Vizualizare > Arată sfaturile le aduce înapoi"
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"Start here with most photos: click on a small picture, then move \"How "
+"much\"."
+msgstr "Începe de aici la cele mai multe fotografii: fă clic pe o imagine mică, apoi mută „Cât de mult”."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"A little is often enough. Hold \"Before\" at the top to compare with the "
+"photo as it was. Nothing is lost: Undo goes back step by step."
+msgstr "De multe ori ajunge puțin. Ține apăsat „Înainte” sus ca să compari cu fotografia inițială. Nimic nu se pierde: Anulează te duce înapoi pas cu pas."
+
+#: app/display/gimpeasypanel.c
+msgid "The faces are found for you. One click is enough, then make it weaker."
+msgstr "Fețele sunt găsite automat. Ajunge un clic, apoi redu efectul."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"If it did not catch everything, open the card and paint over what is "
+"missing. With several people you can choose who it is for."
+msgstr "Dacă nu a prins tot, deschide cardul și pictează peste ce lipsește. Dacă sunt mai multe persoane, poți alege pentru cine este."
+
+#: app/display/gimpeasypanel.c
+msgid "A look changes all of the photo. Try several, only the last one stays."
+msgstr "Un aspect schimbă toată fotografia. Încearcă mai multe, rămâne doar ultimul."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"For small things paint a little over their edge, also over their shadow."
+msgstr "La obiecte mici, pictează puțin peste marginea lor și peste umbră."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"\"Remove something small\" continues what is around it and is quick. "
+"\"Remove a person\" is for large things. \"Put something else there\" is the "
+"only one that lets an AI draw something new."
+msgstr "„Șterge ceva mic” continuă ce este în jur și este rapid. „Șterge o persoană” este pentru lucruri mari. Doar „Pune altceva acolo” lasă un AI să deseneze ceva nou."
+
+#: app/display/gimpeasypanel.c
+msgid "Select the person or thing first, then choose what happens to the rest."
+msgstr "Selectează întâi persoana sau obiectul, apoi alege ce se întâmplă cu restul."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"\"Remove the background\" does both at once. Is an edge not right? Paint "
+"over it, and hold Ctrl to take away what is too much."
+msgstr "„Elimină fundalul” le face pe amândouă deodată. O margine nu este bună? Pictează peste ea și ține Ctrl ca să scazi ce este în plus."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"Cut the edges before you change the size: small photos can't get sharp again."
+msgstr "Taie marginile înainte să schimbi dimensiunea: fotografiile micșorate nu mai redevin clare."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"A text stays a text. Click on it later to change the words or the color."
+msgstr "Un text rămâne text. Fă clic pe el mai târziu ca să schimbi cuvintele sau culoarea."
+
+#: app/display/gimpeasypanel.c
+msgid ""
+"If nothing happens when you paint or move, another layer is chosen. Look "
+"which one is marked here."
+msgstr "Dacă nu se întâmplă nimic când pictezi sau muți, este ales alt strat. Uită-te aici care este marcat."
+
+#: app/display/gimpguidance.c
+msgid "Tell me more"
+msgstr "Mai multe"
+
+#: app/display/gimpguidance.c
+msgid "Tip"
+msgstr "Sfat"
+
+#: app/display/gimpguidance.c
+msgid "Show the tip again"
+msgstr "Arată din nou sfatul"
+
+#: app/display/gimpreimaginebox.c
+msgid ""
+"To remove one thing, use \"Put something else there\" and mark it. Here all "
+"of the layer is drawn anew."
+msgstr "Ca să elimini un singur lucru, folosește „Pune altceva acolo” și marchează-l. Aici se redesenează tot stratul."
+
+#: app/display/gimpreimaginebox.c
+msgid ""
+"All of the layer is drawn anew, so small things change as well: letters, "
+"hands, faces far away."
+msgstr "Tot stratul este redesenat, deci se schimbă și lucrurile mici: litere, mâini, fețe din depărtare."
+
+#: app/display/gimpreimaginebox.c
+msgid ""
+"• To change only one thing, use the other pages or AI Fill.\n"
+"• Begin with \"A little\" for your own photos, and \"A lot\" for something "
+"new.\n"
+"• Say what you see, not only a mood: \"a castle in the snow, evening "
+"light\".\n"
+"• Make two or three results and compare them with the original.\n"
+"• It needs a graphics card with 8 GB, or the smaller model. The first time "
+"takes longer."
+msgstr "• Ca să schimbi un singur lucru, folosește celelalte pagini sau Umplerea cu AI.\n• Începe cu „Puțin” la fotografiile tale și cu „Mult” pentru ceva nou.\n• Spune ce se vede, nu doar o stare: „un castel în zăpadă, lumină de seară”.\n• Fă două sau trei rezultate și compară-le cu originalul.\n• Are nevoie de o placă video cu 8 GB sau de modelul mai mic. Prima dată durează mai mult."
+
+#: app/display/gimpreimaginebox.c
+msgid "Change Only This"
+msgstr "Schimbă doar asta"
+
+#: app/display/gimpreimaginebox.c
+msgid "With a tool of GIMPCraft. Quick, and nothing is drawn anew"
+msgstr "Cu o unealtă GIMPCraft. Rapid și nimic nu este redesenat"
+
+#: app/widgets/gimpscopes.c
+msgid "Waveform"
+msgstr "Undă"
+
+#: app/widgets/gimpscopes.c
+msgid ""
+"How bright each part of the picture is, from left to right. What touches the "
+"top or the bottom has no detail left"
+msgstr "Cât de luminoasă este fiecare parte a imaginii, de la stânga la dreapta. Ce atinge partea de sus sau de jos nu mai are detalii"
+
+#: app/widgets/gimpscopes.c
+msgid "Parade"
+msgstr "Paradă"
+
+#: app/widgets/gimpscopes.c
+msgid ""
+"Red, green and blue next to each other. If one is higher in what should be "
+"gray, the picture has a tint of it"
+msgstr "Roșu, verde și albastru alăturate. Dacă unul este mai sus unde ar trebui să fie gri, imaginea bate în acea culoare"
+
+#: app/widgets/gimpscopes.c
+msgid "Vector"
+msgstr "Vector"
+
+#: app/widgets/gimpscopes.c
+msgid ""
+"Which colors there are, and how strong. The middle is gray, skin is close to "
+"the line"
+msgstr "Ce culori sunt și cât de puternice. Mijlocul este gri, pielea este aproape de linie"
+
+#: app/widgets/gimpscopes.c
+msgid "How many dark, middle and bright pixels there are"
+msgstr "Câți pixeli întunecați, medii și luminoși sunt"
+
+#: app/widgets/gimpscopes.c
+msgid "Open a picture to see its light and colors"
+msgstr "Deschide o imagine ca să îi vezi lumina și culorile"
+
+#: app/widgets/gimpscopes.c
+#, c-format
+msgid "Black %.1f%%   White %.1f%%"
+msgstr "Negru %.1f%%   Alb %.1f%%"
+
+#: app/widgets/gimpscopes.c
+msgid "How much of the picture has no detail left"
+msgstr "Cât din imagine nu mai are detalii"
+
+#: app/widgets/gimpscopes.c
+msgid "Color Warper"
+msgstr "Deformare culori"

@@ -20,6 +20,8 @@
 
 #include "config.h"
 
+#include <string.h>
+
 #include <gegl.h>
 #include <gtk/gtk.h>
 
@@ -57,7 +59,12 @@ enum
 };
 
 
-static GFile * session_file (Gimp *gimp);
+static GFile * session_file          (Gimp  *gimp);
+static void    session_update_layout (GFile *file);
+
+
+/*  In a comment of the file. Without it, the layout is from an older version  */
+#define LAYOUT_MARK "GIMPCraft layout 2"
 
 
 /*  private variables  */
@@ -78,6 +85,7 @@ session_init (Gimp *gimp)
   g_return_if_fail (GIMP_IS_GIMP (gimp));
 
   file = session_file (gimp);
+  session_update_layout (file);
 
   scanner = gimp_scanner_new_file (file, &error);
 
@@ -371,6 +379,7 @@ session_save (Gimp     *gimp,
     gimp_config_writer_new_from_file (file,
                                       TRUE,
                                       "GIMP sessionrc\n\n"
+                                      LAYOUT_MARK "\n\n"
                                       "This file takes session-specific info "
                                       "(that is info, you want to keep between "
                                       "two GIMP sessions).  You are not supposed "
@@ -460,6 +469,72 @@ session_clear (Gimp    *gimp,
   return success;
 }
 
+
+/*  The scopes have taken the place of the patterns next to the colors. Who has
+ *  moved these panels keeps what was made of them.
+ */
+static void
+session_update_layout (GFile *file)
+{
+  static const gchar * const before[] =
+  {
+    "gimp-color-editor", "gimp-palette-list", "gimp-gradient-list",
+    "gimp-pattern-grid", NULL
+  };
+
+  gchar *text  = NULL;
+  gchar *book  = NULL;
+  gchar *place;
+  gchar *page;
+  gchar *end;
+  gint   i;
+
+  if (! g_file_load_contents (file, NULL, &text, NULL, NULL, NULL))
+    return;
+
+  if (! strstr (text, LAYOUT_MARK) && ! strstr (text, "\"gimp-scopes\""))
+    {
+      place = strstr (text, "\"gimp-color-editor\"");
+      if (place)
+        book = g_strrstr_len (text, place - text, "(book");
+    }
+
+  if (book)
+    {
+      end  = strstr (book + 1, "(book");
+      page = strstr (book, "(current-page ");
+
+      for (i = 0, place = book; before[i]; i++)
+        {
+          gchar *next = strstr (place + 1, "(dockable \"");
+
+          if (! next || (end && next > end) ||
+              ! g_str_has_prefix (next + strlen ("(dockable \""), before[i]))
+            break;
+
+          place = next;
+        }
+
+      if (! before[i] && page && page < place)
+        {
+          GString *updated = g_string_new_len (text, page - text);
+          gchar   *name    = place + strlen ("(dockable \"");
+
+          /*  open, so that it is noticed  */
+          g_string_append_printf (updated, "(current-page %d", i - 1);
+          page = strchr (page, ')');
+          g_string_append_len (updated, page, name - page);
+          g_string_append (updated, "gimp-scopes");
+          g_string_append (updated, name + strlen ("gimp-pattern-grid"));
+
+          g_file_replace_contents (file, updated->str, updated->len, NULL, FALSE,
+                                   G_FILE_CREATE_NONE, NULL, NULL, NULL);
+          g_string_free (updated, TRUE);
+        }
+    }
+
+  g_free (text);
+}
 
 static GFile *
 session_file (Gimp *gimp)

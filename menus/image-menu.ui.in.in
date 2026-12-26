@@ -861,6 +861,7 @@
       <section>
         <item><attribute name="action">app.view-show-selection</attribute></item>
         <item><attribute name="action">app.view-show-selection-bar</attribute></item>
+        <item><attribute name="action">app.view-show-guidance</attribute></item>
         <item><attribute name="action">app.view-show-layer-boundary</attribute></item>
         <item><attribute name="action">app.view-show-canvas-boundary</attribute></item>
         <item><attribute name="action">app.view-show-guides</attribute></item>

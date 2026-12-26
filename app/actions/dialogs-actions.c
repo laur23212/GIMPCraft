@@ -119,6 +119,14 @@ const GimpStringActionEntry dialogs_dockable_actions[] =
     "gimp-histogram-editor",
     GIMP_HELP_HISTOGRAM_DIALOG },
 
+  { "dialogs-scopes", GIMP_ICON_HISTOGRAM,
+    NC_("dialogs-action", "Sc_opes Dialog"),
+    NC_("dialogs-action", "Sc_opes"),
+    { NULL },
+    NC_("dialogs-action", "Open the waveform, the vectorscope and other scopes"),
+    "gimp-scopes",
+    GIMP_HELP_HISTOGRAM_DIALOG },
+
   { "dialogs-selection-editor", GIMP_ICON_SELECTION,
     NC_("dialogs-action", "_Selection Editor"), NULL,
     { NULL },

@@ -161,6 +161,7 @@ app/core/gimpgradient-load.c
 app/core/gimpgradient-save.c
 app/core/gimpgrid.c
 app/core/gimpgrouplayer.c
+app/core/gimpimage-ai-command.c
 app/core/gimpimage-auto-edit.c
 app/core/gimpimage-editable.c
 app/core/gimpimage-pixel-check.c
@@ -286,6 +287,7 @@ app/display/display-enums.c
 app/display/gimpcursorview.c
 app/display/gimpdisplay.c
 app/display/gimpdisplay-handlers.c
+app/display/gimpdisplayshell-tip.c
 app/display/gimpdisplayshell.c
 app/display/gimpdisplayshell-callbacks.c
 app/display/gimpdisplayshell-close.c
@@ -313,6 +315,7 @@ app/display/gimpeasystickers-data.h
 app/display/gimpeasystickers.c
 app/display/gimpeasytitles.c
 app/display/gimpeasywidgets.c
+app/display/gimpguidance.c
 app/display/gimpreimaginebox.c
 app/display/gimpimagewindow.c
 app/display/gimpmodifiersmanager.c
@@ -715,6 +718,7 @@ app/widgets/gimprow.c
 app/widgets/gimprowimagesave.c
 app/widgets/gimpsamplepointeditor.c
 app/widgets/gimpsavedialog.c
+app/widgets/gimpscopes.c
 app/widgets/gimpsearchpopup.c
 app/widgets/gimpselectiondata.c
 app/widgets/gimpselectioneditor.c

@@ -9,6 +9,7 @@
     <item><attribute name="action">@GROUP@.dialogs-paths</attribute></item>
     <item><attribute name="action">@GROUP@.dialogs-indexed-palette</attribute></item>
     <item><attribute name="action">@GROUP@.dialogs-histogram</attribute></item>
+    <item><attribute name="action">@GROUP@.dialogs-scopes</attribute></item>
     <item><attribute name="action">@GROUP@.dialogs-selection-editor</attribute></item>
     <item><attribute name="action">@GROUP@.dialogs-navigation</attribute></item>
     <item><attribute name="action">@GROUP@.dialogs-undo-history</attribute></item>

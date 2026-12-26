@@ -61,6 +61,8 @@ enum
   PROP_CURSOR_MODE,
   PROP_CURSOR_UPDATING,
   PROP_SHOW_SELECTION_BAR,
+  PROP_SHOW_GUIDANCE,
+  PROP_GUIDANCE_SEEN,
   PROP_SHOW_BRUSH_OUTLINE,
   PROP_SNAP_BRUSH_OUTLINE,
   PROP_SHOW_PAINT_TOOL_CURSOR,
@@ -239,6 +241,21 @@ gimp_display_config_class_init (GimpDisplayConfigClass *klass)
                             SHOW_SELECTION_BAR_BLURB,
                             TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SHOW_GUIDANCE,
+                            "show-guidance",
+                            "Show tips",
+                            SHOW_GUIDANCE_BLURB,
+                            TRUE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  /*  their names, with commas. A number tells how often a tool had its tip  */
+  GIMP_CONFIG_PROP_STRING (object_class, PROP_GUIDANCE_SEEN,
+                           "guidance-seen",
+                           "Tips that were seen",
+                           GUIDANCE_SEEN_BLURB,
+                           "",
+                           GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SHOW_BRUSH_OUTLINE,
                             "show-brush-outline",
@@ -447,6 +464,7 @@ gimp_display_config_finalize (GObject *object)
 {
   GimpDisplayConfig *display_config = GIMP_DISPLAY_CONFIG (object);
 
+  g_clear_pointer (&display_config->guidance_seen,       g_free);
   g_clear_pointer (&display_config->image_title_format,  g_free);
   g_clear_pointer (&display_config->image_status_format, g_free);
 
@@ -518,6 +536,12 @@ gimp_display_config_set_property (GObject      *object,
       break;
     case PROP_SHOW_SELECTION_BAR:
       display_config->show_selection_bar = g_value_get_boolean (value);
+      break;
+    case PROP_SHOW_GUIDANCE:
+      display_config->show_guidance = g_value_get_boolean (value);
+      break;
+    case PROP_GUIDANCE_SEEN:
+      g_set_str (&display_config->guidance_seen, g_value_get_string (value));
       break;
     case PROP_SHOW_BRUSH_OUTLINE:
       display_config->show_brush_outline = g_value_get_boolean (value);
@@ -646,6 +670,12 @@ gimp_display_config_get_property (GObject    *object,
       break;
     case PROP_SHOW_SELECTION_BAR:
       g_value_set_boolean (value, display_config->show_selection_bar);
+      break;
+    case PROP_SHOW_GUIDANCE:
+      g_value_set_boolean (value, display_config->show_guidance);
+      break;
+    case PROP_GUIDANCE_SEEN:
+      g_value_set_string (value, display_config->guidance_seen);
       break;
     case PROP_SHOW_BRUSH_OUTLINE:
       g_value_set_boolean (value, display_config->show_brush_outline);

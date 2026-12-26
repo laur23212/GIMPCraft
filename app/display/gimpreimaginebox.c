@@ -21,6 +21,7 @@
  * used_by: app/display/gimpeasypanel.c, app/dialogs/reimagine-dialog.c
  * related: plug-ins/python/local-ai/ai_reimagine.py — does the work, and asks for
  *          the model if it is not on this computer yet
+ *          app/core/gimpaicommand.c — what was meant by the description
  * rules:   RESULT_PARASITE and the names of the arguments are the same in
  *          ai_reimagine.py, the styles are the same in fill_engine.py.
  *          The image may be closed at any time while the plug-in works.
@@ -45,7 +46,11 @@
 #include "core/gimpcontext.h"
 #include "core/gimpfacefinder.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-ai-command.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimplayer.h"
+
+#include "config/gimpdisplayconfig.h"
 
 #include "menus/menus.h"
 
@@ -56,6 +61,7 @@
 #include "gimpairesults.h"
 #include "gimpairun.h"
 #include "gimpeasywidgets.h"
+#include "gimpguidance.h"
 #include "gimpreimaginebox.h"
 
 #include "gimp-intl.h"
@@ -127,9 +133,12 @@ typedef struct
   GtkWidget     *entry;
   GtkWidget     *faces;       /*  NULL if faces can't be found          */
   gboolean       faces_set;   /*  by the user, the style must not do it */
+  gboolean       style_set;   /*  the same, the description must not    */
+  gboolean       amount_set;
   GtkWidget     *controls;
   GtkWidget     *count;
   GtkWidget     *generate;
+  GtkWidget     *instead;     /*  a tool that only changes this         */
   GtkWidget     *working;
   GtkWidget     *bar;
   GtkWidget     *stop;
@@ -143,6 +152,7 @@ typedef struct
   gboolean       choosing;    /*  it only asks for the model  */
   guint          pulse_id;
   gchar         *error;       /*  shown until something is changed  */
+  GimpAiCommand  command;     /*  what needs no AI                  */
   gboolean       updating;
 
   GimpAiResults *results;     /*  NULL without an image  */
@@ -216,6 +226,19 @@ reimagine_box_get_layer (ReimagineBox *box)
     }
 
   return GIMP_IS_ADJUSTMENT_LAYER (layer) ? NULL : layer;
+}
+
+/*  Something like "make my hair green", or "brighter", for the photo. It needs no
+ *  AI, and nothing else changes.
+ */
+static gboolean
+reimagine_box_can_do_it (ReimagineBox *box)
+{
+  GimpLayer *layer = reimagine_box_get_layer (box);
+
+  return (layer && box->command.type != GIMP_AI_COMMAND_NONE &&
+          layer == gimp_image_get_photo (box->image)         &&
+          ! gimp_ai_command_get_missing (&box->command, box->image));
 }
 
 /*  "x,y,width,height;..." of an ellipse around each face, in pixels of the layer  */
@@ -412,6 +435,28 @@ reimagine_box_generate (GtkWidget    *widget,
 }
 
 static void
+reimagine_box_instead_clicked (GtkWidget    *button,
+                               ReimagineBox *box)
+{
+  gchar *message = NULL;
+
+  if (box->run || ! reimagine_box_can_do_it (box))
+    return;
+
+  gimp_set_busy (box->context->gimp);
+  gimp_ai_command_run (&box->command, box->image, &message);
+  gimp_unset_busy (box->context->gimp);
+
+  /*  the photo is the one to go on with  */
+  gimp_easy_select_photo (box->image);
+
+  g_free (box->error);
+  box->error = message;
+
+  reimagine_box_update (box);
+}
+
+static void
 reimagine_box_stop_clicked (GtkWidget    *button,
                             ReimagineBox *box)
 {
@@ -520,10 +565,17 @@ reimagine_box_update (ReimagineBox *box)
   gboolean     working = (box->run != NULL);
   gboolean     wanted  = (reimagine_box_get_style (box) != NULL ||
                           reimagine_box_has_description (box));
+  gboolean     instead = ! working && reimagine_box_can_do_it (box);
+  gchar       *does    = NULL;
   const gchar *hint;
 
   if (box->error)
     hint = box->error;
+  else if (instead)
+    hint = does = gimp_ai_command_describe (&box->command, box->image);
+  else if (box->command.type == GIMP_AI_COMMAND_REMOVE && ! working && layer)
+    hint = _("To remove one thing, use \"Put something else there\" and mark it. "
+             "Here all of the layer is drawn anew.");
   else if (working && box->choosing)
     hint = _("Choose a model in the window.");
   else if (working)
@@ -544,6 +596,15 @@ reimagine_box_update (ReimagineBox *box)
              "computer and nothing is uploaded.");
 
   gtk_label_set_text (GTK_LABEL (box->hint), hint);
+  g_free (does);
+
+  gtk_widget_set_visible (box->instead, instead);
+  if (instead)
+    gtk_style_context_remove_class (gtk_widget_get_style_context (box->generate),
+                                    "suggested-action");
+  else
+    gtk_style_context_add_class (gtk_widget_get_style_context (box->generate),
+                                 "suggested-action");
 
   gtk_widget_set_sensitive (box->controls, ! working && box->image != NULL);
   gtk_widget_set_sensitive (box->generate, layer != NULL && wanted);
@@ -551,6 +612,17 @@ reimagine_box_update (ReimagineBox *box)
 
   if (box->results)
     gimp_ai_results_update (box->results, ! working);
+}
+
+/*  Enter does what the most visible button does  */
+static void
+reimagine_box_entry_activated (GtkWidget    *entry,
+                               ReimagineBox *box)
+{
+  if (gtk_widget_get_visible (box->instead))
+    gtk_button_clicked (GTK_BUTTON (box->instead));
+  else
+    gtk_button_clicked (GTK_BUTTON (box->generate));
 }
 
 static void
@@ -563,7 +635,8 @@ reimagine_box_style_toggled (GtkToggleButton *button,
   if (box->updating)
     return;
 
-  box->updating = TRUE;
+  box->updating  = TRUE;
+  box->style_set = TRUE;
 
   /*  one or none, for only the description  */
   if (gtk_toggle_button_get_active (button))
@@ -593,9 +666,53 @@ reimagine_box_faces_toggled (GtkToggleButton *button,
 }
 
 static void
+reimagine_box_amount_toggled (GtkToggleButton *button,
+                              ReimagineBox    *box)
+{
+  if (! box->updating)
+    box->amount_set = TRUE;
+}
+
+/*  Chooses what the description says, where it can be seen. What was clicked
+ *  before stays as it is.
+ */
+static void
 reimagine_box_entry_changed (GtkEntry     *entry,
                              ReimagineBox *box)
 {
+  gboolean     described = reimagine_box_has_description (box);
+  GimpAiWishes wishes;
+  gint         i;
+
+  gimp_ai_command_parse (gtk_entry_get_text (entry), &box->command);
+  gimp_ai_wishes_parse  (gtk_entry_get_text (entry), &wishes);
+
+  box->updating = TRUE;
+
+  if (! box->style_set)
+    for (i = 0; i < G_N_ELEMENTS (styles); i++)
+      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (box->styles[i]),
+                                    wishes.style ?
+                                    ! strcmp (styles[i].name, wishes.style) :
+                                    ! described && i == 0);
+
+  if (! box->amount_set)
+    for (i = 0; i < G_N_ELEMENTS (amounts); i++)
+      if (! strcmp (amounts[i].name, wishes.amount ? wishes.amount : "medium"))
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (box->amounts[i]), TRUE);
+
+  if (box->faces && ! box->faces_set)
+    {
+      const Style *style = reimagine_box_get_style (box);
+
+      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (box->faces),
+                                    wishes.keep_faces >= 0 ? wishes.keep_faces :
+                                    ! style || style->photo);
+    }
+
+  box->updating = FALSE;
+
+  g_clear_pointer (&box->error, g_free);
   reimagine_box_update (box);
 }
 
@@ -667,6 +784,25 @@ gimp_reimagine_box_new (GimpContext *context)
   gtk_widget_set_name (box->box, "gimp-reimagine-box");
   g_object_set_data_full (G_OBJECT (box->box), "gimp-reimagine-box", box, g_free);
 
+  gtk_box_pack_start (GTK_BOX (box->box),
+                      gimp_guidance_new (GIMP_DISPLAY_CONFIG (context->gimp->config),
+                                         "reimagine",
+                                         _("All of the layer is drawn anew, so small "
+                                           "things change as well: letters, hands, "
+                                           "faces far away."),
+                                         _("\342\200\242 To change only one thing, use the other "
+                                           "pages or AI Fill.\n"
+                                           "\342\200\242 Begin with \"A little\" for your own "
+                                           "photos, and \"A lot\" for something new.\n"
+                                           "\342\200\242 Say what you see, not only a mood: "
+                                           "\"a castle in the snow, evening light\".\n"
+                                           "\342\200\242 Make two or three results and compare "
+                                           "them with the original.\n"
+                                           "\342\200\242 It needs a graphics card with 8 GB, or "
+                                           "the smaller model. The first time takes "
+                                           "longer.")),
+                      FALSE, FALSE, 0);
+
   box->controls = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
   gtk_box_pack_start (GTK_BOX (box->box), box->controls, FALSE, FALSE, 0);
 
@@ -734,6 +870,11 @@ gimp_reimagine_box_new (GimpContext *context)
 
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (box->amounts[1]), TRUE);
 
+  for (i = 0; i < G_N_ELEMENTS (amounts); i++)
+    g_signal_connect (box->amounts[i], "toggled",
+                      G_CALLBACK (reimagine_box_amount_toggled),
+                      box);
+
   if (gimp_face_finder_is_available ())
     {
       box->faces = gtk_check_button_new_with_label (_("Keep faces as they are"));
@@ -743,6 +884,17 @@ gimp_reimagine_box_new (GimpContext *context)
                         G_CALLBACK (reimagine_box_faces_toggled),
                         box);
     }
+
+  box->instead = gtk_button_new_with_label (_("Change Only This"));
+  gtk_widget_set_tooltip_text (box->instead,
+                               _("With a tool of GIMPCraft. Quick, and nothing is "
+                                 "drawn anew"));
+  gtk_style_context_add_class (gtk_widget_get_style_context (box->instead),
+                               "suggested-action");
+  gtk_box_pack_start (GTK_BOX (box->controls), box->instead, FALSE, FALSE, 0);
+  g_signal_connect (box->instead, "clicked",
+                    G_CALLBACK (reimagine_box_instead_clicked),
+                    box);
 
   row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_box_pack_start (GTK_BOX (box->controls), row, FALSE, FALSE, 0);
@@ -796,6 +948,8 @@ gimp_reimagine_box_new (GimpContext *context)
   gtk_widget_show_all (box->box);
   gtk_widget_hide (box->working);
   gtk_widget_set_no_show_all (box->working, TRUE);
+  gtk_widget_hide (box->instead);
+  gtk_widget_set_no_show_all (box->instead, TRUE);
 
   for (i = 0; i < G_N_ELEMENTS (styles); i++)
     g_signal_connect (box->styles[i], "toggled",
@@ -806,7 +960,7 @@ gimp_reimagine_box_new (GimpContext *context)
                     G_CALLBACK (reimagine_box_entry_changed),
                     box);
   g_signal_connect (box->entry, "activate",
-                    G_CALLBACK (reimagine_box_generate),
+                    G_CALLBACK (reimagine_box_entry_activated),
                     box);
   g_signal_connect (box->generate, "clicked",
                     G_CALLBACK (reimagine_box_generate),
@@ -819,6 +973,7 @@ gimp_reimagine_box_new (GimpContext *context)
                     box);
 
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (box->styles[0]), TRUE);
+  box->style_set = FALSE;
   reimagine_box_set_image (box, gimp_context_get_image (context));
 
   return box->box;

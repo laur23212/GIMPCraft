@@ -221,6 +221,13 @@ static const GimpToggleActionEntry view_toggle_actions[] =
     TRUE,
     GIMP_HELP_VIEW_SHOW_SELECTION },
 
+  { "view-show-guidance", NULL,
+    NC_("view-action", "Show _Tips"), NULL, { NULL },
+    NC_("view-action", "Show short tips where they help, also those you have read already"),
+    view_toggle_guidance_cmd_callback,
+    TRUE,
+    GIMP_HELP_VIEW_SHOW_SELECTION },
+
   { "view-show-layer-boundary", NULL,
     NC_("view-action", "Show _Layer Boundary"), NULL, { NULL },
     NC_("view-action", "Draw a border around the active layer"),
@@ -950,6 +957,8 @@ view_actions_update (GimpActionGroup *group,
   SET_ACTIVE    ("view-show-selection",       display && options->show_selection);
   SET_SENSITIVE ("view-show-selection-bar",   image);
   SET_ACTIVE    ("view-show-selection-bar",   display && display->config->show_selection_bar);
+  SET_SENSITIVE ("view-show-guidance",        image);
+  SET_ACTIVE    ("view-show-guidance",        display && display->config->show_guidance);
   SET_SENSITIVE ("view-show-layer-boundary",  image);
   SET_ACTIVE    ("view-show-layer-boundary",  display && options->show_layer_boundary);
   SET_SENSITIVE ("view-show-canvas-boundary", image && shell->show_all);

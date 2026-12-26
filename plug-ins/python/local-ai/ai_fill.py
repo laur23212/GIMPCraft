@@ -18,6 +18,7 @@ the layers under it are never written to. See fill_engine.py for the model, and
 app/display/gimpdisplayshell-fillbox.c for the box on the picture, which runs this.
 """
 
+import array
 import os
 import queue
 import random
@@ -35,6 +36,7 @@ from gi.repository import GLib
 from gi.repository import GObject
 
 import fill_engine
+import match_light
 from qwen_engine import Cancelled, LocalAiError
 
 def N_(message): return message
@@ -121,6 +123,46 @@ class Job:
         return filler.run(self.model, os.path.join(self.folder, 'picture.png'), os.path.join(self.folder, 'mask.png'),
                           self.size, prompt, count, seed, self.folder, progress)
 
+    def _small(self, name, format_name):
+        """One of the files, as small as match_light wants it."""
+        image = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, Gio.File.new_for_path(os.path.join(self.folder, name)))
+        try:
+            layer = image.get_layers()[0]
+            size = match_light.SIZE
+            layer.scale(size, size, False)
+            return array.array('f', layer.get_buffer().get(Gegl.Rectangle.new(0, 0, size, size), 1.0, format_name,
+                                                           Gegl.AbyssPolicy.NONE))
+        finally:
+            image.delete()
+
+    def _load(self, path):
+        """The result as a layer of the image, with the light of what is around it."""
+        file = Gio.File.new_for_path(path)
+        photo, mask = self._small('picture.png', "R'G'B' float"), self._small('mask.png', "Y' float")
+        fix = match_light.correction(photo, self._small(os.path.basename(path), "R'G'B' float"), mask)
+        if not fix:
+            return Gimp.file_load_layer(Gimp.RunMode.NONINTERACTIVE, self.image, file)
+        image = Gimp.Image.new_with_precision(*self.size, Gimp.ImageBaseType.RGB, Gimp.Precision.FLOAT_NON_LINEAR)
+        try:
+            image.undo_disable()
+            drawn = Gimp.file_load_layer(Gimp.RunMode.NONINTERACTIVE, image, file)
+            if not drawn:
+                return None
+            image.insert_layer(drawn, None, 0)
+            size = match_light.SIZE
+            light = Gimp.Layer.new(image, 'light', size, size, Gimp.ImageType.RGB_IMAGE, 100, Gimp.LayerMode.ADDITION)
+            light.set_blend_space(Gimp.LayerColorSpace.RGB_NON_LINEAR)
+            pixels = light.get_buffer()
+            pixels.set(Gegl.Rectangle.new(0, 0, size, size), "R'G'B' float", fix.tobytes())
+            pixels.flush()
+            image.insert_layer(light, None, 0)
+            light.scale(*self.size, False)
+            light.set_offsets(0, 0)
+            return Gimp.Layer.new_from_drawable(image.merge_down(light, Gimp.MergeType.CLIP_TO_BOTTOM_LAYER),
+                                                self.image)
+        finally:
+            image.delete()
+
     def finish(self, results, prompt):
         """Adds one layer for each result, only the first of them visible. Returns the layers."""
         image = self.image
@@ -131,7 +173,7 @@ class Job:
         image.undo_group_start()
         try:
             for number, path in enumerate(results, 1):
-                layer = Gimp.file_load_layer(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path(path))
+                layer = self._load(path)
                 if not layer:
                     raise LocalAiError(_("The result could not be opened."))
                 layer.set_name('%s: %s%s' % (_("AI Fill"), name[:60],

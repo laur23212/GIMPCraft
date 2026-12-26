@@ -167,6 +167,22 @@ def whole_size(width, height, area):
     return tuple(max(MIN_SIDE, min(MAX_SIDE, round(side * scale / 16) * 16)) for side in (width, height))
 
 
+ORDERS = re.compile(r'\b(replace|remove|change|turn|make|add|put|place|insert|draw|paint|color|colour|give|erase|'
+                    r'delete|show|extend|open|close|move|fix|restore)\b', re.I)
+
+
+def fill_prompt(model, text):
+    """A model that edits needs to be told what to do, and what to look at. The others need a description."""
+    text = text.strip().rstrip('.')
+    if not text:
+        return MODELS[model].empty
+    if not MODELS[model].edits:
+        return text
+    return (text if ORDERS.search(text) else 'Add %s' % text) + (
+        '. It must belong to this photo: the same light and shadows, colors, perspective, sharpness and grain as '
+        'what surrounds it. Keep everything else as it is.')
+
+
 def reimagine_prompt(model, style, amount, text):
     """What to ask the model for. text is what the person wrote, style one of STYLES or empty."""
     text = text.strip().rstrip('.')
@@ -318,7 +334,7 @@ class Filler:
         """picture and mask are PNG files in folder; white in mask is what to fill. Returns PNG paths."""
         steps = MODELS[model].steps
         return self._run(model, [('-i', picture), ('--mask', mask)], picture, size,
-                         prompt.strip() or MODELS[model].empty, ['--steps', str(steps), '--strength', '1'], steps,
+                         fill_prompt(model, prompt), ['--steps', str(steps), '--strength', '1'], steps,
                          count, seed, folder, progress)
 
     def reimagine(self, model, picture, size, style, amount, text, count, seed, folder,

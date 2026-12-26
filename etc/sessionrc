@@ -24,6 +24,10 @@
         (side right)
         (book
             (current-page 0)
+            (dockable "gimp-scopes"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true")))
             (dockable "gimp-color-editor"
                 (tab-style name)
                 (aux-info
@@ -33,10 +37,6 @@
                 (aux-info
                     (show-button-bar "true")))
             (dockable "gimp-gradient-list"
-                (tab-style name)
-                (aux-info
-                    (show-button-bar "true")))
-            (dockable "gimp-pattern-grid"
                 (tab-style name)
                 (aux-info
                     (show-button-bar "true"))))

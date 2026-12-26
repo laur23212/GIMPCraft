@@ -30,6 +30,7 @@
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-grab.h"
 #include "gimpdisplayshell-selectionbar.h"
+#include "gimpdisplayshell-tip.h"
 
 
 #if 0
@@ -109,6 +110,7 @@ gimp_display_shell_pointer_grab (GimpDisplayShell *shell,
 
       /*  it hides, to not be in the way  */
       gimp_display_shell_selection_bar_update (shell);
+      gimp_display_shell_tip_hide (shell);
 
       return TRUE;
     }

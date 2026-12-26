@@ -346,6 +346,61 @@ GimpToolOptionsBar button.easy-mode:hover * {
   background-color: transparent;
 }
 
+/*  the scopes in the dock  */
+.scope-choice button {
+  min-height: 20px;
+  min-width:  10px;
+  padding:    1px 5px;
+}
+
+.scope-choice button label,
+.scope-choice > label {
+  font-size: 88%;
+}
+
+.scope-choice button:checked {
+  background-image: none;
+  background-color: @accent-color;
+}
+
+.scope-choice button:checked label {
+  color: white;
+}
+
+/*  tips, which are read once  */
+.guidance {
+  padding:          6px 8px 2px 8px;
+  margin:           4px 0px 6px 0px;
+  border-left:      3px solid @accent-color;
+  border-radius:    4px;
+  background-color: alpha(@accent-color, 0.14);
+}
+
+.guidance label {
+  font-size:        92%;
+  background-color: transparent;
+}
+
+.guidance button,
+button.guidance-small {
+  min-height:       18px;
+  padding:          1px 6px;
+  border:           0px solid transparent;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+.guidance button:hover,
+button.guidance-small:hover {
+  background-color: @hover-color;
+}
+
+button.guidance-small label {
+  font-size: 85%;
+  color:     @dimmed-fg-color;
+}
+
 /*  also in a window of its own, for the Legacy mode  */
 #gimp-reimagine-box .choices button {
   min-height: 26px;

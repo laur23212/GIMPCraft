@@ -56,6 +56,8 @@ struct _GimpDisplayConfig
   GimpCursorMode      cursor_mode;
   gboolean            cursor_updating;
   gboolean            show_selection_bar;
+  gboolean            show_guidance;
+  gchar              *guidance_seen;
   gboolean            show_brush_outline;
   gboolean            snap_brush_outline;
   gboolean            show_paint_tool_cursor;
