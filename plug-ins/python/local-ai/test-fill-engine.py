@@ -161,7 +161,8 @@ class Engine(unittest.TestCase):
                 self.assertEqual(seen, sorted(seen))
                 with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
                     args = json.load(f)
-                self.assertEqual(('-i' in args, '-r' in args, '--mask' in args), (amount.start, model.edits, False))
+                self.assertEqual(('-i' in args, '-r' in args, '--mask' in args), (amount.start, model.edits, amount.start and not model.edits))
+                self.assertEqual('-m' in args, not model.edits)
                 self.assertEqual(args.count('--steps'), 1)
 
     def test_a_small_card_gets_the_small_model(self):

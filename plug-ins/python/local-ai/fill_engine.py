@@ -25,8 +25,10 @@ import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import threading
+import zlib
 
 import qwen_engine as qe
 from qwen_engine import Cancelled, LocalAiError
@@ -295,6 +297,40 @@ def download_missing(own_dir, model, progress, cancelled, **api):
 
 # ---- Running ----------------------------------------------------------------
 
+# Where each part is in a folder laid out as by diffusers.
+LAYOUT = {'--diffusion-model': 'unet/diffusion_pytorch_model', '--clip_l': 'text_encoder/model',
+          '--clip_g': 'text_encoder_2/model', '--vae': 'vae/diffusion_pytorch_model'}
+
+
+def model_folder(own_dir, key, parts):
+    """The parts of a Stable Diffusion model as one folder, without a second copy of them.
+
+    The parts are in the diffusers format, and sd-cli only finds out which model they are when it
+    reads them as such a folder: given one by one, it fails with "get sd version from file failed".
+    """
+    folder = os.path.join(own_dir, 'folders', key)
+    for option, path in parts:
+        link = os.path.join(folder, *(LAYOUT[option] + '.safetensors').split('/'))
+        os.makedirs(os.path.dirname(link), exist_ok=True)
+        if os.path.lexists(link):
+            os.remove(link)
+        try:
+            os.link(path, link)         # also allowed on Windows
+        except OSError:                 # another drive
+            os.symlink(os.path.abspath(path), link)
+    return folder
+
+
+def write_white_png(path, width, height):
+    """A mask that says: all of the picture."""
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+
+    rows = (b'\x00' + b'\xff' * width) * height
+    with open(path, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
+
 def _plain_path(path, folder):
     """A path sd-cli can open. On Windows it cannot open one with letters such as "ț" in it."""
     if not qe.WINDOWS:
@@ -341,7 +377,13 @@ class Filler:
                   progress=lambda fraction: None):
         """The whole picture again. Returns PNG paths."""
         how = MODELS[model].amounts[amount]
-        return self._run(model, [('-i', picture)] if how.start else [], picture, size,
+        paths = [('-i', picture)] if how.start else []
+        if how.start and not MODELS[model].edits:
+            # Without a mask, a model made for filling does not look at the picture at all.
+            mask = os.path.join(folder, 'all.png')
+            write_white_png(mask, *size)
+            paths.append(('--mask', mask))
+        return self._run(model, paths, picture, size,
                          reimagine_prompt(model, style, amount, text), how.options, how.steps,
                          count, seed, folder, progress)
 
@@ -350,8 +392,11 @@ class Filler:
         engine, here = find_engine(self.own_dir), find_parts(self.own_dir)
         if missing(self.own_dir, model)[0]:
             raise LocalAiError('The image model is not installed.')
-        model = MODELS[model]
-        paths = [(option, here[name]) for option, name in model.files.items()] + paths
+        key, model = model, MODELS[model]
+        parts = [(option, here[name]) for option, name in model.files.items()]
+        if not model.edits:
+            parts = [('-m', model_folder(self.own_dir, key, parts))]
+        paths = parts + paths
         paths.append(('-o', os.path.join(folder, 'fill-%d.png')))
         if model.edits:
             paths.append(('-r', picture))
