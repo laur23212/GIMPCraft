@@ -32,6 +32,7 @@
 
 
 #define SHA_A "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+#define SETUP "GIMPCraft-Setup-"
 #define DOWNLOADS "https://github.com/laur23212/GIMPCraft/releases/download/"
 
 
@@ -104,7 +105,7 @@ test_release (void)
   gchar              *json;
 
   json    = make_release ("", name, url, "\"sha256:" SHA_A "\"");
-  release = gimp_updater_parse_release (json, -1, "-x64.exe", DOWNLOADS, &error);
+  release = gimp_updater_parse_release (json, -1, SETUP, "-x64.exe", DOWNLOADS, &error);
   g_assert_no_error (error);
   g_assert_cmpstr (release->version,      ==, "1.4.0");
   g_assert_cmpstr (release->notes,        ==, "News");
@@ -115,15 +116,32 @@ test_release (void)
   gimp_updater_release_free (release);
 
   /* Another platform. */
-  release = gimp_updater_parse_release (json, -1, "-arm64.exe", DOWNLOADS, &error);
+  release = gimp_updater_parse_release (json, -1, "GIMPCraft-",
+                                        "-x86_64.AppImage", DOWNLOADS, &error);
+  g_assert_no_error (error);
+  g_assert_null (release->asset_name);
+  gimp_updater_release_free (release);
+
+  release = gimp_updater_parse_release (json, -1, SETUP, "-arm64.exe", DOWNLOADS, &error);
   g_assert_no_error (error);
   g_assert_null (release->asset_name);
   gimp_updater_release_free (release);
   g_free (json);
 
+  json    = make_release ("", "GIMPCraft-1.4.0-x86_64.AppImage",
+                          DOWNLOADS "v1.4.0/GIMPCraft-1.4.0-x86_64.AppImage",
+                          "\"sha256:" SHA_A "\"");
+  release = gimp_updater_parse_release (json, -1, "GIMPCraft-",
+                                        "-x86_64.AppImage", DOWNLOADS, &error);
+  g_assert_no_error (error);
+  g_assert_cmpstr (release->asset_name,   ==, "GIMPCraft-1.4.0-x86_64.AppImage");
+  g_assert_cmpstr (release->asset_sha256, ==, SHA_A);
+  gimp_updater_release_free (release);
+  g_free (json);
+
   /* No checksum. */
   json    = make_release ("", name, url, "null");
-  release = gimp_updater_parse_release (json, -1, "-x64.exe", DOWNLOADS, &error);
+  release = gimp_updater_parse_release (json, -1, SETUP, "-x64.exe", DOWNLOADS, &error);
   g_assert_no_error (error);
   g_assert_cmpstr (release->asset_name, ==, name);
   g_assert_null (release->asset_sha256);
@@ -133,7 +151,7 @@ test_release (void)
   /* A file from somewhere else. */
   json    = make_release ("", name, "https://example.org/x.exe",
                           "\"sha256:" SHA_A "\"");
-  release = gimp_updater_parse_release (json, -1, "-x64.exe", DOWNLOADS, &error);
+  release = gimp_updater_parse_release (json, -1, SETUP, "-x64.exe", DOWNLOADS, &error);
   g_assert_no_error (error);
   g_assert_null (release->asset_name);
   gimp_updater_release_free (release);
@@ -141,7 +159,7 @@ test_release (void)
 
   /* A name which would leave the folder of the downloads. */
   json    = make_release ("", "GIMPCraft-Setup-/../../x-x64.exe", url, "null");
-  release = gimp_updater_parse_release (json, -1, "-x64.exe", DOWNLOADS, &error);
+  release = gimp_updater_parse_release (json, -1, SETUP, "-x64.exe", DOWNLOADS, &error);
   g_assert_no_error (error);
   g_assert_null (release->asset_name);
   gimp_updater_release_free (release);
@@ -149,24 +167,73 @@ test_release (void)
 
   /* Not published. */
   json = make_release ("\"draft\": true,", name, url, "null");
-  g_assert_null (gimp_updater_parse_release (json, -1, "-x64.exe", DOWNLOADS, &error));
+  g_assert_null (gimp_updater_parse_release (json, -1, SETUP, "-x64.exe", DOWNLOADS, &error));
   g_assert_error (error, GIMP_UPDATER_ERROR, GIMP_UPDATER_ERROR_INVALID);
   g_clear_error (&error);
   g_free (json);
 
   json = make_release ("\"prerelease\": true,", name, url, "null");
-  g_assert_null (gimp_updater_parse_release (json, -1, "-x64.exe", DOWNLOADS, &error));
+  g_assert_null (gimp_updater_parse_release (json, -1, SETUP, "-x64.exe", DOWNLOADS, &error));
   g_assert_error (error, GIMP_UPDATER_ERROR, GIMP_UPDATER_ERROR_INVALID);
   g_clear_error (&error);
   g_free (json);
 
-  g_assert_null (gimp_updater_parse_release ("[]", -1, NULL, NULL, &error));
+  g_assert_null (gimp_updater_parse_release ("[]", -1, SETUP, NULL, NULL, &error));
   g_assert_error (error, GIMP_UPDATER_ERROR, GIMP_UPDATER_ERROR_INVALID);
   g_clear_error (&error);
 
-  g_assert_null (gimp_updater_parse_release ("<html>", -1, NULL, NULL, &error));
+  g_assert_null (gimp_updater_parse_release ("<html>", -1, SETUP, NULL, NULL, &error));
   g_assert_nonnull (error);
   g_clear_error (&error);
+}
+
+static void
+test_asset (void)
+{
+  const gchar *prefix = "GIMPCraft-";
+  const gchar *suffix = "-x86_64.AppImage";
+
+  g_assert_true (gimp_updater_is_asset ("GIMPCraft-1.4.0-x86_64.AppImage",
+                                        prefix, suffix));
+
+  g_assert_false (gimp_updater_is_asset (NULL, prefix, suffix));
+  g_assert_false (gimp_updater_is_asset ("GIMPCraft-1.4.0-x86_64.AppImage",
+                                         prefix, NULL));
+  g_assert_false (gimp_updater_is_asset ("GIMPCraft-Setup-1.4.0-x64.exe",
+                                         prefix, suffix));
+  g_assert_false (gimp_updater_is_asset ("GIMPCraft-/../a-x86_64.AppImage",
+                                         prefix, suffix));
+}
+
+static void
+test_environment (void)
+{
+  const gchar *variables[] =
+    {
+      "HOME=/home/x",
+      "APPIMAGE=/home/x/GIMPCraft.AppImage",
+      "APPDIR=/tmp/.mount_a",
+      "GTK_MODULES=",
+      "GTK_PATH=/tmp/.mount_a/usr/lib/gtk-3.0",
+      "LD_PRELOAD=/tmp/.mount_a/a.so:/tmp/.mount_a/b.so",
+      "PATH=/tmp/.mount_a/usr/bin/:/usr/bin:/bin",
+      "XDG_DATA_DIRS=/tmp/.mount_a/usr/share/:",
+      NULL
+    };
+  gchar **envp;
+
+  envp = gimp_updater_clean_environment (g_strdupv ((gchar **) variables),
+                                         "/tmp/.mount_a");
+  g_assert_cmpint (g_strv_length (envp), ==, 2);
+  g_assert_cmpstr (g_environ_getenv (envp, "HOME"), ==, "/home/x");
+  g_assert_cmpstr (g_environ_getenv (envp, "PATH"), ==, "/usr/bin:/bin");
+  g_strfreev (envp);
+
+  /* Not an AppImage. */
+  envp = gimp_updater_clean_environment (g_strdupv ((gchar **) variables), NULL);
+  g_assert_cmpstr (g_environ_getenv (envp, "PATH"), ==,
+                   "/tmp/.mount_a/usr/bin/:/usr/bin:/bin");
+  g_strfreev (envp);
 }
 
 static void
@@ -365,6 +432,8 @@ main (int    argc,
   g_test_add_func ("/updater/versions",         test_versions);
   g_test_add_func ("/updater/downloads-prefix", test_downloads_prefix);
   g_test_add_func ("/updater/release",          test_release);
+  g_test_add_func ("/updater/asset",            test_asset);
+  g_test_add_func ("/updater/environment",      test_environment);
   g_test_add_func ("/updater/sums",             test_sums);
   g_test_add_func ("/updater/notes",            test_notes);
   g_test_add_func ("/updater/get-text",         test_get_text);

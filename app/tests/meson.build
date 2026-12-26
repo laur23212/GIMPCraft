@@ -151,3 +151,11 @@ test('updater', python,
      args: [ files('test-updater.py'), test_updater_utils ],
      suite: ['app'],
      timeout: 90)
+
+if platform_linux
+  test('updater-install', python,
+       args: [ files('test-updater-install.py'),
+               files('..'/'gimp-updater-install.py') ],
+       suite: ['app'],
+       timeout: 120)
+endif

@@ -74,9 +74,16 @@ gchar    * gimp_updater_get_downloads_prefix
 GimpUpdaterRelease *
            gimp_updater_parse_release (const gchar          *json,
                                        gssize                length,
+                                       const gchar          *asset_prefix,
                                        const gchar          *asset_suffix,
                                        const gchar          *downloads_prefix,
                                        GError              **error);
+gboolean   gimp_updater_is_asset      (const gchar          *name,
+                                       const gchar          *prefix,
+                                       const gchar          *suffix);
+gchar   ** gimp_updater_clean_environment
+                                      (gchar               **envp,
+                                       const gchar          *appdir);
 gchar    * gimp_updater_sums_lookup   (const gchar          *sums,
                                        const gchar          *file_name);
 

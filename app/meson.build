@@ -47,11 +47,12 @@ libapp_sources = [
 ]
 
 # The updater of GIMPCraft is not in the console executable.
+updater_script = platform_windows ? 'gimp-updater-install.ps1' : 'gimp-updater-install.py'
 libapp_updater_sources = [
   'gimp-updater.c',
   'gimp-updater-utils.c',
   custom_target('gimp-updater-script.h',
-    input:   [ 'generate-updater-script.py', 'gimp-updater-install.ps1' ],
+    input:   [ 'generate-updater-script.py', updater_script ],
     output:  [ 'gimp-updater-script.h' ],
     command: [ python, '@INPUT0@', '@INPUT1@', '@OUTPUT@' ],
   ),
