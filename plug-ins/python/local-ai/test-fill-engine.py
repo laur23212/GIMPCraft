@@ -175,6 +175,16 @@ class Engine(unittest.TestCase):
                 self.assertEqual('-m' in args, not model.edits)
                 self.assertEqual(args.count('--steps'), 1)
 
+    @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
+    def test_large_models_work_in_tiles_on_a_small_card(self):
+        for key, vram, tiles in (('flux', 4, True), ('sdxl', 4, True), ('flux', 0, True), ('flux', 8, False),
+                                 ('dreamshaper', 4, False)):
+            self.install(key)
+            with mock.patch.object(qe, 'vram_gb', return_value=vram):
+                fe.Filler(self.own).run(key, 'p.png', 'm.png', (512, 512), '', 1, 7, self.own)
+            with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
+                self.assertEqual('--vae-tiling' in json.load(f), tiles, (key, vram))
+
     def test_a_small_card_gets_the_small_model(self):
         for vram, model in ((0, 'flux'), (4, 'dreamshaper'), (8, 'flux')):
             with mock.patch.object(qe, 'vram_gb', return_value=vram):

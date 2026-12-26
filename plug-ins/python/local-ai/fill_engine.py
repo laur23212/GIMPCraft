@@ -142,6 +142,8 @@ STYLES = {
              'futuristic, neon lights, reflections on wet ground'),
 }
 
+# Models that work on more pixels than this need much graphics memory.
+SMALL_AREA = 640 * 640
 MIN_CROP = 512
 MIN_SIDE = 256
 MAX_SIDE = 2048
@@ -413,6 +415,9 @@ class Filler:
             args += [option, _plain_path(path, self.own_dir)]
         args += ['-p', prompt, '-W', str(size[0]), '-H', str(size[1]), '-b', str(count), '-s', str(seed),
                  '--diffusion-fa', '--offload-to-cpu'] + options + (model_options or model.options)
+        # On a small card the picture of a large model does not fit all at once, and sd-cli gives up.
+        if model.area > SMALL_AREA and qe.vram_gb() < 7:
+            args.append('--vae-tiling')
         more = qe._no_window()
         if not qe.WINDOWS:
             more['preexec_fn'] = qe._set_pdeathsig
