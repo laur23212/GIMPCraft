@@ -87,7 +87,7 @@ static void          gimp_image_duplicate_simulation_profile (GimpImage   *image
                                                               GimpImage   *new_image);
 /* Helper Method */
 static void          gimp_image_duplicate_restore_selection  (GimpImage   *image,
-                                                              GimpChannel *selection);
+                                                              GeglBuffer  *selection);
 
 GimpImage *
 gimp_image_duplicate (GimpImage *image)
@@ -97,7 +97,7 @@ gimp_image_duplicate (GimpImage *image)
   GList        *active_channels;
   GList        *active_path;
 
-  GimpChannel  *selection;
+  GeglBuffer   *selection;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
@@ -128,10 +128,12 @@ gimp_image_duplicate (GimpImage *image)
   /*  Copy the colormap if necessary  */
   gimp_image_duplicate_colormap (image, new_image);
 
-  /* Prevent selection from interfering with filter masks */
+  /* Prevent selection from interfering with filter masks. Only its pixels are
+   * kept: a channel has another format, and the soft edges of the selection
+   * would come back changed.
+   */
   selection =
-    GIMP_CHANNEL (gimp_item_duplicate (GIMP_ITEM (gimp_image_get_mask (image)),
-                                       GIMP_TYPE_CHANNEL));
+    gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_mask (image))));
   gimp_channel_clear (gimp_image_get_mask (image), NULL, FALSE);
 
   /*  Copy the layers  */
@@ -142,7 +144,6 @@ gimp_image_duplicate (GimpImage *image)
 
   /* Restore original selection after possible filters applied */
   gimp_image_duplicate_restore_selection (image, selection);
-  g_object_ref_sink (selection);
   g_object_unref (selection);
 
   /*  Copy any path  */
@@ -613,18 +614,13 @@ gimp_image_duplicate_simulation_profile (GimpImage *image,
 
 /* Helper method */
 static void
-gimp_image_duplicate_restore_selection (GimpImage   *image,
-                                        GimpChannel *selection)
+gimp_image_duplicate_restore_selection (GimpImage  *image,
+                                        GeglBuffer *selection)
 {
-  GimpDrawable *mask;
-  GimpDrawable *original_mask;
+  GimpDrawable *mask = GIMP_DRAWABLE (gimp_image_get_mask (image));
 
-  mask          = GIMP_DRAWABLE (gimp_image_get_mask (image));
-  original_mask = GIMP_DRAWABLE (selection);
-
-  gimp_gegl_buffer_copy (gimp_drawable_get_buffer (original_mask), NULL,
-                         GEGL_ABYSS_NONE, gimp_drawable_get_buffer (mask),
-                         NULL);
+  gimp_gegl_buffer_copy (selection, NULL, GEGL_ABYSS_NONE,
+                         gimp_drawable_get_buffer (mask), NULL);
 
   GIMP_CHANNEL (mask)->bounds_known   = FALSE;
   GIMP_CHANNEL (mask)->boundary_known = FALSE;

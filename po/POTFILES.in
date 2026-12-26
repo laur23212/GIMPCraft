@@ -288,6 +288,7 @@ app/display/gimpdisplayshell.c
 app/display/gimpdisplayshell-callbacks.c
 app/display/gimpdisplayshell-close.c
 app/display/gimpdisplayshell-dnd.c
+app/display/gimpdisplayshell-fillbox.c
 app/display/gimpdisplayshell-filter-dialog.c
 app/display/gimpdisplayshell-handlers.c
 app/display/gimpdisplayshell-layer-select.c

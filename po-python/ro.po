@@ -1258,8 +1258,8 @@ msgid "What to put there; empty removes"
 msgstr "Ce să apară acolo; gol înseamnă eliminare"
 
 #: plug-ins/python/local-ai/ai_fill.py
-msgid "_AI Fill..."
-msgstr "Umplere cu _AI..."
+msgid "AI Fill in a _Window..."
+msgstr "Umplere cu AI într-o _fereastră..."
 
 #: plug-ins/python/local-ai/ai_fill.py
 msgid "_Description"
@@ -1415,3 +1415,15 @@ msgstr "_Calitate"
 
 msgid "For JPEG and WebP"
 msgstr "Pentru JPEG și WebP"
+
+msgid "_Use This Model"
+msgstr "_Folosește acest model"
+
+msgid "Model for AI Fill"
+msgstr "Modelul pentru umplerea cu AI"
+
+msgid "_Window"
+msgstr "_Fereastră"
+
+msgid "\"ask\" lets the person download the model if it is missing, \"model\" only lets them choose one"
+msgstr "„ask” permite descărcarea modelului dacă lipsește, „model” permite doar alegerea unuia"

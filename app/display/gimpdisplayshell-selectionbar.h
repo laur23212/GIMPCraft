@@ -23,7 +23,7 @@
  *          gimp_selection_bar_set_quiet
  * used_by: gimpdisplayshell.c, gimpdisplayshell-handlers.c,
  *          gimpdisplayshell-grab.c, gimpdisplayshell-appearance.c,
- *          gimpeasyportrait.c, gimpeasypanel.c,
+ *          gimpdisplayshell-fillbox.c, gimpeasyportrait.c, gimpeasypanel.c,
  *          app/tests/test-selection-bar.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | selection bar | created
  */

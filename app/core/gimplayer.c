@@ -1537,8 +1537,8 @@ gimp_layer_invalidate_boundary (GimpDrawable *drawable)
 {
   GimpLayer *layer = GIMP_LAYER (drawable);
 
-  if (gimp_item_is_attached (GIMP_ITEM (drawable)) &&
-      gimp_item_is_visible (GIMP_ITEM (drawable)))
+  /*  also if it is hidden, the boundary depends on where the layer ends  */
+  if (gimp_item_is_attached (GIMP_ITEM (drawable)))
     {
       GimpImage   *image = gimp_item_get_image (GIMP_ITEM (drawable));
       GimpChannel *mask  = gimp_image_get_mask (image);

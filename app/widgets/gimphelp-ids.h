@@ -64,6 +64,7 @@
 #define GIMP_HELP_EDIT_PASTE_FLOAT_IN_PLACE       "gimp-edit-paste-float-in-place"
 #define GIMP_HELP_EDIT_CLEAR                      "gimp-edit-clear"
 #define GIMP_HELP_EDIT_REMOVE_OBJECT              "gimp-edit-remove-object"
+#define GIMP_HELP_EDIT_AI_FILL                    "gimp-edit-ai-fill"
 #define GIMP_HELP_EDIT_FILL_FG                    "gimp-edit-fill-fg"
 #define GIMP_HELP_EDIT_FILL_BG                    "gimp-edit-fill-bg"
 #define GIMP_HELP_EDIT_FILL_PATTERN               "gimp-edit-fill-pattern"

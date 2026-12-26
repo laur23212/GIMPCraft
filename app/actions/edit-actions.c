@@ -167,6 +167,13 @@ static const GimpActionEntry edit_actions[] =
     edit_reimagine_object_cmd_callback,
     GIMP_HELP_EDIT_REMOVE_OBJECT },
 
+  { "edit-ai-fill", GIMP_ICON_TOOL_BUCKET_FILL,
+    NC_("edit-action", "_AI Fill"), NULL, { NULL },
+    NC_("edit-action", "Choose an area and say what should be there, or remove "
+                       "what is in it. An AI on this computer draws it"),
+    edit_ai_fill_cmd_callback,
+    GIMP_HELP_EDIT_AI_FILL },
+
   { "edit-clear", GIMP_ICON_EDIT_CLEAR,
     NC_("edit-action", "Cl_ear"), NULL, { "Delete", "BackSpace", NULL },
     NC_("edit-action", "Clear the selected pixels"),
@@ -411,6 +418,7 @@ edit_actions_update (GimpActionGroup *group,
 
   SET_SENSITIVE ("edit-remove-object",      image && has_selection);
   SET_SENSITIVE ("edit-reimagine-object",   image && has_selection);
+  SET_SENSITIVE ("edit-ai-fill",            image);
   SET_SENSITIVE ("edit-clear",              all_writable && have_no_groups);
   SET_SENSITIVE ("edit-fill-fg",            all_writable && have_no_groups);
   SET_SENSITIVE ("edit-fill-bg",            all_writable && have_no_groups);

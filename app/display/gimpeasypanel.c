@@ -382,6 +382,9 @@ static const Job retouch_jobs[] =
     N_("Click on the person. Is something missing, like a shadow? Hold the "
        "mouse button and paint over it. Too much? Hold Ctrl and paint over "
        "that. Then:"), "simple", GIMP_PAINT_SELECT_SIMPLE_PEOPLE },
+  { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
+    N_("Put something else there"),
+    N_("Choose a place and say what you want, an AI draws it") },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
     N_("Remove something small"), N_("Wires, litter, what is left over"),
     N_("Paint over it completely, then let go."),

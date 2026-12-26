@@ -23,8 +23,10 @@
 #include "widgets/gimpuimanager.h"
 
 #include "core/gimp.h"
+#include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-duplicate.h"
 #include "core/gimplayer.h"
 #include "core/gimplayer-new.h"
 
@@ -263,6 +265,38 @@ white_graypoint_in_red_levels (GimpTestFixture *fixture,
   g_clear_object (&white);
 }
 
+/**
+ * duplicate_keeps_selection:
+ *
+ * Duplicating an image changes nothing in it, not even where something is only
+ * partly selected. AI Fill duplicates the image each time.
+ **/
+static void
+duplicate_keeps_selection (GimpTestFixture *fixture,
+                           gconstpointer    data)
+{
+  GimpImage           *image  = fixture->image;
+  GeglBuffer          *mask   = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_mask (image)));
+  const GeglRectangle  pixels = { 0, 0, 4, 1 };
+  const gfloat         before[4] = { 0.0, 0.2, 0.6, 1.0 };
+  gfloat               after[4];
+  GimpImage           *copy;
+  gint                 i;
+
+  gegl_buffer_set (mask, &pixels, 0, babl_format ("Y float"), before,
+                   GEGL_AUTO_ROWSTRIDE);
+
+  copy = gimp_image_duplicate (image);
+
+  gegl_buffer_get (mask, &pixels, 1.0, babl_format ("Y float"), after,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (i = 0; i < 4; i++)
+    g_assert_cmpfloat_with_epsilon (after[i], before[i], 0.003);
+
+  g_object_unref (copy);
+}
+
 int
 main (int    argc,
       char **argv)
@@ -282,6 +316,7 @@ main (int    argc,
   ADD_IMAGE_TEST (add_layer);
   ADD_IMAGE_TEST (remove_layer);
   ADD_IMAGE_TEST (rotate_non_overlapping);
+  ADD_IMAGE_TEST (duplicate_keeps_selection);
   ADD_TEST (white_graypoint_in_red_levels);
 
   /* Run the tests */

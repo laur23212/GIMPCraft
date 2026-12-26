@@ -59,6 +59,7 @@
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-fillbox.h"
 #include "display/gimpdisplayshell-transform.h"
 
 #include "dialogs/remove-object.h"
@@ -586,6 +587,17 @@ edit_reimagine_object_cmd_callback (GimpAction *action,
   return_if_no_display (display, data);
 
   remove_object_start (display, TRUE);
+}
+
+void
+edit_ai_fill_cmd_callback (GimpAction *action,
+                           GVariant   *value,
+                           gpointer    data)
+{
+  GimpDisplay *display;
+  return_if_no_display (display, data);
+
+  gimp_display_shell_fill_box_open (gimp_display_get_shell (display));
 }
 
 void

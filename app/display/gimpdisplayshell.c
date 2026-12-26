@@ -71,6 +71,7 @@
 #include "gimpdisplayshell-cursor.h"
 #include "gimpdisplayshell-dnd.h"
 #include "gimpdisplayshell-expose.h"
+#include "gimpdisplayshell-fillbox.h"
 #include "gimpdisplayshell-filter.h"
 #include "gimpdisplayshell-handlers.h"
 #include "gimpdisplayshell-items.h"
@@ -853,6 +854,7 @@ gimp_display_shell_dispose (GObject *object)
   if (shell->selection)
     gimp_display_shell_selection_free (shell);
 
+  gimp_display_shell_fill_box_close (shell);
   gimp_display_shell_selection_bar_free (shell);
 
   gimp_display_shell_filter_set (shell, NULL);

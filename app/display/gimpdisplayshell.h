@@ -99,6 +99,8 @@ struct _GimpDisplayShell
   GtkWidget         *selection_bar;    /*  the bar next to the selection      */
   guint              selection_bar_idle_id;
   gboolean           selection_bar_wanted;
+  gpointer           fill_box;         /*  the box for AI Fill, see
+                                        *  gimpdisplayshell-fillbox.c         */
 
   GList             *children;
 

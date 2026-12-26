@@ -907,6 +907,16 @@ statusbar progressbar progress {
   min-height: 10px;
 }
 
+/* The box for AI Fill: what is done has to stand out on the picture */
+.fill-box progressbar trough {
+  min-height: 8px;
+  background-color: @extreme-bg-color;
+}
+.fill-box progressbar trough progress {
+  min-height: 8px;
+  background-color: @fg-color;
+}
+
 /* Sidebar in File > Open */
 
 /* The background to either side of the directory buttons.

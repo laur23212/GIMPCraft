@@ -20,6 +20,7 @@
  *
  * exports: see gimpdisplayshell-selectionbar.h
  * related: app/display/gimpdisplayshell-selection.c (the outline),
+ *          app/display/gimpdisplayshell-fillbox.c (takes the place of the bar),
  *          app/tools/gimptexttool-editor.c (another bar on the canvas)
  * rules:   The buttons only run actions, so that undo, shortcuts and what is
  *          possible at the moment are the same as in the menus.
@@ -57,6 +58,7 @@
 #include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-appearance.h"
+#include "gimpdisplayshell-fillbox.h"
 #include "gimpdisplayshell-selectionbar.h"
 #include "gimpdisplayshell-transform.h"
 
@@ -81,6 +83,7 @@ typedef struct
 
 static const BarButton buttons[] =
 {
+  { "edit",   "edit-ai-fill",                     N_("AI Fill"),     NULL },
   { "layers", "layers-adjustment-hue-saturation", N_("Recolor"),
     N_("Change the colors of what is selected. The picture itself stays as it "
        "is, the change is a layer of its own") },
@@ -173,7 +176,21 @@ selection_bar_create (GimpDisplayShell *shell)
                                       shell->selection_bar, 0.95);
 }
 
-/*  Whether there is something to show the bar for, and where it is  */
+static gboolean
+selection_bar_is_possible (GimpDisplayShell *shell)
+{
+  GimpImage *image = gimp_display_get_image (shell->display);
+
+  return (image                                             &&
+          ! g_object_get_data (G_OBJECT (image), QUIET_KEY) &&
+          shell->selection_bar_wanted                       &&
+          shell->display->config->show_selection_bar        &&
+          gimp_display_shell_get_show_selection (shell)     &&
+          ! shell->grab_seat                                &&
+          ! shell->mask);  /*  the selection is still being worked on  */
+}
+
+/*  Whether something is selected, and where it is  */
 static gboolean
 selection_bar_get_selection (GimpDisplayShell *shell,
                              GdkRectangle     *selection)
@@ -182,13 +199,7 @@ selection_bar_get_selection (GimpDisplayShell *shell,
   gint       x, y, width, height;
   gdouble    x1, y1, x2, y2;
 
-  if (! image                                       ||
-      g_object_get_data (G_OBJECT (image), QUIET_KEY) ||
-      ! shell->selection_bar_wanted                 ||
-      ! shell->display->config->show_selection_bar  ||
-      ! gimp_display_shell_get_show_selection (shell) ||
-      shell->grab_seat                              ||
-      shell->mask)  /*  the selection is still being worked on  */
+  if (! image)
     return FALSE;
 
   if (! gimp_item_bounds (GIMP_ITEM (gimp_image_get_mask (image)),
@@ -216,7 +227,15 @@ selection_bar_idle (gpointer data)
 
   shell->selection_bar_idle_id = 0;
 
-  visible = selection_bar_get_selection (shell, &selection);
+  if (shell->fill_box)
+    gimp_display_shell_fill_box_place (shell,
+                                       selection_bar_get_selection (shell,
+                                                                    &selection) ?
+                                       &selection : NULL);
+
+  visible = (! shell->fill_box                 &&
+             selection_bar_is_possible (shell) &&
+             selection_bar_get_selection (shell, &selection));
 
   if (visible)
     {
@@ -326,6 +345,8 @@ gimp_display_shell_selection_bar_disconnect (GimpDisplayShell *shell,
   g_return_if_fail (GIMP_IS_DISPLAY_SHELL (shell));
   g_return_if_fail (GIMP_IS_IMAGE (image));
 
+  gimp_display_shell_fill_box_close (shell);
+
   g_signal_handlers_disconnect_by_func (image,
                                         selection_bar_mask_changed,
                                         shell);
@@ -350,7 +371,7 @@ gimp_display_shell_selection_bar_update (GimpDisplayShell *shell)
   g_return_if_fail (GIMP_IS_DISPLAY_SHELL (shell));
 
   if (! shell->selection_bar_idle_id &&
-      (shell->selection_bar_wanted || shell->selection_bar))
+      (shell->selection_bar_wanted || shell->selection_bar || shell->fill_box))
     {
       /*  before the next redraw, or the bar would lag behind the picture  */
       shell->selection_bar_idle_id =

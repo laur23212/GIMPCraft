@@ -35762,3 +35762,141 @@ msgstr "Fluturi"
 msgctxt "sticker"
 msgid "Bow tie"
 msgstr "Papion"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Draw a box. Hold Shift to add another one, Ctrl to take away"
+msgstr "Desenați un dreptunghi. Țineți Shift pentru a adăuga altul, Ctrl pentru a scoate din zonă"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Draw around it. Hold Shift to add more, Ctrl to take away"
+msgstr "Desenați în jurul zonei. Țineți Shift pentru a adăuga, Ctrl pentru a scoate"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Paint over it, the edges are found for you. Hold Ctrl to take away"
+msgstr "Pictați peste zonă, marginile sunt găsite automat. Țineți Ctrl pentru a scoate"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Click on a person or a thing"
+msgstr "Clic pe o persoană sau pe un obiect"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "The main subject of the picture"
+msgstr "Subiectul principal al imaginii"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Swap inside and outside, for example to fill the background"
+msgstr "Inversează interiorul cu exteriorul, de exemplu pentru a umple fundalul"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Choose the area again"
+msgstr "Alegeți zona din nou"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgctxt "undo-type"
+msgid "Show another result"
+msgstr "Arată alt rezultat"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgctxt "undo-type"
+msgid "Keep one result"
+msgstr "Păstrează un rezultat"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgctxt "undo-type"
+msgid "Discard the results"
+msgstr "Renunță la rezultate"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "AI Fill is not installed. It needs the Python plug-ins of GIMPCraft."
+msgstr "Umplerea cu AI nu este instalată. Are nevoie de modulele Python ale GIMPCraft."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Choose a model in the window."
+msgstr "Alegeți un model în fereastră."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Only the area you chose changes. It runs on this computer."
+msgstr "Se schimbă doar zona aleasă. Totul rulează pe acest calculator."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Choose one of these, then mark the area to fill."
+msgstr "Alegeți una dintre acestea, apoi marcați zona de umplut."
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Say what should be there, or leave it empty to remove."
+msgstr "Scrieți ce să apară acolo sau lăsați gol pentru a elimina."
+
+#: app/display/gimpdisplayshell-fillbox.c
+#, c-format
+msgid "Result %d of %d"
+msgstr "Rezultatul %d din %d"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "The results are hidden"
+msgstr "Rezultatele sunt ascunse"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "What should be there?"
+msgstr "Ce să apară acolo?"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "How many results to choose from. Fewer are faster"
+msgstr "Din câte rezultate să alegeți. Mai puține înseamnă mai repede"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Choose or download the AI model"
+msgstr "Alegeți sau descărcați modelul AI"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Generate"
+msgstr "Generează"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Stop"
+msgstr "Oprește"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Show the result before this one"
+msgstr "Arată rezultatul dinainte"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Show the next result"
+msgstr "Arată rezultatul următor"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Keep This One"
+msgstr "Păstrează-l pe acesta"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Deletes the other results"
+msgstr "Șterge celelalte rezultate"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Discard"
+msgstr "Renunță"
+
+#: app/display/gimpdisplayshell-fillbox.c
+msgid "Deletes all results, the picture is as before"
+msgstr "Șterge toate rezultatele, imaginea rămâne ca înainte"
+
+#: app/display/gimpdisplayshell-selectionbar.c
+msgid "AI Fill"
+msgstr "Umplere cu AI"
+
+#: app/display/gimpeasypanel.c
+msgid "Put something else there"
+msgstr "Pune altceva acolo"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose a place and say what you want, an AI draws it"
+msgstr "Alege un loc și spune ce vrei, un AI desenează"
+
+#: app/actions/edit-actions.c
+msgctxt "edit-action"
+msgid "_AI Fill"
+msgstr "Umplere cu _AI"
+
+#: app/actions/edit-actions.c
+msgctxt "edit-action"
+msgid "Choose an area and say what should be there, or remove what is in it. An AI on this computer draws it"
+msgstr "Alegeți o zonă și spuneți ce să apară acolo sau eliminați ce este în ea. Un AI de pe acest calculator desenează"

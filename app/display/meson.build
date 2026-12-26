@@ -62,6 +62,7 @@ libappdisplay_sources = [
   'gimpdisplayshell-dnd.c',
   'gimpdisplayshell-draw.c',
   'gimpdisplayshell-expose.c',
+  'gimpdisplayshell-fillbox.c',
   'gimpdisplayshell-filter-dialog.c',
   'gimpdisplayshell-filter.c',
   'gimpdisplayshell-grab.c',
