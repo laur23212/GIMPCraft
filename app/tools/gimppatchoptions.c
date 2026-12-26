@@ -43,6 +43,7 @@ enum
   PROP_0,
   PROP_TO_DESTINATION,
   PROP_KEEP_ORIGINAL,
+  PROP_ONTO_LAYER,
   PROP_ADAPTATION,
   PROP_RED_THRESHOLD,
   PROP_DARKEN,
@@ -85,6 +86,12 @@ gimp_patch_options_class_init (GimpPatchOptionsClass *klass)
                             NULL, NULL,
                             FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
+
+  /*  only for this session, Easy Mode sets it  */
+  g_object_class_install_property (object_class, PROP_ONTO_LAYER,
+                                   g_param_spec_boolean ("onto-layer",
+                                                         NULL, NULL, FALSE,
+                                                         GIMP_PARAM_READWRITE));
 
   GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_ADAPTATION,
                            "adaptation",
@@ -157,6 +164,9 @@ gimp_patch_options_set_property (GObject      *object,
     case PROP_TO_DESTINATION:
       options->to_destination = g_value_get_boolean (value);
       break;
+    case PROP_ONTO_LAYER:
+      options->onto_layer = g_value_get_boolean (value);
+      break;
     case PROP_KEEP_ORIGINAL:
       options->keep_original = g_value_get_boolean (value);
       break;
@@ -199,6 +209,9 @@ gimp_patch_options_get_property (GObject    *object,
     {
     case PROP_TO_DESTINATION:
       g_value_set_boolean (value, options->to_destination);
+      break;
+    case PROP_ONTO_LAYER:
+      g_value_set_boolean (value, options->onto_layer);
       break;
     case PROP_KEEP_ORIGINAL:
       g_value_set_boolean (value, options->keep_original);

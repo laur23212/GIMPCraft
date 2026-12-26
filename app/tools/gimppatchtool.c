@@ -42,7 +42,12 @@
 #include "core/gimpdrawable.h"
 #include "core/gimpdrawable-retouch.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-photo-jobs.h"
+#include "core/gimpimage-pick-item.h"
 #include "core/gimpimage-undo.h"
+#include "core/gimpitem.h"
+#include "core/gimplayer.h"
+#include "core/gimplayer-new.h"
 #include "core/gimppickable.h"
 
 #include "display/gimpcanvasbufferpreview.h"
@@ -221,6 +226,7 @@ gimp_patch_tool_clear (GimpPatchTool *patch_tool)
   g_array_set_size (patch_tool->points, 0);
   g_clear_pointer (&patch_tool->segs, g_free);
   patch_tool->n_segs   = 0;
+  patch_tool->moving   = NULL;
   patch_tool->offset_x = 0;
   patch_tool->offset_y = 0;
 }
@@ -277,6 +283,129 @@ is_in_selection (GimpImage        *image,
   return gimp_pickable_get_opacity_at (GIMP_PICKABLE (mask), x, y) > 0.0;
 }
 
+/*  The part moved before which is below the pointer, or NULL  */
+static GimpLayer *
+pick_part (GimpImage        *image,
+           const GimpCoords *coords)
+{
+  GimpLayer *layer = gimp_image_pick_layer (image, coords->x, coords->y, NULL);
+
+  if (layer &&
+      gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_STICKER) &&
+      ! gimp_item_is_position_locked (GIMP_ITEM (layer), NULL))
+    return layer;
+
+  return NULL;
+}
+
+/*  Moves the selection to a layer of its own, which can be dragged again later.
+ *  Its edges are blended into the new place, as when it is moved on the photo,
+ *  and the old place is filled.
+ */
+static gboolean
+move_onto_layer (GimpPatchTool *patch_tool,
+                 GimpDrawable  *drawable,
+                 gdouble        adaptation)
+{
+  GimpImage     *image = gimp_item_get_image (GIMP_ITEM (drawable));
+  GimpChannel   *mask  = gimp_image_get_mask (image);
+  const gchar   *desc  = gimp_tool_get_undo_desc (GIMP_TOOL (patch_tool));
+  gint           dx    = patch_tool->offset_x;
+  gint           dy    = patch_tool->offset_y;
+  GeglRectangle  bounds;
+  GeglRectangle  dest;
+  GeglRectangle  extent;
+  GeglBuffer    *before;
+  GeglBuffer    *part;
+  GimpLayer     *layer;
+  const Babl    *format;
+  gfloat        *pixels;
+  gfloat        *opacity;
+  gint           off_x, off_y;
+  gsize          n, i;
+
+  if (! gimp_item_mask_intersect (GIMP_ITEM (drawable),
+                                  &bounds.x, &bounds.y,
+                                  &bounds.width, &bounds.height))
+    return FALSE;
+
+  gimp_item_get_offset (GIMP_ITEM (drawable), &off_x, &off_y);
+
+  dest    = bounds;
+  dest.x += dx;
+  dest.y += dy;
+  extent  = *gegl_buffer_get_extent (gimp_drawable_get_buffer (drawable));
+
+  /*  what is at the new place now, it is put back below the part  */
+  before = gegl_buffer_new (&dest, gimp_drawable_get_format (drawable));
+  gegl_buffer_copy (gimp_drawable_get_buffer (drawable), &dest,
+                    GEGL_ABYSS_NONE, before, &dest);
+
+  if (! gimp_drawable_content_aware_move (drawable, dx, dy, TRUE, adaptation,
+                                          desc))
+    {
+      g_object_unref (before);
+      return FALSE;
+    }
+
+  n       = (gsize) bounds.width * bounds.height;
+  format  = babl_format_with_space ("R'G'B'A float",
+                                    gimp_drawable_get_format (drawable));
+  pixels  = g_new (gfloat, n * 4);
+  opacity = g_new (gfloat, n);
+
+  gegl_buffer_get (gimp_drawable_get_buffer (drawable), &dest, 1.0, format,
+                   pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+  gegl_buffer_get (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                   GEGL_RECTANGLE (bounds.x + off_x, bounds.y + off_y,
+                                   bounds.width, bounds.height),
+                   1.0, babl_format ("Y float"), opacity,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  for (i = 0; i < n; i++)
+    pixels[i * 4 + 3] *= opacity[i];
+
+  part = gegl_buffer_new (GEGL_RECTANGLE (0, 0, bounds.width, bounds.height),
+                          format);
+  gegl_buffer_set (part, NULL, 0, format, pixels, GEGL_AUTO_ROWSTRIDE);
+  g_free (opacity);
+  g_free (pixels);
+
+  if (gegl_rectangle_intersect (&extent, &extent, &dest))
+    {
+      gimp_drawable_push_undo (drawable, desc, NULL,
+                               extent.x, extent.y,
+                               extent.width, extent.height);
+      gegl_buffer_copy (before, &extent, GEGL_ABYSS_NONE,
+                        gimp_drawable_get_buffer (drawable), &extent);
+      gimp_drawable_update (drawable,
+                            extent.x, extent.y, extent.width, extent.height);
+    }
+
+  g_object_unref (before);
+
+  gimp_drawable_inpaint (drawable, NULL, &bounds, NULL, 0, 0,
+                         TRUE, TRUE, desc);
+
+  layer = gimp_layer_new_from_gegl_buffer (part, image,
+                                           gimp_image_get_layer_format (image, TRUE),
+                                           _("Moved part"), GIMP_OPACITY_OPAQUE,
+                                           gimp_image_get_default_new_layer_mode (image),
+                                           NULL);
+  g_object_unref (part);
+
+  gimp_item_set_offset (GIMP_ITEM (layer), dest.x + off_x, dest.y + off_y);
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_STICKER);
+  gimp_image_add_layer (image, layer,
+                        gimp_layer_get_parent (GIMP_LAYER (drawable)),
+                        gimp_item_get_index (GIMP_ITEM (drawable)), TRUE);
+
+  /*  done: the next line can be drawn on the photo, or the part dragged again  */
+  gimp_channel_clear (mask, NULL, TRUE);
+
+  return TRUE;
+}
+
 static GimpChannelOps
 get_operation (GdkModifierType state)
 {
@@ -315,6 +444,28 @@ gimp_patch_tool_button_press (GimpTool            *tool,
     return;
 
   gimp_patch_tool_clear (patch_tool);
+
+  /*  a part which was moved before is dragged again, without drawing around it  */
+  if (GIMP_PATCH_TOOL_GET_OPTIONS (tool)->onto_layer &&
+      get_operation (state) == GIMP_CHANNEL_OP_REPLACE &&
+      gimp_channel_is_empty (gimp_image_get_mask (image)))
+    {
+      GimpLayer *layer = pick_part (image, coords);
+
+      if (layer)
+        {
+          patch_tool->moving  = layer;
+          patch_tool->lasso   = FALSE;
+          patch_tool->start_x = coords->x;
+          patch_tool->start_y = coords->y;
+
+          tool->display   = display;
+          tool->drawables = g_list_prepend (NULL, drawable);
+
+          gimp_tool_control_activate (tool->control);
+          return;
+        }
+    }
 
   patch_tool->operation = get_operation (state);
   patch_tool->lasso     = (patch_tool->operation != GIMP_CHANNEL_OP_REPLACE ||
@@ -373,6 +524,21 @@ gimp_patch_tool_motion (GimpTool         *tool,
 {
   GimpPatchTool *patch_tool = GIMP_PATCH_TOOL (tool);
 
+  if (patch_tool->moving)
+    {
+      gint offset_x = RINT (coords->x - patch_tool->start_x);
+      gint offset_y = RINT (coords->y - patch_tool->start_y);
+
+      /*  shown while it is dragged, the undo step comes at the end  */
+      gimp_item_translate (GIMP_ITEM (patch_tool->moving),
+                           offset_x - patch_tool->offset_x,
+                           offset_y - patch_tool->offset_y, FALSE);
+      patch_tool->offset_x = offset_x;
+      patch_tool->offset_y = offset_y;
+      gimp_image_flush (gimp_display_get_image (display));
+      return;
+    }
+
   gimp_draw_tool_pause (GIMP_DRAW_TOOL (tool));
 
   if (patch_tool->lasso)
@@ -412,6 +578,23 @@ gimp_patch_tool_button_release (GimpTool              *tool,
   GimpChannel        *mask       = gimp_image_get_mask (image);
 
   gimp_tool_control_halt (tool->control);
+
+  if (patch_tool->moving)
+    {
+      GimpItem *item = GIMP_ITEM (patch_tool->moving);
+
+      gimp_item_translate (item, -patch_tool->offset_x, -patch_tool->offset_y,
+                           FALSE);
+
+      if (release_type != GIMP_BUTTON_RELEASE_CANCEL &&
+          (patch_tool->offset_x || patch_tool->offset_y))
+        gimp_item_translate (item, patch_tool->offset_x, patch_tool->offset_y,
+                             TRUE);
+
+      gimp_image_flush (image);
+      gimp_patch_tool_halt (patch_tool);
+      return;
+    }
 
   gimp_draw_tool_stop (GIMP_DRAW_TOOL (tool));
 
@@ -689,6 +872,9 @@ gimp_content_move_tool_apply (GimpPatchTool *patch_tool,
 {
   GimpPatchOptions *options = GIMP_PATCH_TOOL_GET_OPTIONS (patch_tool);
   gboolean          changed;
+
+  if (options->onto_layer && ! options->keep_original)
+    return move_onto_layer (patch_tool, drawable, options->adaptation);
 
   changed =
     gimp_drawable_content_aware_move (drawable,

@@ -36714,3 +36714,34 @@ msgstr "Unește totul cu fotografia"
 #: app/display/gimpeasypanel.c
 msgid "Makes one flat picture. Undo brings the layers back."
 msgstr "Face o singură imagine plată. „Anulează” aduce straturile înapoi."
+
+msgid "Drag on the picture to mark the area to fill, or choose another way above."
+msgstr "Trage pe imagine ca să marchezi zona de umplut, sau alege alt mod mai sus."
+
+msgid "Move it"
+msgstr "Mută-l"
+
+msgid "The layer which is chosen above"
+msgstr "Stratul ales mai sus"
+
+msgid "Drag it to its new place."
+msgstr "Trage-l în locul nou."
+
+msgctxt "layer-button"
+msgid "Up"
+msgstr "Sus"
+
+msgctxt "layer-button"
+msgid "Down"
+msgstr "Jos"
+
+msgctxt "layer-button"
+msgid "Copy"
+msgstr "Copiază"
+
+msgctxt "layer-button"
+msgid "Delete"
+msgstr "Șterge"
+
+msgid "Moved part"
+msgstr "Parte mutată"

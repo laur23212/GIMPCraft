@@ -430,6 +430,24 @@ fill_box_area_clicked (GtkWidget *button,
   gtk_widget_grab_focus (box->shell->canvas);
 }
 
+/*  Draws a box, unless one of the tools for the area is in use already  */
+static void
+fill_box_choose_area_tool (FillBox *box)
+{
+  Gimp         *gimp = box->shell->display->gimp;
+  GimpToolInfo *tool = gimp_context_get_tool (box->context);
+  GimpToolInfo *rect = gimp_get_tool_info (gimp, "gimp-rect-select-tool");
+  gint          i;
+
+  for (i = 0; tool && i < G_N_ELEMENTS (area_buttons); i++)
+    if (area_buttons[i].tool &&
+        ! strcmp (gimp_object_get_name (tool), area_buttons[i].tool))
+      return;
+
+  if (rect)
+    gimp_context_set_tool (box->context, rect);
+}
+
 static void
 fill_box_mask_changed (GimpImage *image,
                        FillBox   *box)
@@ -491,7 +509,7 @@ fill_box_update (FillBox *box)
         hint = does = gimp_ai_command_describe (&box->command, box->image);
     }
   else if (empty)
-    hint = _("Choose one of these, then mark the area to fill.");
+    hint = _("Drag on the picture to mark the area to fill, or choose another way above.");
   else
     hint = _("Say what should be there or what to change, or leave it empty to "
              "remove.");
@@ -786,6 +804,13 @@ gimp_display_shell_fill_box_open (GimpDisplayShell *shell)
     }
 
   gimp_display_shell_tip_hide (shell);
+
+  /*  so that the area can be marked right away. With the tool from before, a
+   *  drag on the picture would paint on it, or move it.
+   */
+  if (gimp_channel_is_empty (gimp_image_get_mask (image)))
+    fill_box_choose_area_tool (box);
+
   fill_box_update (box);
   gtk_widget_show (box->frame);
 

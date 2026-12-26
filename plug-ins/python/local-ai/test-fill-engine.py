@@ -149,6 +149,16 @@ class Engine(unittest.TestCase):
             self.assertEqual('-r' in args, model.edits)
 
     @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
+    def test_words_get_stronger_guidance(self):
+        self.install('dreamshaper')
+        for words, guidance, negative in (('a unicorn', '9', False), (' . ', '6', True)):
+            fe.Filler(self.own).run('dreamshaper', 'p.png', 'm.png', (512, 512), words, 1, 7, self.own)
+            with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
+                args = json.load(f)
+            self.assertEqual(args[args.index('--cfg-scale') + 1], guidance)
+            self.assertEqual('-n' in args, negative)
+
+    @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
     def test_reimagine(self):
         for key, model in fe.MODELS.items():
             self.install(key)

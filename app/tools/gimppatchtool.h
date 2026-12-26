@@ -39,6 +39,7 @@ struct _GimpPatchTool
 {
   GimpDrawTool    parent_instance;
 
+  GimpLayer      *moving;        /*  a part moved before, dragged again  */
   gboolean        lasso;         /*  drawing a selection, or dragging it  */
   GimpChannelOps  operation;     /*  how to combine the lasso             */
   GArray         *points;

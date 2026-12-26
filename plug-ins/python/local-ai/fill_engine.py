@@ -108,6 +108,12 @@ MODELS = {
         'empty background, seamless continuation of the surroundings', SD_AMOUNTS),
 }
 
+# For AI Fill with words, instead of Model.options. With the negative prompt, or with weaker guidance, this
+# model mostly continues the background and what was asked for is missing.
+DESCRIBED_OPTIONS = {
+    'dreamshaper': ['--cfg-scale', '9', '--sampling-method', 'dpm++2m', '--scheduler', 'karras'],
+}
+
 # What AI Reimagine can make of a layer: (title, for a model that edits, for one that only knows descriptions).
 # The keys and their order are the same in app/display/gimpreimaginebox.c.
 STYLES = {
@@ -369,9 +375,10 @@ class Filler:
     def run(self, model, picture, mask, size, prompt, count, seed, folder, progress=lambda fraction: None):
         """picture and mask are PNG files in folder; white in mask is what to fill. Returns PNG paths."""
         steps = MODELS[model].steps
+        described = DESCRIBED_OPTIONS.get(model) if prompt.strip().rstrip('.') else None
         return self._run(model, [('-i', picture), ('--mask', mask)], picture, size,
                          fill_prompt(model, prompt), ['--steps', str(steps), '--strength', '1'], steps,
-                         count, seed, folder, progress)
+                         count, seed, folder, progress, described)
 
     def reimagine(self, model, picture, size, style, amount, text, count, seed, folder,
                   progress=lambda fraction: None):
@@ -387,7 +394,8 @@ class Filler:
                          reimagine_prompt(model, style, amount, text), how.options, how.steps,
                          count, seed, folder, progress)
 
-    def _run(self, model, paths, picture, size, prompt, options, steps, count, seed, folder, progress):
+    def _run(self, model, paths, picture, size, prompt, options, steps, count, seed, folder, progress,
+             model_options=None):
         self._stopping.clear()
         engine, here = find_engine(self.own_dir), find_parts(self.own_dir)
         if missing(self.own_dir, model)[0]:
@@ -404,7 +412,7 @@ class Filler:
         for option, path in paths:
             args += [option, _plain_path(path, self.own_dir)]
         args += ['-p', prompt, '-W', str(size[0]), '-H', str(size[1]), '-b', str(count), '-s', str(seed),
-                 '--diffusion-fa', '--offload-to-cpu'] + options + model.options
+                 '--diffusion-fa', '--offload-to-cpu'] + options + (model_options or model.options)
         more = qe._no_window()
         if not qe.WINDOWS:
             more['preexec_fn'] = qe._set_pdeathsig

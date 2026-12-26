@@ -82,6 +82,9 @@
 #include "widgets/gimpwidgets-utils.h"
 
 #include "gimpdisplayshell-selectionbar.h"
+#include "tools/tools-types.h"
+#include "tools/gimptool.h"
+#include "tools/tool_manager.h"
 #include "gimpeasyauto.h"
 #include "gimpeasyblur.h"
 #include "gimpeasyfaces.h"
@@ -130,7 +133,8 @@ typedef enum
   JOB_WIDGET,             /*  "create" makes it                               */
   JOB_COLORS,             /*  a choice of colors                              */
   JOB_LANGUAGE,           /*  a choice of languages                           */
-  JOB_LAYERS              /*  the list of layers                              */
+  JOB_LAYERS,             /*  the list of layers                              */
+  JOB_LAYER_BUTTONS       /*  what to do with the chosen one, in small        */
 } JobType;
 
 typedef struct
@@ -608,20 +612,19 @@ static const Job sticker_jobs[] =
 static const Job layer_jobs[] =
 {
   { JOB_LAYERS },
+  { JOB_LAYER_BUTTONS },
+  { JOB_TOOL, "gimp-move-tool", "gimp-tool-move",
+    N_("Move it"), N_("The layer which is chosen above"),
+    N_("Drag it to its new place."), "move-current", TRUE },
+  { JOB_TOOL, "gimp-unified-transform-tool", "gimp-tool-unified-transform",
+    N_("Resize or turn"), N_("The layer which is chosen above"),
+    N_("Drag a corner to resize, drag outside to turn. Enter finishes.") },
   { JOB_ACTION, "image-flatten", "gimp-layer",
     N_("Merge everything onto the photo"),
     N_("Makes one flat picture. Undo brings the layers back.") },
   { JOB_ACTION, "layers-make-editable", "gimp-tool-text",
     N_("Take a poster apart"),
     N_("Makes texts and layers out of a flat picture") },
-  { JOB_ACTION, "layers-raise", "go-up",
-    N_("Bring forward"), N_("Covers more of the others") },
-  { JOB_ACTION, "layers-lower", "go-down",
-    N_("Send back"), N_("Is covered by more of the others") },
-  { JOB_ACTION, "layers-duplicate", "gimp-duplicate",
-    N_("Make a copy"), N_("To try something without risk") },
-  { JOB_ACTION, "layers-delete", GIMP_ICON_EDIT_DELETE,
-    N_("Delete"), N_("Removes the chosen layer") },
   { JOB_END }
 };
 
@@ -1120,7 +1123,10 @@ easy_panel_choose_tool (EasyPanel *panel,
 
   /*  what is moved keeps its colors, only what was around it fits in  */
   if (! strcmp (job->name, "gimp-content-move-tool"))
-    g_object_set (tool_info->tool_options, "adaptation", 0.1, NULL);
+    g_object_set (tool_info->tool_options,
+                  "adaptation", 0.1,
+                  "onto-layer", TRUE,
+                  NULL);
 
   /*  a size that can be read, on small and on large pictures  */
   if (job->type == JOB_TEXT && image)
@@ -1725,6 +1731,66 @@ easy_panel_add_layers (EasyPanel *panel)
   return view;
 }
 
+/*  Four small buttons right below the list, in place of four large cards  */
+static GtkWidget *
+easy_panel_add_layer_buttons (EasyPanel *panel)
+{
+  static const struct
+  {
+    const gchar *action;
+    const gchar *icon;
+    const gchar *label;
+    const gchar *tooltip;
+  }
+  buttons[] =
+  {
+    { "layers-raise",     "go-up",
+      NC_("layer-button", "Up"),     N_("Covers more of the others") },
+    { "layers-lower",     "go-down",
+      NC_("layer-button", "Down"),   N_("Is covered by more of the others") },
+    { "layers-duplicate", "gimp-duplicate",
+      NC_("layer-button", "Copy"),   N_("To try something without risk") },
+    { "layers-delete",    GIMP_ICON_EDIT_DELETE,
+      NC_("layer-button", "Delete"), N_("Removes the chosen layer") }
+  };
+  GtkWidget *grid = gtk_grid_new ();
+  gint       i;
+
+  gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
+  gtk_grid_set_row_spacing (GTK_GRID (grid), 4);
+  gtk_grid_set_column_spacing (GTK_GRID (grid), 4);
+
+  for (i = 0; i < G_N_ELEMENTS (buttons); i++)
+    {
+      GimpAction *action = easy_find_action (panel->gimp, buttons[i].action);
+      GtkWidget  *button;
+
+      if (! action)
+        continue;
+
+      button = gtk_button_new_from_icon_name (buttons[i].icon,
+                                              GTK_ICON_SIZE_BUTTON);
+      gtk_button_set_label (GTK_BUTTON (button),
+                            g_dpgettext2 (NULL, "layer-button",
+                                          buttons[i].label));
+      gtk_button_set_always_show_image (GTK_BUTTON (button), TRUE);
+      gtk_widget_set_focus_on_click (button, FALSE);
+      gtk_widget_set_tooltip_text (button, gettext (buttons[i].tooltip));
+      g_signal_connect_swapped (button, "clicked",
+                                G_CALLBACK (gimp_action_activate),
+                                action);
+      g_object_bind_property (action, "sensitive",
+                              button, "sensitive",
+                              G_BINDING_SYNC_CREATE);
+      gtk_grid_attach (GTK_GRID (grid), button, i % 2, i / 2, 1, 1);
+      gtk_widget_show (button);
+    }
+
+  gtk_widget_show (grid);
+
+  return grid;
+}
+
 static void
 easy_panel_language_changed (GtkComboBox *combo,
                              GtkWidget   *hint)
@@ -1885,6 +1951,10 @@ easy_panel_add_page (EasyPanel  *panel,
           widget = easy_panel_add_layers (panel);
           break;
 
+        case JOB_LAYER_BUTTONS:
+          widget = easy_panel_add_layer_buttons (panel);
+          break;
+
         default:
           widget = easy_panel_add_card (panel, job);
           break;
@@ -1913,7 +1983,19 @@ easy_panel_tab_toggled (GtkToggleButton *tab,
    */
   if (gtk_widget_get_mapped (panel->box))
     {
-      GimpImage *image = gimp_context_get_image (panel->context);
+      GimpImage   *image   = gimp_context_get_image (panel->context);
+      GimpDisplay *display = tool_manager_get_active (panel->gimp) ?
+                             tool_manager_get_active (panel->gimp)->display :
+                             NULL;
+
+      /*  what a tool still waits with Enter for is done, as after Enter  */
+      if (display)
+        {
+          tool_manager_control_active (panel->gimp, GIMP_TOOL_ACTION_COMMIT,
+                                       display);
+          tool_manager_control_active (panel->gimp, GIMP_TOOL_ACTION_HALT,
+                                       display);
+        }
 
       if (image && ! gimp_channel_is_empty (gimp_image_get_mask (image)))
         {
@@ -1972,7 +2054,13 @@ easy_panel_set_easy_tools (EasyPanel *panel,
   GimpToolInfo *object = gimp_get_tool_info (panel->gimp,
                                              "gimp-object-select-tool");
   GimpToolInfo *move   = gimp_get_tool_info (panel->gimp, "gimp-move-tool");
+  GimpToolInfo *content = gimp_get_tool_info (panel->gimp,
+                                              "gimp-content-move-tool");
   gint          simple = GIMP_PAINT_SELECT_SIMPLE_OFF;
+
+  /*  only in Easy Mode, the other layout moves on the photo as it always did  */
+  if (content && ! easy)
+    g_object_set (content->tool_options, "onto-layer", FALSE, NULL);
 
   /*  only for a text which was just put behind someone  */
   if (move)

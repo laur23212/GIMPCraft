@@ -45,6 +45,7 @@ struct _GimpPatchOptions
 
   /*  content-aware move  */
   gboolean         keep_original;
+  gboolean         onto_layer;    /*  Easy Mode: what is moved gets a layer  */
 
   /*  patch and content-aware move  */
   gdouble          adaptation;
