@@ -15,8 +15,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* gimpdisplayshell-selectionbar.c — A bar with the next steps, next to the
- *                                   selection.
+/* gimpdisplayshell-selectionbar.c — A bar with the next steps, under the
+ *                                   picture.
  *
  * exports: see gimpdisplayshell-selectionbar.h
  * related: app/display/gimpdisplayshell-selection.c (the outline),
@@ -45,7 +45,9 @@
 #include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
-#include "core/gimptoolinfo.h"
+#include "core/gimpimage-undo.h"
+#include "core/gimpundo.h"
+#include "core/gimpundostack.h"
 
 #include "menus/menus.h"
 
@@ -65,37 +67,85 @@
 #include "gimp-intl.h"
 
 
-#define DISTANCE 16  /*  from the selection  */
+#define DISTANCE 16  /*  from the picture  */
 #define MARGIN    8  /*  from the edges of the view  */
 
 
-#define QUIET_KEY "gimp-selection-bar-quiet"
+#define QUIET_KEY   "gimp-selection-bar-quiet"
+#define CUT_OUT_KEY "gimp-selection-bar-cut-out"
 
+
+typedef enum
+{
+  WHEN_ALWAYS,
+  WHEN_NOTHING_SELECTED,
+  WHEN_SELECTED
+} BarWhen;
 
 typedef struct
 {
+  BarWhen      when;
   const gchar *group;
   const gchar *action;
   const gchar *label;    /*  NULL shows the icon of the action     */
   const gchar *tooltip;  /*  NULL shows the tooltip of the action  */
+  gboolean     cut_out;  /*  hide all but what the action selects  */
 } BarButton;
 
 
 static const BarButton buttons[] =
 {
-  { "edit",   "edit-ai-fill",                     N_("AI Fill"),     NULL },
-  { "layers", "layers-adjustment-hue-saturation", N_("Recolor"),
+  { WHEN_ALWAYS,   "edit",   "edit-ai-fill",                     N_("AI Fill"),     NULL },
+  { WHEN_NOTHING_SELECTED, "select", "select-subject",      N_("Select Subject"),    NULL },
+  { WHEN_NOTHING_SELECTED, "tools",  "tools-object-select", N_("Select Object"),     NULL },
+  { WHEN_NOTHING_SELECTED, "select", "select-subject",      N_("Remove Background"),
+    N_("Finds the main subject and hides everything else"), TRUE },
+  { WHEN_SELECTED, "edit",   "edit-remove-object",               N_("Remove"),      NULL },
+  { WHEN_SELECTED, "layers", "layers-adjustment-hue-saturation", N_("Recolor"),
     N_("Change the colors of what is selected. The picture itself stays as it "
        "is, the change is a layer of its own") },
-  { "layers", "layers-mask-from-selection",       N_("Mask"),        NULL },
-  { "select", "select-refine-edge",               N_("Refine Edge"), NULL },
-  { "layers", "layers-via-copy",                  NULL,              NULL },
-  { "select", "select-invert",                    NULL,              NULL },
-  { "select", "select-none",                      NULL,              NULL }
+  { WHEN_SELECTED, "layers", "layers-mask-from-selection",       N_("Mask"),        NULL },
+  { WHEN_SELECTED, "select", "select-refine-edge",               N_("Refine Edge"), NULL },
+  { WHEN_SELECTED, "layers", "layers-via-copy",                  NULL,              NULL },
+  { WHEN_SELECTED, "select", "select-invert",                    NULL,              NULL },
+  { WHEN_SELECTED, "select", "select-none",                      NULL,              NULL }
 };
 
 
 /*  private functions  */
+
+/*  "Remove Background": hides the rest once the subject is selected  */
+static gboolean
+selection_bar_cut_out_idle (gpointer data)
+{
+  GimpDisplayShell *shell = data;
+  GimpImage        *image = gimp_display_get_image (shell->display);
+  GimpUIManager    *manager;
+  GimpUndo         *undo;
+
+  if (! image || ! g_object_get_data (G_OBJECT (image), CUT_OUT_KEY))
+    return G_SOURCE_REMOVE;
+
+  g_object_set_data (G_OBJECT (image), CUT_OUT_KEY, NULL);
+
+  /*  the search for the subject can be canceled, do not take another selection
+   *  for it which was made later
+   */
+  undo = gimp_undo_stack_peek (gimp_image_get_undo_stack (image));
+
+  if (! undo || g_strcmp0 (gimp_object_get_name (undo),
+                           C_("undo-type", "Select Subject")))
+    return G_SOURCE_REMOVE;
+
+  manager = menus_get_image_manager_singleton (shell->display->gimp);
+
+  gimp_context_set_display (gimp_get_user_context (shell->display->gimp),
+                            shell->display);
+  gimp_ui_manager_activate_action (manager, "layers", "layers-mask-from-selection");
+  gimp_ui_manager_activate_action (manager, "select", "select-none");
+
+  return G_SOURCE_REMOVE;
+}
 
 static void
 selection_bar_clicked (GtkWidget        *button,
@@ -106,6 +156,10 @@ selection_bar_clicked (GtkWidget        *button,
 
   /*  the actions work on the active display  */
   gimp_context_set_display (gimp_get_user_context (gimp), shell->display);
+
+  if (gimp_display_get_image (shell->display))
+    g_object_set_data (G_OBJECT (gimp_display_get_image (shell->display)),
+                       CUT_OUT_KEY, GINT_TO_POINTER (item->cut_out));
 
   gimp_ui_manager_activate_action (menus_get_image_manager_singleton (gimp),
                                    item->group, item->action);
@@ -185,57 +239,77 @@ selection_bar_is_possible (GimpDisplayShell *shell)
           ! g_object_get_data (G_OBJECT (image), QUIET_KEY) &&
           shell->selection_bar_wanted                       &&
           shell->display->config->show_selection_bar        &&
-          gimp_display_shell_get_show_selection (shell)     &&
           ! shell->grab_seat                                &&
           ! shell->mask);  /*  the selection is still being worked on  */
 }
 
-/*  Whether something is selected, and where it is  */
+/*  Where the picture is in the view  */
 static gboolean
-selection_bar_get_selection (GimpDisplayShell *shell,
-                             GdkRectangle     *selection)
+selection_bar_get_picture (GimpDisplayShell *shell,
+                           GdkRectangle     *picture)
 {
   GimpImage *image = gimp_display_get_image (shell->display);
-  gint       x, y, width, height;
   gdouble    x1, y1, x2, y2;
 
   if (! image)
     return FALSE;
 
-  if (! gimp_item_bounds (GIMP_ITEM (gimp_image_get_mask (image)),
-                          &x, &y, &width, &height))
-    return FALSE;
-
   gimp_display_shell_transform_bounds (shell,
-                                       x, y, x + width, y + height,
+                                       0, 0,
+                                       gimp_image_get_width  (image),
+                                       gimp_image_get_height (image),
                                        &x1, &y1, &x2, &y2);
 
-  selection->x      = floor (x1);
-  selection->y      = floor (y1);
-  selection->width  = MAX (1, ceil (x2) - selection->x);
-  selection->height = MAX (1, ceil (y2) - selection->y);
+  picture->x      = floor (x1);
+  picture->y      = floor (y1);
+  picture->width  = MAX (1, ceil (x2) - picture->x);
+  picture->height = MAX (1, ceil (y2) - picture->y);
 
   return TRUE;
+}
+
+/*  Only the buttons for what can be done now  */
+static void
+selection_bar_show_buttons (GimpDisplayShell *shell)
+{
+  GimpImage *image = gimp_display_get_image (shell->display);
+  GtkWidget *box   = gtk_bin_get_child (GTK_BIN (shell->selection_bar));
+  gboolean   empty = gimp_channel_is_empty (gimp_image_get_mask (image));
+  GList     *children;
+  GList     *list;
+
+  children = gtk_container_get_children (GTK_CONTAINER (box));
+
+  for (list = children; list; list = g_list_next (list))
+    {
+      const BarButton *item = g_object_get_data (list->data, "bar-button");
+
+      gtk_widget_set_visible (list->data,
+                              item->when == WHEN_ALWAYS ||
+                              (item->when == WHEN_NOTHING_SELECTED) == empty);
+    }
+
+  g_list_free (children);
 }
 
 static gboolean
 selection_bar_idle (gpointer data)
 {
   GimpDisplayShell *shell = data;
-  GdkRectangle      selection;
+  GdkRectangle      picture;
   gboolean          visible;
 
   shell->selection_bar_idle_id = 0;
 
   if (shell->fill_box)
     gimp_display_shell_fill_box_place (shell,
-                                       selection_bar_get_selection (shell,
-                                                                    &selection) ?
-                                       &selection : NULL);
+                                       selection_bar_get_picture (shell,
+                                                                  &picture) ?
+                                       &picture : NULL);
 
   visible = (! shell->fill_box                 &&
              selection_bar_is_possible (shell) &&
-             selection_bar_get_selection (shell, &selection));
+             selection_bar_get_picture (shell, &picture));
 
   if (visible)
     {
@@ -245,11 +319,13 @@ selection_bar_idle (gpointer data)
       if (! shell->selection_bar)
         selection_bar_create (shell);
 
+      selection_bar_show_buttons (shell);
+
       /*  hidden widgets have no size  */
       gtk_widget_show (shell->selection_bar);
       gtk_widget_get_preferred_size (shell->selection_bar, &size, NULL);
 
-      visible = gimp_selection_bar_place (&selection,
+      visible = gimp_selection_bar_place (&picture,
                                           shell->disp_width, shell->disp_height,
                                           size.width, size.height,
                                           &x, &y);
@@ -264,43 +340,16 @@ selection_bar_idle (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
-/*  The names, because the tools are built on top of the display  */
-static gboolean
-selection_bar_tool_selects (GimpToolInfo *tool_info)
-{
-  const gchar *names[] = { "GimpSelectionTool", "GimpPaintSelectTool" };
-  gint         i;
-
-  for (i = 0; tool_info && i < G_N_ELEMENTS (names); i++)
-    {
-      GType type = g_type_from_name (names[i]);
-
-      if (type && g_type_is_a (tool_info->tool_type, type))
-        return TRUE;
-    }
-
-  return FALSE;
-}
-
 static void
 selection_bar_mask_changed (GimpImage        *image,
                             GimpDisplayShell *shell)
 {
-  shell->selection_bar_wanted = TRUE;
+  if (g_object_get_data (G_OBJECT (image), CUT_OUT_KEY))
+    g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, selection_bar_cut_out_idle,
+                     g_object_ref (shell), g_object_unref);
 
   gimp_display_shell_selection_bar_update (shell);
 }
-
-static void
-selection_bar_tool_changed (GimpContext      *context,
-                            GimpToolInfo     *tool_info,
-                            GimpDisplayShell *shell)
-{
-  shell->selection_bar_wanted = selection_bar_tool_selects (tool_info);
-
-  gimp_display_shell_selection_bar_update (shell);
-}
-
 
 /*  public functions  */
 
@@ -308,19 +357,15 @@ void
 gimp_display_shell_selection_bar_connect (GimpDisplayShell *shell,
                                           GimpImage        *image)
 {
-  GimpContext *context;
-
   g_return_if_fail (GIMP_IS_DISPLAY_SHELL (shell));
   g_return_if_fail (GIMP_IS_IMAGE (image));
-
-  context = gimp_get_user_context (shell->display->gimp);
 
   g_signal_connect (image, "mask-changed",
                     G_CALLBACK (selection_bar_mask_changed),
                     shell);
-  g_signal_connect (context, "tool-changed",
-                    G_CALLBACK (selection_bar_tool_changed),
-                    shell);
+  g_signal_connect_swapped (image, "size-changed",
+                            G_CALLBACK (gimp_display_shell_selection_bar_update),
+                            shell);
   g_signal_connect_swapped (shell->display->config,
                             "notify::show-selection-bar",
                             G_CALLBACK (gimp_display_shell_selection_bar_update),
@@ -335,7 +380,9 @@ gimp_display_shell_selection_bar_connect (GimpDisplayShell *shell,
                     G_CALLBACK (gimp_display_shell_selection_bar_update),
                     NULL);
 
-  selection_bar_tool_changed (context, gimp_context_get_tool (context), shell);
+  shell->selection_bar_wanted = TRUE;
+
+  gimp_display_shell_selection_bar_update (shell);
 }
 
 void
@@ -350,8 +397,8 @@ gimp_display_shell_selection_bar_disconnect (GimpDisplayShell *shell,
   g_signal_handlers_disconnect_by_func (image,
                                         selection_bar_mask_changed,
                                         shell);
-  g_signal_handlers_disconnect_by_func (gimp_get_user_context (shell->display->gimp),
-                                        selection_bar_tool_changed,
+  g_signal_handlers_disconnect_by_func (image,
+                                        gimp_display_shell_selection_bar_update,
                                         shell);
   g_signal_handlers_disconnect_by_func (shell->display->config,
                                         gimp_display_shell_selection_bar_update,
@@ -391,7 +438,7 @@ gimp_display_shell_selection_bar_free (GimpDisplayShell *shell)
 }
 
 gboolean
-gimp_selection_bar_place (const GdkRectangle *selection,
+gimp_selection_bar_place (const GdkRectangle *picture,
                           gint                view_width,
                           gint                view_height,
                           gint                bar_width,
@@ -401,26 +448,20 @@ gimp_selection_bar_place (const GdkRectangle *selection,
 {
   const GdkRectangle view = { 0, 0, view_width, view_height };
   GdkRectangle       visible;
-  gint               below, above, lowest;
+  gint               below, lowest;
 
-  g_return_val_if_fail (selection != NULL && x != NULL && y != NULL, FALSE);
+  g_return_val_if_fail (picture != NULL && x != NULL && y != NULL, FALSE);
 
-  if (! gdk_rectangle_intersect (selection, &view, &visible))
+  if (! gdk_rectangle_intersect (picture, &view, &visible))
     return FALSE;
 
   *x = visible.x + (visible.width - bar_width) / 2;
   *x = MAX (MARGIN, MIN (*x, view_width - bar_width - MARGIN));
 
-  below  = selection->y + selection->height + DISTANCE;
-  above  = selection->y - DISTANCE - bar_height;
+  below  = picture->y + picture->height + DISTANCE;
   lowest = view_height - bar_height - MARGIN;
 
-  if (below <= lowest)
-    *y = MAX (MARGIN, below);
-  else if (above >= MARGIN)
-    *y = MIN (above, lowest);
-  else
-    *y = MAX (MARGIN, lowest);
+  *y = MAX (MARGIN, MIN (below, lowest));
 
   return TRUE;
 }

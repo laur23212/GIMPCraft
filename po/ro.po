@@ -36745,3 +36745,12 @@ msgstr "Șterge"
 
 msgid "Moved part"
 msgstr "Parte mutată"
+
+msgid "Select Object"
+msgstr "Selectează un obiect"
+
+msgid "Remove Background"
+msgstr "Elimină fundalul"
+
+msgid "Finds the main subject and hides everything else"
+msgstr "Găsește subiectul principal și ascunde restul"
