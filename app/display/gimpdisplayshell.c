@@ -2366,6 +2366,7 @@ gimp_display_shell_set_reduced_mask (GimpDisplayShell *shell,
     shell->mask_color = gegl_color_duplicate (color);
 
   shell->mask_inverted = inverted;
+  shell->mask_is_hover = FALSE;
 
   gimp_display_shell_expose_full (shell);
   gimp_display_shell_render_invalidate_full (shell);

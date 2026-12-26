@@ -17,7 +17,7 @@
 
 /* gimpdisplayshell-fillbox.h — The box for AI Fill, on the picture.
  *
- * exports: gimp_display_shell_fill_box_open, …_close, …_place
+ * exports: gimp_display_shell_fill_box_open, …_remove, …_close, …_place
  * used_by: gimpdisplayshell-selectionbar.c, gimpdisplayshell.c,
  *          app/actions/edit-commands.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-26 | ai fill box | created
@@ -28,6 +28,11 @@
 
 /*  Also puts the cursor in it if it is open already  */
 void   gimp_display_shell_fill_box_open  (GimpDisplayShell   *shell);
+
+/*  Opens it and removes what is selected. FALSE if nothing was done, because
+ *  it is small or there is no model which draws
+ */
+gboolean   gimp_display_shell_fill_box_remove (GimpDisplayShell *shell);
 
 /*  Stops the fill if there is one  */
 void   gimp_display_shell_fill_box_close (GimpDisplayShell   *shell);

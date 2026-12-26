@@ -1671,6 +1671,8 @@ gimp_paint_select_tool_preview_found (GeglBuffer *mask,
                                         ps_tool->reduced_x,
                                         ps_tool->reduced_y,
                                         ADD_COLOR, 0.45);
+
+      gimp_display_get_shell (ps_tool->hover_display)->mask_is_hover = TRUE;
     }
 }
 

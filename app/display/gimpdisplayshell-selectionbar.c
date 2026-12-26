@@ -30,6 +30,8 @@
 
 #include "config.h"
 
+#include <string.h>
+
 #include <gegl.h>
 #include <gtk/gtk.h>
 
@@ -161,6 +163,11 @@ selection_bar_clicked (GtkWidget        *button,
     g_object_set_data (G_OBJECT (gimp_display_get_image (shell->display)),
                        CUT_OUT_KEY, GINT_TO_POINTER (item->cut_out));
 
+  /*  people and other large things are drawn over, with the box for AI Fill  */
+  if (! strcmp (item->action, "edit-remove-object") &&
+      gimp_display_shell_fill_box_remove (shell))
+    return;
+
   gimp_ui_manager_activate_action (menus_get_image_manager_singleton (gimp),
                                    item->group, item->action);
 }
@@ -240,7 +247,10 @@ selection_bar_is_possible (GimpDisplayShell *shell)
           shell->selection_bar_wanted                       &&
           shell->display->config->show_selection_bar        &&
           ! shell->grab_seat                                &&
-          ! shell->mask);  /*  the selection is still being worked on  */
+          /*  the selection is still being worked on. What is shown under
+           *  the pointer is not that: the bar has to stay, to be reached
+           */
+          (! shell->mask || shell->mask_is_hover));
 }
 
 /*  Where the picture is in the view  */

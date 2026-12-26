@@ -970,6 +970,34 @@ gimp_display_shell_fill_box_open (GimpDisplayShell *shell)
     gtk_widget_grab_focus (box->entry);
 }
 
+gboolean
+gimp_display_shell_fill_box_remove (GimpDisplayShell *shell)
+{
+  GimpAiCommand  command = { 0, };
+  GimpImage     *image;
+  FillBox       *box;
+
+  g_return_val_if_fail (GIMP_IS_DISPLAY_SHELL (shell), FALSE);
+
+  image        = gimp_display_get_image (shell->display);
+  command.type = GIMP_AI_COMMAND_REMOVE;
+
+  if (! image || ! fill_box_has_model () ||
+      ! gimp_ai_command_is_large (&command, image))
+    return FALSE;
+
+  gimp_display_shell_fill_box_open (shell);
+  box = shell->fill_box;
+
+  if (! box->run)
+    {
+      gtk_entry_set_text (GTK_ENTRY (box->entry), "");
+      fill_box_generate (NULL, box);
+    }
+
+  return TRUE;
+}
+
 void
 gimp_display_shell_fill_box_close (GimpDisplayShell *shell)
 {

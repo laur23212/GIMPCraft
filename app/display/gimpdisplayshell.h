@@ -241,6 +241,7 @@ struct _GimpDisplayShell
   gint               mask_offset_y;
   GeglColor         *mask_color;
   gboolean           mask_inverted;
+  gboolean           mask_is_hover;    /*  only shows what a click would take */
 
   GimpMotionBuffer  *motion_buffer;
 
