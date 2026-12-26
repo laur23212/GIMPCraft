@@ -161,7 +161,7 @@ static gboolean   gimp_updater_check_is_due      (GimpUpdater   *updater);
 static void       gimp_updater_start_check       (GimpUpdater   *updater,
                                                   gboolean       manual);
 static void       gimp_updater_announce          (GimpUpdater   *updater);
-static void       gimp_updater_show_dialog       (GimpUpdater   *updater);
+static void       gimp_updater_show_dialog       (const gchar   *name);
 
 static gboolean   gimp_updater_helper_running    (gint64        *pid);
 static gboolean   gimp_updater_exit              (Gimp          *gimp,
@@ -296,10 +296,15 @@ gimp_updater_startup (gpointer data)
 {
   GimpUpdater *updater = data;
 
-  if (updater->show_failure || updater->whats_new)
+  if (updater->show_failure)
     {
       updater->show_failure = FALSE;
-      gimp_updater_show_dialog (updater);
+      gimp_updater_show_dialog ("gimp-update-dialog");
+    }
+  else if (updater->whats_new)
+    {
+      /* It tells what is new, and has the list of optional features. */
+      gimp_updater_show_dialog ("gimp-welcome-dialog");
     }
 
   if (updater->config->check_updates)
@@ -1329,19 +1334,19 @@ gimp_updater_announce (GimpUpdater *updater)
                               updater->release->version);
       gimp_updater_save_state (updater);
 
-      gimp_updater_show_dialog (updater);
+      gimp_updater_show_dialog ("gimp-update-dialog");
     }
 
   g_free (announced);
 }
 
 static void
-gimp_updater_show_dialog (GimpUpdater *updater)
+gimp_updater_show_dialog (const gchar *name)
 {
   gimp_dialog_factory_dialog_new (gimp_dialog_factory_get_singleton (),
                                   gimp_get_monitor_at_pointer (),
                                   NULL, NULL,
-                                  "gimp-update-dialog", -1, TRUE);
+                                  name, -1, TRUE);
 }
 
 /* The helper writes its process ID to a file as long as it works. */

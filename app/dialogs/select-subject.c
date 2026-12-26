@@ -17,8 +17,11 @@
 
 /* select-subject.c — Selects the subject of an image in the background.
  *
- * exports: select_subject_start()
- * used_by: app/actions/select-commands.c, app/tools/gimppaintselecttool.c
+ * exports: select_subject_start(), select_subject_get_download(),
+ *          select_subject_download_now(), select_subject_remove_download(),
+ *          select_subject_is_busy()
+ * used_by: app/actions/select-commands.c, app/tools/gimppaintselecttool.c,
+ *          app/dialogs/optional-features.c
  * related: app/core/gimpsubjectfinder.cc — does the work
  *          app/gimp-updater-utils.c — downloads the model
  * rules:   the image may be changed or closed at any time while this runs
@@ -61,6 +64,7 @@
 
 #include "gimp-updater-utils.h"
 
+#include "optional-features.h"
 #include "select-subject.h"
 
 #include "gimp-intl.h"
@@ -96,6 +100,7 @@ typedef struct
   GCancellable   *download;
   GimpAsync      *async;
   gint            percent;    /*  written by the thread which works  */
+  gint           *megabytes;  /*  the same for somebody else, or NULL  */
 
   GimpProgress   *progress;
   guint           pulse_id;
@@ -463,6 +468,9 @@ select_subject_download_progress (gint64         start,
                     (gint) CLAMP ((start + (gint64) length) * 100 / MODEL_SIZE,
                                   0, 100));
 
+  if (job->megabytes)
+    g_atomic_int_set (job->megabytes, (gint) ((start + (gint64) length) / 1000000));
+
   return TRUE;
 }
 
@@ -669,7 +677,104 @@ select_subject_start (GimpDisplay    *display,
 
   /*  its checksum was compared when it got this name  */
   if (g_stat (job->model, &info) == 0 && info.st_size == MODEL_SIZE)
-    select_subject_find (job);
+    {
+      select_subject_find (job);
+    }
+  else if (optional_features_is_working (OPTIONAL_FEATURE_SELECT_SUBJECT))
+    {
+      gimp_message_literal (display->gimp, G_OBJECT (display),
+                            GIMP_MESSAGE_WARNING,
+                            _("The model for this is being downloaded, see "
+                              "Edit > Optional Features. Please try again "
+                              "when it is ready."));
+      select_subject_free (job);
+    }
   else
-    select_subject_ask (job);
+    {
+      select_subject_ask (job);
+    }
+}
+
+/*  For the list of optional features. @needed is what still has to be
+ *  downloaded, @installed what is there, both in bytes
+ */
+void
+select_subject_get_download (gint64 *needed,
+                             gint64 *installed)
+{
+  gchar    *model = select_subject_get_model ();
+  gchar    *part  = g_strconcat (model, ".part", NULL);
+  GStatBuf  info;
+
+  *needed    = MODEL_SIZE;
+  *installed = 0;
+
+  if (g_stat (model, &info) == 0)
+    {
+      *installed += info.st_size;
+
+      if (info.st_size == MODEL_SIZE)
+        *needed = 0;
+    }
+
+  if (g_stat (part, &info) == 0)
+    *installed += info.st_size;
+
+  g_free (part);
+  g_free (model);
+}
+
+/*  Only returns when it is done: call it in a thread. @megabytes is set while it
+ *  works
+ */
+gboolean
+select_subject_download_now (gint          *megabytes,
+                             GCancellable  *cancellable,
+                             GError       **error)
+{
+  Job       job    = { 0, };
+  gchar    *folder;
+  gboolean  success;
+
+  job.model     = select_subject_get_model ();
+  job.megabytes = megabytes;
+
+  folder = g_path_get_dirname (job.model);
+  g_mkdir_with_parents (folder, 0700);
+  g_free (folder);
+
+  success = gimp_updater_fetch_file (MODEL_URL, job.model,
+                                     MODEL_SHA256, MODEL_SIZE,
+                                     select_subject_download_progress, &job,
+                                     cancellable, error);
+  g_free (job.model);
+
+  return success;
+}
+
+gboolean
+select_subject_remove_download (GError **error)
+{
+  gchar    *model;
+  gboolean  success;
+
+  if (select_subject_is_busy ())
+    {
+      g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_BUSY,
+                           _("It is in use at the moment."));
+      return FALSE;
+    }
+
+  model   = select_subject_get_model ();
+  success = optional_features_delete_file (model, error);
+  g_free (model);
+
+  return success;
+}
+
+/*  Is a download, or a selection, on its way?  */
+gboolean
+select_subject_is_busy (void)
+{
+  return running && (running->download || running->async);
 }

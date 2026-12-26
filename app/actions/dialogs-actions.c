@@ -365,6 +365,14 @@ static const GimpStringActionEntry dialogs_toplevel_actions[] =
     "gimp-update-dialog",
     GIMP_HELP_UPDATE_DIALOG },
 
+  { "dialogs-optional-features", "folder-download",
+    NC_("dialogs-action", "_Optional Features..."), NULL,
+    { NULL },
+    NC_("dialogs-action", "Install or uninstall what is not a part of the "
+                          "installer, such as the AI features"),
+    "gimp-optional-features-dialog",
+    GIMP_HELP_OPTIONAL_FEATURES_DIALOG },
+
   { "dialogs-about", GIMP_ICON_HELP_ABOUT,
 #if defined(G_OS_WIN32)
     NC_("dialogs-action", "About GIMP"),

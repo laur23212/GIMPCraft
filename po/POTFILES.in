@@ -258,6 +258,7 @@ app/dialogs/layer-options-dialog.c
 app/dialogs/lebl-dialog.c
 app/dialogs/metadata-rotation-import-dialog.c
 app/dialogs/module-dialog.c
+app/dialogs/optional-features.c
 app/dialogs/palette-import-dialog.c
 app/dialogs/preferences-dialog.c
 app/dialogs/print-size-dialog.c
@@ -266,6 +267,7 @@ app/dialogs/refine-edge-dialog.c
 app/dialogs/resize-dialog.c
 app/dialogs/resolution-calibrate-dialog.c
 app/dialogs/scale-dialog.c
+app/dialogs/reimagine-dialog.c
 app/dialogs/remove-object.c
 app/dialogs/select-subject.c
 app/dialogs/stroke-dialog.c
@@ -298,6 +300,8 @@ app/display/gimpdisplayshell-selectionbar.c
 app/display/gimpdisplayshell-title.c
 app/display/gimpdisplayshell-tool-events.c
 app/display/gimpdisplayshell-utils.c
+app/display/gimpairesults.c
+app/display/gimpairun.c
 app/display/gimpeasyauto.c
 app/display/gimpeasyblur.c
 app/display/gimpeasyfaces.c
@@ -309,6 +313,7 @@ app/display/gimpeasystickers-data.h
 app/display/gimpeasystickers.c
 app/display/gimpeasytitles.c
 app/display/gimpeasywidgets.c
+app/display/gimpreimaginebox.c
 app/display/gimpimagewindow.c
 app/display/gimpmodifiersmanager.c
 app/display/gimpnavigationeditor.c

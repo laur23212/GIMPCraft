@@ -35900,3 +35900,309 @@ msgstr "Umplere cu _AI"
 msgctxt "edit-action"
 msgid "Choose an area and say what should be there, or remove what is in it. An AI on this computer draws it"
 msgstr "Alegeți o zonă și spuneți ce să apară acolo sau eliminați ce este în ea. Un AI de pe acest calculator desenează"
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid "_Optional Features..."
+msgstr "_Funcții opționale..."
+
+#: app/actions/dialogs-actions.c
+msgctxt "dialogs-action"
+msgid ""
+"Install or uninstall what is not a part of the installer, such as the AI "
+"features"
+msgstr "Instalează sau dezinstalează ce nu face parte din programul de instalare, de exemplu funcțiile AI"
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "AI Rei_magine..."
+msgstr "Rei_maginare cu AI..."
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid ""
+"Let an AI on this computer draw a layer again, in another style or from a "
+"description"
+msgstr "Un AI de pe acest calculator redesenează un strat, în alt stil sau după o descriere"
+
+#: app/dialogs/optional-features.c
+msgid "Selects the person or thing in a photo with one click, also hair"
+msgstr "Selectează persoana sau obiectul din fotografie cu un clic, inclusiv părul"
+
+#: app/dialogs/optional-features.c
+msgid "Removes people and things, and continues what was behind them"
+msgstr "Elimină persoane și obiecte și continuă ce era în spatele lor"
+
+#: app/dialogs/optional-features.c
+msgid "Remove from Photo with AI"
+msgstr "Șterge din fotografie cu AI"
+
+#: app/dialogs/optional-features.c
+msgid "The same for difficult places, an AI draws what could be there"
+msgstr "La fel, pentru locuri dificile: un AI desenează ce ar putea fi acolo"
+
+#: app/dialogs/optional-features.c
+msgid "AI Fill and AI Reimagine"
+msgstr "Umplere cu AI și Reimaginare cu AI"
+
+#: app/dialogs/optional-features.c
+msgid "Draws what you describe, or a layer in another style"
+msgstr "Desenează ce descrii sau un strat în alt stil"
+
+#: app/dialogs/optional-features.c
+msgid "Local AI assistant"
+msgstr "Asistent AI local"
+
+#: app/dialogs/optional-features.c
+msgid "Edits the picture when you ask for it in a chat"
+msgstr "Editează imaginea când îi ceri asta într-o conversație"
+
+#: app/dialogs/optional-features.c
+#: app/dialogs/select-subject.c
+msgid "It is in use at the moment."
+msgstr "Este în uz în acest moment."
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "%.1f GB"
+msgstr "%.1f GB"
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "%d MB"
+msgstr "%d MB"
+
+#: app/dialogs/optional-features.c
+msgid "Waiting"
+msgstr "În așteptare"
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "%d%% of %s"
+msgstr "%d%% din %s"
+
+#: app/dialogs/optional-features.c
+msgid "Uninstalling"
+msgstr "Se dezinstalează"
+
+#: app/dialogs/optional-features.c
+msgid "Looking..."
+msgstr "Se caută..."
+
+#: app/dialogs/optional-features.c
+msgid "Ready, from another program"
+msgstr "Gata, din alt program"
+
+#: app/dialogs/optional-features.c
+msgid "Installed"
+msgstr "Instalat"
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "Download and Install (%s)"
+msgstr "Descarcă și instalează (%s)"
+
+#: app/dialogs/optional-features.c
+msgid "Download and Install"
+msgstr "Descarcă și instalează"
+
+#: app/dialogs/optional-features.c
+msgid "There is not enough free disk space for all of these."
+msgstr "Nu este destul spațiu liber pe disc pentru toate acestea."
+
+#: app/dialogs/optional-features.c
+msgid ""
+"You can close this window, the download goes on. If it is stopped, it "
+"continues from there the next time."
+msgstr "Poți închide fereastra, descărcarea merge mai departe. Dacă este oprită, data viitoare continuă de acolo."
+
+#: app/dialogs/optional-features.c
+msgid ""
+"They run on this computer, your pictures are not uploaded. This list is also "
+"in Edit > Optional Features."
+msgstr "Rulează pe acest calculator, imaginile nu sunt încărcate nicăieri. Lista se află și în Editare > Funcții opționale."
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "Uninstall \"%s\"?"
+msgstr "Dezinstalezi „%s”?"
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "This frees %s. You can download it again at any time."
+msgstr "Se eliberează %s. Poți descărca din nou oricând."
+
+#: app/dialogs/optional-features.c
+msgid "_Uninstall"
+msgstr "_Dezinstalează"
+
+#: app/dialogs/optional-features.c
+msgid "All of them"
+msgstr "Toate"
+
+#: app/dialogs/optional-features.c
+msgid "Uninstall"
+msgstr "Dezinstalează"
+
+#: app/dialogs/optional-features.c
+msgid "Optional Features"
+msgstr "Funcții opționale"
+
+#: app/dialogs/optional-features.c
+#, c-format
+msgid "\"%s\" could not be deleted: %s"
+msgstr "„%s” nu a putut fi șters: %s"
+
+#: app/dialogs/reimagine-dialog.c
+msgid "AI Reimagine"
+msgstr "Reimaginare cu AI"
+
+#: app/dialogs/remove-object.c
+msgid ""
+"The model for this is being downloaded, see Edit > Optional Features. Please "
+"try again when it is ready."
+msgstr "Modelul necesar se descarcă acum, vezi Editare > Funcții opționale. Încearcă din nou când este gata."
+
+#: app/dialogs/welcome-dialog.c
+msgid "Optional features"
+msgstr "Funcții opționale"
+
+#: app/display/gimpairesults.c
+msgid "The original"
+msgstr "Originalul"
+
+#: app/display/gimpairun.c
+msgid ""
+"This AI feature is not installed. It needs the Python plug-ins of GIMPCraft."
+msgstr "Această funcție AI nu este instalată. Are nevoie de modulele Python ale GIMPCraft."
+
+#: app/display/gimpeasypanel.c
+msgid "More features"
+msgstr "Mai multe funcții"
+
+#: app/display/gimpeasypanel.c
+msgid "Download the AI helpers you want, or remove them"
+msgstr "Descarcă ajutoarele AI pe care le vrei sau elimină-le"
+
+#: app/display/gimpeasypanel.c
+msgid "Only a part of it?"
+msgstr "Doar o parte?"
+
+#: app/display/gimpeasypanel.c
+msgid "Reimagine"
+msgstr "Reimaginare"
+
+#: app/display/gimpeasypanel.c
+msgid "An AI draws a layer again, in another style or as you describe it"
+msgstr "Un AI redesenează un strat, în alt stil sau așa cum îl descrii"
+
+#: app/display/gimpreimaginebox.c
+msgid "Fresh version"
+msgstr "Versiune nouă"
+
+#: app/display/gimpreimaginebox.c
+msgid "Sunset"
+msgstr "Apus"
+
+#: app/display/gimpreimaginebox.c
+msgid "Night"
+msgstr "Noapte"
+
+#: app/display/gimpreimaginebox.c
+msgid "Winter"
+msgstr "Iarnă"
+
+#: app/display/gimpreimaginebox.c
+msgid "Watercolor"
+msgstr "Acuarelă"
+
+#: app/display/gimpreimaginebox.c
+msgid "Comic"
+msgstr "Comics"
+
+#: app/display/gimpreimaginebox.c
+msgid "3D film"
+msgstr "Film 3D"
+
+#: app/display/gimpreimaginebox.c
+msgid "Clay"
+msgstr "Plastilină"
+
+#: app/display/gimpreimaginebox.c
+msgid "Neon city"
+msgstr "Oraș neon"
+
+#: app/display/gimpreimaginebox.c
+msgctxt "ai-amount"
+msgid "Medium"
+msgstr "Mediu"
+
+#: app/display/gimpreimaginebox.c
+msgctxt "ai-amount"
+msgid "A little"
+msgstr "Puțin"
+
+#: app/display/gimpreimaginebox.c
+msgid "Everything stays where it is"
+msgstr "Totul rămâne la locul lui"
+
+#: app/display/gimpreimaginebox.c
+msgid "The same picture, drawn anew"
+msgstr "Aceeași imagine, desenată din nou"
+
+#: app/display/gimpreimaginebox.c
+msgctxt "ai-amount"
+msgid "A lot"
+msgstr "Mult"
+
+#: app/display/gimpreimaginebox.c
+msgid "The AI is free to change things"
+msgstr "AI-ul poate schimba lucruri"
+
+#: app/display/gimpreimaginebox.c
+msgid "This takes from some seconds to some minutes. You can go on working."
+msgstr "Durează de la câteva secunde la câteva minute. Poți lucra mai departe."
+
+#: app/display/gimpreimaginebox.c
+msgid "Choose one layer with a picture in the list."
+msgstr "Alege din listă un singur strat care conține o imagine."
+
+#: app/display/gimpreimaginebox.c
+msgid "Choose a style, or describe what you want."
+msgstr "Alege un stil sau descrie ce vrei."
+
+#: app/display/gimpreimaginebox.c
+msgid ""
+"This layer is large. The AI draws about one megapixel, so the result is less "
+"sharp than the original."
+msgstr "Acest strat este mare. AI-ul desenează cam un megapixel, așa că rezultatul este mai puțin clar decât originalul."
+
+#: app/display/gimpreimaginebox.c
+msgid ""
+"The layer itself is kept, below the result. It runs on this computer and "
+"nothing is uploaded."
+msgstr "Stratul se păstrează, sub rezultat. Totul rulează pe acest calculator și nimic nu este încărcat pe internet."
+
+#: app/display/gimpreimaginebox.c
+msgid "Which layer?"
+msgstr "Ce strat?"
+
+#: app/display/gimpreimaginebox.c
+msgid "What should it become?"
+msgstr "Ce să devină?"
+
+#: app/display/gimpreimaginebox.c
+msgid "Or say it in your own words"
+msgstr "Sau spune cu cuvintele tale"
+
+#: app/display/gimpreimaginebox.c
+msgid "Together with a style, or alone. English is understood best."
+msgstr "Împreună cu un stil sau separat. Cel mai bine înțelege engleza."
+
+#: app/display/gimpreimaginebox.c
+msgid "How much changes?"
+msgstr "Cât se schimbă?"
+
+#: app/display/gimpreimaginebox.c
+msgid "Keep faces as they are"
+msgstr "Păstrează fețele așa cum sunt"

@@ -17,8 +17,10 @@
 
 /* remove-object.c — Removes what is selected from a photo, in the background.
  *
- * exports: remove_object_start(), remove_object_get_model()
- * used_by: app/actions/edit-commands.c
+ * exports: remove_object_start(), remove_object_get_model(),
+ *          remove_object_get_download(), remove_object_download_now(),
+ *          remove_object_remove_download(), remove_object_is_busy()
+ * used_by: app/actions/edit-commands.c, app/dialogs/optional-features.c
  * related: app/core/gimpphotofiller.cc — does the work
  *          app/core/gimpdreamfile.c — prepares what was downloaded
  *          app/dialogs/select-subject.c — works in the same way
@@ -67,6 +69,7 @@
 
 #include "gimp-updater-utils.h"
 
+#include "optional-features.h"
 #include "remove-object.h"
 
 #include "gimp-intl.h"
@@ -153,6 +156,7 @@ typedef struct
                                *  thread which works                       */
   GimpAsync      *async;
   gint            megabytes;  /*  written by the thread which works  */
+  gint           *report;     /*  the same for somebody else, or NULL  */
   gint            preparing;  /*  this as well                       */
 
   GimpProgress   *progress;
@@ -174,6 +178,17 @@ remove_object_get_folder (void)
 {
   /*  for all versions of GIMPCraft, they are large  */
   return g_build_filename (g_get_user_data_dir (), "GIMPCraft", "models", NULL);
+}
+
+static void
+remove_object_init_job (Job      *job,
+                        gboolean  reimagine)
+{
+  job->folder    = remove_object_get_folder ();
+  job->reimagine = reimagine;
+  job->files     = reimagine ? dream_files : quick_files;
+  job->n_files   = (reimagine ? G_N_ELEMENTS (dream_files) :
+                                G_N_ELEMENTS (quick_files));
 }
 
 static gboolean
@@ -527,6 +542,9 @@ remove_object_download_progress (gint64         start,
                     (gint) CLAMP ((job->done + start + (gint64) length) / 1000000,
                                   0, job->total));
 
+  if (job->report)
+    g_atomic_int_set (job->report, g_atomic_int_get (&job->megabytes));
+
   return TRUE;
 }
 
@@ -559,15 +577,12 @@ remove_object_prepare (Job           *job,
   return success;
 }
 
-static void
-remove_object_download_thread (GTask        *task,
-                                gpointer      source,
-                                gpointer      task_data,
-                                GCancellable *cancellable)
+/*  Only returns when everything is there and ready  */
+static gboolean
+remove_object_fetch (Job           *job,
+                     GCancellable  *cancellable,
+                     GError       **error)
 {
-  Job    *job   = task_data;
-  GError *error = NULL;
-
   for (gint i = 0; i < job->n_files; i++)
     {
       const ModelFile *file = &job->files[i];
@@ -581,26 +596,31 @@ remove_object_download_thread (GTask        *task,
       success = gimp_updater_fetch_file (file->url, path,
                                          file->sha256, file->size,
                                          remove_object_download_progress, job,
-                                         cancellable, &error);
+                                         cancellable, error);
       g_free (path);
 
       if (! success)
-        {
-          g_task_return_error (task, error);
-          return;
-        }
+        return FALSE;
 
       job->done += file->size;
     }
 
-  if (! remove_object_is_prepared (job) &&
-      ! remove_object_prepare (job, cancellable, &error))
-    {
-      g_task_return_error (task, error);
-      return;
-    }
+  return (remove_object_is_prepared (job) ||
+          remove_object_prepare (job, cancellable, error));
+}
 
-  g_task_return_boolean (task, TRUE);
+static void
+remove_object_download_thread (GTask        *task,
+                                gpointer      source,
+                                gpointer      task_data,
+                                GCancellable *cancellable)
+{
+  GError *error = NULL;
+
+  if (remove_object_fetch (task_data, cancellable, &error))
+    g_task_return_boolean (task, TRUE);
+  else
+    g_task_return_error (task, error);
 }
 
 static void
@@ -692,6 +712,18 @@ static void
 remove_object_ask (Job *job)
 {
   GtkWidget *dialog;
+
+  if (optional_features_is_working (job->reimagine ?
+                                    OPTIONAL_FEATURE_REMOVE_AI :
+                                    OPTIONAL_FEATURE_REMOVE))
+    {
+      remove_object_message (job, GIMP_MESSAGE_WARNING,
+                             _("The model for this is being downloaded, see "
+                               "Edit > Optional Features. Please try again "
+                               "when it is ready."));
+      remove_object_free (job);
+      return;
+    }
 
   dialog = gimp_message_dialog_new (job->func ? _("Make Editable") :
                                                 _("Remove from Photo"), GIMP_ICON_DIALOG_QUESTION,
@@ -837,12 +869,8 @@ remove_object_start (GimpDisplay *display,
   job->display  = display;
   job->image    = g_object_ref (image);
   job->drawable = g_object_ref (drawable);
-  job->folder   = remove_object_get_folder ();
 
-  job->reimagine = reimagine;
-  job->files     = reimagine ? dream_files : quick_files;
-  job->n_files   = (reimagine ? G_N_ELEMENTS (dream_files) :
-                                G_N_ELEMENTS (quick_files));
+  remove_object_init_job (job, reimagine);
 
   g_signal_connect (display, "disconnect",
                     G_CALLBACK (remove_object_disconnect), job);
@@ -889,10 +917,9 @@ remove_object_get_model (GimpDisplay           *display,
 
   job->display = display;
   job->image   = g_object_ref (gimp_display_get_image (display));
-  job->folder  = remove_object_get_folder ();
-  job->files   = quick_files;
-  job->n_files = G_N_ELEMENTS (quick_files);
   job->func    = func;
+
+  remove_object_init_job (job, FALSE);
 
   g_signal_connect (display, "disconnect",
                     G_CALLBACK (remove_object_disconnect), job);
@@ -901,4 +928,108 @@ remove_object_get_model (GimpDisplay           *display,
     remove_object_ask (job);
   else
     remove_object_give_model (job, TRUE);
+}
+
+/*  For the list of optional features. @needed is what still has to be
+ *  downloaded, @installed what is there, both in bytes
+ */
+void
+remove_object_get_download (gboolean  reimagine,
+                            gint64   *needed,
+                            gint64   *installed)
+{
+  Job      job = { 0, };
+  GStatBuf info;
+
+  remove_object_init_job (&job, reimagine);
+
+  *needed    = remove_object_get_missing (&job);
+  *installed = 0;
+
+  for (gint i = -1; i < job.n_files; i++)
+    {
+      const gchar *name = i < 0 ? DREAM_FILE : job.files[i].name;
+      gchar       *path = g_build_filename (job.folder, name, NULL);
+      gchar       *part = g_strconcat (path, ".part", NULL);
+
+      if (i >= 0 || reimagine)
+        {
+          if (g_stat (path, &info) == 0)
+            *installed += info.st_size;
+          if (g_stat (part, &info) == 0)
+            *installed += info.st_size;
+        }
+
+      g_free (part);
+      g_free (path);
+    }
+
+  /*  only the last step is missing, it takes no download  */
+  if (*needed == 0 && ! remove_object_is_prepared (&job))
+    *needed = 1;
+
+  g_free (job.folder);
+}
+
+/*  Only returns when it is done: call it in a thread. @megabytes is set while it
+ *  works
+ */
+gboolean
+remove_object_download_now (gboolean       reimagine,
+                            gint          *megabytes,
+                            GCancellable  *cancellable,
+                            GError       **error)
+{
+  Job      job = { 0, };
+  gboolean success;
+
+  remove_object_init_job (&job, reimagine);
+  g_mkdir_with_parents (job.folder, 0700);
+
+  job.total  = MAX (1, remove_object_get_missing (&job) / 1000000);
+  job.report = megabytes;
+
+  success = remove_object_fetch (&job, cancellable, error);
+
+  g_free (job.folder);
+
+  return success;
+}
+
+gboolean
+remove_object_remove_download (gboolean   reimagine,
+                               GError   **error)
+{
+  Job      job     = { 0, };
+  gboolean success = TRUE;
+
+  if (remove_object_is_busy ())
+    {
+      g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_BUSY,
+                           _("It is in use at the moment."));
+      return FALSE;
+    }
+
+  remove_object_init_job (&job, reimagine);
+
+  for (gint i = reimagine ? -1 : 0; i < job.n_files && success; i++)
+    {
+      gchar *path = g_build_filename (job.folder,
+                                      i < 0 ? DREAM_FILE : job.files[i].name,
+                                      NULL);
+
+      success = optional_features_delete_file (path, error);
+      g_free (path);
+    }
+
+  g_free (job.folder);
+
+  return success;
+}
+
+/*  Is a download, or a removal from a photo, on its way?  */
+gboolean
+remove_object_is_busy (void)
+{
+  return running && (running->download || running->async);
 }

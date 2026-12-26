@@ -1427,3 +1427,174 @@ msgstr "_Fereastră"
 
 msgid "\"ask\" lets the person download the model if it is missing, \"model\" only lets them choose one"
 msgstr "„ask” permite descărcarea modelului dacă lipsește, „model” permite doar alegerea unuia"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "The places to keep must be given as \"x,y,width,height;...\"."
+msgstr "Locurile de păstrat trebuie date ca „x,y,lățime,înălțime;...”."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "The layer could not be prepared."
+msgstr "Stratul nu a putut fi pregătit."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "The layer was deleted."
+msgstr "Stratul a fost șters."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "Reimagined"
+msgstr "Reimaginat"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+#, python-format
+msgid "The style must be one of: %s"
+msgstr "Stilul trebuie să fie unul dintre: %s"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+#, python-format
+msgid "The amount must be one of: %s"
+msgstr "Cantitatea trebuie să fie una dintre: %s"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "Choose a style, or describe what you want."
+msgstr "Alegeți un stil sau descrieți ce doriți."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "AI Reimagine"
+msgstr "Reimaginare cu AI"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+#, python-format
+msgid ""
+"The image model is not on this computer yet (%.1f GB). Choose Edit > "
+"Optional Features in GIMP to download it."
+msgstr "Modelul de imagini nu este încă pe acest calculator (%.1f GB). Alegeți Editare > Funcții opționale în GIMP pentru a-l descărca."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "Choose one layer."
+msgstr "Alegeți un singur strat."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "Draw a layer again in another style, or from a description"
+msgstr "Redesenează un strat în alt stil sau după o descriere"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid ""
+"Runs an image model on this computer. The results are new layers above the "
+"layer, which is only hidden."
+msgstr "Rulează un model de imagini pe acest calculator. Rezultatele sunt straturi noi deasupra stratului, care este doar ascuns."
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+#, python-format
+msgid "%s; empty for only the description"
+msgstr "%s; gol pentru doar descriere"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "_Style"
+msgstr "_Stil"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "What it should become"
+msgstr "Ce să devină"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "_Amount"
+msgstr "_Cantitate"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid ""
+"Ellipses that stay as they are, in pixels of the layer: \"x,y,width,"
+"height;...\""
+msgstr "Elipse care rămân așa cum sunt, în pixeli ai stratului: „x,y,lățime,înălțime;...”"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "_Keep"
+msgstr "_Păstrează"
+
+#: plug-ins/python/local-ai/ai_reimagine.py
+msgid "\"ask\" lets the person download the model if it is missing"
+msgstr "„ask” permite descărcarea modelului dacă lipsește"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Fresh version"
+msgstr "Versiune nouă"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Sunset"
+msgstr "Apus"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Winter"
+msgstr "Iarnă"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Watercolor"
+msgstr "Acuarelă"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Oil painting"
+msgstr "Pictură în ulei"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Anime"
+msgstr "Anime"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Comic"
+msgstr "Bandă desenată"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "3D film"
+msgstr "Film 3D"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Clay"
+msgstr "Plastilină"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Neon city"
+msgstr "Oraș neon"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "There is no such feature or action."
+msgstr "Nu există o astfel de funcție sau acțiune."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Download or remove what Local AI needs"
+msgstr "Descarcă sau elimină ce îi trebuie AI-ului local"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Only for the list of optional features."
+msgstr "Doar pentru lista funcțiilor opționale."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Feature"
+msgstr "_Funcție"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Action"
+msgstr "_Acțiune"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Megabytes to download, 0 if it is ready"
+msgstr "Megaocteți de descărcat, 0 dacă este gata"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Needed"
+msgstr "Necesar"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Installed"
+msgstr "Instalat"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Megabytes GIMPCraft has downloaded"
+msgstr "Megaocteți descărcați de GIMPCraft"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Name"
+msgstr "Nume"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "The model"
+msgstr "Modelul"

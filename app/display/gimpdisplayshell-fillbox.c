@@ -22,6 +22,7 @@
  * related: plug-ins/python/local-ai/ai_fill.py — does the work, and asks for
  *          the model if it is not on this computer yet
  *          gimpdisplayshell-selectionbar.c — says when it has to move
+ *          gimpairun.c, gimpairesults.c — also for AI Reimagine
  * rules:   The image, the results and the box itself may go away at any time
  *          while the plug-in works.
  *          RESULT_PARASITE and the names of the arguments are the same in
@@ -50,13 +51,7 @@
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
-#include "core/gimpimage-undo.h"
-#include "core/gimplayer.h"
-#include "core/gimpprogress.h"
 #include "core/gimptoolinfo.h"
-
-#include "pdb/gimppdb.h"
-#include "pdb/gimpprocedure.h"
 
 #include "menus/menus.h"
 
@@ -67,6 +62,8 @@
 
 #include "tools/tool_manager.h"
 
+#include "gimpairesults.h"
+#include "gimpairun.h"
 #include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-fillbox.h"
@@ -110,27 +107,7 @@ static const AreaButton area_buttons[] =
 };
 
 
-/*  One run of the plug-in. The plug-in holds the only reference, so that this is
- *  gone when it ends, in whatever way it does.
- */
-
-#define FILL_TYPE_RUN (fill_run_get_type ())
-G_DECLARE_FINAL_TYPE (FillRun, fill_run, FILL, RUN, GObject)
-
-typedef struct _FillBox FillBox;
-
-struct _FillRun
-{
-  GObject   parent_instance;
-
-  FillBox  *box;       /*  NULL when it is closed  */
-  gboolean  active;
-  gboolean  canceled;
-  guint     cancel_id;
-  gdouble   value;
-};
-
-struct _FillBox
+typedef struct
 {
   GimpDisplayShell *shell;
   GimpContext      *context;
@@ -146,342 +123,20 @@ struct _FillBox
   GtkWidget        *working;
   GtkWidget        *bar;
   GtkWidget        *stop;
-  GtkWidget        *results_row;
-  GtkWidget        *results_label;
-  GtkWidget        *previous;
-  GtkWidget        *next;
-  GtkWidget        *keep;
 
-  FillRun          *run;         /*  no reference  */
+  GimpAiRun        *run;         /*  NULL while nothing is done  */
+  gdouble           value;       /*  how far it is               */
+  gboolean          choosing;    /*  it only asks for the model  */
+  const gchar      *window;      /*  the argument for it         */
   guint             pulse_id;
-  guint             finished_id;
   gchar            *error;       /*  shown until something is changed  */
 
-  GList            *results;     /*  references to layers, the first on top  */
-  gboolean          kept;        /*  one of them was chosen                  */
-  GimpLayer        *hidden;      /*  shown again if there is nothing new     */
-  gint              last_id;     /*  results have larger ones                */
-  GeglBuffer       *area_filled; /*  the selection of the results            */
-};
+  GimpAiResults    *results;
+  GeglBuffer       *area_filled; /*  the selection of the results      */
+} FillBox;
 
 
-static void   fill_box_update   (FillBox *box);
-static void   fill_box_finished (FillBox *box);
-
-
-/*  the progress of the plug-in  */
-
-static GimpProgress *
-fill_run_start (GimpProgress *progress,
-                gboolean      cancellable,
-                const gchar  *message)
-{
-  FillRun *run = FILL_RUN (progress);
-
-  if (run->active)
-    return NULL;
-
-  run->active = TRUE;
-  run->value  = 0.0;
-
-  return progress;
-}
-
-static void
-fill_run_end (GimpProgress *progress)
-{
-  FILL_RUN (progress)->active = FALSE;
-}
-
-static gboolean
-fill_run_is_active (GimpProgress *progress)
-{
-  return FILL_RUN (progress)->active;
-}
-
-static void
-fill_run_set_text (GimpProgress *progress,
-                   const gchar  *message)
-{
-}
-
-static void
-fill_run_set_value (GimpProgress *progress,
-                    gdouble       percentage)
-{
-  FillRun *run = FILL_RUN (progress);
-
-  run->value = CLAMP (percentage, 0.0, 1.0);
-
-  if (run->box && run->value > 0.0 && run->value < 1.0)
-    gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (run->box->bar),
-                                   run->value);
-}
-
-static gdouble
-fill_run_get_value (GimpProgress *progress)
-{
-  return FILL_RUN (progress)->value;
-}
-
-static void
-fill_run_pulse (GimpProgress *progress)
-{
-}
-
-static GBytes *
-fill_run_get_window_handle (GimpProgress *progress)
-{
-  FillRun *run = FILL_RUN (progress);
-
-  /*  for the window which asks for the model  */
-  if (run->box)
-    return gimp_progress_get_window_handle (GIMP_PROGRESS (run->box->shell->display));
-
-  return NULL;
-}
-
-static gboolean
-fill_run_message (GimpProgress        *progress,
-                  Gimp                *gimp,
-                  GimpMessageSeverity  severity,
-                  const gchar         *domain,
-                  const gchar         *message)
-{
-  FillRun     *run = FILL_RUN (progress);
-  const gchar *text;
-
-  if (! run->box)
-    return run->canceled;
-
-  /*  the first line only says that the procedure failed  */
-  text = strchr (message, '\n');
-  text = (text && text[1]) ? text + 1 : message;
-
-  g_free (run->box->error);
-  run->box->error = g_strdup (text);
-
-  return TRUE;
-}
-
-static void
-fill_run_progress_iface_init (GimpProgressInterface *iface)
-{
-  iface->start             = fill_run_start;
-  iface->end               = fill_run_end;
-  iface->is_active         = fill_run_is_active;
-  iface->set_text          = fill_run_set_text;
-  iface->set_value         = fill_run_set_value;
-  iface->get_value         = fill_run_get_value;
-  iface->pulse             = fill_run_pulse;
-  iface->get_window_handle = fill_run_get_window_handle;
-  iface->message           = fill_run_message;
-}
-
-G_DEFINE_TYPE_WITH_CODE (FillRun, fill_run, G_TYPE_OBJECT,
-                         G_IMPLEMENT_INTERFACE (GIMP_TYPE_PROGRESS,
-                                                fill_run_progress_iface_init))
-
-static gboolean
-fill_run_finished_idle (gpointer data)
-{
-  FillBox *box = data;
-
-  box->finished_id = 0;
-  fill_box_finished (box);
-
-  return G_SOURCE_REMOVE;
-}
-
-static void
-fill_run_finalize (GObject *object)
-{
-  FillRun *run = FILL_RUN (object);
-
-  g_clear_handle_id (&run->cancel_id, g_source_remove);
-
-  if (run->box)
-    {
-      run->box->run         = NULL;
-      run->box->finished_id = g_idle_add (fill_run_finished_idle, run->box);
-    }
-
-  G_OBJECT_CLASS (fill_run_parent_class)->finalize (object);
-}
-
-static void
-fill_run_class_init (FillRunClass *klass)
-{
-  G_OBJECT_CLASS (klass)->finalize = fill_run_finalize;
-}
-
-static void
-fill_run_init (FillRun *run)
-{
-}
-
-/*  The plug-in only listens after it has started its progress  */
-static gboolean
-fill_run_cancel_timeout (gpointer data)
-{
-  FillRun *run = data;
-
-  if (! run->active)
-    return G_SOURCE_CONTINUE;
-
-  run->cancel_id = 0;
-  gimp_progress_cancel (GIMP_PROGRESS (run));
-
-  return G_SOURCE_REMOVE;
-}
-
-static void
-fill_run_cancel (FillRun *run)
-{
-  if (run->canceled)
-    return;
-
-  run->canceled = TRUE;
-
-  if (run->active)
-    gimp_progress_cancel (GIMP_PROGRESS (run));
-  else
-    run->cancel_id = g_timeout_add (PULSE_INTERVAL,
-                                    fill_run_cancel_timeout, run);
-}
-
-
-/*  the results  */
-
-static GList *
-fill_box_get_results (FillBox *box)
-{
-  GList *results = NULL;
-  GList *iter;
-
-  /*  they are gone while their fill is undone, or if they were deleted  */
-  for (iter = box->results; iter; iter = g_list_next (iter))
-    if (gimp_item_is_attached (iter->data))
-      results = g_list_prepend (results, iter->data);
-
-  return g_list_reverse (results);
-}
-
-static GimpLayer *
-fill_box_get_visible_result (GList *results)
-{
-  for (; results; results = g_list_next (results))
-    if (gimp_item_get_visible (results->data))
-      return results->data;
-
-  return NULL;
-}
-
-static void
-fill_box_select_layer (FillBox   *box,
-                       GimpLayer *layer)
-{
-  GList *layers = g_list_prepend (NULL, layer);
-
-  gimp_image_set_selected_layers (box->image, layers);
-  g_list_free (layers);
-}
-
-static void
-fill_box_show_result (FillBox *box,
-                      gint     step)
-{
-  GList     *results = fill_box_get_results (box);
-  gint       n       = g_list_length (results);
-  GimpLayer *old     = fill_box_get_visible_result (results);
-  GimpLayer *new;
-  GList     *iter;
-
-  if (n == 0)
-    return;
-
-  new = g_list_nth_data (results,
-                         old ? (g_list_index (results, old) + step + n) % n : 0);
-
-  gimp_image_undo_group_start (box->image, GIMP_UNDO_GROUP_ITEM_VISIBILITY,
-                               C_("undo-type", "Show another result"));
-
-  for (iter = results; iter; iter = g_list_next (iter))
-    if (gimp_item_get_visible (iter->data) != (iter->data == new))
-      gimp_item_set_visible (iter->data, iter->data == new, TRUE);
-
-  gimp_image_undo_group_end (box->image);
-
-  fill_box_select_layer (box, new);
-  gimp_image_flush (box->image);
-
-  g_list_free (results);
-  fill_box_update (box);
-}
-
-/*  Deletes them all, except for this one  */
-static void
-fill_box_end_results (FillBox   *box,
-                      GimpLayer *keep)
-{
-  GList *results = fill_box_get_results (box);
-  GList *iter;
-
-  gimp_image_undo_group_start (box->image, GIMP_UNDO_GROUP_IMAGE_ITEM_REMOVE,
-                               keep ? C_("undo-type", "Keep one result") :
-                                      C_("undo-type", "Discard the results"));
-
-  for (iter = results; iter; iter = g_list_next (iter))
-    if (iter->data != keep)
-      gimp_image_remove_layer (box->image, iter->data, TRUE, NULL);
-
-  gimp_image_undo_group_end (box->image);
-
-  if (keep)
-    fill_box_select_layer (box, keep);
-
-  gimp_image_flush (box->image);
-
-  /*  they stay in the list, because this can be undone  */
-  box->kept = (keep != NULL);
-
-  g_list_free (results);
-  fill_box_update (box);
-}
-
-static void
-fill_box_previous_clicked (GtkWidget *button,
-                           FillBox   *box)
-{
-  fill_box_show_result (box, -1);
-}
-
-static void
-fill_box_next_clicked (GtkWidget *button,
-                       FillBox   *box)
-{
-  fill_box_show_result (box, 1);
-}
-
-static void
-fill_box_keep_clicked (GtkWidget *button,
-                       FillBox   *box)
-{
-  GList     *results = fill_box_get_results (box);
-  GimpLayer *keep    = fill_box_get_visible_result (results);
-
-  g_list_free (results);
-
-  if (keep)
-    fill_box_end_results (box, keep);
-}
-
-static void
-fill_box_discard_clicked (GtkWidget *button,
-                          FillBox   *box)
-{
-  fill_box_end_results (box, NULL);
-}
+static void   fill_box_update (FillBox *box);
 
 
 /*  the fill  */
@@ -520,38 +175,47 @@ fill_box_is_same_area (FillBox *box)
   return same;
 }
 
-static GimpValueArray *
-fill_box_get_arguments (FillBox       *box,
-                        GimpProcedure *procedure,
-                        const gchar   *window)
+static void
+fill_box_set_argument (const gchar *name,
+                       GValue      *value,
+                       gpointer     data)
 {
-  GimpValueArray *args = gimp_procedure_get_arguments (procedure);
-  gint            i;
+  FillBox *box = data;
 
-  for (i = 0; i < procedure->num_args; i++)
+  if (! strcmp (name, "image"))
     {
-      const gchar *name  = g_param_spec_get_name (procedure->args[i]);
-      GValue      *value = gimp_value_array_index (args, i);
-
-      if (! strcmp (name, "run-mode"))
-        g_value_set_enum (value, GIMP_RUN_NONINTERACTIVE);
-      else if (! strcmp (name, "image"))
-        g_value_set_object (value, box->image);
-      else if (! strcmp (name, "prompt"))
-        g_value_set_string (value, gtk_entry_get_text (GTK_ENTRY (box->entry)));
-      else if (! strcmp (name, "variations"))
-        g_value_set_int (value, gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (box->count)));
-      else if (! strcmp (name, "window"))
-        g_value_set_string (value, window);
-      else if (GIMP_VALUE_HOLDS_CORE_OBJECT_ARRAY (value))
-        {
-          GObject *none[] = { NULL };
-
-          g_value_set_boxed (value, none);
-        }
+      g_value_set_object (value, box->image);
     }
+  else if (! strcmp (name, "prompt"))
+    {
+      g_value_set_string (value, gtk_entry_get_text (GTK_ENTRY (box->entry)));
+    }
+  else if (! strcmp (name, "variations"))
+    {
+      g_value_set_int (value, gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (box->count)));
+    }
+  else if (! strcmp (name, "window"))
+    {
+      g_value_set_string (value, box->window);
+    }
+  else if (GIMP_VALUE_HOLDS_CORE_OBJECT_ARRAY (value))
+    {
+      GObject *none[] = { NULL };
 
-  return args;
+      g_value_set_boxed (value, none);
+    }
+}
+
+static void
+fill_box_set_progress (gdouble  value,
+                       gpointer data)
+{
+  FillBox *box = data;
+
+  box->value = value;
+
+  if (value > 0.0 && value < 1.0)
+    gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), value);
 }
 
 static gboolean
@@ -562,10 +226,28 @@ fill_box_pulse (gpointer data)
   /*  nobody knows how long it takes to load the model, or what comes after
    *  the last step
    */
-  if (box->run && (box->run->value <= 0.0 || box->run->value >= 1.0))
+  if (box->value <= 0.0 || box->value >= 1.0)
     gtk_progress_bar_pulse (GTK_PROGRESS_BAR (box->bar));
 
   return G_SOURCE_CONTINUE;
+}
+
+/*  In whatever way: it may also be canceled, or have crashed  */
+static void
+fill_box_finished (const gchar *error,
+                   gpointer     data)
+{
+  FillBox *box = data;
+
+  g_clear_handle_id (&box->pulse_id, g_source_remove);
+  g_clear_pointer (&box->run, gimp_ai_run_free);
+
+  g_free (box->error);
+  box->error = g_strdup (error);
+
+  gimp_ai_results_end (box->results);
+
+  fill_box_update (box);
 }
 
 /*  @window: "ask" to only ask for the model if it is needed, "model" to only
@@ -575,59 +257,30 @@ static void
 fill_box_run (FillBox     *box,
               const gchar *window)
 {
-  Gimp           *gimp = box->shell->display->gimp;
-  GimpProcedure  *procedure;
-  GimpValueArray *args;
-  FillRun        *run;
-  GError         *error = NULL;
-
   g_clear_pointer (&box->error, g_free);
 
-  procedure = gimp_pdb_lookup_procedure (gimp->pdb, FILL_PROCEDURE);
-
-  if (! procedure)
-    {
-      box->error = g_strdup (_("AI Fill is not installed. It needs the "
-                               "Python plug-ins of GIMPCraft."));
-      fill_box_update (box);
-      return;
-    }
-
-  run      = g_object_new (FILL_TYPE_RUN, NULL);
-  run->box = box;
-  box->run = run;
+  box->window   = window;
+  box->choosing = ! strcmp (window, "model");
+  box->value    = 0.0;
 
   gtk_widget_set_sensitive (box->stop, TRUE);
   gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), 0.0);
   box->pulse_id = g_timeout_add (PULSE_INTERVAL, fill_box_pulse, box);
+
+  box->run = gimp_ai_run_new (box->shell->display->gimp, box->shell->display,
+                              FILL_PROCEDURE,
+                              fill_box_set_argument,
+                              fill_box_set_progress,
+                              fill_box_finished,
+                              box);
   fill_box_update (box);
-
-  args = fill_box_get_arguments (box, procedure, window);
-  gimp_procedure_execute_async (procedure, gimp,
-                                gimp_get_user_context (gimp),
-                                GIMP_PROGRESS (run), args,
-                                box->shell->display, &error);
-  gimp_value_array_unref (args);
-
-  if (error)
-    {
-      g_free (box->error);
-      box->error = g_strdup (error->message);
-      g_error_free (error);
-    }
-
-  /*  if it could not be started, this ends it  */
-  g_object_unref (run);
 }
 
 static void
 fill_box_generate (GtkWidget *widget,
                    FillBox   *box)
 {
-  GList *results;
-  GList *iter;
-
-  if (box->run || box->finished_id)
+  if (box->run)
     return;
 
   /*  such as a line around something which is not closed yet  */
@@ -644,78 +297,18 @@ fill_box_generate (GtkWidget *widget,
   /*  More for the same area are added to the results. For another one the
    *  results stay as they are.
    */
-  results = fill_box_get_results (box);
-
-  /*  what was kept belongs to the picture now  */
-  if (box->kept && ! g_list_nth (results, 1))
-    g_clear_list (&box->results, g_object_unref);
-
-  g_list_free (results);
-  box->kept = FALSE;
-
   if (! fill_box_is_same_area (box))
     {
-      g_clear_list (&box->results, g_object_unref);
+      gimp_ai_results_forget (box->results);
 
       g_clear_object (&box->area_filled);
       box->area_filled =
         gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_mask (box->image))));
     }
 
-  results = fill_box_get_results (box);
-
-  /*  the AI would continue what it sees  */
-  g_set_object (&box->hidden, fill_box_get_visible_result (results));
-  if (box->hidden)
-    {
-      gimp_item_set_visible (GIMP_ITEM (box->hidden), FALSE, TRUE);
-      gimp_image_flush (box->image);
-    }
-
-  g_list_free (results);
-
-  box->last_id = 0;
-  for (iter = gimp_image_get_layer_iter (box->image);
-       iter;
-       iter = g_list_next (iter))
-    box->last_id = MAX (box->last_id, gimp_item_get_id (iter->data));
+  gimp_ai_results_begin (box->results);
 
   fill_box_run (box, "ask");
-}
-
-/*  In whatever way: it may also be canceled, or have crashed  */
-static void
-fill_box_finished (FillBox *box)
-{
-  GList *found = NULL;
-  GList *iter;
-
-  g_clear_handle_id (&box->pulse_id, g_source_remove);
-
-  for (iter = gimp_image_get_layer_iter (box->image);
-       iter && box->last_id;
-       iter = g_list_next (iter))
-    {
-      if (gimp_item_get_id (iter->data) > box->last_id &&
-          gimp_item_parasite_find (iter->data, RESULT_PARASITE))
-        found = g_list_prepend (found, g_object_ref (iter->data));
-    }
-
-  box->last_id = 0;
-
-  if (found)
-    {
-      box->results = g_list_concat (g_list_reverse (found), box->results);
-    }
-  else if (box->hidden && gimp_item_is_attached (GIMP_ITEM (box->hidden)))
-    {
-      gimp_item_set_visible (GIMP_ITEM (box->hidden), TRUE, TRUE);
-      gimp_image_flush (box->image);
-    }
-
-  g_clear_object (&box->hidden);
-
-  fill_box_update (box);
 }
 
 static void
@@ -723,7 +316,7 @@ fill_box_stop_clicked (GtkWidget *button,
                        FillBox   *box)
 {
   if (box->run)
-    fill_run_cancel (box->run);
+    gimp_ai_run_cancel (box->run);
 
   gtk_widget_set_sensitive (button, FALSE);
 }
@@ -732,7 +325,7 @@ static void
 fill_box_model_clicked (GtkWidget *button,
                         FillBox   *box)
 {
-  if (! box->run && ! box->finished_id)
+  if (! box->run)
     fill_box_run (box, "model");
 }
 
@@ -777,13 +370,9 @@ fill_box_mask_changed (GimpImage *image,
 }
 
 static void
-fill_box_undo_event (GimpImage     *image,
-                     GimpUndoEvent  event,
-                     GimpUndo      *undo,
-                     FillBox       *box)
+fill_box_results_changed (gpointer data)
 {
-  if (box->results)
-    fill_box_update (box);
+  fill_box_update (data);
 }
 
 
@@ -793,8 +382,6 @@ static void
 fill_box_update (FillBox *box)
 {
   GimpToolInfo *tool    = gimp_context_get_tool (box->context);
-  GList        *results = fill_box_get_results (box);
-  gint          n       = g_list_length (results);
   gboolean      working = (box->run != NULL);
   gboolean      empty   = gimp_channel_is_empty (gimp_image_get_mask (box->image));
   const gchar  *hint;
@@ -817,7 +404,7 @@ fill_box_update (FillBox *box)
 
   if (box->error)
     hint = box->error;
-  else if (working && ! box->last_id)
+  else if (working && box->choosing)
     hint = _("Choose a model in the window.");
   else if (working)
     hint = _("Only the area you chose changes. It runs on this computer.");
@@ -832,29 +419,7 @@ fill_box_update (FillBox *box)
   gtk_widget_set_visible (box->working, working);
   gtk_widget_set_sensitive (box->generate, ! empty);
 
-  gtk_widget_set_visible (box->results_row,
-                          n > (box->kept ? 1 : 0) && ! working);
-
-  if (n > 0)
-    {
-      GimpLayer *visible = fill_box_get_visible_result (results);
-      gchar     *text;
-
-      if (visible)
-        text = g_strdup_printf (_("Result %d of %d"),
-                                g_list_index (results, visible) + 1, n);
-      else
-        text = g_strdup (_("The results are hidden"));
-
-      gtk_label_set_text (GTK_LABEL (box->results_label), text);
-      g_free (text);
-
-      gtk_widget_set_sensitive (box->previous, n > 1 || ! visible);
-      gtk_widget_set_sensitive (box->next,     n > 1 || ! visible);
-      gtk_widget_set_sensitive (box->keep,     visible != NULL);
-    }
-
-  g_list_free (results);
+  gimp_ai_results_update (box->results, ! working);
 
   /*  it may have another size now  */
   gimp_display_shell_selection_bar_update (box->shell);
@@ -1037,33 +602,9 @@ fill_box_create (FillBox *box)
                                    G_CALLBACK (fill_box_stop_clicked));
 
   /*  what came out  */
-  box->results_row = row = fill_box_add_row (vbox);
-
-  box->previous = fill_box_add_button (box, row, gtk_button_new (),
-                                       GIMP_ICON_GO_PREVIOUS,
-                                       _("Show the result before this one"),
-                                       G_CALLBACK (fill_box_previous_clicked));
-
-  box->results_label = gtk_label_new (NULL);
-  gtk_box_pack_start (GTK_BOX (row), box->results_label, FALSE, FALSE, 0);
-  gtk_widget_show (box->results_label);
-
-  box->next = fill_box_add_button (box, row, gtk_button_new (),
-                                   GIMP_ICON_GO_NEXT,
-                                   _("Show the next result"),
-                                   G_CALLBACK (fill_box_next_clicked));
-
-  box->keep = fill_box_add_button (box, row,
-                                   gtk_button_new_with_label (_("Keep This One")),
-                                   NULL,
-                                   _("Deletes the other results"),
-                                   G_CALLBACK (fill_box_keep_clicked));
-
-  fill_box_add_button (box, row,
-                       gtk_button_new_with_label (_("Discard")),
-                       NULL,
-                       _("Deletes all results, the picture is as before"),
-                       G_CALLBACK (fill_box_discard_clicked));
+  gtk_box_pack_start (GTK_BOX (vbox),
+                      gimp_ai_results_create_row (box->results, FALSE),
+                      FALSE, FALSE, 0);
 
   gimp_overlay_box_add_child (GIMP_OVERLAY_BOX (box->shell->canvas),
                               box->frame, 0.0, 0.0);
@@ -1072,21 +613,14 @@ fill_box_create (FillBox *box)
 static void
 fill_box_free (FillBox *box)
 {
-  if (box->run)
-    {
-      box->run->box = NULL;
-      fill_run_cancel (box->run);
-    }
-
+  g_clear_pointer (&box->run, gimp_ai_run_free);
   g_clear_handle_id (&box->pulse_id, g_source_remove);
-  g_clear_handle_id (&box->finished_id, g_source_remove);
 
   g_signal_handlers_disconnect_by_data (box->image, box);
 
+  g_clear_pointer (&box->results, gimp_ai_results_free);
   gtk_widget_destroy (box->frame);
 
-  g_clear_list (&box->results, g_object_unref);
-  g_clear_object (&box->hidden);
   g_clear_object (&box->area_filled);
   g_free (box->error);
 
@@ -1118,6 +652,8 @@ gimp_display_shell_fill_box_open (GimpDisplayShell *shell)
       box->shell   = shell;
       box->context = gimp_get_user_context (shell->display->gimp);
       box->image   = image;
+      box->results = gimp_ai_results_new (image, RESULT_PARASITE,
+                                          fill_box_results_changed, box);
 
       shell->fill_box = box;
 
@@ -1125,9 +661,6 @@ gimp_display_shell_fill_box_open (GimpDisplayShell *shell)
 
       g_signal_connect (image, "mask-changed",
                         G_CALLBACK (fill_box_mask_changed),
-                        box);
-      g_signal_connect (image, "undo-event",
-                        G_CALLBACK (fill_box_undo_event),
                         box);
     }
 

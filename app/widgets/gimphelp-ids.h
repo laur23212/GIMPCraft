@@ -197,6 +197,7 @@
 #define GIMP_HELP_LAYER_NEW_ADJUSTMENT            "gimp-layer-new-adjustment"
 #define GIMP_HELP_LAYER_CLIPPING_MASK             "gimp-layer-clipping-mask"
 #define GIMP_HELP_LAYER_MAKE_EDITABLE             "gimp-layer-make-editable"
+#define GIMP_HELP_LAYER_REIMAGINE                 "gimp-layer-reimagine"
 #define GIMP_HELP_LAYER_COMPS                     "gimp-layer-comps"
 #define GIMP_HELP_LAYER_RETOUCH_SETUP             "gimp-layer-retouch-setup"
 #define GIMP_HELP_LAYER_DUPLICATE                 "gimp-layer-duplicate"
@@ -798,6 +799,7 @@
 #define GIMP_HELP_DOCK_VIEW_AS_GRID               "gimp-dock-view-as-grid"
 #define GIMP_HELP_DOCK_SHOW_BUTTON_BAR            "gimp-dock-show-button-bar"
 
+#define GIMP_HELP_OPTIONAL_FEATURES_DIALOG        "gimp-optional-features-dialog"
 #define GIMP_HELP_UPDATE_DIALOG                   "gimp-update-dialog"
 #define GIMP_HELP_ABOUT_DIALOG                    "gimp-about-dialog"
 #define GIMP_HELP_ACTION_SEARCH_DIALOG            "gimp-action-search-dialog"

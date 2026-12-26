@@ -346,6 +346,36 @@ GimpToolOptionsBar button.easy-mode:hover * {
   background-color: transparent;
 }
 
+/*  also in a window of its own, for the Legacy mode  */
+#gimp-reimagine-box .choices button {
+  min-height: 26px;
+  min-width:  20px;
+  padding:    1px 2px;
+}
+
+#gimp-reimagine-box .choices button label {
+  font-size: 90%;
+}
+
+#gimp-reimagine-box .choices button:checked {
+  background-image: none;
+  background-color: @accent-color;
+}
+
+#gimp-reimagine-box .choices button:checked label {
+  color: white;
+}
+
+#gimp-reimagine-box .heading {
+  font-weight: bold;
+  margin-top:  8px;
+}
+
+#gimp-reimagine-box .page-text {
+  color:  @dimmed-fg-color;
+  margin: 0px 6px 4px 6px;
+}
+
 #gimp-easy-file-bar button {
   min-height:       22px;
   margin:           0px;

@@ -87,6 +87,9 @@ void   layers_comps_cmd_callback              (GimpAction *action,
 void   layers_make_editable_cmd_callback      (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
+void   layers_reimagine_cmd_callback          (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
 
 void   layers_via_copy_cmd_callback           (GimpAction *action,
                                                GVariant   *value,

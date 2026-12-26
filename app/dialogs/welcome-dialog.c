@@ -20,6 +20,8 @@
 
 #include "config.h"
 
+#include <string.h>
+
 #include <gegl.h>
 #include <gtk/gtk.h>
 
@@ -52,12 +54,19 @@
 #include "gui/splash.h"
 
 #include "file-open-dialog.h"
+#include "gimp-updater.h"
+#include "gimp-updater-utils.h"
 #include "gimp-version.h"
+#include "optional-features.h"
 #include "preferences-dialog-utils.h"
 #include "welcome-dialog.h"
 #include "welcome-dialog-data.h"
 
 #include "gimp-intl.h"
+
+
+/* The title bar, the switcher of the pages and the buttons. */
+#define WELCOME_AROUND_PAGE 160
 
 
 static GtkWidget * welcome_dialog_new                (Gimp          *gimp,
@@ -84,6 +93,11 @@ static void   welcome_size_allocate                  (GtkWidget      *welcome_di
 static void   welcome_dialog_language_toggled        (GtkToggleButton *button,
                                                       GtkWidget      *hint);
 static void   welcome_dialog_add_languages           (GObject        *config,
+                                                      GtkWidget      *main_vbox);
+static void   welcome_dialog_add_features            (Gimp           *gimp,
+                                                      GtkWidget      *main_vbox);
+static gboolean
+              welcome_dialog_add_whats_new           (GtkWidget      *welcome_dialog,
                                                       GtkWidget      *main_vbox);
 static void   welcome_dialog_create_welcome_page     (Gimp           *gimp,
                                                       GimpConfig     *config,
@@ -589,6 +603,103 @@ welcome_dialog_add_languages (GObject   *config,
   g_free (chosen);
 }
 
+/*  What can be downloaded, so that everything is ready before it is needed  */
+static void
+welcome_dialog_add_features (Gimp      *gimp,
+                             GtkWidget *main_vbox)
+{
+  GtkWidget *frame = gimp_frame_new (_("Optional features"));
+
+  gtk_widget_set_margin_start (frame, 12);
+  gtk_widget_set_margin_end (frame, 12);
+  gtk_widget_set_margin_top (frame, 6);
+  gtk_box_pack_start (GTK_BOX (main_vbox), frame, FALSE, FALSE, 0);
+  gtk_widget_set_visible (frame, TRUE);
+
+  gtk_container_add (GTK_CONTAINER (frame), optional_features_list_new (gimp));
+
+}
+
+static void
+welcome_dialog_whats_new_seen (GtkWidget *dialog,
+                               gpointer   data)
+{
+  if (gimp_updater_get ())
+    gimp_updater_dismiss_whats_new (gimp_updater_get ());
+}
+
+/*  The notes may still be on their way  */
+static void
+welcome_dialog_update_whats_new (GimpUpdater *updater,
+                                 GtkWidget   *label)
+{
+  const gchar *notes = NULL;
+
+  if (gimp_updater_get_whats_new (updater, &notes) && notes && *notes)
+    {
+      gchar *markup = gimp_updater_notes_to_markup (notes);
+
+      if (strcmp (markup, gtk_label_get_label (GTK_LABEL (label))))
+        gtk_label_set_markup (GTK_LABEL (label), markup);
+
+      g_free (markup);
+      gtk_widget_set_visible (gtk_widget_get_ancestor (label, GTK_TYPE_SCROLLED_WINDOW),
+                              TRUE);
+    }
+}
+
+/*  Returns FALSE if this is not the first start of a new version  */
+static gboolean
+welcome_dialog_add_whats_new (GtkWidget *welcome_dialog,
+                              GtkWidget *main_vbox)
+{
+  GimpUpdater *updater = gimp_updater_get ();
+  const gchar *version = updater ? gimp_updater_get_whats_new (updater, NULL) : NULL;
+  GtkWidget   *widget;
+  GtkWidget   *scrolled;
+  gchar       *text;
+
+  if (! version)
+    return FALSE;
+
+  text   = g_strdup_printf (_("GIMPCraft %s is installed"), version);
+  widget = gtk_label_new (text);
+  g_free (text);
+  gtk_style_context_add_class (gtk_widget_get_style_context (widget), "title-3");
+  gtk_box_pack_start (GTK_BOX (main_vbox), widget, FALSE, FALSE, 0);
+  gtk_widget_set_visible (widget, TRUE);
+
+  scrolled = gtk_scrolled_window_new (NULL, NULL);
+  gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (scrolled),
+                                       GTK_SHADOW_IN);
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
+                                  GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_widget_set_size_request (scrolled, -1, 130);
+  gtk_widget_set_margin_start (scrolled, 12);
+  gtk_widget_set_margin_end (scrolled, 12);
+  gtk_widget_set_margin_bottom (scrolled, 6);
+  gtk_box_pack_start (GTK_BOX (main_vbox), scrolled, TRUE, TRUE, 0);
+
+  widget = gtk_label_new (NULL);
+  gtk_label_set_xalign (GTK_LABEL (widget), 0.0);
+  gtk_label_set_yalign (GTK_LABEL (widget), 0.0);
+  gtk_label_set_line_wrap (GTK_LABEL (widget), TRUE);
+  gtk_label_set_max_width_chars (GTK_LABEL (widget), 60);
+  g_object_set (widget, "margin", 8, NULL);
+  gtk_container_add (GTK_CONTAINER (scrolled), widget);
+  gtk_widget_set_visible (widget, TRUE);
+
+  welcome_dialog_update_whats_new (updater, widget);
+  g_signal_connect_object (updater, "changed",
+                           G_CALLBACK (welcome_dialog_update_whats_new),
+                           widget, 0);
+  g_signal_connect (welcome_dialog, "destroy",
+                    G_CALLBACK (welcome_dialog_whats_new_seen),
+                    NULL);
+
+  return TRUE;
+}
+
 static void
 welcome_dialog_create_welcome_page (Gimp       *gimp,
                                     GimpConfig *config,
@@ -620,6 +731,11 @@ welcome_dialog_create_welcome_page (Gimp       *gimp,
                     image);
 
   welcome_dialog_add_languages (G_OBJECT (config), main_vbox);
+  welcome_dialog_add_features (gimp, main_vbox);
+
+  /*  the first time after an update  */
+  if (welcome_dialog_add_whats_new (welcome_dialog, main_vbox))
+    return;
 
   /* Welcome title. */
   grid = gtk_grid_new ();
@@ -1633,6 +1749,7 @@ welcome_size_allocate (GtkWidget     *welcome_dialog,
   GdkWindow     *gdk_window;
   GdkRectangle   workarea;
   gint           image_width;
+  gint           image_height;
 
   gdk_window = gtk_widget_get_window (welcome_dialog);
   if (gdk_window)
@@ -1661,6 +1778,9 @@ welcome_size_allocate (GtkWidget     *welcome_dialog,
    */
   image_width = MIN (image_width, 1920);
 
+  /*  what is below it should not need a scrollbar  */
+  image_height = workarea.height / 4;
+
   splash_file = splash_get_picture ();
   if (splash_file)
     g_object_ref (splash_file);
@@ -1668,7 +1788,7 @@ welcome_size_allocate (GtkWidget     *welcome_dialog,
     splash_file = gimp_data_directory_file ("images", "gimp-splash.png", NULL);
 
   pixbuf = gdk_pixbuf_new_from_file_at_scale (g_file_peek_path (splash_file),
-                                              image_width, -1,
+                                              image_width, image_height,
                                               TRUE, &error);
   if (pixbuf)
     {
@@ -1694,10 +1814,16 @@ welcome_scrollable_resize (gpointer data)
     {
       GtkWidget *prefs_box = g_object_get_data (G_OBJECT (welcome_dialog), "prefs-box");
       GtkWidget *main_vbox = g_object_get_data (G_OBJECT (welcome_dialog), "welcome-vbox");
+      GdkRectangle workarea;
 
       /* Make the first page scrollable to prevent height issues on
        * smaller screens */
       gimp_prefs_box_set_page_scrollable (GIMP_PREFS_BOX (prefs_box), main_vbox, TRUE);
+
+      /* All of the height there is, except for the buttons around it. */
+      gdk_monitor_get_workarea (gimp_widget_get_monitor (welcome_dialog), &workarea);
+      gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (gtk_widget_get_ancestor (main_vbox, GTK_TYPE_SCROLLED_WINDOW)),
+                                                  MAX (200, workarea.height - WELCOME_AROUND_PAGE));
 
       gtk_widget_queue_resize (GTK_WIDGET (welcome_dialog));
     }

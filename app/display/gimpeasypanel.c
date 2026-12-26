@@ -22,7 +22,8 @@
  * related: app/display/gimptooloptionsbar.c (shows fewer options in Easy Mode)
  *          app/display/gimpeasyauto.c,
  *          app/display/gimpeasyportrait.c, gimpeasyfaces.c, gimpeasylooks.c,
- *          gimpeasytitles.c, gimpeasyblur.c, gimpeasystickers.c —
+ *          gimpeasytitles.c, gimpeasyblur.c, gimpeasystickers.c,
+ *          gimpreimaginebox.c —
  *          the pages which are more than cards
  * rules:   This is only another way to reach the same tools and actions, on the
  *          same image and with the same undo. Never keep a state of its own.
@@ -90,6 +91,7 @@
 #include "gimpeasystickers.h"
 #include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
+#include "gimpreimaginebox.h"
 
 #include "gimp-intl.h"
 
@@ -196,6 +198,10 @@ static const Job start_jobs[] =
   { JOB_ACTION, "file-save", GIMP_ICON_DOCUMENT_SAVE,
     N_("Save to continue later"),
     N_("Keeps the layers and texts, so that you can change them again") },
+  { JOB_HEADING, NULL, NULL, N_("More features") },
+  { JOB_ACTION, "dialogs-optional-features", "gimp-reimagine",
+    N_("Optional features"),
+    N_("Download the AI helpers you want, or remove them") },
   { JOB_HEADING, NULL, NULL, N_("Language") },
   { JOB_LANGUAGE },
   { JOB_END }
@@ -559,6 +565,16 @@ static const Job effect_jobs[] =
   { JOB_END }
 };
 
+static const Job reimagine_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_reimagine_box_new },
+  { JOB_HEADING, NULL, NULL, N_("Only a part of it?") },
+  { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
+    N_("Put something else there"),
+    N_("Choose a place and say what you want, an AI draws it") },
+  { JOB_END }
+};
+
 static const Job sticker_jobs[] =
 {
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_stickers_new },
@@ -610,6 +626,9 @@ static const Page pages[] =
     N_("Click on what you like. Several work together."), face_jobs },
   { "effects", "gimp-effects",     N_("Looks"),
     N_("Give it another look"), effect_jobs },
+  { "reimagine", "gimp-reimagine", N_("Reimagine"),
+    N_("An AI draws a layer again, in another style or as you describe it"),
+    reimagine_jobs },
   { "retouch", "gimp-tool-heal",   N_("Retouch"),
     N_("Repair and clean up"), retouch_jobs },
   { "cut-out", "gimp-tool-object-select", N_("Cut Out"),

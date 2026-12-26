@@ -36,6 +36,7 @@ apptests_links += libapptestutils
 # proper way.
 app_tests = [
   'adjustment-layer',
+  'ai-results',
   'color-warper',
   'auto-edit',
   'editable',

@@ -175,6 +175,7 @@
           <attribute name="hidden-when">macos-menubar</attribute>
           <attribute name="action">app.dialogs-keyboard-shortcuts</attribute>
         </item>
+        <item><attribute name="action">app.dialogs-optional-features</attribute></item>
         <item>
           <attribute name="hidden-when">macos-menubar</attribute>
           <attribute name="action">app.dialogs-preferences</attribute>
@@ -434,6 +435,7 @@
         </submenu>
         <item><attribute name="action">app.layers-comps</attribute></item>
         <item><attribute name="action">app.layers-make-editable</attribute></item>
+        <item><attribute name="action">app.layers-reimagine</attribute></item>
       </section>
       <section>
         <attribute name="section-name" translatable="no">Crop</attribute>

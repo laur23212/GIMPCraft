@@ -4,8 +4,10 @@ python_plugins += {
     'local-ai/local-ai.py',
     'local-ai/qwen_engine.py',
     'local-ai/ai_fill.py',
+    'local-ai/ai_reimagine.py',
     'local-ai/fill_engine.py',
     'local-ai/gimp_ops.py',
+    'local-ai/local_downloads.py',
   ],
 }
 
@@ -15,5 +17,8 @@ if not meson.is_cross_build() and python.found()
        suite: 'plug-ins', timeout: 120)
   test('local-ai-fill-engine', python,
        args: files('test-fill-engine.py'),
+       suite: 'plug-ins', timeout: 120)
+  test('local-ai-downloads', python,
+       args: files('test-local-downloads.py'),
        suite: 'plug-ins', timeout: 120)
 endif

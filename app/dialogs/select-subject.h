@@ -33,3 +33,12 @@ void   select_subject_start (GimpDisplay    *display,
                              GeglBuffer     *guide,
                              GimpChannelOps  operation,
                              gboolean        fine);
+
+/*  For the list of optional features  */
+void     select_subject_get_download    (gint64        *needed,
+                                         gint64        *installed);
+gboolean select_subject_download_now    (gint          *megabytes,
+                                         GCancellable  *cancellable,
+                                         GError       **error);
+gboolean select_subject_remove_download (GError       **error);
+gboolean select_subject_is_busy         (void);

@@ -90,6 +90,7 @@
       </section>
       <section>
         <item><attribute name="action">app.filters-layer-style</attribute></item>
+        <item><attribute name="action">app.layers-reimagine</attribute></item>
         <item><attribute name="action">app.layers-clipping-mask</attribute></item>
       </section>
       <section>

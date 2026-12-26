@@ -81,10 +81,12 @@
 #include "input-devices-dialog.h"
 #include "keyboard-shortcuts-dialog.h"
 #include "module-dialog.h"
+#include "optional-features.h"
 #include "palette-import-dialog.h"
 #include "preferences-dialog.h"
 #include "quit-dialog.h"
 #include "template-gallery-dialog.h"
+#include "reimagine-dialog.h"
 #include "tips-dialog.h"
 #include "update-dialog.h"
 #include "welcome-dialog.h"
@@ -229,6 +231,24 @@ dialogs_update_get (GimpDialogFactory *factory,
                     gint               view_size)
 {
   return update_dialog_create (context->gimp);
+}
+
+GtkWidget *
+dialogs_optional_features_get (GimpDialogFactory *factory,
+                               GimpContext       *context,
+                               GimpUIManager     *ui_manager,
+                               gint               view_size)
+{
+  return optional_features_dialog_create (context->gimp);
+}
+
+GtkWidget *
+dialogs_reimagine_get (GimpDialogFactory *factory,
+                       GimpContext       *context,
+                       GimpUIManager     *ui_manager,
+                       gint               view_size)
+{
+  return reimagine_dialog_create (context->gimp);
 }
 
 GtkWidget *

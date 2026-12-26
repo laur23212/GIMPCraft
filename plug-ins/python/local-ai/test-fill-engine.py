@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -21,6 +22,9 @@ json.dump(a, open(os.path.join(os.path.dirname(a[0]), 'args.json'), 'w'))
 if 'fail' in a[a.index('-p') + 1]:
     print('[ERROR] out of memory'); sys.exit(1)
 steps = int(a[a.index('--steps') + 1])
+strength = float(a[a.index('--strength') + 1]) if '--strength' in a else 1
+if strength < 1:                # as in sd-cli's image.cpp
+    steps = min(steps - 1, int(steps * strength)) + 1
 print('|==| 10/10 - loading')
 for i in range(int(a[a.index('-b') + 1])):
     for step in range(1, steps + 1):
@@ -49,6 +53,35 @@ class Geometry(unittest.TestCase):
     def test_small_selection_gets_context(self):
         _x, _y, w, h = self.check((3000, 2000, 3020, 2020), 6000, 4000)
         self.assertEqual((w, h), (fe.MIN_CROP, fe.MIN_CROP))
+
+
+    def test_whole_layer(self):
+        for width, height in ((6000, 4000), (100, 100), (3000, 20), (1, 1), (1080, 1920)):
+            for model in fe.MODELS.values():
+                w, h = fe.whole_size(width, height, model.area)
+                self.assertEqual((w % 16, h % 16), (0, 0))
+                self.assertTrue(256 <= w <= 2048 and 256 <= h <= 2048)
+        self.assertEqual(fe.whole_size(6000, 4000, 1024 * 1024), (1248, 832))
+
+
+class Prompts(unittest.TestCase):
+    def test_all_styles_and_amounts(self):
+        for model in fe.MODELS:
+            self.assertEqual(list(fe.MODELS[model].amounts), ['little', 'medium', 'lot'])
+            for style in fe.STYLES:
+                for amount in fe.MODELS[model].amounts:
+                    self.assertIn('a red hat', fe.reimagine_prompt(model, style, amount, ' a red hat. '))
+
+    def test_only_words(self):
+        self.assertEqual(fe.reimagine_prompt('sdxl', '', 'medium', 'a castle'), 'a castle')
+        self.assertTrue(fe.reimagine_prompt('flux', '', 'little', 'Make it a castle.').startswith('Make it a castle. Keep'))
+
+    def test_the_panel_has_the_same_styles(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..',
+                            'app', 'display', 'gimpreimaginebox.c')
+        with open(path, encoding='utf-8') as f:
+            panel = re.findall(r'^  \{ "(\w+)", +N_\("([^"]+)"\), +(?:TRUE|FALSE)', f.read(), re.M)
+        self.assertEqual(panel, [(key, style[0]) for key, style in fe.STYLES.items()])
 
 
 class Engine(unittest.TestCase):
@@ -108,6 +141,30 @@ class Engine(unittest.TestCase):
                 args = json.load(f)
             self.assertEqual(args[args.index('-p') + 1], model.empty)
             self.assertEqual('-r' in args, model.edits)
+
+    @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
+    def test_reimagine(self):
+        for key, model in fe.MODELS.items():
+            self.install(key)
+            for name, amount in model.amounts.items():
+                seen = []
+                out = fe.Filler(self.own).reimagine(key, 'p.png', (512, 768), 'oil', name, '', 2, 7, self.own,
+                                                    seen.append)
+                self.assertEqual(len(out), 2)
+                self.assertEqual((len(seen) > 0, seen[-1]), (True, 1.0))
+                self.assertEqual(seen, sorted(seen))
+                with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
+                    args = json.load(f)
+                self.assertEqual(('-i' in args, '-r' in args, '--mask' in args), (amount.start, model.edits, False))
+                self.assertEqual(args.count('--steps'), 1)
+
+    def test_a_small_card_gets_the_small_model(self):
+        for vram, model in ((0, 'flux'), (4, 'dreamshaper'), (8, 'flux')):
+            with mock.patch.object(qe, 'vram_gb', return_value=vram):
+                self.assertEqual(fe.recommend_model(self.own), model)
+        self.install('sdxl')
+        with mock.patch.object(qe, 'vram_gb', return_value=4):
+            self.assertEqual(fe.recommend_model(self.own), 'sdxl')
 
     @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
     def test_failure_says_why(self):

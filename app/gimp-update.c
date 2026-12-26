@@ -484,7 +484,8 @@ gimp_update_auto_check (GimpCoreConfig *config,
     {
 #ifndef GIMP_CONSOLE_COMPILATION
       /* Display the welcome dialog only the first time after GIMPCraft
-       * was installed, and not after an update. Otherwise, if the user
+       * was installed. After an update, gimp_updater_startup() does it.
+       * Otherwise, if the user
        * has set the welcome dialog to always appear on load, show the
        * Create page on start.
        * The only exception is if they intentionally opened GIMP with

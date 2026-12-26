@@ -76,6 +76,7 @@
 #include "text/gimptextlayer.h"
 
 #include "widgets/gimpaction.h"
+#include "widgets/gimpdialogfactory.h"
 #include "widgets/gimpdock.h"
 #include "widgets/gimphelp-ids.h"
 #include "widgets/gimpopendialog.h"
@@ -895,6 +896,20 @@ layers_make_editable_cmd_callback (GimpAction *action,
 
   /*  a neural network draws what was hidden, it asks before its download  */
   remove_object_get_model (display, layers_make_editable);
+}
+
+void
+layers_reimagine_cmd_callback (GimpAction *action,
+                               GVariant   *value,
+                               gpointer    data)
+{
+  GtkWidget *widget;
+  return_if_no_widget (widget, data);
+
+  gimp_dialog_factory_dialog_new (gimp_dialog_factory_get_singleton (),
+                                  gimp_widget_get_monitor (widget),
+                                  NULL, widget,
+                                  "gimp-reimagine-dialog", -1, TRUE);
 }
 
 void

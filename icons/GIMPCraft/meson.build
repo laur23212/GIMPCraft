@@ -37,6 +37,7 @@ icons = [
   'scalable/gimp-navigation-symbolic.svg',
   'scalable/gimp-paths-symbolic.svg',
   'scalable/gimp-portrait-symbolic.svg',
+  'scalable/gimp-reimagine-symbolic.svg',
   'scalable/gimp-selection-add-symbolic.svg',
   'scalable/gimp-selection-intersect-symbolic.svg',
   'scalable/gimp-selection-replace-symbolic.svg',

@@ -37,3 +37,17 @@ void   remove_object_start     (GimpDisplay           *display,
 /*  Asks before a download. Only calls @func while @display is open  */
 void   remove_object_get_model (GimpDisplay           *display,
                                 RemoveObjectModelFunc  func);
+
+/*  For the list of optional features. @reimagine is the AI, else what continues
+ *  the surroundings
+ */
+void     remove_object_get_download    (gboolean       reimagine,
+                                        gint64        *needed,
+                                        gint64        *installed);
+gboolean remove_object_download_now    (gboolean       reimagine,
+                                        gint          *megabytes,
+                                        GCancellable  *cancellable,
+                                        GError       **error);
+gboolean remove_object_remove_download (gboolean       reimagine,
+                                        GError       **error);
+gboolean remove_object_is_busy         (void);

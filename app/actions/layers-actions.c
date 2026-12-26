@@ -157,6 +157,13 @@ static const GimpActionEntry layers_actions[] =
     layers_make_editable_cmd_callback,
     GIMP_HELP_LAYER_MAKE_EDITABLE },
 
+  { "layers-reimagine", "gimp-reimagine",
+    NC_("layers-action", "AI Rei_magine..."), NULL, { NULL },
+    NC_("layers-action",
+        "Let an AI on this computer draw a layer again, in another style or from a description"),
+    layers_reimagine_cmd_callback,
+    GIMP_HELP_LAYER_REIMAGINE },
+
   { "layers-comps", GIMP_ICON_DIALOG_LAYERS,
     NC_("layers-action", "Layer Com_ps..."), NULL, { NULL },
     NC_("layers-action",
@@ -1344,6 +1351,7 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-luminosity-masks", image && !fs);
   SET_SENSITIVE ("layers-comps",            image);
   SET_SENSITIVE ("layers-make-editable",    image && !fs);
+  SET_SENSITIVE ("layers-reimagine",        image);
 
   for (gint i = 0; i < G_N_ELEMENTS (layers_adjustment_actions); i++)
     {

@@ -33,13 +33,16 @@ from gi.repository import GLib
 from gi.repository import GObject
 
 import ai_fill
+import ai_reimagine
 import gimp_ops
+import local_downloads
 import qwen_engine
 
 def N_(message): return message
 def _(message): return GLib.dgettext(None, message)
 
 PROC_NAME = 'python-fu-local-ai'
+FEATURES_PROC_NAME = 'python-fu-local-ai-features'
 MAX_ROUNDS = 6
 KEEP_MESSAGES = 12
 
@@ -392,16 +395,56 @@ def local_ai(procedure, run_mode, image, drawables, config, data):
     return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
 
 
+def features(procedure, config, data):
+    """For the list of optional features, app/dialogs/optional-features.c."""
+    own_dir, feature = ai_fill.own_dir(), config.get_property('feature')
+    action = config.get_property('action')
+    try:
+        if feature not in local_downloads.FEATURES or action not in ('status', 'install', 'remove'):
+            raise qwen_engine.LocalAiError(_("There is no such feature or action."))
+        if action == 'install':
+            Gimp.progress_init(_("Downloading..."))     # from here on it can be canceled
+            local_downloads.install(own_dir, feature, Gimp.progress_update, lambda: False)
+        elif action == 'remove':
+            local_downloads.remove(own_dir, feature)
+        needed, installed, name = local_downloads.status(own_dir, feature)
+    except (qwen_engine.LocalAiError, OSError, ValueError) as error:
+        return procedure.new_return_values(Gimp.PDBStatusType.EXECUTION_ERROR,
+                                           GLib.Error.new_literal(Gimp.PlugIn.error_quark(), str(error), 0))
+    values = procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
+    for position, (kind, value) in enumerate(((GObject.TYPE_INT, needed), (GObject.TYPE_INT, installed),
+                                              (GObject.TYPE_STRING, name)), 1):
+        values.remove(position)
+        values.insert(position, GObject.Value(kind, value))
+    return values
+
+
 class LocalAi(Gimp.PlugIn):
     def do_set_i18n(self, procname):
         return True, 'gimp30-python', None
 
     def do_query_procedures(self):
-        return [PROC_NAME, ai_fill.PROC_NAME]
+        return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, FEATURES_PROC_NAME]
 
     def do_create_procedure(self, name):
         if name == ai_fill.PROC_NAME:
             return ai_fill.create_procedure(self)
+        if name == ai_reimagine.PROC_NAME:
+            return ai_reimagine.create_procedure(self)
+        if name == FEATURES_PROC_NAME:
+            procedure = Gimp.Procedure.new(self, name, Gimp.PDBProcType.PLUGIN, features, None)
+            procedure.set_documentation(_("Download or remove what Local AI needs"),
+                                        _("Only for the list of optional features."), name)
+            procedure.set_attribution('GIMPCraft', 'GIMPCraft', '2026')
+            flags = GObject.ParamFlags.READWRITE
+            procedure.add_string_argument('feature', _("_Feature"), ', '.join(local_downloads.FEATURES), '', flags)
+            procedure.add_string_argument('action', _("_Action"), 'status, install, remove', 'status', flags)
+            procedure.add_int_return_value('needed', _("Needed"), _("Megabytes to download, 0 if it is ready"),
+                                           0, 2 ** 31 - 1, 0, flags)
+            procedure.add_int_return_value('installed', _("Installed"), _("Megabytes GIMPCraft has downloaded"),
+                                           0, 2 ** 31 - 1, 0, flags)
+            procedure.add_string_return_value('name', _("Name"), _("The model"), '', flags)
+            return procedure
         procedure = Gimp.ImageProcedure.new(self, name, Gimp.PDBProcType.PLUGIN, local_ai, None)
         procedure.set_sensitivity_mask(Gimp.ProcedureSensitivityMask.DRAWABLE |
                                        Gimp.ProcedureSensitivityMask.DRAWABLES |

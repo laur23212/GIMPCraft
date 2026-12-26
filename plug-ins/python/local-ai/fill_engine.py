@@ -11,7 +11,7 @@
 #   You should have received a copy of the GNU General Public License
 #   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Runs the image models behind AI Fill, on this computer. Does not use GIMP.
+"""Runs the image models behind AI Fill and AI Reimagine, on this computer. Does not use GIMP.
 
 The person picks one of MODELS. All of them are run by one program, stable-diffusion.cpp's sd-cli, so
 there is no Python environment or server to set up. Files that are already on this computer are used
@@ -65,7 +65,25 @@ SD_NEGATIVE = ['-n', 'text, watermark, frame, blurry, deformed, low quality']
 
 # files: {sd-cli option: PARTS key}. edits: also give the model the picture as it is, to work from.
 # area: pixels it works on; more is slower and needs more memory. empty: the prompt that removes.
-Model = collections.namedtuple('Model', 'title about files edits area steps options empty')
+# amounts: how much AI Reimagine changes, see Amount.
+Model = collections.namedtuple('Model', 'title about files edits area steps options empty amounts')
+
+# start: begin from the picture with noise on it, instead of only from noise. steps: how many are really
+# done, for the progress. options: more noise at the start keeps less of the picture.
+Amount = collections.namedtuple('Amount', 'start steps options')
+
+# FLUX sees the picture anyway. These are its noise levels, from the first step to none.
+FLUX_AMOUNTS = {
+    'little': Amount(True, 4, ['--steps', '4', '--sigmas', '0.72,0.58,0.42,0.22,0', '--strength', '1']),
+    'medium': Amount(True, 4, ['--steps', '4', '--sigmas', '0.9,0.79,0.62,0.37,0', '--strength', '1']),
+    'lot': Amount(False, 4, ['--steps', '4']),
+}
+# The others only have what is left of the picture below the noise. sd-cli does one step more than its share.
+SD_AMOUNTS = {
+    'little': Amount(True, 11, ['--steps', '25', '--strength', '0.4']),
+    'medium': Amount(True, 16, ['--steps', '25', '--strength', '0.6']),
+    'lot': Amount(True, 21, ['--steps', '25', '--strength', '0.8']),
+}
 
 MODELS = {
     'flux': Model(
@@ -73,22 +91,52 @@ MODELS = {
         {'--diffusion-model': 'flux', '--llm': 'qwen', '--vae': 'flux-vae'}, True, 1024 * 1024, 4,
         ['--cfg-scale', '1', '--sampling-method', 'euler'],
         'Remove the object. Fill the area with the background that surrounds it, '
-        'continuing its textures, lines and light.'),
+        'continuing its textures, lines and light.', FLUX_AMOUNTS),
     'sdxl': Model(
         'SDXL Inpainting', N_("An older model made for filling. For graphics cards with 8 GB."),
         {'--diffusion-model': 'sdxl-unet', '--clip_l': 'sdxl-clip-l', '--clip_g': 'sdxl-clip-g',
          '--vae': 'sdxl-vae'}, False, 1024 * 1024, 25,
         ['--cfg-scale', '6', '--sampling-method', 'dpm++2m', '--scheduler', 'karras'] + SD_NEGATIVE,
-        'empty background, seamless continuation of the surroundings'),
+        'empty background, seamless continuation of the surroundings', SD_AMOUNTS),
     'dreamshaper': Model(
         'DreamShaper 8 Inpainting', N_("The smallest and fastest. For graphics cards with 4 GB."),
         {'--diffusion-model': 'dreamshaper-unet', '--clip_l': 'dreamshaper-clip', '--vae': 'dreamshaper-vae'},
         False, 640 * 640, 25,
         ['--cfg-scale', '6', '--sampling-method', 'dpm++2m', '--scheduler', 'karras'] + SD_NEGATIVE,
-        'empty background, seamless continuation of the surroundings'),
+        'empty background, seamless continuation of the surroundings', SD_AMOUNTS),
+}
+
+# What AI Reimagine can make of a layer: (title, for a model that edits, for one that only knows descriptions).
+# The keys and their order are the same in app/display/gimpreimaginebox.c.
+STYLES = {
+    'fresh': (N_("Fresh version"), 'as a more beautiful photo with better light and richer detail',
+              'beautiful photo, perfect light, rich detail'),
+    'sunset': (N_("Sunset"), 'as a photo at sunset, with warm golden light and long shadows',
+               'photo at sunset, warm golden light, long shadows'),
+    'night': (N_("Night"), 'as a photo at night, with a dark sky and glowing lights',
+              'photo at night, dark sky, glowing lights'),
+    'winter': (N_("Winter"), 'as a photo in winter, with snow on everything', 'photo in winter, snow everywhere'),
+    'watercolor': (N_("Watercolor"), 'as a watercolor painting with soft washes on textured paper',
+                   'watercolor painting, soft washes, textured paper'),
+    'oil': (N_("Oil painting"), 'as an oil painting with thick visible brush strokes',
+            'oil painting, thick brush strokes, canvas'),
+    'pencil': (N_("Pencil"), 'as a detailed pencil drawing on white paper',
+               'detailed pencil drawing, graphite on white paper'),
+    'anime': (N_("Anime"), 'as a frame of an anime film, with clean lines and painted backgrounds',
+              'anime style, clean lines, painted background'),
+    'comic': (N_("Comic"), 'as a comic book panel with bold ink outlines and flat colors',
+              'comic book panel, bold ink outlines, flat colors'),
+    '3d': (N_("3D film"), 'as a frame of a 3D animated film, with soft light and rounded shapes',
+           '3D animated film, soft light, rounded shapes'),
+    'clay': (N_("Clay"), 'as a scene made of modeling clay, photographed in a studio',
+             'scene made of modeling clay, stop motion, studio light'),
+    'neon': (N_("Neon city"), 'as a futuristic scene lit by neon signs, with reflections on wet ground',
+             'futuristic, neon lights, reflections on wet ground'),
 }
 
 MIN_CROP = 512
+MIN_SIDE = 256
+MAX_SIDE = 2048
 MAX_UPSCALE = 2.0
 
 
@@ -111,6 +159,29 @@ def crop_for(bounds, width, height, area):
     y, h = span(y1, y2, height)
     scale = min(MAX_UPSCALE, math.sqrt(area / (w * h)))
     return x, y, w, h, max(64, round(w * scale / 16) * 16), max(64, round(h * scale / 16) * 16)
+
+
+def whole_size(width, height, area):
+    """The size to draw a whole layer at. Very long ones get another shape, and get theirs back afterwards."""
+    scale = math.sqrt(area / (width * height))
+    return tuple(max(MIN_SIDE, min(MAX_SIDE, round(side * scale / 16) * 16)) for side in (width, height))
+
+
+def reimagine_prompt(model, style, amount, text):
+    """What to ask the model for. text is what the person wrote, style one of STYLES or empty."""
+    text = text.strip().rstrip('.')
+    _title, edit, tags = STYLES[style] if style else ('', '', '')
+    if not MODELS[model].edits:
+        return ', '.join(filter(None, [text, tags]))
+    if edit:
+        ask = 'Redraw this picture %s.' % edit
+        if text:
+            ask += ' %s.' % text
+    else:
+        ask = '%s.' % text
+    return ask + {'little': ' Keep every person, object, pose and the composition exactly as they are.',
+                  'medium': ' Keep the same subjects, poses and composition.',
+                  'lot': ' Keep the main subject recognizable, and be free with everything else.'}[amount]
 
 
 # ---- What is on this computer -----------------------------------------------
@@ -166,6 +237,12 @@ def pick_model(own_dir):
         saved = None
     installed = [key for key in MODELS if not missing(own_dir, key)[0]]
     return saved if saved in installed else (installed or list(MODELS))[0]
+
+
+def recommend_model(own_dir):
+    """For who has none yet: the best one that this graphics card can run."""
+    model = pick_model(own_dir)
+    return 'dreamshaper' if missing(own_dir, model)[0] and 0 < qe.vram_gb() < 7 else model
 
 
 def save_choice(own_dir, model):
@@ -239,21 +316,34 @@ class Filler:
 
     def run(self, model, picture, mask, size, prompt, count, seed, folder, progress=lambda fraction: None):
         """picture and mask are PNG files in folder; white in mask is what to fill. Returns PNG paths."""
+        steps = MODELS[model].steps
+        return self._run(model, [('-i', picture), ('--mask', mask)], picture, size,
+                         prompt.strip() or MODELS[model].empty, ['--steps', str(steps), '--strength', '1'], steps,
+                         count, seed, folder, progress)
+
+    def reimagine(self, model, picture, size, style, amount, text, count, seed, folder,
+                  progress=lambda fraction: None):
+        """The whole picture again. Returns PNG paths."""
+        how = MODELS[model].amounts[amount]
+        return self._run(model, [('-i', picture)] if how.start else [], picture, size,
+                         reimagine_prompt(model, style, amount, text), how.options, how.steps,
+                         count, seed, folder, progress)
+
+    def _run(self, model, paths, picture, size, prompt, options, steps, count, seed, folder, progress):
         self._stopping.clear()
         engine, here = find_engine(self.own_dir), find_parts(self.own_dir)
         if missing(self.own_dir, model)[0]:
             raise LocalAiError('The image model is not installed.')
         model = MODELS[model]
-        paths = [(option, here[name]) for option, name in model.files.items()]
-        paths += [('-i', picture), ('--mask', mask), ('-o', os.path.join(folder, 'fill-%d.png'))]
+        paths = [(option, here[name]) for option, name in model.files.items()] + paths
+        paths.append(('-o', os.path.join(folder, 'fill-%d.png')))
         if model.edits:
             paths.append(('-r', picture))
         args = [engine]
         for option, path in paths:
             args += [option, _plain_path(path, self.own_dir)]
-        args += ['-p', prompt.strip() or model.empty, '-W', str(size[0]), '-H', str(size[1]),
-                 '-b', str(count), '-s', str(seed), '--steps', str(model.steps), '--strength', '1',
-                 '--diffusion-fa', '--offload-to-cpu'] + model.options
+        args += ['-p', prompt, '-W', str(size[0]), '-H', str(size[1]), '-b', str(count), '-s', str(seed),
+                 '--diffusion-fa', '--offload-to-cpu'] + options + model.options
         more = qe._no_window()
         if not qe.WINDOWS:
             more['preexec_fn'] = qe._set_pdeathsig
@@ -271,11 +361,11 @@ class Filler:
                 log.write(block)
                 tail = (tail + block)[-4000:]
                 pending += block                # the progress bar: "|=====>   | 2/4 - 1.21s/it"
-                steps = list(re.finditer(rb'\b[1-9]\d*/%d - ' % model.steps, pending))
-                if steps:
-                    done += len(steps)
-                    pending = pending[steps[-1].end():]
-                    progress(min(1.0, done / (model.steps * count)))
+                seen = list(re.finditer(rb'\b[1-9]\d*/%d - ' % steps, pending))
+                if seen:
+                    done += len(seen)
+                    pending = pending[seen[-1].end():]
+                    progress(min(1.0, done / (steps * count)))
                 pending = pending[-200:]
             self._process.stdout.close()
             code = self._process.wait()
