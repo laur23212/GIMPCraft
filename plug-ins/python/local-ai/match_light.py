@@ -10,9 +10,10 @@
 #
 #   You should have received a copy of the GNU General Public License
 #   along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Gives what an AI has drawn the light and color of the photo around it. Does not use GIMP.
+"""Gives what an AI has drawn the light and color of the photo around it, and hides from it what it is to take
+away. Does not use GIMP.
 
-exports: SIZE, correction()
+exports: SIZE, correction(), HIDDEN_SIZE, surroundings()
 used_by: ai_fill.py
 rules:   Around the hole the AI should have left the photo as it was. How much it is off there tells how much it
          is off in the hole as well. What it has drawn in there is not compared with anything.
@@ -23,6 +24,7 @@ import array
 
 SIZE = 64               # of the small pictures. A wrong light is never small
 LIMIT = 0.15            # more is not a wrong light, but another picture
+HIDDEN_SIZE = 256       # of the longer side of what covers something, it is only a blur
 
 
 def _halve(values, weights, size):
@@ -97,3 +99,51 @@ def correction(photo, drawn, mask):
     if max(map(abs, values)) < 0.004:
         return None
     return array.array('f', _smooth(_spread(values, weights, SIZE), SIZE))
+
+
+def _cover(values, weights, width, height):
+    """Fills what is not known from around it, for pictures of any shape."""
+    if all(weight >= 1 for weight in weights) or (width == 1 and height == 1):
+        return values
+    half_width, half_height = (width + 1) // 2, (height + 1) // 2
+    small, known = [0.0] * (half_width * half_height * 3), [0.0] * (half_width * half_height)
+    for y in range(half_height):
+        for x in range(half_width):
+            cells = [j * width + i for j in range(2 * y, min(2 * y + 2, height))
+                     for i in range(2 * x, min(2 * x + 2, width))]
+            total = sum(weights[cell] for cell in cells)
+            if total > 0:
+                target = y * half_width + x
+                known[target] = min(1.0, total)
+                for c in range(3):
+                    small[3 * target + c] = sum(values[3 * cell + c] * weights[cell] for cell in cells) / total
+    small = _cover(small, known, half_width, half_height)
+    filled = list(values)
+    for y in range(height):
+        v = min(max((y - 0.5) / 2, 0.0), half_height - 1.0)
+        y0 = int(v)
+        y1, v = min(y0 + 1, half_height - 1), v - y0
+        for x in range(width):
+            pixel = y * width + x
+            if weights[pixel] >= 1:
+                continue
+            u = min(max((x - 0.5) / 2, 0.0), half_width - 1.0)
+            x0 = int(u)
+            x1, u = min(x0 + 1, half_width - 1), u - x0
+            for c in range(3):
+                top = small[3 * (y0 * half_width + x0) + c] * (1 - u) + small[3 * (y0 * half_width + x1) + c] * u
+                low = small[3 * (y1 * half_width + x0) + c] * (1 - u) + small[3 * (y1 * half_width + x1) + c] * u
+                filled[3 * pixel + c] = top * (1 - v) + low * v
+    return filled
+
+
+def surroundings(pixels, hole, width, height):
+    """The picture with the hole blurred shut, from what is around it only.
+
+    A model that is shown what it is to take away tends to draw it again. pixels is width * height * 3 floats,
+    hole width * height, 0 to 1. Returns an array of floats, or None if there is nothing to go by.
+    """
+    weights = [0.0 if value > 0.02 else 1.0 for value in hole]
+    if not any(weights):
+        return None
+    return array.array('f', _cover(list(pixels), weights, width, height))

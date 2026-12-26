@@ -85,7 +85,9 @@ class Job:
                 copy.convert_precision(Gimp.Precision.U8_NON_LINEAR)
             # A line drawn around something is seldom exact, and what is left of its edge shows.
             if self.removing:
-                Gimp.Selection.grow(copy, max(4, round(max(copy.get_width(), copy.get_height()) / 125)))
+                # Little: what is selected by a click is exact, and the neighbors must stay as they are.
+                Gimp.Selection.grow(copy, max(3, round(max(copy.get_width(), copy.get_height()) / 300)))
+                hidden = Gimp.Selection.save(copy)
             # From the selection itself: a channel made from it has other values at soft edges.
             self.mask = (copy if self.removing else self.image).get_selection().get_buffer().get(
                 Gegl.Rectangle.new(self.x, self.y, self.width, self.height), 1.0, MASK_FORMAT, Gegl.AbyssPolicy.NONE)
@@ -114,9 +116,55 @@ class Job:
                 copy.flatten()
             finally:
                 Gimp.context_pop()
+            if self.removing:
+                self._hide(copy, hidden)
             self._save(copy, 'picture.png')
         finally:
             copy.delete()
+
+    def _hide(self, copy, hidden):
+        """Blurs shut what is to be taken away, so the model cannot draw it again."""
+        width, height = self.size
+        scale = min(1.0, match_light.HIDDEN_SIZE / max(width, height))
+        small_width, small_height = max(1, round(width * scale)), max(1, round(height * scale))
+        area = Gegl.Rectangle.new(0, 0, width, height)
+        hole = hidden.get_buffer().get(area, 1.0, MASK_FORMAT, Gegl.AbyssPolicy.NONE)
+        copy.remove_channel(hidden)
+
+        small = copy.duplicate()
+        try:
+            small.undo_disable()
+            channel = Gimp.Channel.new(small, 'hole', width, height, 50, Gegl.Color.new('black'))
+            small.insert_channel(channel, None, 0)
+            channel.get_buffer().set(area, MASK_FORMAT, hole)
+            channel.get_buffer().flush()
+            small.scale(small_width, small_height)
+            everything = Gegl.Rectangle.new(0, 0, small_width, small_height)
+            pixels, known = (array.array('f', drawable.get_buffer().get(everything, 1.0, format_name,
+                                                                        Gegl.AbyssPolicy.NONE))
+                             for drawable, format_name in ((small.get_layers()[0], "R'G'B' float"),
+                                                           (small.get_channels()[0], MASK_FORMAT)))
+        finally:
+            small.delete()
+
+        blur = match_light.surroundings(pixels, known, small_width, small_height)
+        if not blur:
+            return
+        cover = Gimp.Layer.new(copy, 'cover', small_width, small_height, Gimp.ImageType.RGB_IMAGE, 100,
+                               Gimp.LayerMode.NORMAL)
+        buffer = cover.get_buffer()
+        buffer.set(Gegl.Rectangle.new(0, 0, small_width, small_height), "R'G'B' float", blur.tobytes())
+        buffer.flush()
+        copy.insert_layer(cover, None, 0)
+        cover.scale(width, height, False)
+        cover.set_offsets(0, 0)
+        mask = cover.create_mask(Gimp.AddMaskType.BLACK)
+        cover.add_mask(mask)
+        buffer = mask.get_buffer()
+        buffer.set(area, MASK_FORMAT, hole)
+        buffer.flush()
+        mask.update(0, 0, width, height)
+        copy.merge_down(cover, Gimp.MergeType.CLIP_TO_BOTTOM_LAYER)
 
     def _save(self, image, name):
         if not Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image,

@@ -62,6 +62,9 @@ void            gimp_ai_results_set_original (GimpAiResults     *results,
                                               GimpLayer         *original);
 GimpLayer     * gimp_ai_results_get_original (GimpAiResults     *results);
 
+/*  Are there some to choose from, neither kept nor discarded?  */
+gboolean        gimp_ai_results_pending      (GimpAiResults     *results);
+
 /*  Is it one of them, and not kept yet?  */
 gboolean        gimp_ai_results_has_layer    (GimpAiResults     *results,
                                               GimpLayer         *layer);

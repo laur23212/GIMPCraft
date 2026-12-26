@@ -404,6 +404,21 @@ gimp_ai_results_update (GimpAiResults *results,
   g_list_free (choices);
 }
 
+gboolean
+gimp_ai_results_pending (GimpAiResults *results)
+{
+  GList    *layers;
+  gboolean  pending;
+
+  g_return_val_if_fail (results != NULL, FALSE);
+
+  layers  = ai_results_get (results);
+  pending = g_list_length (layers) > (results->kept ? 1 : 0);
+  g_list_free (layers);
+
+  return pending;
+}
+
 void
 gimp_ai_results_begin (GimpAiResults *results)
 {

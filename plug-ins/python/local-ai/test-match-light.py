@@ -18,6 +18,19 @@ def hole(x0, y0, x1, y1):
     return [float(x0 <= x < x1 and y0 <= y < y1) for y in range(S) for x in range(S)]
 
 
+class Cover(unittest.TestCase):
+    def test_nothing_of_what_is_in_the_hole_stays(self):
+        width, height = 30, 50
+        inside = [10 <= x < 20 and 10 <= y < 40 for y in range(height) for x in range(width)]
+        pixels = [value for is_inside in inside for value in ((1.0, 0.0, 0.0) if is_inside else (0.5, 0.6, 0.7))]
+        covered = ml.surroundings(pixels, [float(value) for value in inside], width, height)
+        for i, value in enumerate(covered):
+            self.assertAlmostEqual(value, (0.5, 0.6, 0.7)[i % 3], delta=0.001)
+
+    def test_all_hole_leaves_nothing_to_go_by(self):
+        self.assertIsNone(ml.surroundings([0.0] * 12, [1.0] * 4, 2, 2))
+
+
 class Light(unittest.TestCase):
     def test_wrong_light_is_corrected_in_the_hole(self):
         """The wall gets darker to the right. The AI made everything a bit too bright and too blue."""

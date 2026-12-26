@@ -94,14 +94,18 @@ typedef struct
 
 static const AreaButton area_buttons[] =
 {
+  /*  first, and the one the box starts with: it takes a person without the
+   *  neighbors, which a box cannot
+   */
+  { "gimp-object-select-tool", NULL, "gimp-tool-object-select",
+    N_("Click on a person or a thing. Hold Shift to add more, Ctrl to take "
+       "away") },
   { "gimp-rect-select-tool", NULL, "gimp-tool-rect-select",
     N_("Draw a box. Hold Shift to add another one, Ctrl to take away") },
   { "gimp-free-select-tool", NULL, "gimp-tool-free-select",
     N_("Draw around it. Hold Shift to add more, Ctrl to take away") },
   { "gimp-paint-select-tool", NULL, "gimp-tool-paint-select",
     N_("Paint over it, the edges are found for you. Hold Ctrl to take away") },
-  { "gimp-object-select-tool", NULL, "gimp-tool-object-select",
-    N_("Click on a person or a thing") },
   { NULL, "select-subject", "gimp-tool-foreground-select",
     N_("The main subject of the picture") },
   { NULL, "select-invert", "gimp-invert",
@@ -201,7 +205,10 @@ fill_box_set_argument (const gchar *name,
     }
   else if (! strcmp (name, "variations"))
     {
-      g_value_set_int (value, gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (box->count)));
+      /*  one to take something away, "Try again" makes another one  */
+      g_value_set_int (value,
+                       box->command.type == GIMP_AI_COMMAND_REMOVE ?
+                       1 : gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (box->count)));
     }
   else if (! strcmp (name, "window"))
     {
@@ -462,13 +469,13 @@ fill_box_area_clicked (GtkWidget *button,
   gtk_widget_grab_focus (box->shell->canvas);
 }
 
-/*  Draws a box, unless one of the tools for the area is in use already  */
+/*  Clicks on things, unless one of the tools for the area is in use already  */
 static void
 fill_box_choose_area_tool (FillBox *box)
 {
   Gimp         *gimp = box->shell->display->gimp;
   GimpToolInfo *tool = gimp_context_get_tool (box->context);
-  GimpToolInfo *rect = gimp_get_tool_info (gimp, "gimp-rect-select-tool");
+  GimpToolInfo *best = gimp_get_tool_info (gimp, area_buttons[0].tool);
   gint          i;
 
   for (i = 0; tool && i < G_N_ELEMENTS (area_buttons); i++)
@@ -476,8 +483,11 @@ fill_box_choose_area_tool (FillBox *box)
         ! strcmp (gimp_object_get_name (tool), area_buttons[i].tool))
       return;
 
-  if (rect)
-    gimp_context_set_tool (box->context, rect);
+  if (! best)
+    best = gimp_get_tool_info (gimp, "gimp-rect-select-tool");
+
+  if (best)
+    gimp_context_set_tool (box->context, best);
 }
 
 static void
@@ -509,6 +519,8 @@ fill_box_update (FillBox *box)
   gchar        *does    = NULL;
   const gchar  *missing = NULL;
   const gchar  *hint;
+  gboolean      removes = (box->command.type == GIMP_AI_COMMAND_REMOVE);
+  gboolean      again;
   gint          i;
 
   for (i = 0; i < G_N_ELEMENTS (area_buttons); i++)
@@ -541,7 +553,7 @@ fill_box_update (FillBox *box)
         hint = does = gimp_ai_command_describe (&box->command, box->image);
     }
   else if (empty)
-    hint = _("Drag on the picture to mark the area to fill, or choose another way above.");
+    hint = _("Click on the person or thing on the picture, or choose another way above.");
   else
     hint = _("Say what should be there or what to change, or leave it empty to "
              "remove.");
@@ -550,9 +562,14 @@ fill_box_update (FillBox *box)
   g_free (does);
 
   /*  the AI is still there for who wants something new  */
+  again = (removes && ! working && fill_box_draws_removal (box) &&
+           gimp_ai_results_pending (box->results) &&
+           fill_box_is_same_area (box));
   gtk_button_set_label (GTK_BUTTON (box->generate),
-                        box->command.type == GIMP_AI_COMMAND_REMOVE ? _("Remove") :
+                        again        ? _("Try again") :
+                        removes      ? _("Remove") :
                         tool_does_it ? _("Do It") : _("Generate"));
+  gtk_widget_set_visible (box->count, ! removes);
   gtk_widget_set_visible (box->draw,
                           tool_does_it && ! fill_box_draws_removal (box));
   gtk_widget_set_sensitive (box->draw, ! empty);
