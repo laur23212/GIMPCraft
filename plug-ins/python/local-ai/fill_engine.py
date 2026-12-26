@@ -92,8 +92,9 @@ MODELS = {
         'FLUX.2 klein 4B', N_("Best results. For graphics cards with 8 GB."),
         {'--diffusion-model': 'flux', '--llm': 'qwen', '--vae': 'flux-vae'}, True, 1024 * 1024, 4,
         ['--cfg-scale', '1', '--sampling-method', 'euler'],
-        'Remove the object. Fill the area with the background that surrounds it, '
-        'continuing its textures, lines and light.', FLUX_AMOUNTS),
+        'Remove whatever is in the marked area, a person or a thing, together with its shadow. Nothing and '
+        'nobody stands there afterwards. Show what was behind it: continue the walls, floor, furniture and '
+        'patterns around it, with the same light, perspective, sharpness and grain.', FLUX_AMOUNTS),
     'sdxl': Model(
         'SDXL Inpainting', N_("An older model made for filling. For graphics cards with 8 GB."),
         {'--diffusion-model': 'sdxl-unet', '--clip_l': 'sdxl-clip-l', '--clip_g': 'sdxl-clip-g',

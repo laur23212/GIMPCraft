@@ -54,7 +54,8 @@ def own_dir():
 class Job:
     """One fill. __init__ and finish() use GIMP (main thread); generate() does not (any thread)."""
 
-    def __init__(self, image, model):
+    def __init__(self, image, model, removing=False):
+        self.removing = removing
         self.image = image
         self.model = model
         self.folder = None
@@ -82,8 +83,11 @@ class Job:
                                        Gimp.ColorRenderingIntent.RELATIVE_COLORIMETRIC, True)
             if copy.get_precision() != Gimp.Precision.U8_NON_LINEAR:
                 copy.convert_precision(Gimp.Precision.U8_NON_LINEAR)
+            # A line drawn around something is seldom exact, and what is left of its edge shows.
+            if self.removing:
+                Gimp.Selection.grow(copy, max(4, round(max(copy.get_width(), copy.get_height()) / 125)))
             # From the selection itself: a channel made from it has other values at soft edges.
-            self.mask = self.image.get_selection().get_buffer().get(
+            self.mask = (copy if self.removing else self.image).get_selection().get_buffer().get(
                 Gegl.Rectangle.new(self.x, self.y, self.width, self.height), 1.0, MASK_FORMAT, Gegl.AbyssPolicy.NONE)
             # The model works in blocks of 16 pixels and must also cover a soft or slanted edge.
             Gimp.Selection.grow(copy, max(1, round(8 * self.width / self.size[0])))
@@ -220,7 +224,7 @@ def fill(image, prompt, count, seed, model='', ask=False):
     elif names:
         raise LocalAiError(_("The image model is not on this computer yet (%.1f GB). Choose Edit > AI Fill "
                              "in GIMP once to download it.") % size)
-    job = Job(image, model)
+    job = Job(image, model, removing=not prompt.strip())
     try:
         Gimp.progress_init(_("AI Fill"))        # writing the files has moved it
         results = job.generate(fill_engine.Filler(own_dir()), prompt, count, seed, Gimp.progress_update)
@@ -335,7 +339,7 @@ class Dialog:
     def _generate(self):
         prompt, count = self.entry.get_text(), self.count.get_value_as_int()
         try:
-            job = Job(self.image, self.model)
+            job = Job(self.image, self.model, removing=not prompt.strip())
         except LocalAiError as error:
             self.status.set_text(str(error))
             return False

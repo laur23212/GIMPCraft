@@ -194,7 +194,10 @@ fill_box_set_argument (const gchar *name,
     }
   else if (! strcmp (name, "prompt"))
     {
-      g_value_set_string (value, gtk_entry_get_text (GTK_ENTRY (box->entry)));
+      /*  no words mean "take it away" to the model, in any language  */
+      g_value_set_string (value,
+                          box->command.type == GIMP_AI_COMMAND_REMOVE ?
+                          "" : gtk_entry_get_text (GTK_ENTRY (box->entry)));
     }
   else if (! strcmp (name, "variations"))
     {
@@ -323,6 +326,29 @@ fill_box_draw (GtkWidget *widget,
   fill_box_run (box, "ask");
 }
 
+/*  whether a model was chosen for drawing before, see fill_engine.py  */
+static gboolean
+fill_box_has_model (void)
+{
+  gchar    *path = g_build_filename (gimp_directory (), "local-ai", "fill.json",
+                                     NULL);
+  gboolean  has  = g_file_test (path, G_FILE_TEST_EXISTS);
+
+  g_free (path);
+
+  return has;
+}
+
+/*  The quick tools smear something large, such as a person. Who has a model
+ *  for drawing gets the background drawn by it instead.
+ */
+static gboolean
+fill_box_draws_removal (FillBox *box)
+{
+  return (gimp_ai_command_is_large (&box->command, box->image) &&
+          fill_box_has_model ());
+}
+
 /*  With a tool of GIMPCraft if there is one for it, else the AI draws  */
 static void
 fill_box_generate (GtkWidget *widget,
@@ -340,6 +366,12 @@ fill_box_generate (GtkWidget *widget,
     }
 
   fill_box_finish_area (box);
+
+  if (fill_box_draws_removal (box))
+    {
+      fill_box_draw (widget, box);
+      return;
+    }
 
   /*  this one has a neural network, and shows its own progress  */
   if (gimp_ai_command_is_large (&box->command, box->image))
@@ -519,8 +551,10 @@ fill_box_update (FillBox *box)
 
   /*  the AI is still there for who wants something new  */
   gtk_button_set_label (GTK_BUTTON (box->generate),
+                        box->command.type == GIMP_AI_COMMAND_REMOVE ? _("Remove") :
                         tool_does_it ? _("Do It") : _("Generate"));
-  gtk_widget_set_visible (box->draw, tool_does_it);
+  gtk_widget_set_visible (box->draw,
+                          tool_does_it && ! fill_box_draws_removal (box));
   gtk_widget_set_sensitive (box->draw, ! empty);
 
   gtk_widget_set_visible (box->ask, ! working);
