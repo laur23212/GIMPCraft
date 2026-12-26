@@ -36706,3 +36706,11 @@ msgstr "Cât din imagine nu mai are detalii"
 #: app/widgets/gimpscopes.c
 msgid "Color Warper"
 msgstr "Deformare culori"
+
+#: app/display/gimpeasypanel.c
+msgid "Merge everything onto the photo"
+msgstr "Unește totul cu fotografia"
+
+#: app/display/gimpeasypanel.c
+msgid "Makes one flat picture. Undo brings the layers back."
+msgstr "Face o singură imagine plată. „Anulează” aduce straturile înapoi."

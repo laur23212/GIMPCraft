@@ -608,6 +608,9 @@ static const Job sticker_jobs[] =
 static const Job layer_jobs[] =
 {
   { JOB_LAYERS },
+  { JOB_ACTION, "image-flatten", "gimp-layer",
+    N_("Merge everything onto the photo"),
+    N_("Makes one flat picture. Undo brings the layers back.") },
   { JOB_ACTION, "layers-make-editable", "gimp-tool-text",
     N_("Take a poster apart"),
     N_("Makes texts and layers out of a flat picture") },
@@ -1904,6 +1907,20 @@ easy_panel_tab_toggled (GtkToggleButton *tab,
 
   if (! gtk_toggle_button_get_active (tab))
     return;
+
+  /*  what was done with a selection stays, the next tool is for the whole
+   *  picture again. Undo brings the selection back.
+   */
+  if (gtk_widget_get_mapped (panel->box))
+    {
+      GimpImage *image = gimp_context_get_image (panel->context);
+
+      if (image && ! gimp_channel_is_empty (gimp_image_get_mask (image)))
+        {
+          gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
+          gimp_image_flush (image);
+        }
+    }
 
   /*  what is on these pages is for the photo, also after a text was added  */
   if (! strcmp (page, "adjust")   ||
