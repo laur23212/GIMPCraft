@@ -287,6 +287,7 @@ app/display/display-enums.c
 app/display/gimpcursorview.c
 app/display/gimpdisplay.c
 app/display/gimpdisplay-handlers.c
+app/display/gimpdisplayshell-start.c
 app/display/gimpdisplayshell-tip.c
 app/display/gimpdisplayshell.c
 app/display/gimpdisplayshell-callbacks.c

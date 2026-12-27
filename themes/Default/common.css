@@ -563,6 +563,12 @@ button.suggested-action {
   border: 1px solid shade(@fg-color, 0.8);
 }
 
+/* A large button with a title and a text, on an empty window */
+button.suggested-action box {
+  background-color: transparent;
+  background-image: none;
+}
+
 /* The "destructive" action will be for instance the "Delete Layer"
  * button when pasting as floating data.
  */

@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Tests for design_ai.py: what a small model answers is checked before it gets on a poster.
+
+used_by: meson.build
+agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
+"""
+
+import json
+import os
+import sys
+import unittest
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import design_ai as da
+import photo_sources as ps
+import qwen_engine as qe
+
+BRIEF = 'Lansare de carte: „Molii” de Ilinca Vărzaru, joi 4 martie 2027 la ora 18:00, la Muzeul de Științe. molii.ro'
+GOOD = {'kicker': 'Lansare de carte', 'title': 'Molii', 'subtitle': 'de Ilinca Vărzaru',
+        'when': 'Joi, 4 martie 2027, ora 18:00', 'where': 'Muzeul de Științe', 'details': 'molii.ro',
+        'search': 'moth', 'kind': 'art', 'layout': 'gallery', 'palette': 'tomato', 'lettering': 'poster'}
+
+
+class Model:
+    """Answers one after the other, and remembers what it was asked"""
+
+    def __init__(self, *answers):
+        self.answers, self.asked = list(answers), []
+
+    def __call__(self, messages, tools=None, schema=None, temperature=0.2):
+        self.asked.append((messages, schema, temperature))
+        answer = self.answers.pop(0)
+        return {'content': answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)}
+
+
+class Plan(unittest.TestCase):
+    def test_a_good_answer_is_used_as_it_is(self):
+        design = da.plan(Model(GOOD), BRIEF, 'poster', 'gallery')
+        for field in ('kicker', 'title', 'subtitle', 'when', 'where', 'details'):
+            self.assertEqual(design['words'][field], GOOD[field])
+        self.assertEqual((design['layout'], design['palette'], design['search'], design['kind'], design['format']),
+                         ('gallery', 'tomato', 'moth', 'art', 'poster'))
+
+    def test_invented_facts_are_left_out(self):
+        answer = dict(GOOD, when='Vineri, 12 mai 2028, ora 20:00', details='Bilete: 50 lei\nTel. 0722 123 456\n'
+                      'www.altceva.com\nIlinca Vărzaru')
+        words = da.plan(Model(answer), BRIEF, 'poster', 'gallery')['words']
+        self.assertEqual(words['when'], '')
+        self.assertEqual(words['details'], 'Ilinca Vărzaru')
+
+    def test_empty_words_are_empty(self):
+        words = da.check_words({'title': 'Jazz', 'when': 'N/A', 'where': 'none', 'subtitle': 'JAZZ'}, 'jazz')
+        self.assertEqual([words[name] for name in ('when', 'where', 'subtitle')], ['', '', ''])
+
+    def test_there_is_always_a_title(self):
+        self.assertEqual(da.check_words({}, 'un afiș pentru concert, vineri')['title'], 'un afiș pentru concert')
+
+    def test_unknown_choices_become_known_ones(self):
+        design = da.plan(Model(dict(GOOD, layout='spiral', palette=7, lettering=None, kind='video', search='')),
+                         BRIEF, 'poster', 'arch')
+        self.assertEqual(design['layout'], 'arch')
+        self.assertEqual((design['palette'], design['lettering'], design['kind']), ('tomato', 'poster', 'photo'))
+        self.assertTrue(design['search'])
+
+    def test_an_answer_with_words_around_it(self):
+        design = da.plan(Model('Sure!\n```json\n%s\n```' % json.dumps(GOOD)), BRIEF, 'poster', 'gallery')
+        self.assertEqual(design['words']['title'], 'Molii')
+
+    def test_it_asks_again_once(self):
+        model = Model('I cannot', GOOD)
+        self.assertEqual(da.plan(model, BRIEF, 'poster', 'gallery')['words']['title'], 'Molii')
+        self.assertEqual(len(model.asked), 2)
+        with self.assertRaises(qe.LocalAiError):
+            da.plan(Model('no', 'no'), BRIEF, 'poster', 'gallery')
+
+    def test_surprise_does_not_repeat(self):
+        seen = [entry[0] for entry in da.dl.LAYOUTS if entry[0] not in ('arch', 'collage')]
+        model = Model(dict(GOOD, layout='full'))
+        self.assertEqual(da.plan(model, BRIEF, 'poster', avoid=seen)['layout'], 'arch')
+        self.assertEqual(model.asked[0][1]['properties']['layout']['enum'], ['arch'])
+
+    def test_pictures_are_only_shown_when_asked_for(self):
+        model = Model(GOOD, GOOD)
+        da.plan(model, BRIEF, 'poster')
+        self.assertIsInstance(model.asked[0][0][1]['content'], str)
+        da.plan(model, BRIEF, 'poster', looks=['data:image/png;base64,AA'])
+        self.assertEqual(model.asked[1][0][1]['content'][1]['type'], 'image_url')
+
+
+class Order(unittest.TestCase):
+    pictures = [ps.Picture(title=name, width=10, height=10) for name in 'abc']
+
+    def order(self, answer):
+        found = da.order_pictures(Model(answer), BRIEF, {'words': {'title': 'x'}}, self.pictures)
+        return ''.join(picture['title'] for picture in found)
+
+    def test_the_best_one_is_first(self):
+        self.assertEqual(self.order({'best': 2}), 'cab')
+
+    def test_a_wrong_answer_changes_nothing(self):
+        for answer in ({'best': 9}, {'best': 'b'}, 'hm'):
+            self.assertEqual(self.order(answer), 'abc')
+
+
+if __name__ == '__main__':
+    unittest.main()

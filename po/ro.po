@@ -36774,3 +36774,17 @@ msgstr "Gură lată"
 #: app/display/gimpeasyfaces.c
 msgid "Fisheye"
 msgstr "Ochi de pește"
+msgid "Create with AI"
+msgstr "Creează cu AI"
+
+msgid "A poster, a card or a post, from your words and pictures"
+msgstr "Un afiș, o felicitare sau o postare, din textele și imaginile tale"
+
+msgid "Open a picture"
+msgstr "Deschide o imagine"
+
+msgid "Choose one from your computer, or drop it here"
+msgstr "Alege una din calculator sau trage-o aici"
+
+msgid "In the size you need"
+msgstr "La mărimea de care ai nevoie"

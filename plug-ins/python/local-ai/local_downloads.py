@@ -54,11 +54,16 @@ def _size(path):
     return sum(os.path.getsize(os.path.join(root, file)) for root, _dirs, files in os.walk(path) for file in files)
 
 
+def chat_models(own_dir):
+    """The models that can write. AI Fill has a Qwen for itself, which is not meant for that."""
+    fill = {os.path.realpath(path) for path in _own_files(own_dir, 'fill')}
+    return [model for model in qe.find_models(own_dir)
+            if not model.path or os.path.realpath(model.path) not in fill]
+
+
 def _chat_needs(own_dir):
     """(needs a model, needs the program)"""
-    fill = {os.path.realpath(path) for path in _own_files(own_dir, 'fill')}
-    models = [model for model in qe.find_models(own_dir)
-              if not model.path or os.path.realpath(model.path) not in fill]     # AI Fill has a Qwen for itself
+    models = chat_models(own_dir)
     if any(model.kind != 'gguf' for model in models):
         return False, False                     # Ollama and LM Studio run it themselves
     return not models, not qe.find_engines(own_dir)

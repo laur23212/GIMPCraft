@@ -544,15 +544,21 @@ class Runner:
             except subprocess.TimeoutExpired:
                 process.kill()
 
-    def chat(self, messages, tools=None):
-        """One request. Returns the assistant message: {"content": ..., "tool_calls": [...]}."""
+    def chat(self, messages, tools=None, schema=None, temperature=0.2):
+        """One request. Returns the assistant message: {"content": ..., "tool_calls": [...]}.
+
+        With a JSON schema, the content is JSON that follows it.
+        """
         body = {'model': self.model.served_name or 'gimpcraft-local', 'messages': messages,
-                'temperature': 0.2, 'max_tokens': 1500, 'stream': False,
+                'temperature': temperature, 'max_tokens': 1500, 'stream': False,
                 'chat_template_kwargs': {'enable_thinking': False}}
         if self.model.source == 'Ollama':
             body['reasoning_effort'] = 'none'
         if tools:
             body['tools'] = tools
+        if schema:
+            body['response_format'] = {'type': 'json_schema',
+                                       'json_schema': {'name': 'answer', 'strict': True, 'schema': schema}}
         headers = {'Content-Type': 'application/json'}
         if self.api_key:
             headers['Authorization'] = 'Bearer ' + self.api_key

@@ -196,6 +196,9 @@ static const Job start_jobs[] =
 {
   { JOB_ACTION, "file-open", GIMP_ICON_DOCUMENT_OPEN,
     N_("Open a photo"), N_("Choose a picture from your computer") },
+  { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
+    N_("Create with AI"),
+    N_("A poster, a card or a post, from your words and pictures") },
   { JOB_COLLAGE, NULL, "gimp-collage",
     N_("Make a collage"), N_("Two to nine photos in one picture") },
   { JOB_ACTION, "image-new", GIMP_ICON_DOCUMENT_NEW,

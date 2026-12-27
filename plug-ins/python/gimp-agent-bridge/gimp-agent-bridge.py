@@ -13,7 +13,6 @@ server launch GIMP with the bridge already running.
 import base64
 import contextlib
 import io
-import json
 import os
 import socket
 import sys
@@ -30,6 +29,7 @@ from gi.repository import Gegl, Gimp, Gio, GLib, GObject  # noqa: E402
 sys.dont_write_bytecode = True  # the installation folder is often read-only
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gimp_agent_mcp import agent_bridge_core as core  # noqa: E402
+from gimp_agent_mcp import connect  # noqa: E402
 from gimp_agent_mcp.bridge_client import BridgeClient, BridgeError as ClientError  # noqa: E402
 
 START_PROCEDURE = core.PROCEDURE_NAME
@@ -1785,9 +1785,22 @@ def _run_bridge(procedure, config):
     if config.get_property("run-mode") == Gimp.RunMode.INTERACTIVE and _running_bridge() is not None:
         Gimp.message(_("The MCP bridge is already running."))
         return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
-    port = int(config.get_property("port") or 0) or int(os.environ.get("GIMP_AGENT_PORT") or core.DEFAULT_PORT)
     # The launcher sets GIMP_AGENT_MODE=headless for gimp-console runs; a menu start is always GUI.
     mode = "headless" if os.environ.get("GIMP_AGENT_MODE", "").lower() == "headless" else "gui"
+    bridge = open_bridge(int(config.get_property("port") or 0), mode)
+    if mode == "gui":
+        Gimp.message(_("The MCP bridge is running. AI assistants on this computer can now work in this window."))
+    try:
+        bridge.loop.run()
+    finally:
+        close_bridge(bridge)
+    return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
+
+
+def open_bridge(port=0, mode="gui"):
+    """Listens from now on, for as long as a GLib main loop runs in this plug-in. bridge.loop is quit when an
+    assistant or the Stop command ends it. Also for other plug-ins with a window, see ../local-ai/create_ai.py."""
+    port = port or int(os.environ.get("GIMP_AGENT_PORT") or core.DEFAULT_PORT)
     path = _bridge_file_path()
     token = os.environ.get("GIMP_AGENT_TOKEN") or core.load_or_create_token(path)
 
@@ -1800,20 +1813,18 @@ def _run_bridge(procedure, config):
 
     port = bridge.port  # may differ from the request if another bridge holds the port
     core.write_bridge_file(path, port=port, token=token, pid=os.getpid(), gimp_version=Gimp.version(), mode=mode)
-    if mode == "gui":
-        Gimp.message(_("The MCP bridge is running. AI assistants on this computer can now work in this window."))
     print(f"[gimp-agent-bridge] listening on {core.DEFAULT_HOST}:{port} ({mode})", file=sys.stderr)
+    return bridge
 
-    try:
-        bridge.loop.run()
-    finally:
-        bridge.close()
-        # Only remove the bridge file if it still describes this bridge; a newer one may have replaced it.
-        current = core.read_bridge_file(path)
-        if current and int(current.get("pid", -1)) == os.getpid():
-            with contextlib.suppress(OSError):
-                os.remove(path)
-    return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
+
+def close_bridge(bridge):
+    bridge.close()
+    # Only remove the bridge file if it still describes this bridge; a newer one may have replaced it.
+    path = _bridge_file_path()
+    current = core.read_bridge_file(path)
+    if current and int(current.get("pid", -1)) == os.getpid():
+        with contextlib.suppress(OSError):
+            os.remove(path)
 
 
 def _running_bridge():
@@ -1852,9 +1863,7 @@ def _client_config():
     if os.name == "nt":
         # Plug-ins run in pythonw.exe, which has no usable stdin and stdout.
         python = os.path.join(Gimp.installation_directory(), "bin", "python.exe")
-    server = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gimp-mcp-server.py")
-    env = {"GIMP_AGENT_CONFIG_DIR": Gimp.directory()}
-    return {"mcpServers": {"gimpcraft": {"command": python, "args": [server], "env": env}}}
+    return connect.server_entry(Gimp.directory(), python)
 
 
 def run_connect(procedure, config, data):
@@ -1864,7 +1873,7 @@ def run_connect(procedure, config, data):
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gdk, GimpUi, Gtk
 
-    text = json.dumps(_client_config(), indent=2, ensure_ascii=False)
+    text = connect.configuration(_client_config())
     client = _running_bridge()
     if client is not None:
         client.close()
@@ -1935,4 +1944,5 @@ class GimpAgentBridgePlugIn(Gimp.PlugIn):
         return procedure
 
 
-Gimp.main(GimpAgentBridgePlugIn.__gtype__, sys.argv)
+if __name__ == "__main__":
+    Gimp.main(GimpAgentBridgePlugIn.__gtype__, sys.argv)

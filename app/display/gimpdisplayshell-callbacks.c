@@ -667,6 +667,12 @@ gimp_display_shell_canvas_draw_drop_zone (GimpDisplayShell *shell,
 
   gimp_display_shell_draw_background (shell, cr);
 
+  if (shell->start)
+    {
+      cairo_restore (cr);
+      return;
+    }
+
   /* A calm hint instead of a picture, on the plain canvas surround. */
   layout = gtk_widget_create_pango_layout (shell->canvas,
                                            _("Open an image or drop it here"));

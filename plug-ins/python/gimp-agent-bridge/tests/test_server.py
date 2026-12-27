@@ -1,4 +1,8 @@
 # Adapted from gimp-agent-mcp 0.5.0 (Apache-2.0, see LICENSE). Modified for GIMPCraft in December 2026.
+import json
+
+import pytest
+
 from gimp_agent_mcp import recipes, server
 
 
@@ -13,7 +17,7 @@ def test_help_topics_cover_the_surface():
 
 def test_tool_surface():
     names = sorted(t.name for t in server.mcp.tools.values())
-    assert len(names) == 39, names
+    assert len(names) == 42, names
     assert "gimp_help" in names
     for required in (
         "gimp_measure",
@@ -31,6 +35,9 @@ def test_tool_surface():
         "gimp_canvas",
         "gimp_draw",
         "gimp_ai_fill",
+        "gimp_design_brief",
+        "gimp_design_pictures",
+        "gimp_create_design",
     ):
         assert required in names
 
@@ -111,3 +118,29 @@ def test_recipe_catalogue():
         "compose",
     }
 
+
+
+def test_design_tools_talk_json_with_the_plug_in(monkeypatch, tmp_path):
+    calls = []
+    sheet = tmp_path / "sheet.png"
+    sheet.write_bytes(b"png")
+
+    def fake_call(op, params=None, timeout=None):
+        assert op == "pdb_call" and params["name"] == "python-fu-create-with-ai-design"
+        calls.append((params["args"]["action"], json.loads(params["args"]["request"])))
+        reply = {"pictures": [{"id": "met:1", "title": "Tulip", "by": "The Met", "shape": "tall"}], "sheet": str(sheet)}
+        return {"status": "success", "values": [json.dumps(reply)]}
+
+    monkeypatch.setattr(server, "_call", fake_call)
+    picture = server.gimp_design_pictures("tulip", "art")
+    assert picture.data == b"png" and picture.text == "1. met:1  Tulip (The Met, tall)"
+    server.gimp_create_design("poster", "gallery", "tulip", "book", {"title": "Lalea"}, ["met:1"])
+    assert calls[0] == ("pictures", {"query": "tulip", "kind": "art", "count": 12})
+    assert calls[1][1]["words"] == {"title": "Lalea"} and calls[1][1]["pictures"] == ["met:1"]
+
+
+def test_a_design_that_cannot_be_made_says_why(monkeypatch):
+    reply = {"status": "success", "values": ['{"error": "layout must be one of: full"}']}
+    monkeypatch.setattr(server, "_call", lambda op, params=None, timeout=None: reply)
+    with pytest.raises(server.ToolError, match="layout must be"):
+        server.gimp_create_design("poster", "nope", "tulip", "book", {})

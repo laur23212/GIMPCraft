@@ -85,6 +85,7 @@
 #include "gimpdisplayshell-scrollbars.h"
 #include "gimpdisplayshell-selection.h"
 #include "gimpdisplayshell-selectionbar.h"
+#include "gimpdisplayshell-start.h"
 #include "gimpdisplayshell-title.h"
 #include "gimpdisplayshell-tool-events.h"
 #include "gimpdisplayshell-transform.h"
@@ -830,6 +831,7 @@ gimp_display_shell_constructed (GObject *object)
 #endif
 
       gimp_statusbar_empty (GIMP_STATUSBAR (shell->statusbar));
+      gimp_display_shell_start_show (shell);
     }
 
   /* make sure the information is up-to-date */
@@ -855,6 +857,7 @@ gimp_display_shell_dispose (GObject *object)
     gimp_display_shell_selection_free (shell);
 
   gimp_display_shell_fill_box_close (shell);
+  gimp_display_shell_start_hide (shell);
   gimp_display_shell_selection_bar_free (shell);
 
   gimp_display_shell_filter_set (shell, NULL);
@@ -1623,6 +1626,8 @@ gimp_display_shell_empty (GimpDisplayShell *shell)
 
   gimp_statusbar_empty (GIMP_STATUSBAR (shell->statusbar));
 
+  gimp_display_shell_start_show (shell);
+
   shell->flip_horizontally = FALSE;
   shell->flip_vertically   = FALSE;
   shell->rotate_angle      = 0.0;
@@ -1675,6 +1680,8 @@ gimp_display_shell_fill (GimpDisplayShell *shell,
 
   config = shell->display->config;
   window = gimp_display_shell_get_window (shell);
+
+  gimp_display_shell_start_hide (shell);
 
   shell->show_image  = TRUE;
 

@@ -34,6 +34,8 @@ from gi.repository import GObject
 
 import ai_fill
 import ai_reimagine
+import create_ai
+import design_jobs
 import gimp_ops
 import local_downloads
 import qwen_engine
@@ -424,13 +426,18 @@ class LocalAi(Gimp.PlugIn):
         return True, 'gimp30-python', None
 
     def do_query_procedures(self):
-        return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, FEATURES_PROC_NAME]
+        return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, FEATURES_PROC_NAME,
+                create_ai.PROC_NAME, design_jobs.PROC_NAME]
 
     def do_create_procedure(self, name):
         if name == ai_fill.PROC_NAME:
             return ai_fill.create_procedure(self)
         if name == ai_reimagine.PROC_NAME:
             return ai_reimagine.create_procedure(self)
+        if name == create_ai.PROC_NAME:
+            return create_ai.create_procedure(self)
+        if name == design_jobs.PROC_NAME:
+            return design_jobs.create_procedure(self)
         if name == FEATURES_PROC_NAME:
             procedure = Gimp.Procedure.new(self, name, Gimp.PDBProcType.PLUGIN, features, None)
             procedure.set_documentation(_("Download or remove what Local AI needs"),

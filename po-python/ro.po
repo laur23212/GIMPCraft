@@ -1598,3 +1598,540 @@ msgstr "Nume"
 #: plug-ins/python/local-ai/local-ai.py
 msgid "The model"
 msgstr "Modelul"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "For example: a poster for the launch of the book “Moths” by Anna Field, on Thursday, March 4, at 6 pm in the city library. Free entry."
+msgstr "De exemplu: un afiș pentru lansarea cărții „Fluturi de noapte” de Ana Câmpeanu, joi, 4 martie, la ora 18, la biblioteca orașului. Intrarea este liberă."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Free and private: it runs on this computer and your pictures stay here. It writes the words and chooses the photos and the look. Only the search words for photos go to the internet."
+msgstr "Gratuit și privat: rulează pe acest calculator, iar imaginile tale rămân aici. Scrie textele și alege fotografiile și aspectul. Pe internet ajung doar cuvintele de căutare pentru fotografii."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Describe a poster, a card or a post, and get a design you can edit"
+msgstr "Descrie un afiș, o felicitare sau o postare și primești un design pe care îl poți modifica"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Uses your own pictures, or free ones from museums, NASA and Wikimedia Commons. Works with an AI on this computer, with an assistant such as Claude, or without AI."
+msgstr "Folosește imaginile tale sau unele gratuite de la muzee, NASA și Wikimedia Commons. Merge cu un AI de pe acest calculator, cu un asistent precum Claude sau fără AI."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Create with _AI..."
+msgstr "Creează cu _AI..."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "What would you like to make?"
+msgstr "Ce vrei să creezi?"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Your pictures"
+msgstr "Imaginile tale"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Drop photos here, or click to choose"
+msgstr "Trage fotografii aici sau dă clic pentru a alege"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Something you like the look of"
+msgstr "Ceva al cărui aspect îți place"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Drop a poster or a card here. Its colors are used"
+msgstr "Trage aici un afiș sau o felicitare. Îi folosim culorile"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "C_hange"
+msgstr "Sc_himbă"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_Create"
+msgstr "_Creează"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Looking for an AI on this computer…"
+msgstr "Se caută un AI pe acest calculator…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Your AI assistant makes the design"
+msgstr "Designul este făcut de asistentul tău AI"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "The AI on this computer"
+msgstr "AI-ul de pe acest calculator"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "You can go back. What is already here is kept, and the download continues next time."
+msgstr "Te poți întoarce. Ce s-a descărcat deja se păstrează, iar descărcarea continuă data viitoare."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Waiting for your assistant…"
+msgstr "Se așteaptă asistentul tău…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Type your words, and search for a photo or add your own."
+msgstr "Scrie textele, apoi caută o fotografie sau adaugă una de-a ta."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Waking up the AI…"
+msgstr "Se pornește AI-ul…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Words"
+msgstr "Texte"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Picture"
+msgstr "Imagine"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Look"
+msgstr "Aspect"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Another _Idea"
+msgstr "Altă _idee"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "The AI makes a new design in another look"
+msgstr "AI-ul face un design nou, cu alt aspect"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_Open in GIMPCraft"
+msgstr "_Deschide în GIMPCraft"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Every text and picture is a layer that you can still change"
+msgstr "Fiecare text și imagine este un strat pe care îl mai poți schimba"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Getting the photo…"
+msgstr "Se aduce fotografia…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Looking for photos…"
+msgstr "Se caută fotografii…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Create with AI"
+msgstr "Creează cu AI"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Pictures"
+msgstr "Imagini"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "How should it look?"
+msgstr "Cum să arate?"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Without AI"
+msgstr "Fără AI"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Who should design it?"
+msgstr "Cine să facă designul?"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Claude, or another assistant you use"
+msgstr "Claude sau alt asistent pe care îl folosești"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_No AI, I fill it in myself"
+msgstr "_Fără AI, completez eu"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_Back"
+msgstr "Îna_poi"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_Use It"
+msgstr "_Folosește-l"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Create with your AI assistant"
+msgstr "Creează cu asistentul tău AI"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "1. Connect it once"
+msgstr "1. Conectează-l o singură dată"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Another assistant"
+msgstr "Alt asistent"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Copy this text into the MCP settings of your assistant."
+msgstr "Copiază acest text în setările MCP ale asistentului tău."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Co_py the Text"
+msgstr "Co_piază textul"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "2. Send it this message"
+msgstr "2. Trimite-i acest mesaj"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Make the design I described in GIMPCraft."
+msgstr "Fă designul pe care l-am descris în GIMPCraft."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_Copy"
+msgstr "_Copiază"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "3. Watch it appear here"
+msgstr "3. Privește cum apare aici"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "While this is on, the assistant can change pictures and files and run programs on this computer with your rights. Only connect one you trust. Tools > AI Assistant (MCP) > Stop MCP Bridge ends it."
+msgstr "Cât timp este pornit, asistentul poate schimba imagini și fișiere și poate rula programe pe acest calculator cu drepturile tale. Conectează doar unul în care ai încredere. Îl oprești din Unelte > Asistent AI (MCP)."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Now describe what you want, then press Create."
+msgstr "Acum descrie ce vrei, apoi apasă Creează."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Your assistant is working on it…"
+msgstr "Asistentul tău lucrează…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "_Stop"
+msgstr "_Oprește"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Thinking about your idea…"
+msgstr "Se gândește la ideea ta…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Search free photos, in English"
+msgstr "Caută fotografii gratuite, în engleză"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Photos"
+msgstr "Fotografii"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Museum art"
+msgstr "Artă din muzee"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Space"
+msgstr "Spațiu cosmic"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Searc_h"
+msgstr "Cau_tă"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Add _Your Own…"
+msgstr "Adaugă de-ale _tale…"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Colors"
+msgstr "Culori"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Lettering of the title"
+msgstr "Literele titlului"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "This look shows up to five pictures. Click them on or off."
+msgstr "Acest aspect arată până la cinci imagini. Dă clic pe ele ca să le adaugi sau să le scoți."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "The photo websites do not answer. Check the internet connection, or try again later."
+msgstr "Site-urile cu fotografii nu răspund. Verifică conexiunea la internet sau încearcă mai târziu."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "The AI on this computer makes the design"
+msgstr "Designul este făcut de AI-ul de pe acest calculator"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "No AI yet. You can choose one in the next step"
+msgstr "Niciun AI încă. Alegi unul la pasul următor"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "It knows more about design and can look at your pictures. It works with your own account, and it gets your text and your pictures."
+msgstr "Știe mai multe despre design și îți poate vedea imaginile. Merge cu contul tău și primește textul și imaginile tale."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "C_onnect"
+msgstr "C_onectează"
+
+#: plug-ins/python/local-ai/create_ai.py
+#, python-format
+msgid "It has to be downloaded once: %.1f GB."
+msgstr "Trebuie descărcat o singură dată: %.1f GB."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "No assistant was found on this computer. Install the Claude app, or open “Another assistant” below."
+msgstr "Nu s-a găsit niciun asistent pe acest calculator. Instalează aplicația Claude sau deschide „Alt asistent” mai jos."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Connected"
+msgstr "Conectat"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Connect"
+msgstr "Conectează"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Your design is open in GIMPCraft. You can ask your assistant for changes."
+msgstr "Designul tău este deschis în GIMPCraft. Îi poți cere asistentului modificări."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "No photo was found. Search with other words, or add your own."
+msgstr "Nu s-a găsit nicio fotografie. Caută cu alte cuvinte sau adaugă una de-a ta."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "No photo was found. Try other words."
+msgstr "Nu s-a găsit nicio fotografie. Încearcă alte cuvinte."
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Surprise me"
+msgstr "Surprinde-mă"
+
+#: plug-ins/python/local-ai/create_ai.py
+#, python-format
+msgid "Downloading… %d%%"
+msgstr "Se descarcă… %d%%"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "The download did not finish. Please try again."
+msgstr "Descărcarea nu s-a terminat. Încearcă din nou."
+
+#: plug-ins/python/local-ai/create_ai.py
+#, python-format
+msgid "Now close %s completely and open it again."
+msgstr "Acum închide complet %s și deschide-l din nou."
+
+#: plug-ins/python/local-ai/create_ai.py
+#, python-format
+msgid "Its settings could not be changed: %s"
+msgstr "Setările lui nu au putut fi schimbate: %s"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Looking for an AI on this computer. Please press Create again in a moment."
+msgstr "Se caută un AI pe acest calculator. Apasă din nou Creează peste o clipă."
+
+#: plug-ins/python/local-ai/create_ai.py
+#, python-format
+msgid "“%s” cannot be opened as a picture."
+msgstr "„%s” nu poate fi deschis ca imagine."
+
+#: plug-ins/python/local-ai/design_jobs.py
+msgid "Make a poster or a card from a layout, words and pictures"
+msgstr "Face un afiș sau o felicitare dintr-un aranjament, texte și imagini"
+
+#: plug-ins/python/local-ai/design_jobs.py
+msgid "For AI assistants that are connected through MCP."
+msgstr "Pentru asistenții AI conectați prin MCP."
+
+#: plug-ins/python/local-ai/design_jobs.py
+msgid "_Request"
+msgstr "Ce_rere"
+
+#: plug-ins/python/local-ai/design_jobs.py
+msgid "JSON"
+msgstr "JSON"
+
+#: plug-ins/python/local-ai/design_jobs.py
+msgid "Reply"
+msgstr "Răspuns"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Poster"
+msgstr "Afiș"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Flyer"
+msgstr "Pliant"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Postcard"
+msgstr "Carte poștală"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Instagram post"
+msgstr "Postare Instagram"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Story"
+msgstr "Story"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Wide banner"
+msgstr "Banner lat"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Big picture"
+msgstr "Imagine mare"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Gallery"
+msgstr "Galerie"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Color block"
+msgstr "Bloc de culoare"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Huge title"
+msgstr "Titlu uriaș"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Arch"
+msgstr "Arcadă"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Side by side"
+msgstr "Alăturat"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "One color"
+msgstr "O singură culoare"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Programme"
+msgstr "Program"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Collage"
+msgstr "Colaj"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Greeting"
+msgstr "Felicitare"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Tomato"
+msgstr "Roșie"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Sun"
+msgstr "Soare"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Peach"
+msgstr "Piersică"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Tulip"
+msgstr "Lalea"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Sea"
+msgstr "Mare"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Lilac"
+msgstr "Liliac"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Gold"
+msgstr "Auriu"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Paper"
+msgstr "Hârtie"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Tall"
+msgstr "Înalte"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Classic"
+msgstr "Clasice"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Strong"
+msgstr "Puternice"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Handwritten"
+msgstr "De mână"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Small line above"
+msgstr "Rând mic deasupra"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "For example: Book launch"
+msgstr "De exemplu: Lansare de carte"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Title"
+msgstr "Titlu"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "A few words"
+msgstr "Câteva cuvinte"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Below the title"
+msgstr "Sub titlu"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "One short sentence"
+msgstr "O propoziție scurtă"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "When"
+msgstr "Când"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Day and time"
+msgstr "Ziua și ora"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Where"
+msgstr "Unde"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Place and address"
+msgstr "Locul și adresa"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Details"
+msgstr "Detalii"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Names, prices, a website. One on each line"
+msgstr "Nume, prețuri, un site. Câte unul pe rând"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Your reference"
+msgstr "Referința ta"
+
+#: plug-ins/python/local-ai/design_builder.py
+msgid "Empty Frame"
+msgstr "Cadru gol"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Background"
+msgstr "Fundal"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Shade"
+msgstr "Umbră"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Block"
+msgstr "Bloc"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Line"
+msgstr "Linie"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Kicker"
+msgstr "Rând mic"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Subtitle"
+msgstr "Subtitlu"
+
+#: plug-ins/python/local-ai/design_layouts.py
+msgid "Picture credit"
+msgstr "Sursa imaginii"

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import glob
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,8 @@ Working model:
 - gimp_run_python executes Python inside GIMP with Gimp, Gegl, Gio available and a persistent namespace.
   Prefer it for multi-step work; the expression value or a variable named `result` comes back.
 - To add, replace or remove something in part of a picture, use gimp_ai_fill: it changes only the selection.
+- For a poster, flyer, postcard, post or banner, start with gimp_design_brief: it has what the person asked for in the
+  Create with AI window. gimp_create_design then makes it from a proven layout, which you can refine.
 - Recipes are tested multi-step jobs (gimp_list_recipes). Prefer a recipe over re-deriving the steps.
 - Exports go through gimp_export; the extension selects the format. Save working files as .xcf.
 - If nothing responds, gimp_status tells you whether GIMP is running; gimp_launch starts it.
@@ -604,6 +607,46 @@ def gimp_ai_fill(image_id: int, prompt: str = "", variations: int = 1, model: st
 
 
 # --------------------------------------------------------------------------- text + paths
+
+
+# --------------------------------------------------------------------------- designs
+
+
+def _design(action: str, request: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The same layouts, free pictures and words as in File > Create > Create with AI."""
+    args = {"action": action, "request": json.dumps(request or {}, ensure_ascii=False)}
+    reply = _call("pdb_call", {"name": "python-fu-create-with-ai-design", "args": args}, timeout=300.0)
+    answer = json.loads(reply["values"][0])
+    if "error" in answer:
+        raise ToolError(answer["error"])
+    return answer
+
+
+@mcp.tool()
+def gimp_design_brief() -> dict[str, Any]:
+    """Call this first when the person wants a poster, flyer, postcard, social media post or banner, or says they described a design in GIMPCraft. Returns what they asked for in the Create with AI window (request; null if nothing is waiting), and the formats, layouts, palettes and letterings to choose from."""
+    return _design("brief")
+
+
+@mcp.tool()
+def gimp_design_pictures(query: str, kind: str = "photo", count: int = 12) -> Image:
+    """Search free pictures without copyright for a design. query: 1 to 3 plain English words for something that can be seen. kind: photo (Wikimedia Commons), art (The Met, Cleveland Museum of Art) or space (NASA). Returns a sheet with the pictures in reading order, four in a row, and a list with the id and title of each."""
+    found = _design("pictures", {"query": query, "kind": kind, "count": count})
+    if not found["pictures"]:
+        raise ToolError("No picture was found. Try other words or another kind.")
+    lines = [f"{n}. {p['id']}  {p['title']} ({p['by']}, {p['shape']})" for n, p in enumerate(found["pictures"], 1)]
+    return Image(Path(found["sheet"]).read_bytes(), text="\n".join(lines))
+
+
+@mcp.tool()
+def gimp_create_design(
+    format: str, layout: str, palette: str, lettering: str, words: dict[str, str], pictures: list[str] | None = None
+) -> dict[str, Any]:
+    """Make a finished design with editable layers and open it in GIMPCraft. The other arguments are ids from gimp_design_brief. words: kicker, title, subtitle, when, where, details; leave out what the person did not say, never invent dates, names or places. pictures: ids from gimp_design_pictures or paths of the person's own files, their own first. Then look at it with gimp_render, and change single layers with the other tools if something can be better. too_long lists words that did not fit."""
+    return _design(
+        "create",
+        {"format": format, "layout": layout, "palette": palette, "lettering": lettering, "words": words, "pictures": pictures or []},
+    )
 
 
 @mcp.tool()

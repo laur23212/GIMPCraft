@@ -113,9 +113,11 @@ GIMPCraft works without any of these. If you want them, tick them in **Edit > Op
 | Remove from Photo | Removes people and things, and continues what was behind them | 93 MB |
 | Remove from Photo with AI | The same for difficult places, an AI draws what could be there | 2.0 GB |
 | AI Fill and AI Reimagine | Draws what you describe, or a whole layer in another style (FLUX.2 klein 4B) | 7.2 GB |
-| Local AI assistant | Edits the picture when you ask for it in a chat (Qwen3.5 4B) | 2.8 GB |
+| Local AI assistant | Edits the picture when you ask for it in a chat, and writes the words for **Create with AI** (Qwen3.5 4B) | 2.8 GB |
 
 Your photos are not uploaded. The large image model wants a graphics card with 8 GB of memory, and there are smaller models for less. AI drawings still get letters, hands and small faces wrong at times, so make a few results and compare.
+
+**File > Create > Create with AI** makes a poster, a card or a post from what you write. Drop your own pictures on it, or let it find free ones at The Met, the Cleveland Museum of Art, NASA and Wikimedia Commons. The AI writes the words and picks a layout, and GIMPCraft sets the text, so letters are never drawn by an AI. You get text and picture layers that you can still change. It works with the local AI, with an assistant such as Claude, or without any AI. Only the search words for photos go to the internet.
 
 You can also connect Claude or another assistant that speaks [MCP](https://modelcontextprotocol.io/), and let it work in the open image. That assistant then sees what you show it.
 

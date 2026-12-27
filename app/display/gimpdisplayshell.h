@@ -102,6 +102,8 @@ struct _GimpDisplayShell
 
   GtkWidget         *tip;              /*  about the tool, for who is new     */
   gchar             *tip_tool;
+  GtkWidget         *start;            /*  what to do in an empty window      */
+  guint              start_id;
   gpointer           fill_box;         /*  the box for AI Fill, see
                                         *  gimpdisplayshell-fillbox.c         */
 

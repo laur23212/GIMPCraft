@@ -64,10 +64,11 @@ class ProtocolError(Exception):
 
 
 class Image:
-    """An image returned by a tool."""
+    """An image returned by a tool, with a text if there is something to say about it."""
 
-    def __init__(self, data: bytes, format: str = "png"):
+    def __init__(self, data: bytes, format: str = "png", text: str = ""):
         self.data = data
+        self.text = text
         self.mime_type = f"image/{format}"
 
     def to_content(self) -> dict[str, Any]:
@@ -252,7 +253,10 @@ class MCPServer:
             content = {"type": "text", "text": value}
         else:
             content = {"type": "text", "text": json.dumps(value, ensure_ascii=False, indent=1)}
-        return {"content": [content], "isError": False}
+        contents = [content]
+        if isinstance(value, Image) and value.text:
+            contents.append({"type": "text", "text": value.text})
+        return {"content": contents, "isError": False}
 
     def _prompts_list(self, _params):
         return {"prompts": [{"name": n, "description": inspect.getdoc(f) or ""} for n, f in self.prompts.items()]}
