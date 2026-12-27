@@ -23,6 +23,7 @@ agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
 
 import re
 import unicodedata
+from math import atan2, cos, hypot, radians, sin
 
 def N_(message): return message
 
@@ -56,6 +57,7 @@ PALETTES = (
     ('lilac',   N_("Lilac"),   '#dccfeb', '#2a1b3d', '#7d2a6c', '#2a1b3d', '#dccfeb'),
     ('gold',    N_("Gold"),    '#0c0e12', '#eeeadf', '#e2a93b', '#e2a93b', '#0c0e12'),
     ('night',   N_("Night"),   '#14213d', '#f5f1e6', '#f2c14e', '#f5f1e6', '#14213d'),
+    ('mint',    N_("Mint"),    '#03033c', '#ffffff', '#62dca4', '#62dca4', '#03033c'),
     ('paper',   N_("Paper"),   '#ffffff', '#111111', '#c01f2e', '#111111', '#ffffff'),
 )
 
@@ -151,7 +153,7 @@ class Text:
 
     def __init__(self, page, text, font, size, width, most, spacing, smallest=0.5, name='Text'):
         self.page, self.font, self.name, self.text = page, font, name, text
-        self.spacing, self.size = spacing, size
+        self.spacing, self.size, self.limit = spacing, size, width
         if text.isupper() and re.search('[ȘȚŞŢ]', text) and re.search('[ĂÂÎ]', text):
             self.spacing += 0.1                 # the comma of one line would touch the accent of the next
         elif name == 'Title' and re.search('[șțşţ]', text):
@@ -243,7 +245,8 @@ class Text:
         self.page.items.append({
             'type': 'text', 'name': self.name, 'text': '\n'.join(self.lines), 'font': self.font,
             'size': round(self.size, 2), 'line': self.spacing * self.size, 'cap': self.cap,
-            'x': x, 'y': y, 'width': self.width, 'height': self.height - self.rise, 'color': color, 'align': align})
+            'x': x, 'y': y, 'width': self.width, 'height': self.height - self.rise, 'color': color, 'align': align,
+            'limit': self.limit, 'spacing': self.spacing})
         return y - self.rise + self.height + self.tail
 
 
@@ -496,3 +499,48 @@ def stack_height(parts, gap):
 def find(table, name):
     """The entry with this id, or the first one"""
     return next((entry for entry in table if entry[0] == name), table[0])
+
+
+# ---- Another hue ---------------------------------------------------------------
+
+def _linear(value):
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _to_lab(color):
+    """Oklab: the same lightness there looks equally light in every hue"""
+    r, g, b = (_linear(int(color[i:i + 2], 16) / 255) for i in (1, 3, 5))
+    l, m, s = ((0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3),
+               (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3),
+               (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3))
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def _from_lab(light, a, b):
+    l, m, s = ((light + 0.3963377774 * a + 0.2158037573 * b) ** 3, (light - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+               (light - 0.0894841775 * a - 1.2914855480 * b) ** 3)
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def turned(color, angle):
+    """The color with another hue, as light as before, so that words can still be read on it"""
+    if not angle:
+        return color
+    light, a, b = _to_lab(color)
+    strong, hue = hypot(a, b), atan2(b, a) + radians(angle)
+    for _try in range(40):                          # less strong, until the screen can show it
+        rgb = _from_lab(light, strong * cos(hue), strong * sin(hue))
+        if all(-0.002 <= part <= 1.002 for part in rgb):
+            break
+        strong *= 0.95
+    rgb = [min(1, max(0, part)) for part in rgb]
+    return '#' + ''.join('%02x' % round(255 * (12.92 * part if part <= 0.0031308 else 1.055 * part ** (1 / 2.4) - 0.055))
+                         for part in rgb)
+
+
+def strongest(colors):
+    """The one with the most color in it, or a red one"""
+    return max((color for color in colors if hypot(*_to_lab(color)[1:]) > 0.05), key=lambda color: hypot(*_to_lab(color)[1:]),
+               default='#d9584a')

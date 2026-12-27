@@ -2407,3 +2407,495 @@ msgstr "Bandă adezivă"
 #: plug-ins/python/local-ai/create_ai.py
 msgid "Please check that the icon is the right one. You can choose another under Picture."
 msgstr "Verifică dacă icoana este cea potrivită. Poți alege alta la Imagine."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Square"
+msgstr "Pătrat"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Business card"
+msgstr "Carte de vizită"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Large banner, 3 x 1 m"
+msgstr "Banner mare, 3 x 1 m"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "How many"
+msgstr "Cât de multe"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "How large"
+msgstr "Cât de mari"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Free space for words"
+msgstr "Loc liber pentru text"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Backgrounds"
+msgstr "Fundaluri"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Everything on it stays a layer that you can move, color or delete."
+msgstr "Totul rămâne pe straturi pe care le poți muta, colora sau șterge."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Click a color to change it."
+msgstr "Apasă pe o culoare ca să o schimbi."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Another _arrangement"
+msgstr "Altă _aranjare"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Where?"
+msgstr "Unde?"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "In the picture that is open"
+msgstr "În imaginea deschisă"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "New: %s"
+msgstr "Nou: %s"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "New: my own size"
+msgstr "Nou: dimensiunea mea"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Width"
+msgstr "Lățime"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Height"
+msgstr "Înălțime"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "With the colored page"
+msgstr "Cu pagina colorată"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Without it, only the shapes are put on your picture"
+msgstr "Fără ea, peste imagine se pun doar formele"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Keep my version…"
+msgstr "_Păstrează varianta mea…"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Another color"
+msgstr "Altă culoare"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Change the background"
+msgstr "_Schimbă fundalul"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Add to the picture"
+msgstr "_Adaugă în imagine"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Keep my version"
+msgstr "Păstrează varianta mea"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Give it a name. It will be here the next time, with your colors and sliders."
+msgstr "Dă-i un nume. O vei găsi aici data viitoare, cu setările și culorile tale."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "It is a JSON file in %s that you can also share or edit."
+msgstr "Este un fișier JSON în %s, pe care îl poți și trimite sau edita."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Saved as “%s”."
+msgstr "S-a salvat ca „%s”."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Drawing the layers…"
+msgstr "Se desenează straturile…"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "This picture can only have a few colors. Choose Image > Mode > RGB first."
+msgstr "Imaginea aceasta poate avea doar câteva culori. Alege întâi Imagine > Mod > RGB."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Snow, a village, flowers or shapes that fit every page, with sliders for what is on them"
+msgstr "Ninsoare, un sat, flori sau forme care se potrivesc pe orice pagină, cu glisoare pentru ce se vede pe ele"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Backgrounds are JSON files. Your own can be put in the folder “backgrounds” of your profile."
+msgstr "Fundalurile sunt fișiere JSON. Pe ale tale le poți pune în dosarul „backgrounds” din profilul tău."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Backgrounds..."
+msgstr "_Fundaluri..."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "This look is a drawing, without pictures."
+msgstr "Aspectul acesta este un desen, fără poze."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Brush stroke"
+msgstr "Tușă de pensulă"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Brush stroke, left"
+msgstr "Tușă în stânga"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Brush stroke, right"
+msgstr "Tușă în dreapta"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Golden snow"
+msgstr "Ninsoare de aur"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Winter village"
+msgstr "Sat iarna"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Star of Bethlehem"
+msgstr "Steaua Betleemului"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Willow twigs"
+msgstr "Mâțișori"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Blossom"
+msgstr "Flori de cireș"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Mint"
+msgstr "Mentă"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Easy Edit"
+msgstr "Editare ușoară"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Open this with every template"
+msgstr "Deschide-o la fiecare șablon"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Done"
+msgstr "_Gata"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Undo works here too: Ctrl+Z in the picture"
+msgstr "Poți și anula: Ctrl+Z în imagine"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Change the _background…"
+msgstr "Schimbă _fundalul…"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Line above the title"
+msgstr "Rândul de deasupra titlului"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Line below the title"
+msgstr "Rândul de sub titlu"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Smaller"
+msgstr "Mai mic"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Larger"
+msgstr "Mai mare"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Choose a picture"
+msgstr "Alege o poză"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Another picture…"
+msgstr "Altă poză…"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Zoom"
+msgstr "Mărire"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Drag the picture to move it."
+msgstr "Trage de poză ca să o muți."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Add a picture…"
+msgstr "Adaugă o poză…"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Click a color to change it everywhere."
+msgstr "Apasă pe o culoare ca să o schimbi peste tot."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Pictures too"
+msgstr "Și pozele"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Turn all colors at once, like from blue to green"
+msgstr "Schimbă toate culorile deodată, de exemplu din albastru în verde"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Colors stay as light as they are, so that words can still be read. Pictures get an effect that can be taken away."
+msgstr "Culorile rămân la fel de luminoase, ca textul să se poată citi. Pozele primesc un efect care poate fi scos."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "H_ue..."
+msgstr "N_uanță..."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Change the words, pictures and colors of a design"
+msgstr "Schimbă textele, pozele și culorile unui design"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "For templates and every other image with texts and frames."
+msgstr "Pentru șabloane și pentru orice altă imagine cu texte și rame."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Easy Edit..."
+msgstr "_Editare ușoară..."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Title of the book"
+msgstr "Titlul cărții"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "A novel by the author"
+msgstr "Un roman de numele autorului"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Friday, March 12, 6:30 pm"
+msgstr "Vineri, 12 martie, ora 18:30"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "City library, reading room"
+msgstr "Biblioteca orașului, sala de lectură"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Guest: name of the guest\nFree entry"
+msgstr "Invitat: numele invitatului\nIntrare liberă"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Cities for people"
+msgstr "Orașe pentru oameni"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Architecture, transport and green places"
+msgstr "Arhitectură, transport și spații verzi"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "October 14 – 16"
+msgstr "14 – 16 octombrie"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Palace of Culture"
+msgstr "Palatul Culturii"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Register until September 1\nFree entry for students"
+msgstr "Înscrieri până la 1 septembrie\nIntrare liberă pentru studenți"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Summer night"
+msgstr "Noapte de vară"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Name of the band and guests"
+msgstr "Numele trupei și invitații"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Saturday, July 10, 8 pm"
+msgstr "Sâmbătă, 10 iulie, ora 20:00"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Open-air theatre"
+msgstr "Teatrul de vară"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Tickets: 40\nChildren enter for free"
+msgstr "Bilete: 40 lei\nCopiii intră gratuit"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Exhibition"
+msgstr "Expoziție"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Evening light"
+msgstr "Lumina de seară"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Paintings and photographs"
+msgstr "Picturi și fotografii"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "May 7 – June 20"
+msgstr "7 mai – 20 iunie"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Museum of Art, room 3"
+msgstr "Muzeul de Artă, sala 3"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Tuesday – Sunday, 10 am – 6 pm\nFree entry"
+msgstr "Marți – duminică, 10:00–18:00\nIntrare liberă"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Patronal feast"
+msgstr "Hramul bisericii"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Saint Nicholas"
+msgstr "Sfântul Ierarh Nicolae"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "We look forward to praying with you"
+msgstr "Vă așteptăm cu drag la rugăciune"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Monday, December 6"
+msgstr "Luni, 6 decembrie"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Saint Nicholas Church"
+msgstr "Biserica Sfântul Nicolae"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "8:00 Matins\n9:30 Divine Liturgy\n12:00 Agape meal"
+msgstr "8:00 Utrenia\n9:30 Sfânta Liturghie\n12:00 Agapa"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Fair"
+msgstr "Târg"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Spring fair"
+msgstr "Târgul de primăvară"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Honey, flowers and pottery"
+msgstr "Miere, flori și ceramică"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "April 17 and 18, 10 am – 6 pm"
+msgstr "17 și 18 aprilie, 10:00–18:00"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "In the churchyard"
+msgstr "În curtea bisericii"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "40 craftsmen\nA playground for children"
+msgstr "40 de meșteri\nLoc de joacă pentru copii"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "New"
+msgstr "Nou"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "The corner bakery"
+msgstr "Brutăria din colț"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Bread, pies and coffee"
+msgstr "Pâine, plăcinte și cafea"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Every day, 7 am – 7 pm"
+msgstr "Zilnic, 7:00–19:00"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "12 Main Street"
+msgstr "Strada Mare 12"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Apple pie – 10\nWalnut cake – 12\nCoffee – 8"
+msgstr "Plăcintă cu mere – 10 lei\nChec cu nucă – 12 lei\nCafea – 8 lei"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Invitation"
+msgstr "Invitație"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Maria and Andrew"
+msgstr "Maria și Andrei"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "We would love to celebrate with you"
+msgstr "Vă așteptăm cu drag să fiți alături de noi"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Sunday, September 5, 2 pm"
+msgstr "Duminică, 5 septembrie, ora 14:00"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Holy Trinity Church"
+msgstr "Biserica Sfânta Treime"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Dinner: Garden House, 5 pm\nPlease reply until August 1"
+msgstr "Masa: Casa cu Grădină, ora 17:00\nVă rugăm să confirmați până la 1 august"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "With love"
+msgstr "Cu drag"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Happy holidays"
+msgstr "Sărbători fericite"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Health, joy and peace in your home"
+msgstr "Sănătate, bucurie și pace în casa voastră"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "The Marin family"
+msgstr "Familia Marin"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Palm Sunday"
+msgstr "Duminica Floriilor"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Blessed is He who comes"
+msgstr "Binecuvântat este Cel ce vine"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Christ is risen!"
+msgstr "Hristos a înviat!"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Christ is born!"
+msgstr "Hristos se naște!"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Merry Christmas"
+msgstr "Crăciun fericit"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Templates"
+msgstr "Șabloane"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "You change the words, pictures and colors in the next step."
+msgstr "Textele, pozele și culorile le schimbi la pasul următor."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Use this template"
+msgstr "_Folosește șablonul"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Choose a design and change its words and pictures"
+msgstr "Alege un design și schimbă-i textele și pozele"
+
+#: plug-ins/python/local-ai/templates.py
+msgid "Posters, cards and posts for many occasions. Needs no AI and no internet."
+msgstr "Afișe, cărți poștale și postări pentru multe ocazii. Nu are nevoie de AI sau de internet."
+
+#: plug-ins/python/local-ai/templates.py
+msgid "_Templates..."
+msgstr "_Șabloane..."

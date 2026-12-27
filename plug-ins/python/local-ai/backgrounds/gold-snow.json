@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "gold-snow",
+  "order": 2,
+  "name": {"en": "Golden snow", "ro": "Ninsoare de aur"},
+  "room": "middle",
+  "sliders": ["amount", "size", "free"],
+  "seed": 3,
+  "looks": [
+    {"name": {"en": "Midnight", "ro": "Miez de noapte"}, "colors": {"page": "#101a24", "flakes": "#d9b873", "dust": "#c9a45c", "words": "#f3e3bd"}},
+    {"name": {"en": "Burgundy", "ro": "Burgund"}, "colors": {"page": "#4a0f1c", "flakes": "#e3bd7c", "dust": "#cf9f5b", "words": "#fbe9c8"}},
+    {"name": {"en": "Silver", "ro": "Argint"}, "colors": {"page": "#e9edf0", "flakes": "#8798a6", "dust": "#a9b7c2", "words": "#2c3a46"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "scatter", "name": {"en": "Snowflakes", "ro": "Fulgi"}, "shapes": ["flake-fern", "flake-fine"], "where": "edges", "size": [4, 13], "amount": 0.34, "colors": ["flakes"], "single": true, "band": 21, "gap": 0.95},
+    {"kind": "scatter", "name": {"en": "Gold dust", "ro": "Praf de aur"}, "shapes": ["dot"], "where": "edges", "size": [0.12, 0.42], "amount": 7, "colors": ["dust"], "band": 22, "gap": 0, "fade": 20, "spread": 1}
+  ]
+}

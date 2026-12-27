@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "village",
+  "order": 3,
+  "name": {"en": "Winter village", "ro": "Sat iarna"},
+  "room": "sky",
+  "sliders": ["amount", "size", "free"],
+  "seed": 4,
+  "looks": [
+    {"name": {"en": "Evening", "ro": "Seara"}, "colors": {"page": "#5f7fd8", "low": "#f3e9f2", "far": "#a9bbe6", "firs": "#4b63a6", "walls": "#38508f", "roofs": "#e9f0fd", "light": "#ffd97a", "ground": "#ffffff", "snow": "#ffffff", "words": "#ffffff"}},
+    {"name": {"en": "Holy night", "ro": "Noaptea sfântă"}, "colors": {"page": "#0f1a38", "low": "#3a4a82", "far": "#2b396b", "firs": "#1a2750", "walls": "#121c3d", "roofs": "#c9d6f2", "light": "#ffcf66", "ground": "#e4ebfa", "snow": "#ffffff", "words": "#fff3d6"}},
+    {"name": {"en": "Morning", "ro": "Dimineața"}, "colors": {"page": "#f3b9a0", "low": "#fdf0e2", "far": "#e6c3c0", "firs": "#7c6f93", "walls": "#6b5a80", "roofs": "#ffffff", "light": "#ffe39a", "ground": "#ffffff", "snow": "#ffffff", "words": "#4a2f45"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page", "page", "low"]},
+    {"kind": "hills", "id": "far", "name": {"en": "Mountains", "ro": "Munți"}, "colors": ["far"], "height": 25, "wave": 13, "length": 75, "round": 0},
+    {"kind": "hills", "id": "middle", "name": {"en": "Hill", "ro": "Deal"}, "colors": ["firs"], "height": 13, "wave": 4, "length": 120},
+    {"kind": "row", "on": "middle", "name": {"en": "Forest", "ro": "Pădure"}, "shapes": ["fir"], "size": [7, 14], "gap": 0.34, "colors": ["firs"]},
+    {"kind": "hills", "id": "near", "name": {"en": "Hill", "ro": "Deal"}, "colors": ["ground"], "height": 12, "wave": 5, "length": 150},
+    {"kind": "row", "on": "near", "name": {"en": "Church", "ro": "Biserică"}, "shapes": ["church"], "size": [32, 32], "at": 0.68, "colors": ["walls", "roofs", "light"], "single": true},
+    {"kind": "row", "on": "near", "name": {"en": "Houses", "ro": "Case"}, "shapes": ["house"], "size": [9, 13], "gap": 1.35, "colors": ["walls", "roofs", "light"], "single": true},
+    {"kind": "scatter", "name": {"en": "Snow", "ro": "Ninsoare"}, "shapes": ["dot"], "where": "everywhere", "size": [0.35, 1.1], "amount": 0.75, "colors": ["snow"], "gap": 0}
+  ]
+}

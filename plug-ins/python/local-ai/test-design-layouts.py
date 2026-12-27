@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import design_layouts as dl
+import design_page
 
 FULL = {'kicker': 'Lansare de carte', 'title': 'Partea dinspre vânt',
         'subtitle': 'Un roman despre întoarcerea acasă, de Irina Solcanu',
@@ -48,57 +49,70 @@ class Layouts(unittest.TestCase):
                                                lettering, measure)
                             yield (layout[0], form[0], name, lettering[0], count), form, words, items
 
-    def test_words_stay_on_the_page_and_apart(self):
-        for where, form, _words, items in self.each():
-            texts = [item for item in items if item['type'] == 'text' and item['text'].strip()]
-            boxes = []
-            for item in texts:
-                shift = {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
-                box = (item['x'] - shift, item['y'], item['x'] - shift + item['width'], item['y'] + item['height'])
-                self.assertGreaterEqual(box[0], -1, where + (item['name'],))
-                self.assertGreaterEqual(box[1], -1, where + (item['name'],))
-                self.assertLessEqual(box[2], form[2] + 1, where + (item['name'],))
-                self.assertLessEqual(box[3], form[3] + 1, where + (item['name'],))
-                boxes.append((item['name'], box))
-            for i, (one, a) in enumerate(boxes):
-                for other, b in boxes[i + 1:]:
-                    apart = a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1
-                    self.assertTrue(apart, where + (one, other))
+    def test_every_layout_with_every_kind_of_words(self):
+        for one in self.each():                 # laid out once for all checks, that is the slow part
+            self.words_stay_on_the_page_and_apart(*one)
+            self.words_do_not_run_over_pictures(*one)
+            self.a_usual_text_is_shown_complete(*one)
+            self.small_words_can_be_read(*one)
 
-    def test_words_do_not_run_over_pictures(self):
-        for where, _form, _words, items in self.each():
-            if where[0] in ('full', 'tint', 'label', 'burst'):
-                continue
-            pictures = [item for item in items if item['type'] == 'picture']
-            self.assertTrue(pictures, where)
-            for picture in pictures:
-                self.assertGreater(min(picture['width'], picture['height']), 0, where)
-                for item in items:
-                    if item['type'] != 'text' or not item['text'].strip():
-                        continue
-                    left = item['x'] - {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
-                    apart = (left + item['width'] <= picture['x'] + 1 or left >= picture['x'] + picture['width'] - 1 or
-                             item['y'] + item['height'] <= picture['y'] + 1 or
-                             item['y'] >= picture['y'] + picture['height'] - 1)
-                    self.assertTrue(apart, where + (item['name'],))
+    def words_stay_on_the_page_and_apart(self, where, form, _words, items):
+        texts = [item for item in items if item['type'] == 'text' and item['text'].strip()]
+        boxes = []
+        for item in texts:
+            shift = {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
+            box = (item['x'] - shift, item['y'], item['x'] - shift + item['width'], item['y'] + item['height'])
+            self.assertGreaterEqual(box[0], -1, where + (item['name'],))
+            self.assertGreaterEqual(box[1], -1, where + (item['name'],))
+            self.assertLessEqual(box[2], form[2] + 1, where + (item['name'],))
+            self.assertLessEqual(box[3], form[3] + 1, where + (item['name'],))
+            boxes.append((item['name'], box))
+        for i, (one, a) in enumerate(boxes):
+            for other, b in boxes[i + 1:]:
+                apart = a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1
+                self.assertTrue(apart, where + (one, other))
 
-    def test_a_usual_text_is_shown_complete(self):
-        for where, _form, words, items in self.each():
-            if where[2] not in ('full', 'brief'):
-                continue
-            shown = ' '.join(item['text'] for item in items if item['type'] == 'text')
-            shown = ' '.join(shown.split()).lower()
-            for field, text in words.items():
-                self.assertIn(' '.join(text.split()).lower(), shown, where + (field,))
-
-    def test_small_words_can_be_read(self):
-        for where, form, _words, items in self.each():
+    def words_do_not_run_over_pictures(self, where, _form, _words, items):
+        if where[0] in ('full', 'tint', 'label', 'burst'):
+            return
+        if not dl.find(dl.LAYOUTS, where[0])[3]:
+            return                        # a drawn one, see test-background-art.py
+        pictures = [item for item in items if item['type'] == 'picture']
+        self.assertTrue(pictures, where)
+        for picture in pictures:
+            self.assertGreater(min(picture['width'], picture['height']), 0, where)
             for item in items:
-                if item['type'] == 'text' and item['name'] in ('When', 'Where') and where[2] == 'full':
-                    self.assertGreaterEqual(item['size'], min(form[2:4]) * 0.013, where + (item['name'],))
+                if item['type'] != 'text' or not item['text'].strip():
+                    continue
+                left = item['x'] - {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
+                apart = (left + item['width'] <= picture['x'] + 1 or left >= picture['x'] + picture['width'] - 1 or
+                         item['y'] + item['height'] <= picture['y'] + 1 or
+                         item['y'] >= picture['y'] + picture['height'] - 1)
+                self.assertTrue(apart, where + (item['name'],))
+
+    def a_usual_text_is_shown_complete(self, where, _form, words, items):
+        if where[2] not in ('full', 'brief'):
+            return
+        shown = ' '.join(item['text'] for item in items if item['type'] == 'text')
+        shown = ' '.join(shown.split()).lower()
+        for field, text in words.items():
+            self.assertIn(' '.join(text.split()).lower(), shown, where + (field,))
+
+    def small_words_can_be_read(self, where, form, _words, items):
+        for item in items:
+            if item['type'] == 'text' and item['name'] in ('When', 'Where') and where[2] == 'full':
+                self.assertGreaterEqual(item['size'], min(form[2:4]) * 0.013, where + (item['name'],))
 
 
 class Colors(unittest.TestCase):
+    def test_another_hue_is_as_light_as_before(self):
+        for palette in dl.PALETTES:
+            for angle in range(-180, 181, 30):
+                page, ink = design_page.turned(palette[2], angle), design_page.turned(palette[3], angle)
+                self.assertGreaterEqual(dl.contrast(ink, page), 6, (palette[0], angle))
+        self.assertEqual(design_page.turned('#ffffff', 90), '#ffffff')
+        self.assertEqual(design_page.turned('#3a7bd5', 0), '#3a7bd5')
+
     def test_palettes_can_be_read(self):
         for _id, name, page, ink, accent, block, on_block in dl.PALETTES:
             self.assertGreaterEqual(dl.contrast(ink, page), 7, name)

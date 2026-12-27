@@ -196,6 +196,9 @@ static const Job start_jobs[] =
 {
   { JOB_ACTION, "file-open", GIMP_ICON_DOCUMENT_OPEN,
     N_("Open a photo"), N_("Choose a picture from your computer") },
+  { JOB_ACTION, "python-fu-templates", "gimp-tool-artboard",
+    N_("Templates"),
+    N_("Choose a design, then change its words and pictures") },
   { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
     N_("Create with AI"),
     N_("A poster, a card or a post, from your words and pictures") },
@@ -223,6 +226,27 @@ static const Job start_jobs[] =
   { JOB_END }
 };
 
+static const Job design_jobs[] =
+{
+  { JOB_ACTION, "python-fu-templates", "gimp-collage",
+    N_("Templates"),
+    N_("Choose a design, then change its words and pictures") },
+  { JOB_ACTION, "python-fu-backgrounds", GIMP_ICON_IMAGE,
+    N_("Backgrounds"),
+    N_("Snow, a village, flowers or shapes that fit every page") },
+  { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
+    N_("Create with AI"),
+    N_("A poster, a card or a post, from your words and pictures") },
+  { JOB_HEADING, NULL, NULL, N_("The design that is open") },
+  { JOB_ACTION, "python-fu-easy-edit", "gimp-tool-text",
+    N_("Change words, pictures and colors"),
+    N_("Type other words, move or swap a picture, click a color") },
+  { JOB_ACTION, "python-fu-hue", "gimp-tool-hue-saturation",
+    N_("Hue"),
+    N_("Turns all colors at once, like from blue to green") },
+  { JOB_END }
+};
+
 static const Job adjust_jobs[] =
 {
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_auto_new },
@@ -237,6 +261,9 @@ static const Job adjust_jobs[] =
     N_("Shows what is hidden in shadows or in a bright sky") },
   { JOB_ACTION, "filters-saturation", "gimp-tool-hue-saturation",
     N_("Stronger or softer colors"), N_("From gray to very colorful") },
+  { JOB_ACTION, "python-fu-hue", "gimp-tool-hue-saturation",
+    N_("Hue"),
+    N_("Turns all colors at once, like from blue to green") },
   { JOB_ACTION, "filters-hue-saturation", "gimp-tool-hue-saturation",
     N_("Change single colors"),
     N_("Only the blue of the sky, or the green of the grass") },
@@ -635,6 +662,8 @@ static const Page pages[] =
 {
   { "start",   "go-home",          N_("Start"),
     N_("What do you want to work on?"), start_jobs },
+  { "design",  "gimp-collage",     N_("Design"),
+    N_("Posters, cards and posts"), design_jobs },
   { "adjust",  "gimp-tool-brightness-contrast", N_("Adjust"),
     N_("Better light and colors"), adjust_jobs },
   { "portrait", "gimp-portrait",   N_("Portrait"),
@@ -2097,7 +2126,7 @@ easy_panel_unmap (GtkWidget *box,
   easy_panel_set_quiet (panel, NULL);
 }
 
-/*  Without a picture there is only one thing to do  */
+/*  Without a picture one can only open one, or begin a design  */
 static void
 easy_panel_image_changed (GimpContext *context,
                           GimpImage   *image,
@@ -2113,8 +2142,8 @@ easy_panel_image_changed (GimpContext *context,
 
   for (list = panel->tabs; list; list = g_list_next (list))
     {
-      gboolean start = ! strcmp (g_object_get_data (list->data, "page"),
-                                 "start");
+      const gchar *name  = g_object_get_data (list->data, "page");
+      gboolean     start = ! strcmp (name, "start") || ! strcmp (name, "design");
 
       gtk_widget_set_sensitive (list->data, start || image != NULL);
     }

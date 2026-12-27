@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "nativity",
+  "order": 6,
+  "name": {"en": "Star of Bethlehem", "ro": "Steaua Betleemului"},
+  "room": "sky",
+  "sliders": ["amount", "size"],
+  "seed": 2,
+  "looks": [
+    {"name": {"en": "Blue night", "ro": "Noapte albastră"}, "colors": {"page": "#0d1633", "low": "#3f3f7d", "star": "#f6cf6b", "core": "#fff6d8", "hills": "#1a2149", "near": "#0c1230", "walls": "#2a3468", "roofs": "#55639f", "light": "#ffd06a", "words": "#fff3d2"}},
+    {"name": {"en": "Violet", "ro": "Violet"}, "colors": {"page": "#2a1238", "low": "#a4506f", "star": "#ffd98a", "core": "#fff8e2", "hills": "#3f1d4c", "near": "#1d0c29", "walls": "#4a2358", "roofs": "#8a5087", "light": "#ffd06a", "words": "#fff0d8"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page", "page", "low"]},
+    {"kind": "scatter", "name": {"en": "Stars", "ro": "Stele"}, "shapes": ["spark"], "where": "sky", "size": [0.5, 1.9], "amount": 0.5, "colors": ["star"], "gap": 2, "turn": 0, "spread": 3},
+    {"kind": "scatter", "name": {"en": "Small stars", "ro": "Stele mici"}, "shapes": ["dot"], "where": "sky", "size": [0.12, 0.3], "amount": 1.6, "colors": ["core"], "gap": 0},
+    {"kind": "hills", "id": "far", "name": {"en": "Hill", "ro": "Deal"}, "colors": ["hills"], "height": 22, "wave": 9, "length": 140},
+    {"kind": "hills", "id": "near", "name": {"en": "Hill", "ro": "Deal"}, "colors": ["near"], "height": 12, "wave": 6, "length": 170},
+    {"kind": "row", "on": "near", "name": {"en": "Church", "ro": "Biserică"}, "shapes": ["church"], "size": [30, 30], "at": 0.5, "colors": ["walls", "roofs", "light"], "single": true},
+    {"kind": "row", "on": "near", "name": {"en": "Houses", "ro": "Case"}, "shapes": ["house"], "size": [8, 11], "gap": 1.5, "colors": ["walls", "roofs", "light"], "single": true},
+    {"kind": "place", "name": {"en": "Star", "ro": "Stea"}, "shapes": ["star"], "size": [11, 11], "at": [0.5, 0.17], "colors": ["star", "core"]}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "frost",
+  "order": 1,
+  "name": {"en": "Frost", "ro": "Promoroacă"},
+  "room": "middle",
+  "sliders": ["amount", "size", "free"],
+  "seed": 1,
+  "looks": [
+    {"name": {"en": "Ice", "ro": "Gheață"}, "colors": {"page": "#cbe2f0", "flakes": "#7a9fb8", "pale": "#a2c5dc", "words": "#2f5169"}},
+    {"name": {"en": "Night", "ro": "Noapte"}, "colors": {"page": "#33547f", "flakes": "#a9d3ec", "pale": "#46699a", "words": "#ffffff"}},
+    {"name": {"en": "Berry", "ro": "Vișină"}, "colors": {"page": "#8e1f2d", "flakes": "#f6e6d8", "pale": "#ab3f4a", "words": "#fff6ea"}},
+    {"name": {"en": "Fir", "ro": "Brad"}, "colors": {"page": "#1f4536", "flakes": "#efe6cf", "pale": "#36634f", "words": "#fbf5e4"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "scatter", "name": {"en": "Snowflakes", "ro": "Fulgi"}, "shapes": ["flake", "flake-diamond"], "where": "edges", "size": [7, 19], "amount": 0.24, "colors": ["flakes", "pale"], "mix": true, "single": true, "band": 25, "gap": 0.88},
+    {"kind": "scatter", "name": {"en": "Snow", "ro": "Ninsoare"}, "shapes": ["dot"], "where": "edges", "size": [0.7, 1.7], "amount": 0.55, "colors": ["pale"], "band": 27, "gap": 1.4, "fade": 14}
+  ]
+}

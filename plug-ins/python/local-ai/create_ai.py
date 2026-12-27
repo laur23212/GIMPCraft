@@ -39,52 +39,28 @@ import design_builder
 import design_jobs
 import design_layouts as dl
 import design_occasions as occasions
+import easy_edit
 import local_downloads
 import photo_sources
 import qwen_engine
+import window_parts
 
 def N_(message): return message
 def _(message): return GLib.dgettext(None, message)
 
 PROC_NAME = 'python-fu-create-with-ai'
 HERE = os.path.dirname(os.path.abspath(__file__))
-PREVIEW, THUMB, CARD = 900, 84, 128
+PREVIEW, THUMB = 900, 84
 MOST_PICTURES = 9
 
-CSS = b"""
-.create-heading { font-weight: bold; }
-.create-title { font-size: 150%; font-weight: bold; }
-.create-drop { border: 2px dashed alpha(currentColor, 0.35); border-radius: 8px; padding: 10px; }
-.create-drop-here { border-color: @theme_selected_bg_color; background: alpha(@theme_selected_bg_color, 0.2); }
-.create-drop button { border: none; background: none; box-shadow: none; }
-.create-remove, .create-drop .create-remove { padding: 1px; min-width: 18px; min-height: 18px; margin: 3px;
-  background: rgba(0, 0, 0, 0.65); color: white; border-radius: 10px; }
-.create-card { border: 1px solid alpha(currentColor, 0.2); border-radius: 8px; padding: 16px; }
-.create-dim { opacity: 0.7; }
-.create-choice { padding: 6px; border-radius: 8px; }
-.create-choice:checked { background: @theme_selected_bg_color; color: @theme_selected_fg_color; }
-.create-choice box, .create-choice label { background: none; }
-.create-choice:checked label { color: @theme_selected_fg_color; }
-.create-surprise { font-size: 260%; }
-"""
 
 EXAMPLES = N_("For example: a poster for the launch of the book “Moths” by Anna Field, on Thursday, March 4, "
               "at 6 pm in the city library. Free entry.")
 
 
-class Window:
+class Window(window_parts.Parts):
     def __init__(self):
-        gi.require_version('GimpUi', '3.0')
-        gi.require_version('Gtk', '3.0')
-        gi.require_version('Gdk', '3.0')
-        from gi.repository import Gdk, GimpUi, Gtk
-        self.Gtk, self.Gdk = Gtk, Gdk
-        GimpUi.init(PROC_NAME)
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
-                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-
+        super().__init__(PROC_NAME)
         self.own_dir = os.path.join(Gimp.directory(), 'local-ai')
         self.runner = qwen_engine.Runner(self.own_dir)
         self.model, self.needed, self.vram = None, None, 0
@@ -92,7 +68,7 @@ class Window:
         self.own, self.references = [], []          # paths
         self.found = []                             # photo_sources.Picture
         self.chosen = []                            # paths and pictures that are in the design, in order
-        self.design, self.seen, self.brief = None, [], ''
+        self.design, self.seen, self.brief, self.opened = None, [], '', None
         self.redraw_id = self.poll_id = 0
         self.bridge = None
         self.closed = self.filling = False
@@ -100,6 +76,7 @@ class Window:
         self.jobs = queue.Queue()
         threading.Thread(target=self._work, daemon=True).start()
 
+        Gtk, Gdk = self.Gtk, self.Gdk
         self.window = Gtk.Window(title=_("Create with AI"))
         self.window.set_role(PROC_NAME)
         area = Gdk.Display.get_default().get_monitor_at_point(0, 0).get_workarea()
@@ -115,78 +92,6 @@ class Window:
         self._show('ask')
         self._update_ask()
         self._look_for_ai()
-
-    # ---- Small parts --------------------------------------------------------
-
-    def _box(self, vertical=True, spacing=6, **more):
-        orientation = self.Gtk.Orientation.VERTICAL if vertical else self.Gtk.Orientation.HORIZONTAL
-        return self.Gtk.Box(orientation=orientation, spacing=spacing, **more)
-
-    def _label(self, text, style=None, wrap=True, **more):
-        label = self.Gtk.Label(label=text, xalign=more.pop('xalign', 0), wrap=wrap, **more)
-        if wrap:
-            label.set_max_width_chars(60)
-        if style:
-            label.get_style_context().add_class(style)
-        return label
-
-    def _button(self, text, action, main=False, **more):
-        button = self.Gtk.Button(label=text, use_underline=True, **more)
-        button.connect('clicked', lambda _button: action())
-        if main:
-            button.get_style_context().add_class('suggested-action')
-        return button
-
-    def _scrolled(self, child, sideways=False):
-        never, automatic = self.Gtk.PolicyType.NEVER, self.Gtk.PolicyType.AUTOMATIC
-        scrolled = self.Gtk.ScrolledWindow(hscrollbar_policy=automatic if sideways else never,
-                                           vscrollbar_policy=never if sideways else automatic)
-        scrolled.add(child)
-        return scrolled
-
-    def _choices(self, entries, make, chosen, action, box=None):
-        """Buttons of which one is pressed. Returns (box, {id: button})"""
-        box = box or self._box(False)
-        buttons, first = {}, None
-        for entry in entries:
-            button = self.Gtk.RadioButton.new_from_widget(first)
-            first = first or button
-            button.set_mode(False)
-            button.set_relief(self.Gtk.ReliefStyle.NONE)
-            button.get_style_context().add_class('create-choice')
-            button.add(make(entry))
-            button.get_accessible().set_name(_(entry[1]))
-            button.set_active(entry[0] == chosen)
-            button.connect('toggled', lambda widget, name=entry[0]:
-                           action(name) if widget.get_active() and not self.filling else None)
-            buttons[entry[0]] = button
-            box.add(button)
-        return box, buttons
-
-    def _layout_card(self, entry, size=CARD):
-        box = self._box(spacing=4)
-        path = os.path.join(HERE, 'layouts', entry[0] + '.png')
-        if entry[0] == '':
-            picture = self._label('✦', 'create-surprise', False, xalign=0.5)
-            picture.set_size_request(round(size / 1.414), size)
-        elif os.path.isfile(path):
-            picture = self.Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(path, size, size))
-        else:
-            picture = self.Gtk.Image.new_from_icon_name('image-x-generic', self.Gtk.IconSize.DIALOG)
-        box.pack_start(picture, False, False, 0)
-        box.pack_start(self._label(_(entry[1]), wrap=False, xalign=0.5), False, False, 0)
-        return box
-
-    def _swatch(self, entry):
-        area = self.Gtk.DrawingArea(width_request=34, height_request=26, tooltip_text=_(entry[1]))
-
-        def draw(_area, cr):
-            for number, color in enumerate((entry[2], entry[5], entry[4])):
-                cr.set_source_rgb(*[int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)])
-                cr.rectangle((0, 18, 26)[number], 0, 34, 26)
-                cr.fill()
-        area.connect('draw', draw)
-        return area
 
     def _drop_box(self, title, hint, files, changed):
         """A box for files: drop them on it, or click it"""
@@ -819,7 +724,9 @@ class Window:
             self.seen.append(design['layout'])
             self.chosen = list(self.own) or self.found[:1]
             self._open_result(design)
-            if not self.chosen:
+            if not self._most():
+                self._say('')
+            elif not self.chosen:
                 self._say(_("No photo was found. Search with other words, or add your own."))
             elif self.chosen == self.found[:1] and (self.occasion or occasions.recognize(brief)) == 'church':
                 # Nobody but a person can tell whether it is the icon of that feast
@@ -1021,7 +928,7 @@ class Window:
                 thumb = self._thumb(picture if own else picture['small'], 76)
             except (GLib.Error, OSError):
                 continue
-            button = self.Gtk.ToggleButton(relief=self.Gtk.ReliefStyle.NONE, active=picture in self.chosen[:self._most()])
+            button = self.Gtk.ToggleButton(relief=self.Gtk.ReliefStyle.NONE, active=picture in self._shown())
             button.get_style_context().add_class('create-choice')
             button.add(self.Gtk.Image.new_from_pixbuf(thumb))
             text = os.path.basename(picture) if own else '%s\n%s' % (picture['title'], photo_sources.credit(picture))
@@ -1036,14 +943,21 @@ class Window:
     def _most(self):
         return dl.find(dl.LAYOUTS, self.design['layout'])[3]
 
+    def _shown(self):
+        return self.chosen[:self._most()]
+
     def _show_count(self):
         self.picture_note.set_text(_("This look shows up to five pictures. Click them on or off.")
-                                   if self._most() > 1 else '')
+                                   if self._most() > 1 else
+                                   _("This look is a drawing, without pictures.") if not self._most() else '')
 
     def _on_picture(self, _button, picture):
         if self.filling:
             return
-        self.chosen = self.chosen[:self._most()]
+        if not self._most():                        # kept for the next look
+            self._show_pictures()
+            return
+        self.chosen = self._shown()
         if picture in self.chosen:
             self.chosen.remove(picture)
         elif self._most() > 1:
@@ -1087,7 +1001,7 @@ class Window:
         self.own_box.add_files(chosen)
         new = [path for path in self.own if path not in before]
         if new:
-            self.chosen = (self.chosen + new)[-self._most():]
+            self.chosen = (self.chosen + new)[-max(1, self._most()):]
             self._show_pictures()
             self._changed()
 
@@ -1114,7 +1028,7 @@ class Window:
         for name, field in self.fields.items():
             words[name] = (field.get_text(field.get_start_iter(), field.get_end_iter(), False)
                            if isinstance(field, self.Gtk.TextBuffer) else field.get_text())
-        shown = self.chosen[:self._most()]
+        shown = self._shown()
         credits = [photo_sources.credit(picture) for picture in shown if not isinstance(picture, str)]
         words['credit'] = ', '.join(dict.fromkeys(credits))
         files = [design_builder.readable_file(picture, design_jobs.cache()) if isinstance(picture, str)
@@ -1150,12 +1064,12 @@ class Window:
         cr.paint()
 
     def _open(self):
-        waiting = [picture for picture in self.chosen[:self._most()]
+        waiting = [picture for picture in self._shown()
                    if not isinstance(picture, str) and not picture.get('large')]
 
         def build(_result=None):
             try:
-                design_jobs.open_design(self._final(True))
+                self.opened = design_jobs.open_design(self._final(True))
             except (GLib.Error, OSError) as error:
                 self._say(str(error))
                 return
@@ -1231,6 +1145,7 @@ def _run_window(procedure, config, _data):
                                            GLib.Error('This procedure only works interactively.'))
     window = Window()
     window.Gtk.main()
+    easy_edit.run_after(window.opened)
     return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
 
 

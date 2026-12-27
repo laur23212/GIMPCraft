@@ -5,9 +5,18 @@
 ## What the person sees
 
 1. An empty window has three buttons: **Create with AI**, **Open a picture**, **Start with an empty page**. Easy Mode has the same as a card, and it is in File > Create.
-2. One page asks: which format, what it is about, their pictures (drop box), something they like the look of (drop box), and how it should look: **Surprise me** or one of the layouts shown as small posters. Ten work for everything. Forty-two were made for one occasion: book launch, conference, concert, exhibition and theatre, church, community, shop and café, wedding/baptism/birthday, greeting card. The church ones follow Orthodox customs (iconostasis, icon, Moldavian church, candles of the Paschal night, headpiece of a manuscript), and so do the wedding crowns, the red eggs and the carolers' star. The occasion is read from what the person types (or they press its button), and then only its templates are shown and chosen from.
+2. One page asks: which format, what it is about, their pictures (drop box), something they like the look of (drop box), and how it should look: **Surprise me** or one of the layouts shown as small posters. Ten work for everything. Fifty were made for one occasion: book launch, conference, concert, exhibition and theatre, church, community, shop and café, wedding/baptism/birthday, greeting card. The church ones follow Orthodox customs (iconostasis, icon, Moldavian church, candles of the Paschal night, headpiece of a manuscript), and so do the wedding crowns, the red eggs and the carolers' star. The occasion is read from what the person types (or they press its button), and then only its templates are shown and chosen from.
 3. Without an AI, the next page offers three ways: download the local one, connect Claude or another assistant, or fill it in without AI.
 4. The result is a live preview with three tabs: Words, Picture, Look. **Another idea** gives a new one. **Open in GIMPCraft** makes the layers.
+
+5. **Templates** (empty window, Easy Mode, File > Create) shows the same designs without AI and without internet, with example words. **Use this template** opens it.
+6. **Easy Edit** (Edit menu, Easy Mode) changes what is open: a box for every text, every picture with a button, a zoom slider and a small map to drag it, the colors, and a Hue slider that is always in sight. What is clicked on the page is marked in the window, and the other way round. In Easy Mode it opens by itself with every design, in the Legacy mode only when somebody wants that.
+7. **Backgrounds** (File > Create, Layer menu, Easy Mode): snow, a village, flowers and others, for every size from a business card to a banner, with sliders. They are JSON files, and people can keep their own.
+8. **Hue** (Colors menu, Easy Mode) turns the colors of any image.
+
+For professionals a design is a normal layered file: real text layers, vector shapes for the path tool, pictures in frames with masks, tints and hues as effects that can be changed or taken away, and groups for what belongs together. Nothing needs Easy Edit.
+
+Designs for one time of the year, like the Easter eggs, are only proposed when the request is about that time.
 
 ## Approaches
 
@@ -24,15 +33,21 @@
 | `local-ai/design_builder.py` | Builds the layers. The preview and the final image come from the same code |
 | `local-ai/design_ai.py` | Asks the model, and removes numbers, dates, phones and websites the person never wrote |
 | `local-ai/photo_sources.py` | Wikimedia Commons, Openverse, The Met, Cleveland Museum of Art, NASA. Only free pictures, no keys |
-| `local-ai/create_ai.py` | The window |
+| `local-ai/create_ai.py` | The window. What all windows share is in `window_parts.py` |
+| `local-ai/templates.py` | The window with all designs, and their example words |
+| `local-ai/easy_edit.py` | Easy Edit and Hue |
+| `local-ai/background_art.py`, `backgrounds/*.json` | The backgrounds as outlines. No GIMP in it. `backgrounds/README.md` describes the files |
+| `local-ai/background_window.py` | Their window. `design_scenes.py` uses the same art for templates without a picture |
 | `local-ai/design_jobs.py` | The same for assistants, one procedure with JSON in and out |
 | `gimp_agent_mcp/connect.py` | One-click connection for Claude, Claude Code, Cursor, Windsurf, Gemini CLI and LM Studio. Keeps a backup of their settings |
 | `app/display/gimpdisplayshell-start.c` | The buttons in the empty window |
+| `app/display/gimpeasypanel.c` | The page Design in Easy Mode |
 
 An assistant cannot be called, it has to call us. So the window saves the request, starts the MCP bridge and gives a sentence to paste. The assistant reads the request with `gimp_design_brief`, searches with `gimp_design_pictures`, and builds with `gimp_create_design`.
 
 ## Limits
 
+- Hue keeps every color as light as it was, so that words stay readable. Black and white do not change.
 - Pexels, Pixabay and Unsplash need a key from every user, so they are left out.
 - Openverse allows few searches a day without an account. It is only asked when Commons has nothing.
 - A reference picture gives its colors. Its layout is not copied.

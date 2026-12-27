@@ -13,15 +13,19 @@
 
 """Draws an arranged design as a GIMP image that can be edited.
 
-exports: measure, build, preview, readable_file, colors_of
-used_by: create_ai.py, design_jobs.py
+exports: measure, build, preview, readable_file, colors_of, add_background, svg_pixbuf, background_name, in_language,
+         extent, load_picture, keep_original, paint_gradient, BACKGROUND, GRADIENT, TEXT, ORIGINAL, FRAME
+used_by: create_ai.py, design_jobs.py, background_window.py, templates.py, easy_edit.py
 rules:   the preview and the finished image come from the same code, so what a person chooses is
          what they get. Pictures are frames of the Frame tool: a click on them puts in another one.
-         Texts stay texts. Only on the main thread, as everything that calls GIMP.
+         A tint is an effect on the frame, so another picture gets it too. Backgrounds are vector layers;
+         only small previews draw them as one picture. Texts stay texts. Only on the main thread, as everything that calls GIMP.
 agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
 """
 
+import base64
 import hashlib
+import json
 import os
 
 import gi
@@ -30,6 +34,7 @@ gi.require_version('Gegl', '0.4')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf, Gegl, Gimp, Gio, GLib
 
+import background_art
 import design_layouts as dl
 
 def _(message): return GLib.dgettext(None, message)
@@ -48,7 +53,7 @@ def _font(name):
     return _fonts[name]
 
 
-def _extent(text, name):
+def extent(text, name):
     """(width, height, ascent) at a font size of 1"""
     key = (text, name)
     if key not in _extents:
@@ -58,7 +63,7 @@ def _extent(text, name):
 
 
 def measure(text, name):
-    return _extent(text, name)[0] if text.strip() else 0
+    return extent(text, name)[0] if text.strip() else 0
 
 
 # ---- Pictures ---------------------------------------------------------------
@@ -80,12 +85,16 @@ def readable_file(path, cache):
     return copy
 
 
+def load_picture(path):
+    whole = GdkPixbuf.Pixbuf.new_from_file(path)
+    return whole.apply_embedded_orientation() or whole
+
+
 def _cover(path, width, height):
     """The picture, just large enough to cover width x height"""
     key = (path, width, height)
     if key not in _pixbufs:
-        whole = GdkPixbuf.Pixbuf.new_from_file(path)
-        whole = whole.apply_embedded_orientation() or whole
+        whole = load_picture(path)
         scale = max(width / whole.get_width(), height / whole.get_height())
         _pixbufs[key] = whole.scale_simple(max(width, round(whole.get_width() * scale)),
                                            max(height, round(whole.get_height() * scale)),
@@ -118,16 +127,168 @@ def colors_of(path, count=5):
 
 # ---- Layers -----------------------------------------------------------------
 
+BACKGROUND = 'gimpcraft-background'
+GRADIENT = 'gimpcraft-gradient'     # its colors, to paint it again
+TEXT = 'gimpcraft-text'             # what easy_edit.py needs to know about a text
+ORIGINAL = 'gimpcraft-original'     # the file of a picture, so that it stays sharp when it gets larger
+MOST_ORIGINAL = 12 * 1024 * 1024
+
+
+def svg_pixbuf(marks, width, height, scale=1.0):
+    loader = GdkPixbuf.PixbufLoader.new_with_type('svg')
+    loader.write(background_art.to_svg(marks, width, height, scale).encode())
+    loader.close()
+    return loader.get_pixbuf()
+
+
+def background_name(data):
+    """In the language of the program, or in English"""
+    return in_language(data['name'])
+
+
+def in_language(names):
+    for language in GLib.get_language_names():
+        if language[:2] in names:
+            return names[language[:2]]
+    return names['en']
+
+
+def add_background(image, data, settings, parent, position):
+    """The layers of a background, in a group that remembers how it was made. Shapes are vector layers: they
+    stay sharp at every size."""
+    width, height = image.get_width(), image.get_height()
+    settings = background_art.settings_of(data, settings)
+    whole = Gimp.GroupLayer.new(image, background_name(data))
+    image.insert_layer(whole, parent, position)
+    # Marks of one layer in the file go into one group, and those of one thing into a group of their own
+    groups, order = {}, []
+    for mark in background_art.arrange(data, width, height, settings):
+        if mark['group'] not in groups:
+            groups[mark['group']] = []
+            order.append(mark['group'])
+        groups[mark['group']].append(mark)
+    for key in order:
+        marks, name = groups[key], in_language(groups[key][0]['name'])
+        if marks[0]['kind'] == 'gradient':
+            _gradient(image, whole, name, marks[0]['colors'], width, height)
+            continue
+        pieces = [(mark, path) for mark in marks for path in background_art.apart(mark)]
+        within = whole
+        if len(pieces) > 1:
+            within = Gimp.GroupLayer.new(image, name)
+            image.insert_layer(within, whole, 0)
+            within.set_expanded(False)
+        things = {}
+        for mark, _path in pieces:
+            things[mark['part']] = things.get(mark['part'], 0) + 1
+        inner = {}
+        for mark, path in pieces:
+            target = within
+            if len(things) > 1 and things[mark['part']] > 1:
+                target = inner.get(mark['part'])
+                if target is None:
+                    target = inner[mark['part']] = Gimp.GroupLayer.new(image, name)
+                    image.insert_layer(target, within, 0)
+                    target.set_expanded(False)
+            _vector(image, target, name, mark, path)
+    whole.set_expanded(False)
+    whole.attach_parasite(Gimp.Parasite.new(BACKGROUND, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
+                                            json.dumps({'data': data, 'settings': settings}).encode()))
+    return whole
+
+
+def keep_original(layer, path):
+    """Like a smart object: the picture itself goes along, not the place where it was on this computer"""
+    if os.path.getsize(path) <= MOST_ORIGINAL:
+        with open(path, 'rb') as file:
+            layer.attach_parasite(Gimp.Parasite.new(ORIGINAL, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
+                                                    base64.b64encode(file.read())))     # the binding takes no byte above 127
+
+
+def _gradient(image, parent, name, colors, width, height):
+    layer = Gimp.Layer.new(image, name, width, height, Gimp.ImageType.RGBA_IMAGE, 100, Gimp.LayerMode.NORMAL)
+    image.insert_layer(layer, parent, 0)
+    paint_gradient(layer, colors)
+
+
+def paint_gradient(layer, colors):
+    """Even steps from the top to the bottom"""
+    image, width, height = layer.get_image(), layer.get_width(), layer.get_height()
+    selected = None if Gimp.Selection.is_empty(image) else Gimp.Selection.save(image)
+    Gimp.context_push()
+    try:
+        Gimp.context_set_defaults()
+        Gimp.Selection.none(image)
+        Gimp.context_set_foreground(Gegl.Color.new(colors[0]))
+        layer.edit_fill(Gimp.FillType.FOREGROUND)
+        Gimp.context_set_gradient_fg_bg_rgb()
+        Gimp.context_set_gradient_reverse(False)
+        Gimp.context_set_opacity(100)
+        for i in range(len(colors) - 1):
+            top, foot = round(height * i / (len(colors) - 1)), round(height * (i + 1) / (len(colors) - 1))
+            if foot <= top:
+                continue
+            Gimp.context_set_foreground(Gegl.Color.new(colors[i]))
+            Gimp.context_set_background(Gegl.Color.new(colors[i + 1]))
+            x, y = layer.get_offsets()[1:]
+            image.select_rectangle(Gimp.ChannelOps.REPLACE, x, y + top, width, height - top)
+            layer.edit_gradient_fill(Gimp.GradientType.LINEAR, 0, False, 1, 0, True, 0, top, 0, foot)
+        Gimp.Selection.none(image)
+    finally:
+        Gimp.context_pop()
+    if selected:
+        image.select_item(Gimp.ChannelOps.REPLACE, selected)
+        image.remove_channel(selected)
+    layer.attach_parasite(Gimp.Parasite.new(GRADIENT, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
+                                            json.dumps(colors).encode()))
+
+
+def _vector(image, parent, name, mark, path):
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><path d="%s"/></svg>'
+           % ((image.get_width(), image.get_height()) * 2 + (background_art.path_data(path),)))
+    _found, paths = image.import_paths_from_string(svg, -1, True, False)
+    paths[0].set_name(name)
+    layer = Gimp.VectorLayer.new(image, paths[0])
+    layer.set_name(name)
+    line, color = mark['width'] > 0, Gegl.Color.new(mark['color'])
+    layer.set_enable_fill(not line)
+    layer.set_enable_stroke(line)
+    if line:
+        layer.set_stroke_width(mark['width'])
+        layer.set_stroke_width_unit(Gimp.Unit.pixel())
+        layer.set_stroke_cap_style(Gimp.CapStyle.ROUND)
+        layer.set_stroke_join_style(Gimp.JoinStyle.ROUND)
+        layer.set_stroke_color(color)
+    else:
+        layer.set_fill_color(color)
+    layer.set_opacity(mark['opacity'])
+    image.insert_layer(layer, parent, 0)
+    layer.refresh()
+    return layer
+
+
 class _Builder:
-    def __init__(self, width, height, files):
-        self.files = files
+    def __init__(self, width, height, files, quick=False):
+        self.files, self.quick, self.frame, self.parent = files, quick, None, None
         self.image = Gimp.Image.new(width, height, Gimp.ImageBaseType.RGB)
         self.image.undo_disable()
 
+    def gather(self, items, number):
+        """Three or more shapes of the same kind in a row, like the grooves of a record, get into a group"""
+        def alike(one, two):
+            return (one['name'] == two['name'] and all(item['type'] in ('rect', 'ellipse', 'polygon') and 'shade' not in item
+                                                      for item in (one, two)))
+        if self.quick or (number and self.parent and alike(items[number - 1], items[number])):
+            return
+        self.parent = None
+        if number + 2 < len(items) and alike(items[number], items[number + 1]) and alike(items[number], items[number + 2]):
+            self.parent = Gimp.GroupLayer.new(self.image, _(items[number]['name']))
+            self.image.insert_layer(self.parent, None, 0)
+            self.parent.set_expanded(False)
+
     # The "legacy" modes mix colors as design_layouts.py does. In linear light, which the others use, a
     # black shade would hardly be seen and light words on it could not be read.
-    NORMAL, MULTIPLY, SCREEN, COLOR = (Gimp.LayerMode.NORMAL_LEGACY, Gimp.LayerMode.MULTIPLY_LEGACY,
-                                       Gimp.LayerMode.SCREEN_LEGACY, Gimp.LayerMode.HSL_COLOR_LEGACY)
+    NORMAL = Gimp.LayerMode.NORMAL_LEGACY
 
     @staticmethod
     def _box(item):
@@ -144,8 +305,29 @@ class _Builder:
             layer.edit_fill(Gimp.FillType.FOREGROUND)
         return layer
 
+    def _shape(self, item, path):
+        """A vector layer. Small previews get pixels, which are drawn faster."""
+        mark = {'color': item['color'], 'width': 0, 'opacity': item.get('opacity', 100), 'holes': False, 'path': path}
+        pieces, parent = background_art.apart(mark), self.parent
+        if len(pieces) > 1:                         # where they overlap, one path would have a hole
+            parent = Gimp.GroupLayer.new(self.image, _(item['name']))
+            self.image.insert_layer(parent, self.parent, 0)
+            parent.set_expanded(False)
+            parent.set_opacity(mark['opacity'])     # as one thing, or it would be darker where they overlap
+            mark['opacity'] = 100
+        for piece in pieces:
+            layer = _vector(self.image, parent, _(item['name']), mark, piece)
+            if 'opacity' in item:
+                layer.set_mode(self.NORMAL)
+        if len(pieces) > 1 and 'opacity' in item:
+            parent.set_mode(self.NORMAL)
+
     def rect(self, item):
         box = self._box(item)
+        if not self.quick and 'shade' not in item:
+            x, y, w, h = box
+            self._shape(item, [('M', x, y), ('L', x + w, y), ('L', x + w, y + h), ('L', x, y + h), ('Z',)])
+            return
         if 'shade' not in item:
             self._layer(_(item['name']), box, item['color'], opacity=item.get('opacity', 100),
                         mode=self.NORMAL if 'opacity' in item else Gimp.LayerMode.NORMAL)
@@ -157,6 +339,10 @@ class _Builder:
         layer.edit_gradient_fill(Gimp.GradientType.LINEAR, 0, False, 1, 0, True, 0, box[3], 0, 0)
 
     def ellipse(self, item):
+        if not self.quick:
+            a, b = item['width'] / 2, item['height'] / 2
+            self._shape(item, background_art.oval(item['x'] + a, item['y'] + b, a, b))
+            return
         layer = self._layer(_(item['name']), self._box(item), None)
         self.image.select_ellipse(Gimp.ChannelOps.REPLACE, item['x'], item['y'], item['width'], item['height'])
         Gimp.context_set_foreground(Gegl.Color.new(item['color']))
@@ -169,6 +355,9 @@ class _Builder:
             self.image.select_polygon(Gimp.ChannelOps.ADD, [value for point in line for value in point])
 
     def polygon(self, item):
+        if not self.quick:
+            self._shape(item, [step for line in item['outlines'] for step in background_art.shape(*line)])
+            return
         layer = self._layer(_(item['name']), self._box(item), None, opacity=item.get('opacity', 100),
                             mode=self.NORMAL if 'opacity' in item else Gimp.LayerMode.NORMAL)
         self._outline(item['outlines'])
@@ -188,6 +377,8 @@ class _Builder:
             self.image.insert_layer(layer, group, 0)
             layer.set_offsets(x - round((pixbuf.get_width() - w) / 2),
                               y - round((pixbuf.get_height() - h) * FOCUS))
+            if not self.quick:
+                keep_original(layer, path)
         else:
             self._empty(group, item, (x, y, w, h))
 
@@ -202,6 +393,8 @@ class _Builder:
             self.image.select_ellipse(replace, x, y, w, h)
         elif item['shape'] == 'outline':
             self._outline(item['outlines'])
+            for line in item.get('holes', ()):
+                self.image.select_polygon(Gimp.ChannelOps.SUBTRACT, [value for point in line for value in point])
         elif item['shape'] == 'windows':
             Gimp.Selection.none(self.image)
             for left, top, width, height in item['windows']:
@@ -211,6 +404,7 @@ class _Builder:
         mask.edit_fill(Gimp.FillType.WHITE)
         group.set_edit_mask(False)
         Gimp.Selection.none(self.image)
+        self.frame = group
         group.attach_parasite(Gimp.Parasite.new(
             FRAME, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE, b'1'))
 
@@ -228,19 +422,35 @@ class _Builder:
         Gimp.Selection.none(self.image)
 
     def tint(self, item):
-        """Three layers over the picture, so that it also works for another picture"""
-        box = self._box(item)
-        name = _(item['name'])
-        self._layer(name, box, '#808080', mode=self.COLOR)
-        self._layer(name, box, item['light'], mode=self.MULTIPLY)
-        # screen adds the dark color where the picture is black
-        self._layer(name, box, item['dark'], mode=self.SCREEN)
+        """An effect on the frame, not a layer over it: the picture stays the one that a click finds, and another
+        picture in the frame gets the same colors"""
+        if self.frame is None:
+            return
+        tint = Gimp.DrawableFilter.new(self.frame, 'gimp:gradient-map', _(item['name']))
+        config = tint.get_config()
+        for name, color in (('shadows', item['dark']), ('midtones', dl.mix(item['dark'], item['light'], 0.5)),
+                            ('highlights', item['light'])):
+            config.set_property(name, Gegl.Color.new(color))
+        config.set_property('keep-light', False)
+        tint.update()
+        self.frame.append_filter(tint)
+
+    def background(self, item):
+        data, settings = item['data'], item['settings']
+        width, height = self.image.get_width(), self.image.get_height()
+        marks = background_art.arrange(data, width, height, settings)
+        if self.quick:
+            layer = Gimp.Layer.new_from_pixbuf(self.image, _(item['name']), svg_pixbuf(marks, width, height), 100,
+                                               Gimp.LayerMode.NORMAL, 0, 0)
+            self.image.insert_layer(layer, None, 0)
+            return
+        add_background(self.image, data, settings, None, 0)
 
     def text(self, item):
         if not item['text'].strip():
             return
         size = item['size']
-        _width, height, ascent = _extent('Hg', item['font'])
+        _width, height, ascent = extent('Hg', item['font'])
         layer = Gimp.TextLayer.new(self.image, item['text'], _font(item['font']), size, Gimp.Unit.pixel())
         self.image.insert_layer(layer, None, 0)
         layer.set_name(_(item['name']))
@@ -251,12 +461,18 @@ class _Builder:
                                  'right': Gimp.TextJustification.RIGHT}[item['align']])
         shift = {'left': 0, 'center': 0.5, 'right': 1}[item['align']] * layer.get_width()
         layer.set_offsets(round(item['x'] - shift), round(item['y'] + item['cap'] - ascent * size))
+        if not self.quick:                          # easy_edit.py lays it out again when the words change
+            layer.attach_parasite(Gimp.Parasite.new(
+                TEXT, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
+                json.dumps({'name': item['name'], 'limit': item['limit'], 'spacing': item['spacing'], 'size': size,
+                            'align': item['align'], 'page': self.image.get_width()}).encode()))
 
 
-def build(design, scale=1.0):
+def build(design, scale=1.0, quick=False):
     """The image of a design:
 
-    {'format', 'layout', 'palette' (an id or an entry), 'lettering', 'words': {...}, 'files': [path]}
+    {'format', 'layout', 'palette' (an id or an entry), 'lettering', 'words': {...}, 'files': [path],
+     'frames': how many places for pictures there are at least}
     """
     _id, _name, width, height, resolution = dl.find(dl.FORMATS, design.get('format'))
     width, height = round(width * scale), round(height * scale)
@@ -267,10 +483,11 @@ def build(design, scale=1.0):
     Gimp.context_push()
     try:
         Gimp.context_set_defaults()
-        items = dl.arrange(design.get('layout'), width, height, design.get('words') or {}, len(files), palette,
+        items = dl.arrange(design.get('layout'), width, height, design.get('words') or {}, max(len(files), design.get('frames', 0)), palette,
                            dl.find(dl.LETTERINGS, design.get('lettering')), measure)
-        builder = _Builder(width, height, files)
-        for item in items:
+        builder = _Builder(width, height, files, quick)
+        for number, item in enumerate(items):
+            builder.gather(items, number)
             getattr(builder, item['type'])(item)
         image = builder.image
         image.set_resolution(resolution, resolution)
@@ -288,7 +505,7 @@ def build(design, scale=1.0):
 def preview(design, size):
     """A GdkPixbuf of the design, its longer side is size"""
     _id, _name, width, height, _resolution = dl.find(dl.FORMATS, design.get('format'))
-    image = build(design, size / max(width, height))
+    image = build(design, size / max(width, height), quick=True)
     try:
         return image.get_thumbnail(image.get_width(), image.get_height(), Gimp.PixbufTransparency.KEEP_ALPHA)
     finally:

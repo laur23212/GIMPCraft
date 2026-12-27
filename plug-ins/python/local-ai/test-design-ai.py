@@ -121,6 +121,24 @@ class Occasions(unittest.TestCase):
             design = da.plan(Model(dict(GOOD, occasion=wrong)), 'Seara cu Trio Vesper, la Capitol', 'poster')
             self.assertEqual(design['layout'], 'gallery')
 
+    def test_a_season_only_when_it_is_said(self):
+        def shown(occasion, brief):
+            return set(da.occasions.templates(occasion, 0, (), brief))
+        seasonal = {name for group, _said in da.occasions.SEASONS for name in group}
+        for occasion in ('concert', 'church', 'greeting'):
+            for brief in ('Concert de jazz sâmbătă', 'Hramul bisericii', 'La mulți ani, Maria!', 'Happy birthday'):
+                self.assertTrue(shown(occasion, brief))
+                self.assertFalse(shown(occasion, brief) & seasonal, (occasion, brief))
+        self.assertIn('nativity', shown('concert', 'Concert de colinde'))
+        self.assertIn('sound', shown('concert', 'Concert de colinde'))
+        self.assertEqual(shown('greeting', 'Hristos a înviat! Paște fericit'), {'eggs', 'blossom'})
+        self.assertEqual(shown('greeting', 'Crăciun fericit'), {'star', 'nativity', 'snowfall', 'village'})
+        self.assertEqual(shown('greeting', 'O primăvară frumoasă'), {'blossom'})
+        self.assertIn('willow', shown('church', 'Duminica Floriilor'))
+        self.assertTrue(seasonal & shown('greeting', 'Crăciun fericit') and da.occasions.templates('greeting', 1, (), 'Crăciun fericit'))
+        for name in seasonal:
+            self.assertIn(name, {entry[0] for entry in da.occasions.TEMPLATES})
+
     def test_the_layout_they_chose_stays(self):
         self.assertEqual(da.plan(Model(GOOD), 'concert de jazz', 'poster', 'gallery')['layout'], 'gallery')
 
@@ -150,9 +168,9 @@ class Occasions(unittest.TestCase):
                 ('Concert la biserică', {'title': 'Concert la biserică'})):
             self.assertEqual(da.without_ai(brief, 'poster')['words'], words)
 
-    def test_every_template_belongs_to_one_occasion(self):
+    def test_every_template_belongs_to_an_occasion(self):
         listed = [name for entry in da.occasions.OCCASIONS for name in entry[2]]
-        self.assertEqual(sorted(listed), sorted(entry[0] for entry in da.occasions.TEMPLATES))
+        self.assertEqual(set(listed), {entry[0] for entry in da.occasions.TEMPLATES})
         self.assertEqual(set(listed), set(da.occasions.STYLES))
 
 

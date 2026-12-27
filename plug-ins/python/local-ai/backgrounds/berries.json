@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "berries",
+  "order": 5,
+  "name": {"en": "Winter berries", "ro": "Fructe de iarnă"},
+  "room": "disc",
+  "sliders": ["size", "free", "amount"],
+  "seed": 5,
+  "looks": [
+    {"name": {"en": "Sky", "ro": "Cer"}, "colors": {"page": "#a5d0fb", "disc": "#e6f5fd", "edge": "#c4e4fa", "stems": "#435b8d", "berries": "#e8430f", "leaves": "#5fa9e6", "white": "#f3f8ff", "ground": "#ffffff", "firs": "#5e7fae", "words": "#33508a"}},
+    {"name": {"en": "Cream", "ro": "Crem"}, "colors": {"page": "#efe3cf", "disc": "#fffaf0", "edge": "#e2d0b2", "stems": "#5b4636", "berries": "#b3202c", "leaves": "#6f8f5f", "white": "#fffaf0", "ground": "#fffaf0", "firs": "#8fa081", "words": "#4a2a22"}},
+    {"name": {"en": "Evergreen", "ro": "Verde"}, "colors": {"page": "#234a3b", "disc": "#f6efdd", "edge": "#c9bd9c", "stems": "#8b6b4a", "berries": "#d23a2a", "leaves": "#5f9473", "white": "#dfe9dc", "ground": "#e8eee2", "firs": "#17362a", "words": "#234a3b"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "place", "name": {"en": "Leaves", "ro": "Frunze"}, "shapes": ["leaves"], "size": [46, 46], "at": [0, 0.02], "turn": 0.09, "colors": ["white", "stems"]},
+    {"kind": "place", "name": {"en": "Leaves", "ro": "Frunze"}, "shapes": ["leaves"], "size": [32, 32], "at": [1.0, 0.0], "turn": 0.38, "colors": ["white", "stems"]},
+    {"kind": "hills", "id": "hill", "name": {"en": "Hill", "ro": "Deal"}, "colors": ["ground"], "height": 11, "wave": 7, "length": 150},
+    {"kind": "row", "on": "hill", "name": {"en": "Firs", "ro": "Brazi"}, "shapes": ["fir"], "size": [9, 18], "gap": 1.1, "colors": ["firs"]},
+    {"kind": "disc", "name": {"en": "Moon", "ro": "Lună"}, "size": 36, "at": [0.5, 0.46], "colors": ["disc", "edge"]},
+    {"kind": "place", "name": {"en": "Berries", "ro": "Fructe"}, "shapes": ["berries"], "size": [44, 44], "at": [-1.0, 1.02], "around": true, "turn": -0.1, "colors": ["berries", "stems", "leaves", "white"]},
+    {"kind": "place", "name": {"en": "Berries", "ro": "Fructe"}, "shapes": ["berries"], "size": [27, 27], "at": [0.66, -0.68], "around": true, "turn": -0.05, "colors": ["berries", "stems", "leaves", "white"]},
+    {"kind": "scatter", "name": {"en": "Snow", "ro": "Ninsoare"}, "shapes": ["dot"], "where": "everywhere", "size": [0.5, 1.1], "amount": 0.35, "colors": ["white"], "gap": 0}
+  ]
+}

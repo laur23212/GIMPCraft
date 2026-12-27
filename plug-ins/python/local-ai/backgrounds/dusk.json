@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "dusk",
+  "order": 10,
+  "name": {"en": "Dusk", "ro": "Asfințit"},
+  "room": "sky",
+  "sliders": ["size", "amount"],
+  "seed": 6,
+  "looks": [
+    {"name": {"en": "Rose", "ro": "Roz"}, "colors": {"page": "#e08a5a", "middle": "#df6f83", "low": "#8a7396", "sun": "#fbf0dc", "far": "#6d5f87", "mid": "#4a4a72", "near": "#2c3553", "birds": "#2c3553", "words": "#fff6e6"}},
+    {"name": {"en": "Lake", "ro": "Lac"}, "colors": {"page": "#2f6f86", "middle": "#79b3b0", "low": "#f1dfb8", "sun": "#fff6dc", "far": "#5d9aa0", "mid": "#336f7e", "near": "#173f50", "birds": "#173f50", "words": "#fffaf0"}},
+    {"name": {"en": "Wheat", "ro": "Grâu"}, "colors": {"page": "#f6d98d", "middle": "#f3b56b", "low": "#e0825a", "sun": "#fff4d2", "far": "#c9694e", "mid": "#94453f", "near": "#5a2a30", "birds": "#5a2a30", "words": "#4a1f24"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page", "middle", "low"]},
+    {"kind": "rays", "name": {"en": "Sun", "ro": "Soare"}, "at": [0.7, 0.6], "size": [13, 13], "colors": ["sun"]},
+    {"kind": "hills", "id": "far", "name": {"en": "Mountains", "ro": "Munți"}, "colors": ["far"], "height": 32, "wave": 14, "length": 95, "round": 0},
+    {"kind": "hills", "id": "mid", "name": {"en": "Mountains", "ro": "Munți"}, "colors": ["mid"], "height": 20, "wave": 11, "length": 120, "round": 0},
+    {"kind": "hills", "id": "near", "name": {"en": "Hill", "ro": "Deal"}, "colors": ["near"], "height": 10, "wave": 6, "length": 160},
+    {"kind": "row", "on": "near", "name": {"en": "Forest", "ro": "Pădure"}, "shapes": ["fir"], "size": [5, 11], "gap": 0.34, "colors": ["near"]},
+    {"kind": "scatter", "name": {"en": "Swallows", "ro": "Rândunici"}, "shapes": ["swallow"], "where": "sky", "size": [1.6, 3.4], "amount": 0.05, "colors": ["birds"], "gap": 2, "turn": 0.05}
+  ]
+}

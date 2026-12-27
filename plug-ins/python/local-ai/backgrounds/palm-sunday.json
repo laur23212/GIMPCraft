@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "palm-sunday",
+  "order": 8,
+  "name": {"en": "Willow twigs", "ro": "Mâțișori"},
+  "room": "middle",
+  "sliders": ["size", "free"],
+  "seed": 1,
+  "looks": [
+    {"name": {"en": "Linen", "ro": "In"}, "colors": {"page": "#eee9da", "buds": "#ffffff", "twigs": "#7b5a3d", "leaves": "#9db07c", "line": "#b9a77f", "words": "#3f4d2c"}},
+    {"name": {"en": "Sage", "ro": "Salvie"}, "colors": {"page": "#aebd9b", "buds": "#fbf8ea", "twigs": "#5a4630", "leaves": "#7c9468", "line": "#8fa27b", "words": "#26331a"}},
+    {"name": {"en": "Sky", "ro": "Cer"}, "colors": {"page": "#bcd6e2", "buds": "#ffffff", "twigs": "#5b4a40", "leaves": "#8fb08a", "line": "#93b6c6", "words": "#1f4152"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "border", "name": {"en": "Line", "ro": "Linie"}, "inset": 4.5, "width": 0.35, "colors": ["line"]},
+    {"kind": "place", "name": {"en": "Leaves", "ro": "Frunze"}, "shapes": ["leaves"], "size": [44, 44], "at": [0.0, 1.0], "turn": -0.05, "colors": ["leaves", "twigs"]},
+    {"kind": "place", "name": {"en": "Willow", "ro": "Salcie"}, "shapes": ["willow"], "size": [78, 78], "at": [0.02, 1.0], "turn": -0.18, "colors": ["buds", "twigs"]},
+    {"kind": "place", "name": {"en": "Willow", "ro": "Salcie"}, "shapes": ["willow"], "size": [62, 62], "at": [0.03, 1.0], "turn": -0.12, "colors": ["buds", "twigs"]},
+    {"kind": "place", "name": {"en": "Willow", "ro": "Salcie"}, "shapes": ["willow"], "size": [56, 56], "at": [0.0, 0.98], "turn": -0.225, "colors": ["buds", "twigs"]},
+    {"kind": "place", "name": {"en": "Leaves", "ro": "Frunze"}, "shapes": ["leaves"], "size": [40, 40], "at": [1.0, 0.0], "turn": 0.45, "colors": ["leaves", "twigs"]},
+    {"kind": "place", "name": {"en": "Willow", "ro": "Salcie"}, "shapes": ["willow"], "size": [66, 66], "at": [1.0, 0.0], "turn": 0.33, "colors": ["buds", "twigs"]},
+    {"kind": "place", "name": {"en": "Willow", "ro": "Salcie"}, "shapes": ["willow"], "size": [50, 50], "at": [1.0, 0.02], "turn": 0.39, "colors": ["buds", "twigs"]}
+  ]
+}

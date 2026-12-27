@@ -36788,3 +36788,39 @@ msgstr "Alege una din calculator sau trage-o aici"
 
 msgid "In the size you need"
 msgstr "La mărimea de care ai nevoie"
+
+#: app/display/gimpeasypanel.c
+msgid "Change words, pictures and colors"
+msgstr "Schimbă texte, poze și culori"
+
+#: app/display/gimpeasypanel.c
+msgid "Choose a design, then change its words and pictures"
+msgstr "Alege un design, apoi schimbă-i textele și pozele"
+
+#: app/display/gimpeasypanel.c
+msgid "Design"
+msgstr "Design"
+
+#: app/display/gimpeasypanel.c
+msgid "Backgrounds"
+msgstr "Fundaluri"
+
+#: app/display/gimpeasypanel.c
+msgid "Posters, cards and posts"
+msgstr "Afișe, cărți poștale și postări"
+
+#: app/display/gimpeasypanel.c
+msgid "Snow, a village, flowers or shapes that fit every page"
+msgstr "Ninsoare, un sat, flori sau forme care se potrivesc pe orice pagină"
+
+#: app/display/gimpeasypanel.c
+msgid "The design that is open"
+msgstr "Designul deschis"
+
+#: app/display/gimpeasypanel.c
+msgid "Turns all colors at once, like from blue to green"
+msgstr "Schimbă toate culorile deodată, de exemplu din albastru în verde"
+
+#: app/display/gimpeasypanel.c
+msgid "Type other words, move or swap a picture, click a color"
+msgstr "Scrie alt text, mută sau schimbă o poză, apasă pe o culoare"

@@ -5,6 +5,8 @@ python_plugins += {
     'local-ai/qwen_engine.py',
     'local-ai/ai_fill.py',
     'local-ai/ai_reimagine.py',
+    'local-ai/background_art.py',
+    'local-ai/background_window.py',
     'local-ai/create_ai.py',
     'local-ai/design_ai.py',
     'local-ai/design_builder.py',
@@ -15,18 +17,25 @@ python_plugins += {
     'local-ai/design_layouts.py',
     'local-ai/design_occasions.py',
     'local-ai/design_page.py',
+    'local-ai/design_scenes.py',
     'local-ai/design_shapes.py',
     'local-ai/design_trade.py',
+    'local-ai/easy_edit.py',
     'local-ai/fill_engine.py',
     'local-ai/gimp_ops.py',
     'local-ai/local_downloads.py',
     'local-ai/match_light.py',
     'local-ai/photo_sources.py',
+    'local-ai/templates.py',
+    'local-ai/window_parts.py',
   ],
 }
 
 # The pictures of the layouts in "Create with AI"
 install_subdir('layouts', install_dir: gimpplugindir / 'plug-ins' / 'local-ai')
+
+# The backgrounds, one JSON file for each
+install_subdir('backgrounds', install_dir: gimpplugindir / 'plug-ins' / 'local-ai')
 
 if not meson.is_cross_build() and python.found()
   test('local-ai-qwen-engine', python,
@@ -46,6 +55,9 @@ if not meson.is_cross_build() and python.found()
        suite: 'plug-ins', timeout: 120)
   test('local-ai-design-layouts', python,
        args: files('test-design-layouts.py'),
+       suite: 'plug-ins', timeout: 120)
+  test('local-ai-background-art', python,
+       args: files('test-background-art.py'),
        suite: 'plug-ins', timeout: 120)
   test('local-ai-photo-sources', python,
        args: files('test-photo-sources.py'),

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "tiles",
+  "order": 11,
+  "name": {"en": "Tiles", "ro": "Plăci"},
+  "room": "middle",
+  "sliders": ["amount", "size", "free"],
+  "seed": 3,
+  "looks": [
+    {"name": {"en": "Deep blue", "ro": "Albastru adânc"}, "colors": {"page": "#050a3c", "a": "#0f33b8", "b": "#19b5e8", "c": "#17b98a", "d": "#f07ce6", "words": "#ffffff"}},
+    {"name": {"en": "Warm", "ro": "Cald"}, "colors": {"page": "#f6ead6", "a": "#e2492c", "b": "#f4b23e", "c": "#24403b", "d": "#e9a58c", "words": "#24201c"}},
+    {"name": {"en": "Forest", "ro": "Pădure"}, "colors": {"page": "#14342b", "a": "#2f6b52", "b": "#e8c26a", "c": "#8fb996", "d": "#d9603b", "words": "#fbf5e4"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "blocks", "name": {"en": "Tiles", "ro": "Plăci"}, "size": [14, 14], "band": 30, "colors": ["a", "b", "c", "d"]}
+  ]
+}

@@ -152,7 +152,7 @@ def plan(chat, brief, form, layout=None, own=0, avoid=(), looks=(), again=False,
     """
     occasion = occasion or occasions.recognize(brief)
     ask = not occasion and not layout
-    layouts = [layout] if layout else occasions.templates(occasion, own, avoid) or _suitable(own, avoid)
+    layouts = [layout] if layout else occasions.templates(occasion, own, avoid, brief) or _suitable(own, avoid)
     random.shuffle(layouts)
     choices = rules()
     if ask:
@@ -184,7 +184,7 @@ def plan(chat, brief, form, layout=None, own=0, avoid=(), looks=(), again=False,
     if ask:
         # The model says what it is for, and the templates made for that are better than what it chose itself
         occasion = answer.get('occasion')
-        made = occasions.templates(occasion, own, avoid) if isinstance(occasion, str) else []
+        made = occasions.templates(occasion, own, avoid, brief) if isinstance(occasion, str) else []
         if made:
             design['layout'] = random.choice(made)
     suit(design, occasion, brief, colors=not again)
@@ -215,7 +215,7 @@ def without_ai(brief, form, layout=None, own=0, occasion=None):
     occasion = occasion or occasions.recognize(brief)
     quoted = re.search('[„“"«](.{2,60}?)[”“"»]', brief)      # most people put the name in quotation marks
     title = quoted.group(1) if quoted else _beginning(brief)
-    layout = layout or random.choice(occasions.templates(occasion, own) or ['collage' if own > 2 else 'block'])
+    layout = layout or random.choice(occasions.templates(occasion, own, brief=brief) or ['collage' if own > 2 else 'block'])
     design = {'format': form, 'layout': layout, 'palette': 'tomato', 'lettering': 'poster',
               'words': {'title': title}, 'search': ''}
     suit(design, occasion, brief)

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "dry-brush",
+  "order": 9,
+  "name": {"en": "Dry brush", "ro": "Pensulă uscată"},
+  "room": "middle",
+  "sliders": ["free"],
+  "seed": 1,
+  "looks": [
+    {"name": {"en": "Winter", "ro": "Iarnă"}, "colors": {"page": "#78abd9", "light": "#9ac8f2", "white": "#ffffff", "deep": "#4e8fcd", "words": "#0f2f52"}},
+    {"name": {"en": "Mint", "ro": "Mentă"}, "colors": {"page": "#03033c", "light": "#1c2a78", "white": "#66dca6", "deep": "#0e1558", "words": "#ffffff"}},
+    {"name": {"en": "Clay", "ro": "Lut"}, "colors": {"page": "#efe2d0", "light": "#e2bf9f", "white": "#c4593b", "deep": "#dcae8a", "words": "#3a1f17"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "brush", "name": {"en": "Brush stroke", "ro": "Tușă"}, "colors": ["light"], "at": [0.45, 0.26], "width": 30, "length": 85, "angle": -14},
+    {"kind": "brush", "name": {"en": "Brush stroke", "ro": "Tușă"}, "colors": ["deep"], "at": [0.55, 0.86], "width": 26, "length": 90, "angle": -14},
+    {"kind": "brush", "name": {"en": "Brush stroke", "ro": "Tușă"}, "colors": ["white"], "at": [0.1, 0.05], "width": 22, "length": 60, "angle": -24},
+    {"kind": "brush", "name": {"en": "Brush stroke", "ro": "Tușă"}, "colors": ["white"], "at": [0.95, 0.97], "width": 14, "length": 45, "angle": -18}
+  ]
+}

@@ -26,6 +26,7 @@ import unicodedata
 import design_church
 import design_culture
 import design_family
+import design_scenes
 import design_trade
 from design_page import BOLD, TEXT, contrast, mix, _light, _readable
 
@@ -76,6 +77,14 @@ TEMPLATES = (
     ('flower',    N_("Flower"),       "greeting: the picture is the middle of a flower. Mothers, 8 March, thanks", 1),
     ('stamp',     N_("Stamp"),        "greeting: a large stamp with a postmark. Postcards, travel", 1),
     ('snapshots', N_("Snapshots"),    "greeting: up to three instant photos. Holidays, family, thanks", 3),
+    ('brush',     N_("Brush stroke"), "conference: a picture in a stroke of paint, in one color. Bold, for cities, technology, youth", 1),
+    ('brushleft', N_("Brush stroke, left"), "conference: the same with the picture along the left side", 1),
+    ('brushright', N_("Brush stroke, right"), "conference: the same with the picture along the right side", 1),
+    ('snowfall',  N_("Golden snow"),  "winter or Christmas card: golden snowflakes around the words, no picture", 0),
+    ('village',   N_("Winter village"), "Christmas or winter: a drawn village with a church under the snow, no picture", 0),
+    ('nativity',  N_("Star of Bethlehem"), "Christmas, carol concert: the star above a small church at night, no picture", 0),
+    ('willow',    N_("Willow twigs"), "Palm Sunday, Lent, spring: willow twigs in two corners, no picture", 0),
+    ('blossom',   N_("Blossom"),      "Easter, spring, 8 March: flowering branches, no picture", 0),
 )
 
 # (id, name, its templates, words and kind of a photo that was looked up and is there, {language: how people say it})
@@ -85,10 +94,10 @@ OCCASIONS = (
     ('book', N_("Book launch"), ('cover', 'label', 'margin', 'spines'), ('old books', 'photo'),
      {'ro': ((r'lans\w* (de |a )?(cart|volum|roman)|carte\b|carti|volumul|romanul|scriito', 'Lansare de carte'),),
       'en': ((r'book|novel|author', 'Book launch'),)}),
-    ('conference', N_("Conference"), ('circle', 'bands', 'speakers', 'agenda'), ('architecture photograph', 'art'),
+    ('conference', N_("Conference"), ('circle', 'bands', 'speakers', 'agenda', 'brush', 'brushleft', 'brushright'), ('architecture photograph', 'art'),
      {'ro': ((r'conferint|simpozion|congres|colocviu|seminar|prelegere|dezbatere', 'Conferință'),),
       'en': ((r'conference|symposium|summit|seminar|lecture|panel', 'Conference'),)}),
-    ('concert', N_("Concert"), ('sound', 'record', 'ticket', 'recital'), ('concert stage', 'photo'),
+    ('concert', N_("Concert"), ('sound', 'record', 'ticket', 'recital', 'nativity'), ('concert stage', 'photo'),
      {'ro': ((r'concert(ul|e|elor)?\b|recital|canta(ret)?\b|muzic|trupa\b|cor(ul)?\b', 'Concert'),),
       'en': ((r'concert|gig|live music|recital|band\b|choir|orchestra', 'Concert'),)}),
     ('exhibition', N_("Exhibition and theatre"), ('frame', 'slice', 'geometry', 'curtain', 'keyhole'),
@@ -97,7 +106,7 @@ OCCASIONS = (
              (r'teatr|galeri[ae]', '', True)),
       'en': ((r'exhibition|vernissage', 'Exhibition'), (r'theat(re|er) play|stage play|premiere|comedy', 'Theatre'),
              (r'theat(re|er)|gallery', '', True))}),
-    ('church', N_("Orthodox church"), ('iconostasis', 'icon', 'church', 'candles', 'headpiece', 'halo'),
+    ('church', N_("Orthodox church"), ('iconostasis', 'icon', 'church', 'candles', 'headpiece', 'halo', 'willow', 'nativity'),
      ('Byzantine icon', 'art'),
      {'ro': ((r'hramul|hram\b', 'Hramul bisericii'), (r'pelerinaj', 'Pelerinaj'),
              (r'sf(anta|\.)? liturghi|liturghi', 'Sfânta Liturghie'), (r'cateheza', 'Cateheză'),
@@ -123,7 +132,7 @@ OCCASIONS = (
              (r'zi(ua)? de nastere|aniversar|majorat|petrecer|implin', 'Invitație'), (r'invitati', 'Invitație', True)),
       'en': ((r'wedding', 'Wedding invitation'), (r'baptism|christening', 'Baptism'),
              (r'birthday|anniversary|party', 'Invitation'), (r'invit', 'Invitation', True))}),
-    ('greeting', N_("Greeting card"), ('eggs', 'star', 'flower', 'stamp', 'snapshots'), ('flowers', 'art'),
+    ('greeting', N_("Greeting card"), ('eggs', 'star', 'flower', 'stamp', 'snapshots', 'snowfall', 'village', 'blossom', 'nativity'), ('flowers', 'art'),
      {'ro': ((r'felicitar|hristos a inviat|colind|la multi ani|sarbatori fericite|craciun fericit|multumesc|'
               r'paste fericit|salutari|vedere din|carte postala', ''), (r'craciun|paste|pasti|martisor', '', True)),
       'en': ((r'greeting|christ is risen|merry christmas|happy (easter|birthday)|thank you|postcard', ''),
@@ -146,7 +155,10 @@ STYLES = {'cover': ('tulip', 'book'), 'label': ('peach', 'book'), 'margin': ('se
           'wreath': ('tulip', 'book'), 'crowns': ('sea', 'book'), 'confetti': ('lilac', 'modern'),
           'balloons': ('sun', 'poster'), 'envelope': ('peach', 'hand'),
           'eggs': ('tulip', 'book'), 'star': ('night', 'book'), 'flower': ('peach', 'hand'),
-          'stamp': ('sea', 'hand'), 'snapshots': ('lilac', 'hand')}
+          'stamp': ('sea', 'hand'), 'snapshots': ('lilac', 'hand'),
+          'brush': ('mint', 'modern'), 'brushleft': ('mint', 'modern'),
+          'brushright': ('tomato', 'modern'), 'snowfall': ('gold', 'book'), 'village': ('night', 'book'),
+          'nativity': ('night', 'book'), 'willow': ('tulip', 'book'), 'blossom': ('peach', 'hand')}
 
 
 def _plain(text):
@@ -171,15 +183,41 @@ def recognize(brief):
     return min(found)[1] if found else None
 
 
-def templates(occasion, own=0, avoid=()):
-    """The ids of the templates for an occasion, or [] when it has none.  own: how many pictures the person gave"""
+# Templates that are only right at one time of the year, and how a request says that it is about it
+SEASONS = (
+    (('star', 'nativity'), r'craciun|colind|nasterea domnului|nasterii domnului|christmas|carols?\b|nativity'),
+    (('snowfall', 'village'), r'craciun|colind|iarna|iernii|ninsoare|zapada|anul nou|an nou|revelion|mos nicolae|'
+                              r'christmas|carols?\b|winter|snow|new year'),
+    (('eggs',), r'\bpast(e|i|ele|ile|elui|ilor)\b|invierea|a inviat|easter|is risen'),
+    (('blossom',), r'\bpast(e|i|ele|ile|elui|ilor)\b|a inviat|primavar|martie|martisor|florii|easter|is risen|spring|march|blossom'),
+    (('willow',), r'florii|stalpari|palm sunday|willow'),
+)
+
+
+def _in_season(names, brief):
+    """names without those for another time of the year. A card for a season only gets those for it."""
+    brief = _plain(brief)
+    seasonal = {name for group, _said in SEASONS for name in group}
+    right = [name for group, said in SEASONS if re.search(r'\b(%s)' % said, brief, re.I) for name in group if name in names]
+    usual = [name for name in names if name not in seasonal]
+    return right if right and 'stamp' in names else right + usual
+
+
+def templates(occasion, own=0, avoid=(), brief=None):
+    """The ids of the templates for an occasion, or [] when it has none.  own: how many pictures the person gave
+
+    brief: what the person wrote, to leave out what is for another time of the year
+    """
     entry = next((entry for entry in OCCASIONS if entry[0] == occasion), None)
     if not entry:
         return []
-    names = list(entry[2])
+    names = list(entry[2]) if brief is None else _in_season(entry[2], brief)
     if own > 2:                             # all of them should be seen
         names = [name for name in names for template in TEMPLATES if template[0] == name and template[3] > 2]
-    elif not own and 'speakers' in names:
+    elif own:
+        drawn = [template[0] for template in TEMPLATES if not template[3]]      # they have no place for pictures
+        names = [name for name in names if name not in drawn]
+    elif 'speakers' in names:
         names.remove('speakers')            # a found portrait would be of somebody who does not speak there
     return [name for name in names if name not in avoid] or names
 
@@ -518,4 +556,4 @@ def _recital(p):
 DRAW = {'cover': _cover, 'label': _label, 'margin': _margin, 'spines': _spines, 'circle': _circle, 'bands': _bands,
         'speakers': _speakers, 'agenda': _agenda, 'sound': _sound, 'record': _record, 'ticket': _ticket,
         'recital': _recital, **design_culture.DRAW, **design_church.DRAW, **design_trade.DRAW,
-        **design_family.DRAW}
+        **design_family.DRAW, **design_scenes.DRAW}

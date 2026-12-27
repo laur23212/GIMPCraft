@@ -34,11 +34,14 @@ from gi.repository import GObject
 
 import ai_fill
 import ai_reimagine
+import background_window
 import create_ai
 import design_jobs
 import gimp_ops
 import local_downloads
+import easy_edit
 import qwen_engine
+import templates
 
 def N_(message): return message
 def _(message): return GLib.dgettext(None, message)
@@ -427,7 +430,8 @@ class LocalAi(Gimp.PlugIn):
 
     def do_query_procedures(self):
         return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, FEATURES_PROC_NAME,
-                create_ai.PROC_NAME, design_jobs.PROC_NAME]
+                create_ai.PROC_NAME, design_jobs.PROC_NAME, templates.PROC_NAME, background_window.PROC_NAME,
+                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME]
 
     def do_create_procedure(self, name):
         if name == ai_fill.PROC_NAME:
@@ -438,6 +442,12 @@ class LocalAi(Gimp.PlugIn):
             return create_ai.create_procedure(self)
         if name == design_jobs.PROC_NAME:
             return design_jobs.create_procedure(self)
+        if name == templates.PROC_NAME:
+            return templates.create_procedure(self)
+        if name == background_window.PROC_NAME:
+            return background_window.create_procedure(self)
+        if name in (easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME):
+            return easy_edit.create_procedure(self, name)
         if name == FEATURES_PROC_NAME:
             procedure = Gimp.Procedure.new(self, name, Gimp.PDBProcType.PLUGIN, features, None)
             procedure.set_documentation(_("Download or remove what Local AI needs"),
