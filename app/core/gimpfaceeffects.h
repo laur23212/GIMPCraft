@@ -114,6 +114,13 @@ typedef enum
   GIMP_FACE_GAZE_LEFT,
   GIMP_FACE_GAZE_RIGHT,
 
+  /*  0 .. 1, like Dafin has them. New ones go here, see above  */
+  GIMP_FACE_CUTOUT,
+  GIMP_FACE_JELLY,
+  GIMP_FACE_MEWING,
+  GIMP_FACE_WIDE_MOUTH,
+  GIMP_FACE_FISHEYE,
+
   GIMP_FACE_N_EFFECTS
 } GimpFaceEffect;
 

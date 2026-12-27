@@ -129,7 +129,12 @@ static const Effect moods[] =
   { GIMP_FACE_BALLOON,     N_("Balloon"),       KIND_ANY,  0.6 },
   { GIMP_FACE_SWIRL,       N_("Swirl"),         KIND_ANY,  0.6 },
   { GIMP_FACE_CHISELED,    N_("Strong jaw"),    KIND_ANY,  0.6 },
-  { GIMP_FACE_ANIME,       N_("Anime"),         KIND_ANY,  0.7 }
+  { GIMP_FACE_ANIME,       N_("Anime"),         KIND_ANY,  0.7 },
+  { GIMP_FACE_CUTOUT,      N_("Eyes and mouth"), KIND_ANY, 0.7 },
+  { GIMP_FACE_MEWING,      N_("Mewing"),        KIND_ANY,  0.7 },
+  { GIMP_FACE_JELLY,       N_("Jelly face"),    KIND_ANY,  0.7 },
+  { GIMP_FACE_WIDE_MOUTH,  N_("Wide mouth"),    KIND_ANY,  0.7 },
+  { GIMP_FACE_FISHEYE,     N_("Fisheye"),       KIND_ANY,  0.7 }
 };
 
 static const Effect dress_up[] =

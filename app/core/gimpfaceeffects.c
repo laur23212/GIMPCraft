@@ -321,6 +321,8 @@ push (Point   *p,
   p->y -= dy * w;
 }
 
+#include "gimpfacefunny.h"
+
 static Point
 reshape (const Head *head,
          Point       p)
@@ -331,6 +333,8 @@ reshape (const Head *head,
   gint          i;
 
   /*  the whole head first, then smaller and smaller parts  */
+
+  p = funny_reshape (head, p);
 
   if (a[GIMP_FACE_SWIRL] > 0.0f)
     {
@@ -2382,6 +2386,7 @@ typedef struct
   const guchar *touched;
   gint          x, y, width, height;
   gint          first_row, last_row;
+  const gfloat *skin;       /*  for the cutout  */
 } Part;
 
 /*  Every pixel of the result, in some of the rows  */
@@ -2432,6 +2437,12 @@ render_rows (gpointer data)
 
         memcpy (before, out, sizeof (before));
         shade (head, q, out);
+
+        if (amounts[GIMP_FACE_MEWING] > 0.0f)
+          mewing_paint (head, p, out);
+
+        if (amounts[GIMP_FACE_CUTOUT] > 0.0f)
+          cutout_paint (head, photo, x, y, width, height, part->skin, p, out);
 
         if (amounts[GIMP_FACE_PINOCCHIO] > 0.0f &&
             (m = long_nose (head, p, amounts[GIMP_FACE_PINOCCHIO],
@@ -2650,9 +2661,11 @@ gimp_face_effects_get_area (const GimpFace        *face,
   gimp_face_get_frame (face, &frame);
 
   /*  the eyes alone need much less, so they stay sharp while they move  */
-  for (e = 0; amounts && e < GIMP_FACE_GAZE_LEFT && amounts[e] == 0.0f; e++);
+  for (e = 0; amounts && e < GIMP_FACE_N_EFFECTS &&
+       (amounts[e] == 0.0f ||
+        e == GIMP_FACE_GAZE_LEFT || e == GIMP_FACE_GAZE_RIGHT); e++);
 
-  if (amounts && e == GIMP_FACE_GAZE_LEFT &&
+  if (amounts && e == GIMP_FACE_N_EFFECTS &&
       (amounts[GIMP_FACE_GAZE_LEFT]  != 0.0f ||
        amounts[GIMP_FACE_GAZE_RIGHT] != 0.0f))
     reach = 1.35;
@@ -2718,6 +2731,7 @@ gimp_face_effects_render (const GimpFace *face,
   gint             row, column, i, c;
   gsize            n    = (gsize) width * height;
   gboolean         wear = FALSE;
+  gfloat           skin[3] = { 0.0f, };
 
   head_init (&head, face, amounts, places);
 
@@ -2784,6 +2798,9 @@ gimp_face_effects_render (const GimpFace *face,
       cairo_surface_destroy (surface);
     }
 
+  if (amounts[GIMP_FACE_CUTOUT] > 0.0f)
+    cutout_skin (&head, photo, x, y, width, height, skin);
+
   /*  large photos have millions of pixels  */
   n_parts = CLAMP ((gint) g_get_num_processors (), 1, MAX_THREADS);
   if (n < 256 * 256)
@@ -2793,7 +2810,8 @@ gimp_face_effects_render (const GimpFace *face,
     {
       Part part = { &head, photo, src, dest, touched, x, y, width, height,
                     (gint) ((gint64) height * i / n_parts),
-                    (gint) ((gint64) height * (i + 1) / n_parts) };
+                    (gint) ((gint64) height * (i + 1) / n_parts),
+                    skin };
 
       parts[i] = part;
 

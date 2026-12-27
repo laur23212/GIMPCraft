@@ -36754,3 +36754,23 @@ msgstr "Elimină fundalul"
 
 msgid "Finds the main subject and hides everything else"
 msgstr "Găsește subiectul principal și ascunde restul"
+
+#: app/display/gimpeasyfaces.c
+msgid "Eyes and mouth"
+msgstr "Doar ochii și gura"
+
+#: app/display/gimpeasyfaces.c
+msgid "Mewing"
+msgstr "Mewing"
+
+#: app/display/gimpeasyfaces.c
+msgid "Jelly face"
+msgstr "Față de jeleu"
+
+#: app/display/gimpeasyfaces.c
+msgid "Wide mouth"
+msgstr "Gură lată"
+
+#: app/display/gimpeasyfaces.c
+msgid "Fisheye"
+msgstr "Ochi de pește"
