@@ -67,7 +67,7 @@ class Layouts(unittest.TestCase):
 
     def test_words_do_not_run_over_pictures(self):
         for where, _form, _words, items in self.each():
-            if where[0] in ('full', 'tint', 'label'):
+            if where[0] in ('full', 'tint', 'label', 'burst'):
                 continue
             pictures = [item for item in items if item['type'] == 'picture']
             self.assertTrue(pictures, where)
@@ -113,6 +113,50 @@ class Colors(unittest.TestCase):
             self.assertGreaterEqual(dl.contrast(accent, page), 4.5, colors)
             self.assertGreaterEqual(dl.contrast(on_block, block), 4.5, colors)
         self.assertIsNone(dl.palette_from_colors([]))
+
+
+def inside(point, line):
+    x, y = point
+    found = False
+    for (a, b), (c, d) in zip(line, line[1:] + line[:1]):
+        if (b > y) != (d > y) and x < (c - a) * (y - b) / (d - b) + a:
+            found = not found
+    return found
+
+
+class Contrast(unittest.TestCase):
+    """What is under the words, in every combination of colors"""
+
+    def test_words_can_be_read_on_what_is_under_them(self):
+        for template in dl.occasions.TEMPLATES:
+            for form in dl.FORMATS:
+                for palette in dl.PALETTES:
+                    items = dl.arrange(template[0], form[2], form[3], FULL, 3, palette, dl.LETTERINGS[1], measure)
+                    for number, item in enumerate(items):
+                        if item['type'] == 'text' and item['text'].strip():
+                            self.check(item, items[:number], (template[0], form[0], palette[0], item['name']))
+
+    def check(self, item, below, where):
+        left = item['x'] - {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
+        for part in (0.02, 0.5, 0.98):
+            for point in ((left + item['width'] * part, item['y'] + 1),
+                          (left + item['width'] * part, item['y'] + item['height'] - 1)):
+                for under in reversed(below):
+                    if under['type'] in ('text', 'tint') or not (
+                            under['x'] <= point[0] <= under['x'] + under['width'] and
+                            under['y'] <= point[1] <= under['y'] + under['height']):
+                        continue
+                    if under['type'] == 'ellipse':
+                        a, b = under['width'] / 2, under['height'] / 2
+                        if ((point[0] - under['x'] - a) / a) ** 2 + ((point[1] - under['y'] - b) / b) ** 2 > 1:
+                            continue
+                    lines = under.get('outlines')
+                    if lines and not any(inside(point, line) for line in lines):
+                        continue
+                    self.assertNotEqual(under['type'], 'picture', where)
+                    self.assertGreaterEqual(dl.contrast(item['color'], under['color']), 3 if item['name'] in (
+                        'Title', 'Picture credit') else 4.4, where)
+                    break
 
 
 class Accents(unittest.TestCase):

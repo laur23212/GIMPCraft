@@ -5,7 +5,7 @@
 ## What the person sees
 
 1. An empty window has three buttons: **Create with AI**, **Open a picture**, **Start with an empty page**. Easy Mode has the same as a card, and it is in File > Create.
-2. One page asks: which format, what it is about, their pictures (drop box), something they like the look of (drop box), and how it should look: **Surprise me** or one of the layouts shown as small posters. Ten work for everything. Twelve were made for one occasion: four each for book launches, conferences and concerts. The occasion is read from what the person types (or they press its button), and then only its templates are shown and chosen from.
+2. One page asks: which format, what it is about, their pictures (drop box), something they like the look of (drop box), and how it should look: **Surprise me** or one of the layouts shown as small posters. Ten work for everything. Forty-two were made for one occasion: book launch, conference, concert, exhibition and theatre, church, community, shop and café, wedding/baptism/birthday, greeting card. The church ones follow Orthodox customs (iconostasis, icon, Moldavian church, candles of the Paschal night, headpiece of a manuscript), and so do the wedding crowns, the red eggs and the carolers' star. The occasion is read from what the person types (or they press its button), and then only its templates are shown and chosen from.
 3. Without an AI, the next page offers three ways: download the local one, connect Claude or another assistant, or fill it in without AI.
 4. The result is a live preview with three tabs: Words, Picture, Look. **Another idea** gives a new one. **Open in GIMPCraft** makes the layers.
 
@@ -20,6 +20,7 @@
 | File | What it does |
 |---|---|
 | `local-ai/design_layouts.py` | Ten layouts, palettes, letterings. Measures the text and makes it fit. No GIMP in it |
+| `local-ai/design_occasions.py` | The occasions, how they are recognized, their templates. The drawing is in `design_church.py`, `design_culture.py`, `design_trade.py` and `design_family.py`, with outlines from `design_shapes.py` |
 | `local-ai/design_builder.py` | Builds the layers. The preview and the final image come from the same code |
 | `local-ai/design_ai.py` | Asks the model, and removes numbers, dates, phones and websites the person never wrote |
 | `local-ai/photo_sources.py` | Wikimedia Commons, Openverse, The Met, Cleveland Museum of Art, NASA. Only free pictures, no keys |

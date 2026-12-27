@@ -94,8 +94,16 @@ class Occasions(unittest.TestCase):
         for brief, occasion in ((BRIEF, 'book'), ('Conferință despre orașe, 3 mai', 'conference'),
                                 ('concert de jazz sâmbătă', 'concert'), ('Book launch on Friday', 'book'),
                                 ('Afis pentru lansarea romanului meu', 'book'), ('Recital de pian', 'concert'),
-                                ('conferinta despre cărți vechi', 'conference'), ('Reducere la pantofi', None),
-                                ('Felicitare pentru bunica', None), ('Party for my husband', None)):
+                                ('conferinta despre cărți vechi', 'conference'), ('Reducere la pantofi', 'shop'),
+                                ('Felicitare pentru bunica', 'greeting'), ('Party for my husband', 'party'),
+                                ('Hramul bisericii Sfântul Nicolae', 'church'), ('hramul manastirii', 'church'),
+                                ('Concert de colinde la biserica din sat', 'concert'), ('Slujbă la biserică', 'church'),
+                                ('Conferință duhovnicească la parohie', 'conference'), ('Pelerinaj la Putna', 'church'),
+                                ('Invitație la vernisaj', 'exhibition'), ('Invitație la nuntă', 'party'),
+                                ('Botezul Mariei', 'party'), ('Piesă de teatru pentru copii', 'exhibition'),
+                                ('Lansare de carte la cafeneaua Tei', 'book'), ('Târg de Crăciun', 'community'),
+                                ('Hristos a înviat', 'greeting'), ('Căutăm voluntari', 'community'),
+                                ('Câine pierdut', None), ('A flyer about bees', None)):
             self.assertEqual(da.occasions.recognize(brief), occasion, brief)
 
     def test_only_templates_for_it_are_offered(self):
@@ -117,7 +125,9 @@ class Occasions(unittest.TestCase):
         self.assertEqual(da.plan(Model(GOOD), 'concert de jazz', 'poster', 'gallery')['layout'], 'gallery')
 
     def test_the_first_line_is_in_their_language(self):
-        for brief, line in ((BRIEF, 'Lansare de carte'), ('A book launch for Moths', 'Book launch')):
+        for brief, line in ((BRIEF, 'Lansare de carte'), ('A book launch for Moths', 'Book launch'),
+                            ('Hramul bisericii noastre', 'Hramul bisericii'), ('nunta noastra, 5 mai', 'Invitație la nuntă'),
+                            ('Slujbă la biserică', '')):
             words = da.plan(Model(dict(GOOD, kicker='')), brief, 'poster')['words']
             self.assertEqual(words['kicker'], line)
 
@@ -131,7 +141,14 @@ class Occasions(unittest.TestCase):
         design = da.without_ai(BRIEF, 'poster')
         self.assertEqual((design['words'], design['search']),
                          ({'title': 'Molii', 'kicker': 'Lansare de carte'}, 'old books'))
-        self.assertEqual(da.without_ai('Reducere la pantofi', 'poster')['layout'], 'block')
+        self.assertEqual(da.without_ai('Câine pierdut', 'poster')['layout'], 'block')
+
+    def test_the_title_does_not_repeat_the_line_above_it(self):
+        for brief, words in (
+                ('Hramul bisericii, Duminică 15 august 2027, ora 9:30', {'title': 'Hramul bisericii'}),
+                ('Hramul bisericii Sfântul Nicolae', {'title': 'Sfântul Nicolae', 'kicker': 'Hramul bisericii'}),
+                ('Concert la biserică', {'title': 'Concert la biserică'})):
+            self.assertEqual(da.without_ai(brief, 'poster')['words'], words)
 
     def test_every_template_belongs_to_one_occasion(self):
         listed = [name for entry in da.occasions.OCCASIONS for name in entry[2]]

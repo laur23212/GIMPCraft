@@ -40,7 +40,11 @@ FORMATS = (
 # The names of the layers, for the translators. design_builder.py translates them.
 LAYER_NAMES = (N_("Background"), N_("Shape"), N_("Shade"), N_("Picture"), N_("Block"), N_("Line"), N_("One color"),
                N_("Title"), N_("Kicker"), N_("Subtitle"), N_("When"), N_("Where"), N_("Details"), N_("Picture credit"),
-               N_("Record"), N_("Ticket"))
+               N_("Record"), N_("Ticket"),
+               N_("Curtain"), N_("House"), N_("Flags"), N_("Paper"), N_("Pin"), N_("Embroidery"), N_("Candles"),
+               N_("Ornament"), N_("Rays"), N_("Awning"), N_("Star"), N_("Cloth"), N_("Plate"), N_("Shelf"), N_("Leaves"),
+               N_("Crowns"), N_("Confetti"), N_("Balloon"), N_("Shine"), N_("Envelope"), N_("Eggs"), N_("Snow"),
+               N_("Petals"), N_("Postmark"), N_("Tape"))
 
 # (id, name, page, words on it, second color on it, block, words on the block)
 PALETTES = (
@@ -150,16 +154,34 @@ class Text:
         self.spacing, self.size = spacing, size
         if text.isupper() and re.search('[ȘȚŞŢ]', text) and re.search('[ĂÂÎ]', text):
             self.spacing += 0.1                 # the comma of one line would touch the accent of the next
+        elif name == 'Title' and re.search('[șțşţ]', text):
+            self.spacing += 0.08                # the same with a letter as tall as l
         smallest *= size
         while True:
             self.lines, fits = self._wrap(width)
             if (fits and self.height <= most) or self.size <= smallest:
                 break
             self.size = max(smallest, self.size * 0.96)
+        if name == 'Title' and self._alone(self.lines):
+            # Smaller, if that keeps "a" or "La" from standing on a line of its own
+            size, lines = self.size, self.lines
+            while self.size > max(smallest, size * 0.7) and self._alone(self.lines):
+                self.size *= 0.97
+                self.lines, fits = self._wrap(width)
+            if self._alone(self.lines) or not fits or self.height > most:
+                self.size, self.lines = size, lines
         while self.height > most and len(self.lines) > 1:
             self.lines = self.lines[:-1]
             self.lines[-1] = self.lines[-1].rstrip(' ,.;:') + '…'
         self.width = max(map(self._length, self.lines), default=0)
+
+    @staticmethod
+    def _alone(lines):
+        return len(lines) > 1 and any(len(line) < 4 for line in lines)
+
+    @staticmethod
+    def _loose(line):
+        return len(line.split()[-1]) < 3
 
     def _length(self, line):
         return self.page.measure(line, self.font) * self.size
@@ -178,10 +200,13 @@ class Text:
                 fits = fits and self._length(line) <= width
             lines.append(line)
         # One or two words alone on the last line look forgotten
-        if len(lines) == 2 and '\n' not in self.text and len(lines[1]) < 0.6 * len(lines[0]) and ' ' in lines[0]:
+        # and "a" at the end of the first line belongs to the next one: "Hristos / a înviat!"
+        if len(lines) == 2 and '\n' not in self.text and ' ' in lines[0] and (
+                len(lines[1]) < 0.6 * len(lines[0]) or (self.name == 'Title' and self._loose(lines[0]))):
             words = (lines[0] + ' ' + lines[1]).split()
             options = [(' '.join(words[:i]), ' '.join(words[i:])) for i in range(1, len(words))]
-            lines = list(min(options, key=lambda pair: max(map(self._length, pair))))
+            options = [pair for pair in options if max(map(self._length, pair)) <= width] or [tuple(lines)]
+            lines = list(min(options, key=lambda pair: max(map(self._length, pair)) * (1.3 if self._loose(pair[0]) else 1)))
         # "Saturday, May 22, / 8 pm" and not "Saturday, May / 22, 8 pm"
         if len(lines) == 2 and '\n' not in self.text and self.name == 'When':
             words = ' '.join(lines).split()
@@ -250,6 +275,56 @@ class Page:
 
     def ellipse(self, x, y, w, h, color, name='Shape'):
         self.items.append({'type': 'ellipse', 'name': name, 'x': x, 'y': y, 'width': w, 'height': h, 'color': color})
+
+    def shape(self, outlines, color, name='Shape', **more):
+        """One layer with one or more closed outlines, each a list of (x, y)"""
+        self.items.append(dict({'type': 'polygon', 'name': name, 'outlines': outlines, 'color': color},
+                               **self._around(outlines), **more))
+
+    def cut(self, outlines, number=0):
+        """A picture that is seen through outlines, each a list of (x, y)"""
+        self.picture(0, 0, 1, 1, number=number)
+        self.items[-1].update(self._around(outlines), shape='outline', outlines=outlines)
+
+    def _around(self, outlines):
+        """The part of the page that they cover"""
+        across, down = [x for line in outlines for x, _y in line], [y for line in outlines for _x, y in line]
+        left, top = max(0, min(across)), max(0, min(down))
+        return {'x': left, 'y': top, 'width': max(1, min(self.w, max(across)) - left),
+                'height': max(1, min(self.h, max(down)) - top)}
+
+    def behind(self, place, x, y, w, h, color, name='Block'):
+        """A rectangle under the items that were drawn since there were place of them"""
+        self.items.insert(place, {'type': 'rect', 'name': name, 'x': x, 'y': y, 'width': w, 'height': h,
+                                  'color': color})
+
+    def parts(self, tall, wide):
+        """The page in two: (x, y, width, height) for the picture and (x, width, top, foot) for the words.
+        The picture is above, or on the right side when the page is wide."""
+        foot = self.h - self.margin - 1.5 * self.u
+        if self.wide:
+            left = self.w * (1 - wide)
+            return (left, 0, self.w * wide, self.h), (self.margin, left - 1.8 * self.margin, self.margin, foot)
+        return ((0, 0, self.w, self.h * tall),
+                (self.margin, self.w - 2 * self.margin, self.h * tall + 4.5 * self.u, foot))
+
+    def tell(self, place, accent, ink, align='left', largest=34, skip=(), soft=None):
+        """All the words: the title at the top of place and when, where and details at its foot"""
+        x, width, top, foot = place
+        room = foot - top
+        info = [field for field in ('when', 'where', 'details') if field not in skip]
+        if align == 'center':
+            start = self.flow(info, x + width / 2, width, top + room * 0.56, foot,
+                              [accent if field == 'when' else ink for field in info], 'center', 1.8, low=True)[0]
+            x += width / 2
+        else:
+            start = self.beside([[field for field in info if field != 'details'],
+                                 ['details'] if 'details' in info else []], x, width, top + room * 0.56, foot,
+                                [ink, accent, ink, ink], low=True)
+        head = [field for field in ('kicker', 'title', 'subtitle') if field not in skip]
+        self.flow(head, x, width, top, start - 3 * self.u, [ink if field != 'kicker' else accent for field in head],
+                  align, 2.4, largest=largest)
+        self.sign(soft or ink, x, align, width)
 
     def windows(self, boxes):
         """One picture that is seen through several boxes"""
@@ -367,6 +442,27 @@ class Page:
             top = foot - tallest - above - 0.01
         place(top)
         return top
+
+    def rows(self, x, width, top, foot, line, ink, low=True):
+        """The details, with a line above each. Returns where they begin."""
+        lines = [text for text in self.words['details'].split('\n') if text.strip()]
+        words, pad = dict(self.words), 2.1 * self.u
+
+        def build(k):
+            parts = []
+            for text in lines:
+                self.words['details'] = text
+                parts.append(self.small('details', width, 3.4 * k))
+            return parts
+
+        rows = [row for row in self.fitted(build, foot - top - 2 * pad * len(lines), 0) if row]
+        self.words = words
+        height = sum(row.height + row.tail + 2 * pad for row in rows)
+        start = y = foot - height if low else top
+        for row in rows:
+            self.rect(x, y, width, 0.35 * self.u, line if row is rows[0] else ink, 'Line')
+            y = row.draw(x, y + pad + 0.4 * row.tail, ink) + pad - 0.4 * row.tail
+        return start
 
     def column(self, x, width, top, foot, largest, sizes, colors):
         """Title at the top and info at the bottom of the same column, whatever there is to say"""

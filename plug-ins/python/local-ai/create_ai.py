@@ -338,9 +338,10 @@ class Window:
 
         inside.pack_start(self._label(_("How should it look?"), 'create-heading'), False, False, 0)
         self.look, self.occasion, self.occasion_chosen = '', '', False
-        kinds, self.occasions = self._choices((('', N_("Everything")),) + occasions.OCCASIONS,
-                                              lambda entry: self._label(_(entry[1]), wrap=False), '',
-                                              self._choose_occasion)
+        kinds = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=10, homogeneous=False)
+        _box, self.occasions = self._choices((('', N_("Everything")),) + occasions.OCCASIONS,
+                                             lambda entry: self._label(_(entry[1]), wrap=False), '',
+                                             self._choose_occasion, kinds)
         inside.pack_start(kinds, False, False, 0)
         cards, self.looks = self._choices((('', N_("Surprise me")),) + dl.LAYOUTS, self._layout_card, '',
                                           lambda name: setattr(self, 'look', name))
@@ -820,6 +821,9 @@ class Window:
             self._open_result(design)
             if not self.chosen:
                 self._say(_("No photo was found. Search with other words, or add your own."))
+            elif self.chosen == self.found[:1] and (self.occasion or occasions.recognize(brief)) == 'church':
+                # Nobody but a person can tell whether it is the icon of that feast
+                self._say(_("Please check that the icon is the right one. You can choose another under Picture."))
 
         def failed(error):
             self._show('result' if self.design else 'ask')

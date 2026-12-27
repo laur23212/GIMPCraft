@@ -2195,3 +2195,215 @@ msgstr "Subtitlu"
 #: plug-ins/python/local-ai/design_page.py
 msgid "Picture credit"
 msgstr "Sursa imaginii"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "On the wall"
+msgstr "Pe perete"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Cut across"
+msgstr "Tăiat oblic"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Geometry"
+msgstr "Geometrie"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Curtain"
+msgstr "Cortină"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Keyhole"
+msgstr "Gaura cheii"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Iconostasis"
+msgstr "Iconostas"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Icon"
+msgstr "Icoană"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Church"
+msgstr "Biserică"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Candles"
+msgstr "Lumânări"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Old ornament"
+msgstr "Frontispiciu"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Halo"
+msgstr "Nimb"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Street"
+msgstr "Strada"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Little flags"
+msgstr "Stegulețe"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Notice"
+msgstr "Anunț"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Embroidery"
+msgstr "Cusătură"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Awning"
+msgstr "Copertină"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Sticker"
+msgstr "Abțibild"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Menu"
+msgstr "Meniu"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Plate"
+msgstr "Farfurie"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Shelf"
+msgstr "Raft"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Wreath"
+msgstr "Coroniță"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Wedding crowns"
+msgstr "Cununii"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Confetti"
+msgstr "Confetti"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Balloons"
+msgstr "Baloane"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Envelope"
+msgstr "Plic"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Easter eggs"
+msgstr "Ouă roșii"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Carolers' star"
+msgstr "Steaua colindătorilor"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Flower"
+msgstr "Floare"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Stamp"
+msgstr "Timbru"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Snapshots"
+msgstr "Poze lipite"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Exhibition and theatre"
+msgstr "Expoziție și teatru"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Orthodox church"
+msgstr "Biserică ortodoxă"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Community"
+msgstr "Comunitate"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Shop and café"
+msgstr "Magazin și cafenea"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Wedding, baptism, birthday"
+msgstr "Nuntă, botez, aniversare"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Greeting card"
+msgstr "Felicitare"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "House"
+msgstr "Casă"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Flags"
+msgstr "Stegulețe"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Pin"
+msgstr "Piuneză"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Ornament"
+msgstr "Ornament"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Rays"
+msgstr "Raze"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Star"
+msgstr "Stea"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Cloth"
+msgstr "Față de masă"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Leaves"
+msgstr "Frunze"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Crowns"
+msgstr "Cununii"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Balloon"
+msgstr "Balon"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Shine"
+msgstr "Luciu"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Eggs"
+msgstr "Ouă"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Snow"
+msgstr "Zăpadă"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Petals"
+msgstr "Petale"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Postmark"
+msgstr "Ștampilă poștală"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Tape"
+msgstr "Bandă adezivă"
+
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Please check that the icon is the right one. You can choose another under Picture."
+msgstr "Verifică dacă icoana este cea potrivită. Poți alege alta la Imagine."

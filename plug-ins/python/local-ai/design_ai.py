@@ -43,6 +43,7 @@ Write in the language of the customer's message.
 - details: other facts the customer wrote, such as names, prices, a phone number, one on each line. May be empty.
 
 Never make up a name, date, hour, place, price, phone number or website. Leave the field empty instead.
+Never add a prayer or a quotation from the Bible. Keep the names of saints, feasts and churches as the customer wrote them.
 Write like a person: plain and concrete. No slogans such as "Discover the magic", no exclamation marks, no emojis.
 
 search: 1 to 3 simple English words for the photo, a thing that can be seen, for example "old books" or "tulip".
@@ -116,7 +117,7 @@ def check_words(answer, brief):
                                 if not re.search(r'www\.|https?:|@|\.(com|ro|org|net|eu)\b', line, re.I)
                                 or any(part.lower() in brief.lower() for part in re.findall(r'\S+\.\w+', line)))
     if not words['title']:
-        words['title'] = ' '.join(brief.split()[:4]).strip(' ,.;:')
+        words['title'] = _beginning(brief)
     # The same words twice look like a mistake
     seen = {words['title'].lower()}
     for name in ('kicker', 'subtitle', 'when', 'where'):
@@ -204,15 +205,28 @@ def suit(design, occasion, brief, colors=True):
         design['search'], design['kind'] = occasions.photo(occasion) or (design['search'], design.get('kind', 'photo'))
 
 
+def _beginning(brief):
+    """The first words, up to a comma, for a title"""
+    return ' '.join(re.split(r'[,;:\n]|\. ', brief.strip())[0].split()[:6]).strip(' .')
+
+
 def without_ai(brief, form, layout=None, own=0, occasion=None):
     """A design to start from when there is no AI: only what can be read from brief itself"""
     occasion = occasion or occasions.recognize(brief)
     quoted = re.search('[„“"«](.{2,60}?)[”“"»]', brief)      # most people put the name in quotation marks
-    title = quoted.group(1) if quoted else ' '.join(brief.split()[:4]).strip(' ,.;:')
+    title = quoted.group(1) if quoted else _beginning(brief)
     layout = layout or random.choice(occasions.templates(occasion, own) or ['collage' if own > 2 else 'block'])
     design = {'format': form, 'layout': layout, 'palette': 'tomato', 'lettering': 'poster',
               'words': {'title': title}, 'search': ''}
     suit(design, occasion, brief)
+    words = design['words']
+    above = words.get('kicker', '')
+    if above and title.casefold().startswith(above.casefold()):
+        name = title[len(above):].strip()
+        if name[:1].isupper():
+            words['title'] = name               # "Hramul bisericii" above "Sfântul Nicolae"
+        else:
+            del words['kicker']
     return design
 
 

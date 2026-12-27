@@ -11,7 +11,7 @@
 #   You should have received a copy of the GNU General Public License
 #   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Templates of "Create with AI" for one occasion: book launches, conferences and concerts.
+"""Templates of "Create with AI" for one occasion, like a book launch or the feast of a church.
 
 exports: TEMPLATES, DRAW, OCCASIONS, STYLES, recognize, templates, photo, first_line
 used_by: design_layouts.py, design_ai.py, create_ai.py, design_jobs.py
@@ -21,7 +21,12 @@ agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
 """
 
 import re
+import unicodedata
 
+import design_church
+import design_culture
+import design_family
+import design_trade
 from design_page import BOLD, TEXT, contrast, mix, _light, _readable
 
 def N_(message): return message
@@ -41,38 +46,128 @@ TEMPLATES = (
     ('record',    N_("Record"),      "concert: a vinyl record with the picture on its label. Jazz, rock, soul, DJ", 1),
     ('ticket',    N_("Ticket"),      "concert: looks like a large ticket. Club nights, stand-up, cinema, theatre", 1),
     ('recital',   N_("Recital"),     "concert: a round picture in a fine frame, centered. Classical, choir, church", 1),
+    ('frame',     N_("On the wall"),  "exhibition: a framed picture on a colored wall, with its label", 1),
+    ('slice',     N_("Cut across"),   "exhibition or theatre: the picture is cut across, bold title. Modern", 1),
+    ('geometry',  N_("Geometry"),     "exhibition: circles, squares and triangles in a grid. Design, modern art", 1),
+    ('curtain',   N_("Curtain"),      "theatre: the picture is the stage between two curtains. Plays, puppets, school", 1),
+    ('keyhole',   N_("Keyhole"),      "theatre: the picture is seen through a keyhole. Comedy, mystery", 1),
+    ('iconostasis', N_("Iconostasis"), "Orthodox church: up to three icons under round arches. Feasts, services", 3),
+    ('icon',      N_("Icon"),         "Orthodox church: one icon with a gold border. Feast of a saint, prayer", 1),
+    ('church',    N_("Church"),       "Orthodox church: a picture in the outline of a church. Pilgrimage, parish, talks", 1),
+    ('candles',   N_("Candles"),      "Orthodox church: thin burning candles. Vigil, Easter, Lent, remembrance", 1),
+    ('headpiece', N_("Old ornament"), "Orthodox church: an ornament as in old books. Talks, catechism, Byzantine music", 1),
+    ('halo',      N_("Halo"),         "Orthodox church: a round picture with golden rays. Christmas, feasts", 1),
+    ('houses',    N_("Street"),       "community: a row of houses, one holds the picture. Neighbors, local news", 1),
+    ('bunting',   N_("Little flags"), "community: flags on a string. Fairs, open days, school parties", 1),
+    ('notice',    N_("Notice"),       "community: a sheet on a notice board. Volunteers, courses, lost and found", 1),
+    ('embroidery', N_("Embroidery"),  "community: Romanian cross-stitch. Folk customs, village days, crafts", 1),
+    ('awning',    N_("Awning"),       "shop: the picture is the window under a striped awning. Openings, markets", 1),
+    ('burst',     N_("Sticker"),      "shop: a star with the date on the picture. Sales and offers", 1),
+    ('menu',      N_("Menu"),         "shop: a menu card, each line of the details is a dish or a price. Cafés", 1),
+    ('plate',     N_("Plate"),        "shop: a plate on a checked tablecloth. Food, restaurants, fasting recipes", 1),
+    ('shelf',     N_("Shelf"),        "shop: up to four products on shelves. Crafts, honey, books, ceramics", 4),
+    ('wreath',    N_("Wreath"),       "party: leaves around a round picture. Weddings, baptisms, anniversaries", 1),
+    ('crowns',    N_("Wedding crowns"), "party: the two crowns of an Orthodox wedding above an arch", 1),
+    ('confetti',  N_("Confetti"),     "party: colored paper around the picture. Birthdays, school parties", 1),
+    ('balloons',  N_("Balloons"),     "party: the picture is in a balloon. Children's birthdays", 1),
+    ('envelope',  N_("Envelope"),     "party: a card that comes out of an envelope. Any invitation", 1),
+    ('eggs',      N_("Easter eggs"),  "greeting: red Easter eggs, the largest holds the picture. Easter only", 1),
+    ('star',      N_("Carolers' star"), "greeting: the star of the carol singers with an icon. Christmas only", 1),
+    ('flower',    N_("Flower"),       "greeting: the picture is the middle of a flower. Mothers, 8 March, thanks", 1),
+    ('stamp',     N_("Stamp"),        "greeting: a large stamp with a postmark. Postcards, travel", 1),
+    ('snapshots', N_("Snapshots"),    "greeting: up to three instant photos. Holidays, family, thanks", 3),
 )
 
-# (id, name, its templates, words and kind of a photo that was looked up and is there, {language: (how people say it, first line)})
+# (id, name, its templates, words and kind of a photo that was looked up and is there, {language: how people say it})
+# How people say it: (pattern without accents, the first line of the design, True when it is often only the place or
+# the form of something else, as in "a concert in the church")
 OCCASIONS = (
     ('book', N_("Book launch"), ('cover', 'label', 'margin', 'spines'), ('old books', 'photo'),
-     {'ro': (r'lans\w* (de |a )?(c[aă]r[tț]|volum|roman)|carte\b|c[aă]r[tț]i|volumul|romanul|scriito', 'Lansare de carte'),
-      'en': (r'book|novel|author', 'Book launch')}),
+     {'ro': ((r'lans\w* (de |a )?(cart|volum|roman)|carte\b|carti|volumul|romanul|scriito', 'Lansare de carte'),),
+      'en': ((r'book|novel|author', 'Book launch'),)}),
     ('conference', N_("Conference"), ('circle', 'bands', 'speakers', 'agenda'), ('architecture photograph', 'art'),
-     {'ro': (r'conferin[tț]|simpozion|congres|colocviu|seminar|prelegere|dezbatere', 'Conferință'),
-      'en': (r'conference|symposium|summit|seminar|lecture|panel', 'Conference')}),
+     {'ro': ((r'conferint|simpozion|congres|colocviu|seminar|prelegere|dezbatere', 'Conferință'),),
+      'en': ((r'conference|symposium|summit|seminar|lecture|panel', 'Conference'),)}),
     ('concert', N_("Concert"), ('sound', 'record', 'ticket', 'recital'), ('concert stage', 'photo'),
-     {'ro': (r'concert(ul|e|elor)?\b|recital|c[aâ]nt[aă]|muzic|trup[aă]|cor(ul)?\b', 'Concert'),
-      'en': (r'concert|gig|live music|recital|band\b|choir|orchestra', 'Concert')}),
+     {'ro': ((r'concert(ul|e|elor)?\b|recital|canta(ret)?\b|muzic|trupa\b|cor(ul)?\b', 'Concert'),),
+      'en': ((r'concert|gig|live music|recital|band\b|choir|orchestra', 'Concert'),)}),
+    ('exhibition', N_("Exhibition and theatre"), ('frame', 'slice', 'geometry', 'curtain', 'keyhole'),
+     ('landscape painting', 'art'),
+     {'ro': ((r'expozi|vernisaj', 'Expoziție'), (r'piesa de teatru|spectacol|premiera|comedi[ea]', 'Teatru'),
+             (r'teatr|galeri[ae]', '', True)),
+      'en': ((r'exhibition|vernissage', 'Exhibition'), (r'theat(re|er) play|stage play|premiere|comedy', 'Theatre'),
+             (r'theat(re|er)|gallery', '', True))}),
+    ('church', N_("Orthodox church"), ('iconostasis', 'icon', 'church', 'candles', 'headpiece', 'halo'),
+     ('Byzantine icon', 'art'),
+     {'ro': ((r'hramul|hram\b', 'Hramul bisericii'), (r'pelerinaj', 'Pelerinaj'),
+             (r'sf(anta|\.)? liturghi|liturghi', 'Sfânta Liturghie'), (r'cateheza', 'Cateheză'),
+             (r'privegher|vecerni|utreni|acatist|paraclis|denie|deniil|sfintire|resfintire|sfintele moaste|moastele|'
+              r'icoan|ortodox|duhovnic|sfantul ierarh|cuvios', ''),
+             (r'biseric|parohi|manastir|schit|catedral|parintele|preot', '', True)),
+      'en': ((r'pilgrimage', 'Pilgrimage'), (r'divine liturgy', 'Divine Liturgy'), (r'patronal feast', 'Patronal feast'),
+             (r'vespers|matins|akathist|orthodox|icons?\b', ''), (r'church|parish|monaster|cathedral', '', True))}),
+    ('community', N_("Community"), ('houses', 'bunting', 'notice', 'embroidery'), ('village', 'art'),
+     {'ro': ((r'voluntar', 'Căutăm voluntari'), (r'strangere de fonduri|campanie umanitara|donati', 'Ajută și tu'),
+             (r'targ(ul)?\b', 'Târg'), (r'cartier|vecin|curatenie|atelier|tabara|comunit|sezatoare|zilele', '')),
+      'en': ((r'volunteer', 'Volunteers wanted'), (r'fundrais|charity', 'Fundraiser'),
+             (r'neighbou?r|community|workshop|summer camp|village|fair\b', ''))}),
+    ('shop', N_("Shop and café"), ('awning', 'burst', 'menu', 'plate', 'shelf'), ('fruit still life', 'art'),
+     {'ro': ((r'reducer|soldur|promoti|ofert', 'Reduceri'), (r'deschidem|deschiderea', 'Deschidere'),
+             (r'meniul|meniu\b', 'Meniu'), (r'prajitur|placint|brutari|cofetari|restaurant|florari|produse', ''),
+             (r'cafenea|cafe\b|magazin|libraria', '', True)),
+      'en': ((r'sale\b|discount|offer', 'Sale'), (r'opening', 'Opening'), (r'menu', 'Menu'),
+             (r'bakery|restaurant|pastry|flower shop', ''), (r'cafe|coffee|shop', '', True))}),
+    ('party', N_("Wedding, baptism, birthday"), ('wreath', 'crowns', 'confetti', 'balloons', 'envelope'),
+     ('flowers', 'art'),
+     {'ro': ((r'nunt|cununi', 'Invitație la nuntă'), (r'botez', 'Invitație la botez'),
+             (r'zi(ua)? de nastere|aniversar|majorat|petrecer|implin', 'Invitație'), (r'invitati', 'Invitație', True)),
+      'en': ((r'wedding', 'Wedding invitation'), (r'baptism|christening', 'Baptism'),
+             (r'birthday|anniversary|party', 'Invitation'), (r'invit', 'Invitation', True))}),
+    ('greeting', N_("Greeting card"), ('eggs', 'star', 'flower', 'stamp', 'snapshots'), ('flowers', 'art'),
+     {'ro': ((r'felicitar|hristos a inviat|colind|la multi ani|sarbatori fericite|craciun fericit|multumesc|'
+              r'paste fericit|salutari|vedere din|carte postala', ''), (r'craciun|paste|pasti|martisor', '', True)),
+      'en': ((r'greeting|christ is risen|merry christmas|happy (easter|birthday)|thank you|postcard', ''),
+             (r'christmas|easter', '', True))}),
 )
 
 # The colors and the lettering that suit a template, as on its card
 STYLES = {'cover': ('tulip', 'book'), 'label': ('peach', 'book'), 'margin': ('sea', 'book'),
           'spines': ('sun', 'modern'), 'circle': ('tomato', 'modern'), 'bands': ('night', 'modern'),
           'speakers': ('lilac', 'modern'), 'agenda': ('paper', 'modern'), 'sound': ('gold', 'poster'),
-          'record': ('sun', 'poster'), 'ticket': ('tomato', 'poster'), 'recital': ('night', 'book')}
+          'record': ('sun', 'poster'), 'ticket': ('tomato', 'poster'), 'recital': ('night', 'book'),
+          'frame': ('tulip', 'book'), 'slice': ('tomato', 'modern'), 'geometry': ('sun', 'modern'),
+          'curtain': ('tomato', 'poster'), 'keyhole': ('lilac', 'poster'),
+          'iconostasis': ('night', 'book'), 'icon': ('tulip', 'book'), 'church': ('sea', 'book'),
+          'candles': ('gold', 'book'), 'headpiece': ('tomato', 'book'), 'halo': ('tulip', 'book'),
+          'houses': ('peach', 'modern'), 'bunting': ('tulip', 'poster'), 'notice': ('sea', 'modern'),
+          'embroidery': ('paper', 'book'),
+          'awning': ('tomato', 'poster'), 'burst': ('sun', 'poster'), 'menu': ('tulip', 'book'),
+          'plate': ('tomato', 'modern'), 'shelf': ('peach', 'modern'),
+          'wreath': ('tulip', 'book'), 'crowns': ('sea', 'book'), 'confetti': ('lilac', 'modern'),
+          'balloons': ('sun', 'poster'), 'envelope': ('peach', 'hand'),
+          'eggs': ('tulip', 'book'), 'star': ('night', 'book'), 'flower': ('peach', 'hand'),
+          'stamp': ('sea', 'hand'), 'snapshots': ('lilac', 'hand')}
 
 
-def _language(entry, brief):
-    """The language in which brief names this occasion, and where it does"""
-    found = [(match.start(), language) for language, (words, _line) in entry[4].items()
-             for match in [re.search(r'\b(%s)' % words, brief, re.I)] if match]
+def _plain(text):
+    """Without accents, since many people type without them"""
+    return ''.join(letter for letter in unicodedata.normalize('NFD', text) if not unicodedata.combining(letter))
+
+
+def _said(entry, brief):
+    """(only the place, where in brief, first line) of the first words that name this occasion, or None"""
+    brief, found = _plain(brief), []
+    for ways in entry[4].values():
+        for pattern, line, *place in ways:
+            match = re.search(r'\b(%s)' % pattern, brief, re.I)
+            if match:
+                found.append((bool(place), match.start(), line))
     return min(found, default=None)
 
 
 def recognize(brief):
     """The id of the occasion that is named first, or None"""
-    found = [(_language(entry, brief), entry[0]) for entry in OCCASIONS if _language(entry, brief)]
+    found = [(_said(entry, brief), entry[0]) for entry in OCCASIONS if _said(entry, brief)]
     return min(found)[1] if found else None
 
 
@@ -97,8 +192,8 @@ def photo(occasion):
 def first_line(occasion, brief):
     """What usually stands above the title, or '' if brief does not say it"""
     entry = next((entry for entry in OCCASIONS if entry[0] == occasion), None)
-    found = entry and _language(entry, brief)
-    return entry[4][found[1]][1] if found else ''
+    found = entry and _said(entry, brief)
+    return found[2] if found else ''
 
 
 # ---- Book launches ----------------------------------------------------------
@@ -292,24 +387,8 @@ def _agenda(p):
     lines = [line for line in p.words['details'].split('\n') if line.strip()]
     end = p.flow(['kicker', 'title', 'subtitle'], x, inner, p.margin, p.h * (0.56 if lines else 0.8),
                  [p.accent, p.ink, p.ink], gap=3)[1]
-    if not lines:
-        return
-    top, words, pad = end + 5 * p.u, dict(p.words), 2.1 * p.u
-
-    def build(k):
-        rows = []
-        for line in lines:
-            p.words['details'] = line
-            rows.append(p.small('details', inner, 3.4 * k))
-        return rows
-
-    rows = p.fitted(build, foot - top - 2 * pad * len(lines), 0)
-    p.words = words
-    y = foot - sum(row.height + row.tail + 2 * pad for row in rows if row)
-    for row in rows:
-        if row:
-            p.rect(x, y, inner, 0.35 * p.u, p.accent if row is rows[0] else p.ink, 'Line')
-            y = row.draw(x, y + pad + 0.4 * row.tail, p.ink) + 2 * pad - pad - 0.4 * row.tail
+    if lines:
+        p.rows(x, inner, end + 5 * p.u, foot, p.accent, p.ink)
 
 
 # ---- Concerts ---------------------------------------------------------------
@@ -438,4 +517,5 @@ def _recital(p):
 
 DRAW = {'cover': _cover, 'label': _label, 'margin': _margin, 'spines': _spines, 'circle': _circle, 'bands': _bands,
         'speakers': _speakers, 'agenda': _agenda, 'sound': _sound, 'record': _record, 'ticket': _ticket,
-        'recital': _recital}
+        'recital': _recital, **design_culture.DRAW, **design_church.DRAW, **design_trade.DRAW,
+        **design_family.DRAW}

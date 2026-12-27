@@ -163,6 +163,19 @@ class _Builder:
         layer.edit_fill(Gimp.FillType.FOREGROUND)
         Gimp.Selection.none(self.image)
 
+    def _outline(self, outlines):
+        Gimp.Selection.none(self.image)
+        for line in outlines:
+            self.image.select_polygon(Gimp.ChannelOps.ADD, [value for point in line for value in point])
+
+    def polygon(self, item):
+        layer = self._layer(_(item['name']), self._box(item), None, opacity=item.get('opacity', 100),
+                            mode=self.NORMAL if 'opacity' in item else Gimp.LayerMode.NORMAL)
+        self._outline(item['outlines'])
+        Gimp.context_set_foreground(Gegl.Color.new(item['color']))
+        layer.edit_fill(Gimp.FillType.FOREGROUND)
+        Gimp.Selection.none(self.image)
+
     def picture(self, item):
         x, y, w, h = self._box(item)
         group = Gimp.GroupLayer.new(self.image, _(item['name']))
@@ -187,6 +200,8 @@ class _Builder:
             self.image.select_rectangle(add, x, y + top / 2, w, h - top / 2)
         elif item['shape'] == 'circle':
             self.image.select_ellipse(replace, x, y, w, h)
+        elif item['shape'] == 'outline':
+            self._outline(item['outlines'])
         elif item['shape'] == 'windows':
             Gimp.Selection.none(self.image)
             for left, top, width, height in item['windows']:
