@@ -34,7 +34,8 @@ Every layer has `kind`, `name` and `colors` (names from `looks`), and can have `
 | `border` | a thin line around the page | `inset`, `width` |
 | `brush` | a stroke of a dry brush | `at`, `width`, `length` (parts of the page), `angle` |
 | `blocks` | tiles along two edges | `size`, `band` |
+| `garland` | different things one after the other along an edge | `edge` (`top` or `bottom`), `gap`, `reach` (how much of the page it needs, words stand after that), `things`: each with `shape`, `colors`, `size`, `at` (how far from the edge), `turn` (parts of a full turn) and `room` (how much width it takes, 1 is twice its size). It has no `colors` of its own |
 
 Shapes: `flake`, `flake-diamond`, `flake-fine`, `flake-fern`, `dot`, `spark`, `star`, `cloud`, `swallow`, `blossom`,
-`petal`, `bough`, `leaves`, `willow`, `berries`, `fir-twig`. These stand on a hill: `fir`, `fir-plain`, `tree`,
-`bare-tree`, `house`, `church`.
+`petal`, `bough`, `leaves`, `willow`, `berries`, `fir-twig`, `plum`, `orchard`, `rose`, `tulip`, `eucalyptus`, `mallow`. These stand on a hill: `fir`, `fir-plain`, `tree`,
+`bare-tree`, `house`, `church`, `daisy`, `grass`.

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "bouquet",
+  "order": 9,
+  "name": {"en": "Flower border", "ro": "Chenar de flori"},
+  "room": "middle",
+  "sliders": ["amount", "size"],
+  "seed": 3,
+  "looks": [
+    {"name": {"en": "Ivory", "ro": "Ivoriu"}, "colors": {"page": "#efe9de", "blush": "#f3cbcd", "blush2": "#e8b3b8", "blush3": "#d18b95", "white": "#fffdf7", "white2": "#ebe4d4", "cream": "#d9c9a0", "peach": "#f3b98e", "peach2": "#e8a074", "peach3": "#c9774c", "grey": "#9db3a7", "grey2": "#869d91", "twig": "#7d7460", "green": "#93a668", "leaf": "#6f9468", "stamens": "#c9a54a", "words": "#3d4a40"}},
+    {"name": {"en": "Dark green", "ro": "Verde închis"}, "colors": {"page": "#1f3a33", "blush": "#eebfc4", "blush2": "#dda0a8", "blush3": "#b8707c", "white": "#fbf6ea", "white2": "#dfd8c5", "cream": "#cdb985", "peach": "#efb088", "peach2": "#dd946a", "peach3": "#b96a43", "grey": "#8fb0a2", "grey2": "#75978a", "twig": "#a89a7c", "green": "#a3b877", "leaf": "#6d9a72", "stamens": "#d9b55a", "words": "#f7f0df"}},
+    {"name": {"en": "Blue", "ro": "Albastru"}, "colors": {"page": "#dfe8ee", "blush": "#a9c0dd", "blush2": "#8facd0", "blush3": "#5f82b0", "white": "#ffffff", "white2": "#e3e9f0", "cream": "#c9d2a8", "peach": "#f1d9a8", "peach2": "#e4c485", "peach3": "#c39d55", "grey": "#94afaf", "grey2": "#7c9999", "twig": "#6f746c", "green": "#8fa874", "leaf": "#6c9080", "stamens": "#d2ac4e", "words": "#24384e"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "garland", "edge": "top", "name": {"en": "Flowers above", "ro": "Flori sus"}, "reach": 25, "gap": 0.8, "things": [{"shape": "rose", "colors": ["blush", "blush2", "blush3"], "size": [8, 10], "at": [1, 5], "turn": [-1, 1], "room": 1.0}, {"shape": "rose", "colors": ["white", "white2", "cream"], "size": [8, 11], "at": [0, 4], "turn": [-1, 1], "room": 1.0}, {"shape": "rose", "colors": ["peach", "peach2", "peach3"], "size": [7, 10], "at": [1, 4], "turn": [-1, 1], "room": 1.0}, {"shape": "eucalyptus", "colors": ["grey", "grey2", "twig"], "size": [24, 30], "at": [-3, 1], "turn": [0.19, 0.31], "room": 0.33}, {"shape": "tulip", "colors": ["white", "white2", "green"], "size": [8, 10], "at": [9, 12], "turn": [0.2, 0.3], "room": 0.8}, {"shape": "leaves", "colors": ["leaf", "twig"], "size": [22, 28], "at": [-3, 0], "turn": [0.18, 0.32], "room": 0.3}, {"shape": "plum", "colors": ["white", "white2", "stamens", "green"], "size": [4.5, 6], "at": [5, 8], "turn": [-1, 1], "room": 0.9}]},
+    {"kind": "garland", "edge": "bottom", "name": {"en": "Flowers below", "ro": "Flori jos"}, "reach": 25, "gap": 0.8, "things": [{"shape": "rose", "colors": ["blush", "blush2", "blush3"], "size": [8, 10], "at": [1, 5], "turn": [-1, 1], "room": 1.0}, {"shape": "rose", "colors": ["white", "white2", "cream"], "size": [8, 11], "at": [0, 4], "turn": [-1, 1], "room": 1.0}, {"shape": "rose", "colors": ["peach", "peach2", "peach3"], "size": [7, 10], "at": [1, 4], "turn": [-1, 1], "room": 1.0}, {"shape": "eucalyptus", "colors": ["grey", "grey2", "twig"], "size": [24, 30], "at": [-3, 1], "turn": [0.19, 0.31], "room": 0.33}, {"shape": "tulip", "colors": ["white", "white2", "green"], "size": [8, 10], "at": [9, 12], "turn": [0.2, 0.3], "room": 0.8}, {"shape": "leaves", "colors": ["leaf", "twig"], "size": [22, 28], "at": [-3, 0], "turn": [0.18, 0.32], "room": 0.3}, {"shape": "plum", "colors": ["white", "white2", "stamens", "green"], "size": [4.5, 6], "at": [5, 8], "turn": [-1, 1], "room": 0.9}]}
+  ]
+}

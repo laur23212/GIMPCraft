@@ -131,9 +131,9 @@ class Occasions(unittest.TestCase):
                 self.assertFalse(shown(occasion, brief) & seasonal, (occasion, brief))
         self.assertIn('nativity', shown('concert', 'Concert de colinde'))
         self.assertIn('sound', shown('concert', 'Concert de colinde'))
-        self.assertEqual(shown('greeting', 'Hristos a înviat! Paște fericit'), {'eggs', 'blossom'})
+        self.assertEqual(shown('greeting', 'Hristos a înviat! Paște fericit'), {'eggs', 'blossom', 'orchard'})
         self.assertEqual(shown('greeting', 'Crăciun fericit'), {'star', 'nativity', 'snowfall', 'village'})
-        self.assertEqual(shown('greeting', 'O primăvară frumoasă'), {'blossom'})
+        self.assertEqual(shown('greeting', 'O primăvară frumoasă'), {'blossom', 'orchard', 'daisies'})
         self.assertIn('willow', shown('church', 'Duminica Floriilor'))
         self.assertTrue(seasonal & shown('greeting', 'Crăciun fericit') and da.occasions.templates('greeting', 1, (), 'Crăciun fericit'))
         for name in seasonal:

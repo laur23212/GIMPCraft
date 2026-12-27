@@ -2899,3 +2899,35 @@ msgstr "Afișe, cărți poștale și postări pentru multe ocazii. Nu are nevoie
 #: plug-ins/python/local-ai/templates.py
 msgid "_Templates..."
 msgstr "_Șabloane..."
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Plum branch"
+msgstr "Prun înflorit"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Flower border"
+msgstr "Chenar de flori"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Herbarium"
+msgstr "Ierbar"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Torn paper"
+msgstr "Hârtie ruptă"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Daisies"
+msgstr "Margarete"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Sage"
+msgstr "Salvie"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Olive"
+msgstr "Măslin"
+
+#: plug-ins/python/local-ai/design_page.py
+msgid "Flowers"
+msgstr "Flori"

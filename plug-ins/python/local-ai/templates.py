@@ -65,7 +65,7 @@ def sample(layout, lucky=''):
     own = {'willow': (N_("Palm Sunday"), N_("Blessed is He who comes")), 'blossom': (N_("Christ is risen!"), None),
            'eggs': (N_("Christ is risen!"), None), 'nativity': (N_("Christ is born!"), None),
            'village': (N_("Merry Christmas"), None), 'snowfall': (N_("Merry Christmas"), None),
-           'star': (N_("Merry Christmas"), None)}.get(layout)
+           'star': (N_("Merry Christmas"), None), 'orchard': (N_("Christ is risen!"), None)}.get(layout)
     if own and (name == 'greeting' or layout == 'willow'):
         words['title'] = _(own[0])
         if own[1]:

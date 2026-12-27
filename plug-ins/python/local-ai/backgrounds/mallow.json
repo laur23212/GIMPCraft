@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "mallow",
+  "order": 11,
+  "name": {"en": "Mallow", "ro": "Nalbă"},
+  "room": "middle",
+  "sliders": ["size"],
+  "seed": 1,
+  "looks": [
+    {"name": {"en": "Sage", "ro": "Salvie"}, "colors": {"page": "#aebfb4", "petals": "#c5325f", "deep": "#a01f49", "veins": "#6d1233", "column": "#f6e3e6", "leaves": "#71875d", "shade": "#566c49", "stem": "#454f36", "words": "#fff7e2"}},
+    {"name": {"en": "Paper", "ro": "Hârtie"}, "colors": {"page": "#f3ead8", "petals": "#d0476f", "deep": "#ad2c55", "veins": "#7a1b3d", "column": "#fbf0dc", "leaves": "#7f9468", "shade": "#647a52", "stem": "#4f5a3c", "words": "#2c3527"}},
+    {"name": {"en": "Midnight", "ro": "Miez de noapte"}, "colors": {"page": "#1d2738", "petals": "#e0a13c", "deep": "#c17f22", "veins": "#7d4c10", "column": "#fff3d2", "leaves": "#5f8579", "shade": "#486b62", "stem": "#8aa08a", "words": "#f7f0df"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page"]},
+    {"kind": "place", "name": {"en": "Mallow", "ro": "Nalbă"}, "shapes": ["mallow"], "size": [78, 78], "at": [0.8, 0.66], "turn": 0, "colors": ["petals", "deep", "veins", "column", "leaves", "shade", "stem"], "single": true}
+  ]
+}

@@ -24,16 +24,21 @@ import random
 from math import cos, pi, sin
 
 import background_art
-from design_page import mix, _light, _readable
+from design_page import Text, mix, _light, _readable
 
 _loaded = {}
 
 
-def _background(p, name, colors, **settings):
-    """Draws it and returns the free room: (x, y, width, height)"""
+def _data(name):
+    """A copy, that a template can change"""
     if name not in _loaded:
         _loaded.update((data['id'], data) for data in background_art.load())
-    data = _loaded[name]
+    return dict(_loaded[name])
+
+
+def _background(p, name, colors, **settings):
+    """Draws it and returns the free room: (x, y, width, height)"""
+    data = _data(name)
     settings = dict(settings, colors=colors)
     p.items.append({'type': 'background', 'name': 'Background', 'x': 0, 'y': 0, 'width': p.w, 'height': p.h,
                     'color': colors['page'], 'data': data, 'settings': settings})
@@ -145,6 +150,178 @@ def _blossom(p):
     _words(p, (x, y, w, h), p.ink, p.accent, largest=26)
 
 
+# ---- Flowers -------------------------------------------------------------------
+
+def _green(p):
+    """(leaves, their shade, stems) that are seen on the page"""
+    light = _light(p.page)
+    if light > 0.45:
+        return '#71875d', '#566c49', '#454f36'
+    return mix('#9db58a', p.page, 0.12), mix('#7f9a70', p.page, 0.12), mix('#c3cfa8', p.page, 0.15)
+
+
+def _herbarium(p):
+    """A flower from an old book of plants, grown through very large letters"""
+    p.rect(0, 0, p.w, p.h, p.page, 'Background')
+    _id, _name, font, spacing, _capitals = p.lettering
+    foot = p.h - p.margin - 1.5 * p.u
+    words = p.words['title'].upper().split() or [' ']
+    halves = [' '.join(words[:i]) for i in range(1, len(words))], [' '.join(words[i:]) for i in range(1, len(words))]
+    # "de" belongs to the word after it
+    first, second = min(zip(*halves), key=lambda pair: max(map(len, pair)) + 4 * (len(pair[0].split()[-1]) < 3),
+                        default=(words[0], ''))
+    if p.wide:
+        inner = p.w * 0.57 - p.margin
+        start = p.beside([['when', 'where'], ['details']], p.margin, inner, p.h * 0.62, foot - 3 * p.u,
+                         [p.accent, p.accent, p.ink, p.ink], low=True, size=0.9)
+        y = p.margin
+        kicker = p.kicker(inner)
+        if kicker:
+            y = kicker.draw(p.margin, y, p.accent) + 2.4 * p.u
+        subtitle = p.subtitle(inner, 3.8, 12 * p.u)
+        room = start - 5 * p.u - y - (subtitle.height + subtitle.tail + 3 * p.u if subtitle else 0)
+        for text in filter(None, (first, second)):
+            part = Text(p, text, font, 34 * p.u, inner, room / (2.25 if second else 1), spacing, 0.1, 'Title')
+            y = part.draw(p.margin, y, p.ink) - part.tail + 4.5 * p.u
+        if subtitle:
+            subtitle.draw(p.margin, y, p.ink)
+        across, down, size = p.w * 0.80, p.h * 0.52, min(0.94 * p.h, 0.46 * p.w)
+    else:
+        inner, center = p.w - 2 * p.margin, p.w / 2
+        y = p.margin
+        kicker = p.kicker(inner)
+        if kicker:
+            y = kicker.draw(center, y, p.accent, 'center') + 1.6 * p.u
+        one = Text(p, first, font, 48 * p.u, inner, p.h * 0.21, spacing, 0.08, 'Title')
+        top = one.draw(center, y, p.ink, 'center') - one.tail
+        start = p.beside([['when', 'where'], ['details']], p.margin, inner, p.h * 0.80, foot - 3 * p.u,
+                         [p.accent, p.accent, p.ink, p.ink], low=True, size=0.9)
+        subtitle = p.subtitle(inner, 3.8, 12 * p.u)
+        if subtitle:
+            start -= subtitle.height + subtitle.tail + 2.5 * p.u
+            subtitle.draw(center, start, p.ink, 'center')
+        low = start - 4 * p.u
+        if second:
+            two = Text(p, second, font, 48 * p.u, inner, p.h * 0.21, spacing, 0.08, 'Title')
+            low -= two.height
+            two.draw(center, low, p.ink, 'center')
+            place = next(i for i, item in enumerate(p.items) if item['name'] == 'Title') + 1
+            p.items.insert(place, p.items.pop())            # the title is read in one piece
+        reach = min(4 * p.u, 0.2 * one.cap)
+        size = min((low - top + (2 if second else 1.2) * reach) / 1.08, 0.98 * p.w)
+        across, down = p.w * 0.51, (top + low) / 2 + 0.03 * size
+    p.sign(mix(p.ink, p.page, 0.25), width=inner)
+    leaves, shade, stem = _green(p)
+    petals = p.accent if _light(p.page) > 0.45 else '#d23a68' if _light(p.page) > 0.03 else mix('#d23a68', p.accent, 0.7)
+    data = _data('mallow')
+    data['layers'] = [dict(data['layers'][1], at=[across / p.w, down / p.h], size=[size / p.u] * 2)]
+    colors = {'page': p.page, 'petals': petals, 'deep': mix(petals, '#000000', 0.22), 'veins': mix(petals, '#000000', 0.5),
+              'column': mix(petals, '#ffffff', 0.85), 'leaves': leaves, 'shade': shade, 'stem': stem, 'words': p.ink}
+    p.items.append({'type': 'background', 'name': 'Flowers', 'x': 0, 'y': 0, 'width': p.w, 'height': p.h, 'color': petals,
+                    'data': data, 'settings': {'colors': colors, 'fill': False}})
+
+
+def _border(p):
+    light = _light(p.page) > 0.45
+    soft = mix(p.accent, '#ffffff', 0.62)
+    leaves = _green(p)
+    colors = {'page': p.page, 'blush': soft, 'blush2': mix(p.accent, '#ffffff', 0.48), 'blush3': mix(p.accent, '#ffffff', 0.15),
+              'white': '#fffdf7', 'white2': '#e9e2d3', 'cream': '#d2c194', 'peach': mix('#f3b98e', p.accent, 0.15),
+              'peach2': mix('#e8a074', p.accent, 0.15), 'peach3': mix('#c9774c', p.accent, 0.15), 'grey': '#9db3a7',
+              'grey2': '#869d91', 'twig': '#7d7460' if light else '#b1a78e', 'green': '#93a668', 'leaf': leaves[0],
+              'stamens': '#c9a54a', 'words': p.ink}
+    x, y, w, h = _background(p, 'bouquet', colors, size=1.0 if p.wide else 1.15)
+    _words(p, (x + 2 * p.u, y + 2 * p.u, w - 4 * p.u, h - 4 * p.u), p.ink, p.accent, largest=26)
+
+
+def _orchard(p):
+    dark = _light(p.page) < 0.2
+    leaves = ('#4d7a63', '#38604d') if dark else ('#5f9455', '#47773f')
+    low = mix(p.page, p.block if not dark else '#5f8fa0', 0.10)
+    colors = {'page': p.page, 'low': low, 'petals': '#ffffff',
+              'shade': mix('#dfe6e2', p.page, 0.25), 'stamens': '#b99a3c', 'hearts': mix('#a8743a', p.accent, 0.4),
+              'wood': '#8a7060' if dark else '#6b4a3c', 'leaves': leaves[0], 'dark': leaves[1], 'words': p.ink}
+    x, y, w, h = _background(p, 'orchard', colors, size=0.9 if p.wide else 1.15)
+    _words(p, (x, y + 2 * p.u, w, h - 4 * p.u), p.ink, _readable(p.accent, low, 4.5), largest=30, middle=0.42)
+
+
+# ---- Torn paper ----------------------------------------------------------------
+
+def _torn(p, edge):
+    """Paper from edge to the foot of the page, or to its right side if the page is wide, with a torn border"""
+    rng, upright = random.Random(11), p.wide
+    long = p.h if upright else p.w
+    step, points, slow, jump = 0.55 * p.u, [], 0.0, 0.0
+    for i in range(int(long / step) + 3):
+        at = -step + i * step
+        slow = 0.86 * slow + rng.uniform(-0.34, 0.34) * p.u
+        wave = 1.7 * sin(at / (13 * p.u) + 0.7) + 1.1 * sin(at / (5.3 * p.u) + 2)
+        jump = 0.6 * jump + rng.uniform(0.15, 0.75) * p.u
+        points.append((at, wave * p.u + slow, 0.35 * p.u + jump))
+
+    def paper(shift, part, color, name, **more):
+        line = [(at, edge + deep - part * rough - shift) for at, deep, rough in points]
+        far = (p.w if upright else p.h) + 2 * p.u
+        line += [(line[-1][0], far), (line[0][0], far)]
+        p.shape([[(b, a) for a, b in line] if upright else line], color, name, **more)
+    light = _light(p.page) > 0.4
+    paper(0.9 * p.u, 1.0, '#000000', 'Shade', opacity=18)
+    paper(0, 1.0, mix(p.page, '#ffffff', 0.55) if light else mix(p.page, '#ffffff', 0.35), 'Paper')
+    paper(-0.4 * p.u, 0.0, p.page, 'Paper')
+
+
+def _on_paper(p, edge):
+    foot = p.h - p.margin - 1.5 * p.u
+    if p.wide:
+        x, inner, top = edge + 5.5 * p.u, p.w - p.margin - edge - 5.5 * p.u, p.margin + 1 * p.u
+    else:
+        x, inner, top = p.margin, p.w - 2 * p.margin, edge + 6.5 * p.u
+    start = p.beside([['when', 'where'], ['details']], x, inner, top + (foot - top) * 0.58, foot - 3 * p.u,
+                     [p.accent, p.accent, p.ink, p.ink], low=True, size=0.9)
+    fields = ['when', 'where', 'details']
+    if any(p.words[field] for field in fields):
+        start -= 3 * p.u
+        p.rect(x, start, inner, 0.3 * p.u, p.accent, 'Line')
+    p.rect(x, top, inner, 0.3 * p.u, p.accent, 'Line')
+    top += 3.4 * p.u
+    before = len(p.items)
+    begin, end = p.flow(['kicker', 'title', 'subtitle'], x + inner / 2, inner, top, start - 3 * p.u, [p.ink, p.accent, p.ink],
+                        'center', 2.4, largest=26)
+    for item in p.items[before:]:
+        item['y'] += max(0, start - 3 * p.u - end) / 2
+    p.sign(mix(p.ink, p.page, 0.2), x, width=inner)
+
+
+def _torn_picture(p):
+    p.rect(0, 0, p.w, p.h, p.page, 'Background')
+    edge = p.w * 0.50 if p.wide else p.h * 0.50
+    if p.wide:
+        p.picture(0, 0, edge + 4.5 * p.u, p.h)
+    else:
+        p.picture(0, 0, p.w, edge + 4.5 * p.u)
+    _torn(p, edge)
+    _on_paper(p, edge)
+
+
+def _daisies(p):
+    edge = p.w * 0.50 if p.wide else p.h * 0.56
+    dark = _light(p.page) < 0.2
+    sky = mix(p.page, '#5a6a96', 0.5) if dark else mix('#8fc9d3', p.accent, 0.06)
+    colors = {'page': sky, 'low': mix(sky, '#ffffff', 0.12 if dark else 0.62), 'far': '#46688a' if dark else '#8db894',
+              'middle': '#2f5570' if dark else '#5f9a6b', 'near': '#1f3f52' if dark else '#417c53', 'petals': '#ffffff',
+              'hearts': '#f4c430', 'yolk': '#dd9c1c', 'words': p.ink}
+    data = _data('meadow')
+    if not p.wide:                              # the meadow stands on the paper
+        high = min(0.45 * p.h, p.h - edge) / p.u
+        heights = {'far': high, 'middle': high - 9, 'near': high - 18}
+        data['layers'] = [dict(layer, height=heights[layer['id']]) if layer['kind'] == 'hills' else layer
+                          for layer in data['layers']]
+    p.items.append({'type': 'background', 'name': 'Background', 'x': 0, 'y': 0, 'width': p.w, 'height': p.h, 'color': sky,
+                    'data': data, 'settings': {'colors': colors, 'size': 1.0 if p.wide else 1.2}})
+    _torn(p, edge)
+    _on_paper(p, edge)
+
+
 # ---- The photo in a stroke of paint -------------------------------------------
 
 def _strokes(p, x, y, w, h, upright=False):
@@ -230,4 +407,5 @@ def _brush_side(p, right):
 
 DRAW = {'brush': _brush, 'brushleft': lambda p: _brush_side(p, False), 'brushright': lambda p: _brush_side(p, True),
         'snowfall': _snowfall, 'village': _village, 'nativity': _nativity, 'willow': _willow,
-        'blossom': _blossom}
+        'blossom': _blossom, 'herbarium': _herbarium, 'border': _border, 'orchard': _orchard, 'torn': _torn_picture,
+        'daisies': _daisies}

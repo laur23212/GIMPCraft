@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "meadow",
+  "order": 10,
+  "name": {"en": "Daisies", "ro": "Margarete"},
+  "room": "sky",
+  "sliders": ["amount", "size"],
+  "seed": 5,
+  "looks": [
+    {"name": {"en": "Day", "ro": "Zi"}, "colors": {"page": "#9fd0d8", "low": "#d8ecea", "far": "#8db894", "middle": "#5f9a6b", "near": "#417c53", "petals": "#ffffff", "hearts": "#f4c430", "yolk": "#dd9c1c", "words": "#17414a"}},
+    {"name": {"en": "Sunset", "ro": "Apus"}, "colors": {"page": "#f0a58a", "low": "#fbdcb4", "far": "#a8946c", "middle": "#7a7a52", "near": "#55603f", "petals": "#fff8ec", "hearts": "#f0a92e", "yolk": "#cf7f1b", "words": "#4b1f24"}},
+    {"name": {"en": "Evening", "ro": "Seară"}, "colors": {"page": "#23305a", "low": "#5a6a96", "far": "#46688a", "middle": "#2f5570", "near": "#1f3f52", "petals": "#f3f3fb", "hearts": "#f1c757", "yolk": "#cf9a35", "words": "#fdf6e4"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page", "low"]},
+    {"kind": "hills", "id": "far", "name": {"en": "Meadow", "ro": "Pajiște"}, "colors": ["far"], "height": 20, "wave": 3, "length": 150},
+    {"kind": "row", "on": "far", "name": {"en": "Grass", "ro": "Iarbă"}, "shapes": ["grass"], "size": [12, 26], "gap": 0.24, "sink": 0.05, "colors": ["far"]},
+    {"kind": "row", "on": "far", "name": {"en": "Daisies far away", "ro": "Margarete în zare"}, "shapes": ["daisy"], "size": [20, 34], "gap": 0.36, "sink": 0.03, "colors": ["petals", "hearts", "yolk", "far"]},
+    {"kind": "hills", "id": "middle", "name": {"en": "Meadow", "ro": "Pajiște"}, "colors": ["middle"], "height": 8, "wave": 3, "length": 150},
+    {"kind": "row", "on": "middle", "name": {"en": "Grass", "ro": "Iarbă"}, "shapes": ["grass"], "size": [12, 26], "gap": 0.24, "sink": 0.05, "colors": ["middle"]},
+    {"kind": "row", "on": "middle", "name": {"en": "Daisies", "ro": "Margarete"}, "shapes": ["daisy"], "size": [26, 42], "gap": 0.4, "sink": 0.03, "colors": ["petals", "hearts", "yolk", "middle"], "single": true},
+    {"kind": "hills", "id": "near", "name": {"en": "Meadow", "ro": "Pajiște"}, "colors": ["near"], "height": 1, "wave": 3, "length": 150},
+    {"kind": "row", "on": "near", "name": {"en": "Grass", "ro": "Iarbă"}, "shapes": ["grass"], "size": [12, 26], "gap": 0.24, "sink": 0.05, "colors": ["near"]},
+    {"kind": "row", "on": "near", "name": {"en": "Daisies in front", "ro": "Margarete în față"}, "shapes": ["daisy"], "size": [26, 40], "gap": 0.46, "sink": 0.03, "colors": ["petals", "hearts", "yolk", "near"], "single": true}
+  ]
+}

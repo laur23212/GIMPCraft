@@ -342,17 +342,226 @@ def _fir_twig(rng):
     return [(0, 0.016, needles), (1, 0.018, _twig(0.06))]
 
 
+def _plum(rng):
+    """A white blossom from the front: light petals, the ones behind them, stamens, their ends"""
+    turn, back, front = rng.random(), [], []
+    for i in range(5):
+        petal = [('M', 0.06, 0), ('C', 0.18, -0.42, 0.52, -0.60, 0.80, -0.42), ('C', 0.98, -0.30, 1.0, -0.08, 0.90, 0.02),
+                 ('C', 1.0, 0.12, 0.95, 0.34, 0.78, 0.43), ('C', 0.50, 0.58, 0.18, 0.40, 0.06, 0), ('Z',)]
+        size = rng.uniform(0.92, 1.04)
+        (back if i in (1, 3) else front).extend(_moved(petal, size=size, turn=turn + i / 5 + rng.uniform(-0.012, 0.012)))
+    folds, hairs, ends = [], [], []
+    for i in range(5):
+        for side in (-0.022, 0.024):
+            a = 2 * pi * (turn + i / 5 + side)
+            folds += _line((0.30 * cos(a), 0.30 * sin(a)), (0.62 * cos(a * 1.0), 0.62 * sin(a)))
+    for i in range(13):
+        a, long = 2 * pi * (i / 13 + rng.uniform(-0.015, 0.015)), rng.uniform(0.28, 0.46)
+        hairs += _line((0, 0), (long * cos(a), long * sin(a)))
+        ends += oval(long * cos(a), long * sin(a), 0.036)
+    return [(1, 0, back), (0, 0, front), (1, 0.022, folds), (2, 0.020, hairs), (2, 0, ends), (3, 0, oval(0, 0, 0.10))]
+
+
+def _half_leaf(x, y, long, wide, turn):
+    """The side of a leaf that is in the shade"""
+    return _moved([('M', 0, 0), ('C', long * 0.3, wide * 0.75, long * 0.75, wide * 0.6, long, 0),
+                   ('C', long * 0.66, wide * 0.06, long * 0.33, wide * 0.08, 0, 0), ('Z',)], x, y, turn=turn)
+
+
+def _orchard(rng):
+    """A long branch with white blossoms and leaves, from 0, 0 to 1, 0.
+    Petals, petals behind, stamens, heart, wood, leaves, their shade"""
+    bend = rng.uniform(0.02, 0.05)
+    wood = _smooth([(-0.04, 0.0)] + [(x, y + rng.uniform(-0.006, 0.006)) for x, y, _turn in _along(bend, 7)])
+    leaves, shade, side, thin = [], [], rng.choice((-1, 1)), []
+    for x, y, turn in _along(bend, 9, 0.05, 1.0):
+        side = -side
+        long, angle = rng.uniform(0.10, 0.15), turn + side * rng.uniform(0.05, 0.13)
+        leaves += _leaf(x, y, long, long * 0.42, angle)
+        shade += _half_leaf(x, y, long, long * 0.42, angle)
+    parts = [(4, 0.012, wood)]
+    blossoms = []
+    for number, (x, y, _turn) in enumerate(_along(bend, 7, 0.08, 0.94)):
+        up = (-1 if number % 2 else 1) * rng.uniform(0.028, 0.075)
+        blossoms.append((x + rng.uniform(-0.02, 0.02), y + up, rng.uniform(0.052, 0.078)))
+        thin += _line((x, y), blossoms[-1][:2])
+    parts += [(4, 0.006, thin), (5, 0, leaves), (6, 0, shade)]
+    layers = {}
+    for x, y, size in blossoms:
+        for order, (color, width, path) in enumerate(_plum(rng)):
+            layers.setdefault((order, color, width), []).extend(_moved(path, x, y, size))
+    buds = []
+    for x, y, _turn in _along(bend, 4, 0.22, 1.03):
+        buds += oval(x, y - 0.022, 0.012, 0.015)
+    parts += [(0, 0, buds)]
+    return parts + [(color, width * 0.065, path) for (_order, color, width), path in sorted(layers.items())]
+
+
+def _ring(count, r, deep, turn, rng):
+    """A round of petals as one outline"""
+    path = []
+    for i in range(count):
+        a, b = 2 * pi * (turn + i / count), 2 * pi * (turn + (i + 1) / count)
+        out = r * rng.uniform(1.10, 1.24)
+        if not path:
+            path.append(('M', (r - deep) * cos(a), (r - deep) * sin(a)))
+        c, d = a + (b - a) * 0.12, b - (b - a) * 0.12
+        path.append(('C', out * cos(c), out * sin(c), out * cos(d), out * sin(d), (r - deep) * cos(b), (r - deep) * sin(b)))
+    return path + [('Z',)]
+
+
+def _rose(rng):
+    """A full flower: light petals, their shade, the heart"""
+    parts, turn = [], rng.random()
+    for number, (count, r) in enumerate(((7, 0.90), (7, 0.74), (6, 0.58), (5, 0.42), (4, 0.27))):
+        parts.append((number % 2, 0, _ring(count, r, 0.07 * r + 0.03, turn, rng)))
+        turn += 0.5 / count + rng.uniform(-0.03, 0.03)
+    parts.append((2, 0, _ring(3, 0.13, 0.02, turn, rng)))
+    return parts
+
+
+def _tulip(rng):
+    """From the side, with its stem to the left: petals, their shade, stem"""
+    stem = [('M', -1.5, 0.30), ('C', -1.1, 0.22, -0.8, 0.02, -0.40, 0)]
+    cup = [('M', -0.45, 0), ('C', -0.42, -0.52, 0.10, -0.62, 0.62, -0.50), ('C', 0.50, -0.36, 0.60, -0.30, 0.86, -0.22),
+           ('C', 0.70, -0.08, 0.74, 0.06, 0.88, 0.20), ('C', 0.62, 0.28, 0.52, 0.38, 0.62, 0.52),
+           ('C', 0.10, 0.62, -0.42, 0.50, -0.45, 0), ('Z',)]
+    middle = [('M', -0.36, 0.0), ('C', -0.16, -0.36, 0.36, -0.34, 0.80, -0.02), ('C', 0.36, 0.30, -0.16, 0.36, -0.36, 0), ('Z',)]
+    folds = _line((-0.10, 0), (0.50, -0.01)) + _line((-0.02, -0.10), (0.36, -0.13)) + _line((-0.02, 0.10), (0.36, 0.11))
+    return [(2, 0.10, stem), (0, 0, cup), (1, 0, middle), (0, 0.022, folds)]
+
+
+def _eucalyptus(rng):
+    """Round grey leaves on a twig: leaves, their shade, twig"""
+    leaves, shade = [], []
+    for number, (x, y, turn) in enumerate(_along(0.10, 6, 0.14, 0.92)):
+        for side in (-1, 1):
+            long, angle = (0.34 - 0.03 * number) * rng.uniform(0.9, 1.1), turn + side * rng.uniform(0.13, 0.19)
+            leaf = [('M', 0, 0), ('C', long * 0.12, -long * 0.42, long * 0.80, -long * 0.46, long, 0),
+                    ('C', long * 0.80, long * 0.46, long * 0.12, long * 0.42, 0, 0), ('Z',)]
+            half = [('M', 0, 0), ('C', long * 0.12, long * 0.42, long * 0.80, long * 0.46, long, 0), ('Z',)]
+            leaves += _moved(leaf, x, y, turn=angle)
+            shade += _moved(half, x, y, turn=angle)
+    tip = _leaf(0.96, -0.02, 0.22, 0.17, -0.02)
+    return [(2, 0.014, _twig(0.10)), (0, 0, leaves + tip), (1, 0, shade)]
+
+
+def _daisy_head(rng, x=0.0, y=0.0, size=1.0, flat=1.0):
+    """(petals, heart, its shade)"""
+    petals, count, turn = [], 15, rng.random()
+    for i in range(count):
+        long = rng.uniform(0.86, 1.04)
+        petals += _moved([('M', 0.20, -0.05), ('C', 0.45, -0.17, 0.80, -0.20, long, -0.07), ('C', long + 0.04, 0, long + 0.02, 0.05, long - 0.02, 0.08),
+                          ('C', 0.80, 0.19, 0.45, 0.16, 0.20, 0.05), ('Z',)], turn=turn + (i + rng.uniform(-0.2, 0.2)) / count)
+    result = []
+    for path in (petals, oval(0, 0, 0.27), oval(0.04, 0.05, 0.17)):
+        result.append([(step[0],) + tuple(value * size * (flat if k % 2 else 1) + (y if k % 2 else x)
+                                          for k, value in enumerate(step[1:])) for step in path])
+    return result
+
+
+def _daisy(rng):
+    """It stands: petals, heart, its shade, stem"""
+    lean, size = rng.uniform(-0.10, 0.10), rng.uniform(0.15, 0.20)
+    stem = [('M', 0, 0), ('C', 0, -0.35, lean * 0.4, -0.6, lean, -0.82)]
+    leaves = _leaf(0.0, -0.22, 0.20, 0.05, -0.17) + _leaf(0.01, -0.36, 0.16, 0.045, -0.35)
+    petals, heart, shade = _daisy_head(rng, lean, -0.82, size, rng.uniform(0.72, 0.98))
+    return [(3, 0.017, stem), (3, 0, leaves), (0, 0, petals), (1, 0, heart), (2, 0, shade)]
+
+
+def _grass(rng):
+    blades = []
+    for i in range(5):
+        x, lean, high = (i - 2) * 0.07, rng.uniform(-0.24, 0.24), rng.uniform(0.6, 1.0)
+        blades += [('M', x - 0.013, 0), ('C', x - 0.01, -high * 0.5, x + lean * 0.4, -high * 0.8, x + lean, -high),
+                   ('C', x + lean * 0.4 + 0.02, -high * 0.76, x + 0.02, -high * 0.5, x + 0.016, 0), ('Z',)]
+    return [(0, 0, blades)]
+
+
+def _lobed(x, y, size, turn):
+    """A leaf like a hand: (leaf, shaded parts, veins). It begins at x, y."""
+    tips = ((-0.36, 0.60), (-0.19, 0.86), (0.0, 1.0), (0.19, 0.86), (0.36, 0.60))
+    outline = [(0.0, 0.0)]
+    for number, (at, long) in enumerate(tips):
+        a = 2 * pi * at
+        for off, part in ((-0.075, 0.66), (-0.045, 0.80), (-0.038, 0.86), (-0.018, 0.93), (0, 1.0), (0.018, 0.93), (0.038, 0.86),
+                          (0.045, 0.80), (0.075, 0.66)):
+            b = a + 2 * pi * off
+            outline.append((0.12 + part * long * cos(b) * 0.88, part * long * sin(b) * 0.88))
+    outline.append((0.0, 0.0))
+    leaf = _smooth(outline) + [('Z',)]
+    shade, veins = [], []
+    for at, long in tips:
+        a = 2 * pi * at
+        tip = (0.12 + 0.86 * long * cos(a), 0.86 * long * sin(a))
+        side = (0.12 + 0.60 * long * cos(a + 0.36), 0.60 * long * sin(a + 0.36))
+        shade += [('M', 0.05, 0), ('C', 0.05 + (side[0] - 0.05) * 0.5, side[1] * 0.5) + side + tip, ('L', 0.05, 0), ('Z',)]
+        veins += _line((0.0, 0.0), tip)
+        for part in (0.42, 0.64):
+            for turned in (-0.42, 0.42):
+                foot = (0.12 * part + tip[0] * part * 0.9, tip[1] * part)
+                veins += _line(foot, (foot[0] + 0.17 * long * cos(a + turned), foot[1] + 0.17 * long * sin(a + turned)))
+    return [_moved(path, x, y, size, turn) for path in (leaf, shade, veins)]
+
+
+def _mallow_flower(x, y, size, turn, rng):
+    """(petals, petals behind, veins, eye, column)"""
+    back, front, veins = [], [], []
+    for i in range(5):
+        petal = [('M', 0.04, 0), ('C', 0.20, -0.30, 0.50, -0.62, 0.86, -0.46), ('C', 1.02, -0.36, 0.98, -0.12, 0.92, -0.02),
+                 ('C', 1.03, 0.08, 1.02, 0.34, 0.84, 0.46), ('C', 0.50, 0.60, 0.20, 0.30, 0.04, 0), ('Z',)]
+        at, long = turn + i / 5, rng.uniform(0.95, 1.04)
+        (back if i in (1, 3) else front).extend(_moved(petal, size=long, turn=at))
+        for off, far in ((-0.062, 0.70), (-0.034, 0.80), (0, 0.80), (0.034, 0.80), (0.062, 0.70)):
+            a, b = 2 * pi * (at + off * 0.6), 2 * pi * (at + off)
+            veins += [('M', 0.12 * cos(a), 0.12 * sin(a)), ('C', 0.35 * cos(a), 0.35 * sin(a), 0.55 * cos(b), 0.55 * sin(b),
+                                                           far * cos(b), far * sin(b))]
+    eye = _star_points(5, 0.42, turn)
+    eye = _moved(eye, size=0.26)
+    column = []
+    for i in range(9):
+        column += oval(0.05 * i * 0.62 + rng.uniform(-0.03, 0.03), -0.05 * i * 0.42 + rng.uniform(-0.05, 0.05), 0.052)
+    return [_moved(path, x, y, size) for path in (front, back, veins, eye, column)]
+
+
+def _mallow(rng):
+    """A flowering stem as in an old book of plants, about 1 high around 0, 0.
+    Petals, petals behind, veins, column, leaves, their shade, stem"""
+    stem = _smooth([(-0.36, 0.52), (-0.25, 0.34), (-0.13, 0.14), (-0.02, -0.04), (0.10, -0.20), (0.22, -0.34), (0.30, -0.45)])
+    twigs = (_smooth([(-0.08, 0.06), (-0.17, -0.06), (-0.28, -0.10)]) + _smooth([(0.02, -0.10), (0.13, -0.07), (0.19, 0.01)]) +
+             _smooth([(0.17, -0.28), (0.13, -0.34), (0.06, -0.37)]) + _smooth([(-0.24, 0.32), (-0.31, 0.26), (-0.33, 0.20)]) +
+             _smooth([(-0.17, 0.21), (-0.07, 0.23), (-0.01, 0.27)]) + _smooth([(0.26, -0.40), (0.33, -0.38), (0.38, -0.35)]))
+    leaves, shade, veins = [], [], []
+    for x, y, size, turn in ((-0.27, -0.10, 0.29, 0.44), (0.18, 0.0, 0.32, 0.10), (0.07, -0.37, 0.22, 0.56), (0.29, -0.44, 0.22, 0.80),
+                             (0.36, -0.36, 0.19, 0.06)):
+        for whole, path in zip((leaves, shade, veins), _lobed(x, y, size, turn)):
+            whole += path
+    buds, cups = [], []
+    for x, y, turn in ((-0.335, 0.19, -0.27), (0.0, 0.275, 0.05), (0.32, -0.49, -0.20)):
+        buds += _moved(oval(0.030, 0, 0.034, 0.020), x, y, turn=turn)
+        cups += _moved([('M', -0.012, 0), ('C', -0.005, -0.034, 0.025, -0.032, 0.050, -0.020), ('L', 0.030, 0), ('L', 0.050, 0.020),
+                        ('C', 0.025, 0.032, -0.005, 0.034, -0.012, 0), ('Z',)], x, y, turn=turn)
+    parts = [(6, 0.010, twigs), (6, 0.019, stem), (4, 0, leaves), (5, 0, shade), (6, 0.0035, veins), (0, 0, buds), (4, 0, cups)]
+    flowers = [_mallow_flower(x, y, size, turn, rng) for x, y, size, turn in ((0.02, -0.13, 0.155, 0.05), (-0.19, 0.29, 0.165, 0.13))]
+    for number, (color, width) in enumerate(((1, 0), (0, 0), (2, 0.004), (2, 0), (3, 0))):
+        path = [step for flower in flowers for step in flower[(1, 0, 2, 3, 4)[number]]]
+        parts.append((color, width, path))
+    return parts
+
+
 ART = {'flake': _flake, 'flake-diamond': _flake_diamond, 'flake-fine': _flake_fine, 'flake-fern': _flake_fern,
        'dot': _dot, 'spark': _spark, 'blossom': _blossom, 'petal': _petal, 'swallow': _swallow, 'cloud': _cloud,
        'fir': _fir, 'fir-plain': _fir_plain, 'tree': _tree, 'bare-tree': _bare, 'house': _house, 'church': _church,
-       'berries': _berries, 'leaves': _leafy, 'willow': _willow, 'bough': _bough, 'star': _star, 'fir-twig': _fir_twig}
+       'berries': _berries, 'leaves': _leafy, 'willow': _willow, 'bough': _bough, 'star': _star, 'fir-twig': _fir_twig,
+       'plum': _plum, 'orchard': _orchard, 'rose': _rose, 'tulip': _tulip, 'eucalyptus': _eucalyptus, 'daisy': _daisy,
+       'grass': _grass, 'mallow': _mallow}
 
 
 # ---- Reading the files -------------------------------------------------------
 
 NUMBERS = {'size', 'amount', 'gap', 'opacity', 'height', 'wave', 'length', 'at', 'turn', 'band', 'sink', 'width',
-           'spread', 'angle', 'fade', 'inset', 'round'}
-KINDS = {'gradient', 'scatter', 'hills', 'row', 'place', 'disc', 'border', 'brush', 'rays', 'blocks'}
+           'spread', 'angle', 'fade', 'inset', 'round', 'reach'}
+KINDS = {'gradient', 'scatter', 'hills', 'row', 'place', 'disc', 'border', 'brush', 'rays', 'blocks', 'garland'}
 WHERE = {'edges', 'everywhere', 'sky', 'left'}
 
 
@@ -393,7 +602,7 @@ def read(text):
             _check(values, 0 < len(values) <= 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool)
                                                         and -400 <= v <= 400 for v in values), '%s: %s' % (kind, key))
         used = layer.get('colors', [])
-        _check(used, isinstance(used, list) and 0 < len(used) <= 6 and all(color in colors for color in used),
+        _check(used, isinstance(used, list) and (0 < len(used) <= 8 or kind == 'garland') and all(color in colors for color in used),
                '%s: colors' % kind)
         if kind in ('scatter', 'row', 'place'):
             shapes = layer.get('shapes')
@@ -401,6 +610,18 @@ def read(text):
                    '%s: shapes' % kind)
             _check(layer, isinstance(layer.get('size'), list) and len(layer['size']) == 2 and
                    0.05 <= layer['size'][0] <= layer['size'][1], '%s: size' % kind)
+        if kind == 'garland':
+            _check(layer, layer.get('edge') in ('top', 'bottom') and isinstance(layer.get('reach'), (int, float)), 'garland: edge')
+            things = layer.get('things')
+            _check(things, isinstance(things, list) and 0 < len(things) <= 12, 'garland: things')
+            for thing in things:
+                _check(thing, isinstance(thing, dict) and thing.get('shape') in ART, 'garland: shape')
+                used = thing.get('colors')
+                _check(used, isinstance(used, list) and 0 < len(used) <= 8 and all(color in colors for color in used), 'garland: colors')
+                for key, least in (('size', 0.05), ('at', -100), ('turn', -1)):
+                    pair = thing.get(key, [1, 1])
+                    _check(pair, isinstance(pair, list) and len(pair) == 2 and all(isinstance(v, (int, float)) and
+                           not isinstance(v, bool) and least <= v <= 400 for v in pair) and pair[0] <= pair[1], 'garland: %s' % key)
         if kind == 'scatter':
             _check(layer, layer.get('where') in WHERE and isinstance(layer.get('amount'), (int, float)), 'scatter: where')
         if kind == 'hills':
@@ -619,6 +840,39 @@ def _place(page, layer, rng):
     page.draw(layer, [(layer['shapes'][0], x, y, size, layer.get('turn', 0), bool(layer.get('flip')), 0)], rng)
 
 
+def _garland(page, layer, rng):
+    """Different things one after the other along an edge, as many as the page needs. Each keeps its colors."""
+    u, low, order, x, number = page.u, layer['edge'] == 'bottom', [], None, 0
+    gap = layer.get('gap', 1.0) / max(0.25, page.set['amount'])
+    while page.set['amount'] and number < 200:
+        if not order:                           # all of them before one comes again
+            order = list(layer['things'])
+            rng.shuffle(order)
+        thing = order.pop()
+        small, large = (value * u * page.set['size'] for value in thing['size'])
+        size, room = rng.uniform(small, large), thing.get('room', 1.0)
+        x = rng.uniform(-0.2, 0.3) * size if x is None else x + size * room * gap
+        if x > page.w + 0.4 * size:
+            break
+        deep = rng.uniform(*thing.get('at', [0, 0])) * u * page.set['size']
+        turn = rng.uniform(*thing.get('turn', [0, 0]))
+        y, number = page.h - deep if low else deep, number + 1
+        parts = [(color, width * size, _moved(path, x, y, size, -turn if low else turn))
+                 for color, width, path in ART[thing['shape']](rng)]
+        if page.set.get('clear'):               # nothing falls on the words, a smaller thing may fit there
+            left, top, right, foot = page.set['clear']
+            across, down = ([value for _color, _width, path in parts for step in path for value in step[first::2]]
+                            for first in (1, 2))
+            if (min(across) < right * page.w and max(across) > left * page.w and
+                    min(down) < foot * page.h and max(down) > top * page.h):
+                x -= 0.5 * size * room * gap
+                continue
+        for color, width, path in parts:
+            names = thing['colors']
+            page.mark(layer, page.set['colors'][names[min(color, len(names) - 1)]], path, width, part=number)
+        x += size * room * gap
+
+
 def _disc_box(page, layer=None):
     layer = layer or next((entry for entry in page.data['layers'] if entry['kind'] == 'disc'), {'size': [30, 30]})
     size = layer['size'][1] if isinstance(layer['size'], list) else layer['size']
@@ -749,7 +1003,7 @@ def _gradient(page, layer, rng):
 
 
 DRAW = {'gradient': _gradient, 'scatter': _scatter, 'hills': _hill, 'row': _row, 'place': _place, 'disc': _disc,
-        'border': _border, 'brush': _brush, 'rays': _rays, 'blocks': _blocks}
+        'border': _border, 'brush': _brush, 'rays': _rays, 'blocks': _blocks, 'garland': _garland}
 
 
 def arrange(data, width, height, saved=None):
@@ -780,6 +1034,14 @@ def room(data, width, height, saved=None):
     band = max(bands, default=8 * page.u)
     if any(layer['kind'] == 'blocks' for layer in data['layers']):
         return 7 * page.u, 7 * page.u, page.w - band - 10 * page.u, page.h - band - 10 * page.u
+    garlands = [layer for layer in data['layers'] if layer['kind'] == 'garland']
+    if garlands:
+        top, low = (max([layer['reach'] for layer in garlands if layer['edge'] == edge], default=7) * page.u *
+                    (page.set['size'] if any(layer['edge'] == edge for layer in garlands) else 1) for edge in ('top', 'bottom'))
+        most = page.h * 0.7
+        if top + low > most:
+            top, low = top * most / (top + low), low * most / (top + low)
+        return 8 * page.u, top, page.w - 16 * page.u, page.h - top - low
     band = max(band, 7 * page.u)
     return band, band, page.w - 2 * band, page.h - 2 * band
 

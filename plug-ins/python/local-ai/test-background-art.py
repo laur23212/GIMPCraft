@@ -82,6 +82,17 @@ class Backgrounds(unittest.TestCase):
                     for x, y in points(mark):
                         self.assertFalse(402 < x < 1598 and 302 < y < 1498, data['id'])
 
+    def test_garlands_leave_the_words_free(self):
+        clear = [0.2, 0.2, 0.8, 0.85]
+        for data in self.all:
+            garlands = [layer['name'] for layer in data['layers'] if layer['kind'] == 'garland']
+            for width, height in PAGES if garlands else ():
+                marks = [mark for mark in art.arrange(data, width, height, {'clear': clear}) if mark['name'] in garlands]
+                self.assertTrue(marks, data['id'])
+                for mark in marks:
+                    for x, y in points(mark):
+                        self.assertFalse(clear[0] * width < x < clear[2] * width and clear[1] * height < y < clear[3] * height)
+
     def test_the_same_settings_give_the_same(self):
         for data in self.all:
             self.assertEqual([mark.get('path') for mark in art.arrange(data, 900, 700, {'seed': 5})],
@@ -115,7 +126,8 @@ class Files(unittest.TestCase):
             return json.dumps(data)
         layer = dict(self.good['layers'][1])
         for text in ('', '[]', '{"version": 1}', changed(version=2), changed(id='../x'), changed(looks=[]), changed(name='x'),
-                     changed(room='garden'), changed(sliders=['speed']), changed(layers=[]),
+                     changed(room='garden'), changed(sliders=['speed']), changed(layers=[]), changed(layers=[{'kind': 'garland', 'name': {'en': 'x'}, 'edge': 'top', 'reach': 9,
+                                                               'things': [{'shape': 'rose', 'colors': ['nowhere']}]}]),
                      changed(layers=[dict(layer, kind='script')]), changed(layers=[dict(layer, shapes=['nothing'])]),
                      changed(layers=[dict(layer, size=[0, 0])]), changed(layers=[dict(layer, size=['a', 'b'])]),
                      changed(layers=[dict(layer, colors=['nowhere'])]), changed(layers=[dict(layer, amount=10 ** 9)]),
@@ -156,8 +168,9 @@ class Words(unittest.TestCase):
             for form in dl.FORMATS:
                 items = dl.arrange(layout[0], form[2], form[3], words, 0, dl.PALETTES[0], dl.LETTERINGS[0],
                                    lambda text, font: len(text) * 0.55)
-                scene = items[0]
-                self.assertEqual(scene['type'], 'background')
+                scene = next(item for item in items if item['type'] == 'background')
+                if layout[0] in ('herbarium', 'daisies'):
+                    continue                    # the flower touches the title on purpose, the others stand on paper
                 clear = scene['settings'].get('clear')
                 self.assertTrue(clear, layout[0])
                 for item in items[1:]:

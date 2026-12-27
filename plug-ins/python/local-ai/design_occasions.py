@@ -85,6 +85,11 @@ TEMPLATES = (
     ('nativity',  N_("Star of Bethlehem"), "Christmas, carol concert: the star above a small church at night, no picture", 0),
     ('willow',    N_("Willow twigs"), "Palm Sunday, Lent, spring: willow twigs in two corners, no picture", 0),
     ('blossom',   N_("Blossom"),      "Easter, spring, 8 March: flowering branches, no picture", 0),
+    ('orchard',   N_("Plum branch"),  "spring card or Easter: white plum blossoms below the words, no picture", 0),
+    ('border',    N_("Flower border"), "wedding, baptism, thanks: flowers above and below the words, no picture", 0),
+    ('herbarium', N_("Herbarium"),    "sale, market, exhibition: a mallow grown through huge letters. Short titles, no picture", 0),
+    ('torn',      N_("Torn paper"),   "sale, fair, news: a picture above torn paper with the words", 1),
+    ('daisies',   N_("Daisies"),      "spring or summer: a field of daisies above torn paper, no picture", 0),
 )
 
 # (id, name, its templates, words and kind of a photo that was looked up and is there, {language: how people say it})
@@ -100,7 +105,7 @@ OCCASIONS = (
     ('concert', N_("Concert"), ('sound', 'record', 'ticket', 'recital', 'nativity'), ('concert stage', 'photo'),
      {'ro': ((r'concert(ul|e|elor)?\b|recital|canta(ret)?\b|muzic|trupa\b|cor(ul)?\b', 'Concert'),),
       'en': ((r'concert|gig|live music|recital|band\b|choir|orchestra', 'Concert'),)}),
-    ('exhibition', N_("Exhibition and theatre"), ('frame', 'slice', 'geometry', 'curtain', 'keyhole'),
+    ('exhibition', N_("Exhibition and theatre"), ('frame', 'slice', 'geometry', 'curtain', 'keyhole', 'herbarium'),
      ('landscape painting', 'art'),
      {'ro': ((r'expozi|vernisaj', 'Expoziție'), (r'piesa de teatru|spectacol|premiera|comedi[ea]', 'Teatru'),
              (r'teatr|galeri[ae]', '', True)),
@@ -115,24 +120,24 @@ OCCASIONS = (
              (r'biseric|parohi|manastir|schit|catedral|parintele|preot', '', True)),
       'en': ((r'pilgrimage', 'Pilgrimage'), (r'divine liturgy', 'Divine Liturgy'), (r'patronal feast', 'Patronal feast'),
              (r'vespers|matins|akathist|orthodox|icons?\b', ''), (r'church|parish|monaster|cathedral', '', True))}),
-    ('community', N_("Community"), ('houses', 'bunting', 'notice', 'embroidery'), ('village', 'art'),
+    ('community', N_("Community"), ('houses', 'bunting', 'notice', 'embroidery', 'torn', 'daisies'), ('village', 'art'),
      {'ro': ((r'voluntar', 'Căutăm voluntari'), (r'strangere de fonduri|campanie umanitara|donati', 'Ajută și tu'),
              (r'targ(ul)?\b', 'Târg'), (r'cartier|vecin|curatenie|atelier|tabara|comunit|sezatoare|zilele', '')),
       'en': ((r'volunteer', 'Volunteers wanted'), (r'fundrais|charity', 'Fundraiser'),
              (r'neighbou?r|community|workshop|summer camp|village|fair\b', ''))}),
-    ('shop', N_("Shop and café"), ('awning', 'burst', 'menu', 'plate', 'shelf'), ('fruit still life', 'art'),
+    ('shop', N_("Shop and café"), ('awning', 'burst', 'menu', 'plate', 'shelf', 'torn', 'herbarium', 'daisies'), ('fruit still life', 'art'),
      {'ro': ((r'reducer|soldur|promoti|ofert', 'Reduceri'), (r'deschidem|deschiderea', 'Deschidere'),
              (r'meniul|meniu\b', 'Meniu'), (r'prajitur|placint|brutari|cofetari|restaurant|florari|produse', ''),
              (r'cafenea|cafe\b|magazin|libraria', '', True)),
       'en': ((r'sale\b|discount|offer', 'Sale'), (r'opening', 'Opening'), (r'menu', 'Menu'),
              (r'bakery|restaurant|pastry|flower shop', ''), (r'cafe|coffee|shop', '', True))}),
-    ('party', N_("Wedding, baptism, birthday"), ('wreath', 'crowns', 'confetti', 'balloons', 'envelope'),
+    ('party', N_("Wedding, baptism, birthday"), ('wreath', 'crowns', 'confetti', 'balloons', 'envelope', 'border'),
      ('flowers', 'art'),
      {'ro': ((r'nunt|cununi', 'Invitație la nuntă'), (r'botez', 'Invitație la botez'),
              (r'zi(ua)? de nastere|aniversar|majorat|petrecer|implin', 'Invitație'), (r'invitati', 'Invitație', True)),
       'en': ((r'wedding', 'Wedding invitation'), (r'baptism|christening', 'Baptism'),
              (r'birthday|anniversary|party', 'Invitation'), (r'invit', 'Invitation', True))}),
-    ('greeting', N_("Greeting card"), ('eggs', 'star', 'flower', 'stamp', 'snapshots', 'snowfall', 'village', 'blossom', 'nativity'), ('flowers', 'art'),
+    ('greeting', N_("Greeting card"), ('eggs', 'star', 'flower', 'stamp', 'snapshots', 'snowfall', 'village', 'blossom', 'nativity', 'orchard', 'border', 'daisies'), ('flowers', 'art'),
      {'ro': ((r'felicitar|hristos a inviat|colind|la multi ani|sarbatori fericite|craciun fericit|multumesc|'
               r'paste fericit|salutari|vedere din|carte postala', ''), (r'craciun|paste|pasti|martisor', '', True)),
       'en': ((r'greeting|christ is risen|merry christmas|happy (easter|birthday)|thank you|postcard', ''),
@@ -158,7 +163,9 @@ STYLES = {'cover': ('tulip', 'book'), 'label': ('peach', 'book'), 'margin': ('se
           'stamp': ('sea', 'hand'), 'snapshots': ('lilac', 'hand'),
           'brush': ('mint', 'modern'), 'brushleft': ('mint', 'modern'),
           'brushright': ('tomato', 'modern'), 'snowfall': ('gold', 'book'), 'village': ('night', 'book'),
-          'nativity': ('night', 'book'), 'willow': ('tulip', 'book'), 'blossom': ('peach', 'hand')}
+          'nativity': ('night', 'book'), 'willow': ('tulip', 'book'), 'blossom': ('peach', 'hand'),
+          'orchard': ('tulip', 'book'), 'border': ('tulip', 'book'), 'herbarium': ('sage', 'book'),
+          'torn': ('olive', 'book'), 'daisies': ('olive', 'book')}
 
 
 def _plain(text):
@@ -189,7 +196,8 @@ SEASONS = (
     (('snowfall', 'village'), r'craciun|colind|iarna|iernii|ninsoare|zapada|anul nou|an nou|revelion|mos nicolae|'
                               r'christmas|carols?\b|winter|snow|new year'),
     (('eggs',), r'\bpast(e|i|ele|ile|elui|ilor)\b|invierea|a inviat|easter|is risen'),
-    (('blossom',), r'\bpast(e|i|ele|ile|elui|ilor)\b|a inviat|primavar|martie|martisor|florii|easter|is risen|spring|march|blossom'),
+    (('blossom', 'orchard'), r'\bpast(e|i|ele|ile|elui|ilor)\b|a inviat|primavar|martie|martisor|florii|easter|is risen|spring|march|blossom'),
+    (('daisies',), r'primavar|martie|martisor|aprilie|\bmai\b|vara\b|verii|iuni|iuli|spring|summer|april|may\b|june|daisies'),
     (('willow',), r'florii|stalpari|palm sunday|willow'),
 )
 

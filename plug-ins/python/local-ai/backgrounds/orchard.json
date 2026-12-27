@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "orchard",
+  "order": 8,
+  "name": {"en": "Plum branch", "ro": "Prun înflorit"},
+  "room": "middle",
+  "sliders": ["amount", "size"],
+  "seed": 4,
+  "looks": [
+    {"name": {"en": "Green", "ro": "Verde"}, "colors": {"page": "#8dbd90", "low": "#79ab80", "petals": "#ffffff", "shade": "#e1ebdf", "stamens": "#b99a3c", "hearts": "#8a9a3a", "wood": "#6b4a3c", "leaves": "#4f8a4b", "dark": "#3a6e3b", "words": "#17381f"}},
+    {"name": {"en": "Morning", "ro": "Dimineață"}, "colors": {"page": "#f6e3df", "low": "#f3d3cf", "petals": "#ffffff", "shade": "#f4dfe0", "stamens": "#c98a4b", "hearts": "#c2566b", "wood": "#6b4a3c", "leaves": "#7fa371", "dark": "#64895a", "words": "#4a2430"}},
+    {"name": {"en": "Night", "ro": "Noapte"}, "colors": {"page": "#16283a", "low": "#213a4a", "petals": "#f7f4ec", "shade": "#cdd6d8", "stamens": "#e3bd62", "hearts": "#b9a24a", "wood": "#7d6556", "leaves": "#4d7a63", "dark": "#38604d", "words": "#f7f1e3"}}
+  ],
+  "layers": [
+    {"kind": "gradient", "name": {"en": "Page", "ro": "Pagină"}, "colors": ["page", "low"]},
+    {"kind": "garland", "edge": "bottom", "name": {"en": "Back branches", "ro": "Ramuri din spate"}, "reach": 36, "gap": 0.42, "things": [{"shape": "orchard", "colors": ["petals", "shade", "stamens", "hearts", "wood", "leaves", "dark"], "size": [62, 72], "at": [22, 26], "turn": [-0.01, 0.012]}]},
+    {"kind": "garland", "edge": "bottom", "name": {"en": "Front branches", "ro": "Ramuri din față"}, "reach": 18, "gap": 0.4, "things": [{"shape": "orchard", "colors": ["petals", "shade", "stamens", "hearts", "wood", "leaves", "dark"], "size": [80, 96], "at": [6, 10], "turn": [-0.004, 0.016]}]}
+  ]
+}

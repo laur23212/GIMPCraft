@@ -45,7 +45,7 @@ LAYER_NAMES = (N_("Background"), N_("Shape"), N_("Shade"), N_("Picture"), N_("Bl
                N_("Curtain"), N_("House"), N_("Flags"), N_("Paper"), N_("Pin"), N_("Embroidery"), N_("Candles"),
                N_("Ornament"), N_("Rays"), N_("Awning"), N_("Star"), N_("Cloth"), N_("Plate"), N_("Shelf"), N_("Leaves"),
                N_("Crowns"), N_("Confetti"), N_("Balloon"), N_("Shine"), N_("Envelope"), N_("Eggs"), N_("Snow"),
-               N_("Petals"), N_("Postmark"), N_("Tape"))
+               N_("Petals"), N_("Postmark"), N_("Tape"), N_("Flowers"))
 
 # (id, name, page, words on it, second color on it, block, words on the block)
 PALETTES = (
@@ -58,6 +58,8 @@ PALETTES = (
     ('gold',    N_("Gold"),    '#0c0e12', '#eeeadf', '#e2a93b', '#e2a93b', '#0c0e12'),
     ('night',   N_("Night"),   '#14213d', '#f5f1e6', '#f2c14e', '#f5f1e6', '#14213d'),
     ('mint',    N_("Mint"),    '#03033c', '#ffffff', '#62dca4', '#62dca4', '#03033c'),
+    ('sage',    N_("Sage"),    '#3b5a51', '#fff6e0', '#ffdb96', '#fff6e0', '#2f4a42'),
+    ('olive',   N_("Olive"),   '#f2f1ec', '#333d1a', '#5e690c', '#5c6812', '#f7f6ee'),
     ('paper',   N_("Paper"),   '#ffffff', '#111111', '#c01f2e', '#111111', '#ffffff'),
 )
 
