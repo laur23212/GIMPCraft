@@ -38,6 +38,7 @@ import design_ai
 import design_builder
 import design_jobs
 import design_layouts as dl
+import design_occasions as occasions
 import local_downloads
 import photo_sources
 import qwen_engine
@@ -317,6 +318,8 @@ class Window:
 
         def typed(_buffer):
             hint.set_visible(buffer.get_char_count() == 0)
+            if not self.occasion_chosen:            # what they write says what it is for
+                self._show_occasion(occasions.recognize(self._brief_text()) or '')
             self._update_ask()
         buffer.connect('changed', typed)
         self.text.get_accessible().set_name(_("What would you like to make?"))
@@ -334,7 +337,11 @@ class Window:
         inside.pack_start(row, False, False, 0)
 
         inside.pack_start(self._label(_("How should it look?"), 'create-heading'), False, False, 0)
-        self.look = ''
+        self.look, self.occasion, self.occasion_chosen = '', '', False
+        kinds, self.occasions = self._choices((('', N_("Everything")),) + occasions.OCCASIONS,
+                                              lambda entry: self._label(_(entry[1]), wrap=False), '',
+                                              self._choose_occasion)
+        inside.pack_start(kinds, False, False, 0)
         cards, self.looks = self._choices((('', N_("Surprise me")),) + dl.LAYOUTS, self._layout_card, '',
                                           lambda name: setattr(self, 'look', name))
         inside.pack_start(self._scrolled(cards, True), False, False, 0)
@@ -376,6 +383,28 @@ class Window:
 
     def _form(self):
         return next(name for name, button in self.formats.items() if button.get_active())
+
+    def _choose_occasion(self, name):
+        self.occasion_chosen = True
+        self._show_occasion(name)
+
+    def _made(self):
+        """The ids of the looks that were made for the occasion"""
+        return next((entry[2] for entry in occasions.OCCASIONS if entry[0] == self.occasion), ())
+
+    def _show_occasion(self, name):
+        """Only the looks that were made for it"""
+        if name == self.occasion:
+            return
+        self.occasion = name
+        self.filling = True
+        self.occasions[name].set_active(True)
+        self.filling = False
+        made = self._made()
+        for look, button in self.looks.items():
+            button.set_visible(not made or not look or look in made)
+        if made and self.look not in made:
+            self.looks[''].set_active(True)
 
     def _update_ask(self):
         if self.stack.get_visible_child_name() == 'ask':
@@ -619,6 +648,7 @@ class Window:
                                               "open “Another assistant” below.")))
         self.assistants.show_all()
         design_jobs.save_brief({'text': self._brief_text(), 'format': self._form(), 'layout': self.look or None,
+                                'occasion': self.occasion or None,
                                 'pictures': self.own, 'references': self.references})
         self._start_bridge()
         self.wait_label.set_text(_("Waiting for your assistant…"))
@@ -738,12 +768,10 @@ class Window:
 
     def _fill_in(self):
         brief = self._brief_text()
-        quoted = re.search('[„“"«](.{2,60}?)[”“"»]', brief)      # most people put the name in quotation marks
-        title = quoted.group(1) if quoted else ' '.join(brief.split()[:4]).strip(' ,.;:')
         self.brief = brief
         self.found, self.chosen = [], list(self.own)
-        self._open_result({'format': self._form(), 'layout': self.look or ('collage' if len(self.own) > 2 else 'block'),
-                           'palette': 'tomato', 'lettering': 'poster', 'words': {'title': title}, 'search': ''})
+        self._open_result(design_ai.without_ai(brief, self._form(), self.look or None, len(self.own),
+                                               self.occasion or None))
         self._say(_("Type your words, and search for a photo or add your own."))
 
     def _looks(self):
@@ -763,13 +791,14 @@ class Window:
     def _make(self, again):
         self.brief = brief = self._brief_text() or dl.find(dl.FORMATS, self._form())[1]
         form, look, own, seen = self._form(), None if again else self.look or None, list(self.own), list(self.seen)
+        occasion = self.occasion or None
         looks = self._looks() if self.runner.use_vision and self.model.mmproj else []
 
         def job():
             self.runner.ensure(self.model, lambda _what: self._status(_("Waking up the AI…")))
             self._status(_("Thinking about your idea…"))
             design = design_ai.plan(self.runner.chat, brief, form, look, len(own), seen,
-                                    looks if self.runner.can_see else (), again)
+                                    looks if self.runner.can_see else (), again, occasion)
             found = []
             if not own:
                 self._status(_("Looking for photos…"))
@@ -896,6 +925,21 @@ class Window:
                             homogeneous=True)
         cards, self.result_looks = self._choices(dl.LAYOUTS, lambda entry: self._layout_card(entry, 92), None,
                                                  lambda name: self._change('layout', name), cards)
+        # The ones for the occasion come first. Those for another one would only hide the colors below.
+        names = {self.result_looks[entry[0]]: entry[0] for entry in dl.LAYOUTS}
+        order = [entry[0] for entry in dl.LAYOUTS]
+        special = {entry[0] for entry in occasions.TEMPLATES}
+
+        def place(child):
+            name = names[child.get_child()]
+            return name not in self._made(), order.index(name)
+
+        def fits(child):
+            name = names[child.get_child()]
+            return name not in special or name in self._made() or name == (self.design or {}).get('layout')
+        cards.set_sort_func(lambda one, other: (place(one) > place(other)) - (place(one) < place(other)))
+        cards.set_filter_func(fits)
+        self.result_cards = cards
         side.pack_start(cards, False, False, 0)
 
         side.pack_start(self._label(_("Colors"), 'create-heading', margin_top=8), False, False, 0)
@@ -929,6 +973,8 @@ class Window:
         self.query.set_text(design.get('search') or '')
         self.kind.set_active_id(design.get('kind') or 'photo')
         self._show_palettes()
+        self.result_cards.invalidate_sort()
+        self.result_cards.invalidate_filter()
         self.result_looks[design['layout']].set_active(True)
         self.letterings[design['lettering']].set_active(True)
         self.again_button.set_visible(self._local_ready() and self.settings.get('ai') != 'none')

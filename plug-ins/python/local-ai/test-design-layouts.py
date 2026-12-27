@@ -67,7 +67,7 @@ class Layouts(unittest.TestCase):
 
     def test_words_do_not_run_over_pictures(self):
         for where, _form, _words, items in self.each():
-            if where[0] in ('full', 'tint'):
+            if where[0] in ('full', 'tint', 'label'):
                 continue
             pictures = [item for item in items if item['type'] == 'picture']
             self.assertTrue(pictures, where)
@@ -113,6 +113,18 @@ class Colors(unittest.TestCase):
             self.assertGreaterEqual(dl.contrast(accent, page), 4.5, colors)
             self.assertGreaterEqual(dl.contrast(on_block, block), 4.5, colors)
         self.assertIsNone(dl.palette_from_colors([]))
+
+
+class Accents(unittest.TestCase):
+    def test_an_accent_does_not_touch_the_line_above(self):
+        for layout in dl.LAYOUTS:
+            for title, letters in (('Întoarcerea', 'book'), ('Între', 'modern'), ('Înapoi acasă', 'poster')):
+                items = dl.arrange(layout[0], 2480, 3508, dict(FULL, title=title), 1, dl.PALETTES[0],
+                                   dl.find(dl.LETTERINGS, letters), measure)
+                texts = {item['name']: item for item in items if item['type'] == 'text'}
+                kicker, big = texts['Kicker'], texts['Title']
+                if kicker['y'] < big['y'] and kicker['x'] < big['x'] + big['width']:
+                    self.assertLess(kicker['y'] + kicker['height'], big['y'] - dl.ACCENTS.get(big['font'], 0.23) * big['size'], (layout[0], title))
 
 
 if __name__ == '__main__':

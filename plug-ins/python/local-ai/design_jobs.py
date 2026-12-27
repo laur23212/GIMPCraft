@@ -90,7 +90,7 @@ def _get_brief(_request):
     if waiting:
         finish_brief('working')
     return {
-        'request': {key: brief.get(key) for key in ('text', 'format', 'layout', 'pictures', 'references')}
+        'request': {key: brief.get(key) for key in ('text', 'format', 'layout', 'occasion', 'pictures', 'references')}
                    if waiting else None,
         'formats': {entry[0]: '%s, %d x %d pixels' % (entry[1], entry[2], entry[3]) for entry in dl.FORMATS},
         'choices': design_ai.rules(),

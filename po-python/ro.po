@@ -1940,27 +1940,27 @@ msgstr "JSON"
 msgid "Reply"
 msgstr "Răspuns"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Poster"
 msgstr "Afiș"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Flyer"
 msgstr "Pliant"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Postcard"
 msgstr "Carte poștală"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Instagram post"
 msgstr "Postare Instagram"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Story"
 msgstr "Story"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Wide banner"
 msgstr "Banner lat"
 
@@ -1988,7 +1988,7 @@ msgstr "Arcadă"
 msgid "Side by side"
 msgstr "Alăturat"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "One color"
 msgstr "O singură culoare"
 
@@ -2004,103 +2004,163 @@ msgstr "Colaj"
 msgid "Greeting"
 msgstr "Felicitare"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/create_ai.py
+msgid "Everything"
+msgstr "Orice"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Book cover"
+msgstr "Copertă de carte"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Label"
+msgstr "Etichetă"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Page margin"
+msgstr "Margine de pagină"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Book spines"
+msgstr "Cotoare de cărți"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Bands"
+msgstr "Benzi"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Speakers"
+msgstr "Vorbitori"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Agenda"
+msgstr "Agendă"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Sound bars"
+msgstr "Bare de sunet"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Record"
+msgstr "Disc"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Ticket"
+msgstr "Bilet"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Recital"
+msgstr "Recital"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Book launch"
+msgstr "Lansare de carte"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Conference"
+msgstr "Conferință"
+
+#: plug-ins/python/local-ai/design_occasions.py
+msgid "Concert"
+msgstr "Concert"
+
+#: plug-ins/python/local-ai/design_page.py
 msgid "Tomato"
 msgstr "Roșie"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Sun"
 msgstr "Soare"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Peach"
 msgstr "Piersică"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Tulip"
 msgstr "Lalea"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Sea"
 msgstr "Mare"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Lilac"
 msgstr "Liliac"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Gold"
 msgstr "Auriu"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Paper"
 msgstr "Hârtie"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Tall"
 msgstr "Înalte"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Classic"
 msgstr "Clasice"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Strong"
 msgstr "Puternice"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Handwritten"
 msgstr "De mână"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Small line above"
 msgstr "Rând mic deasupra"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "For example: Book launch"
 msgstr "De exemplu: Lansare de carte"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Title"
 msgstr "Titlu"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "A few words"
 msgstr "Câteva cuvinte"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Below the title"
 msgstr "Sub titlu"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "One short sentence"
 msgstr "O propoziție scurtă"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "When"
 msgstr "Când"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Day and time"
 msgstr "Ziua și ora"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Where"
 msgstr "Unde"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Place and address"
 msgstr "Locul și adresa"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Details"
 msgstr "Detalii"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Names, prices, a website. One on each line"
 msgstr "Nume, prețuri, un site. Câte unul pe rând"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Your reference"
 msgstr "Referința ta"
 
@@ -2108,30 +2168,30 @@ msgstr "Referința ta"
 msgid "Empty Frame"
 msgstr "Cadru gol"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Background"
 msgstr "Fundal"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Shade"
 msgstr "Umbră"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Block"
 msgstr "Bloc"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Line"
 msgstr "Linie"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Kicker"
 msgstr "Rând mic"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Subtitle"
 msgstr "Subtitlu"
 
-#: plug-ins/python/local-ai/design_layouts.py
+#: plug-ins/python/local-ai/design_page.py
 msgid "Picture credit"
 msgstr "Sursa imaginii"

@@ -77,8 +77,8 @@ class Plan(unittest.TestCase):
 
     def test_surprise_does_not_repeat(self):
         seen = [entry[0] for entry in da.dl.LAYOUTS if entry[0] not in ('arch', 'collage')]
-        model = Model(dict(GOOD, layout='full'))
-        self.assertEqual(da.plan(model, BRIEF, 'poster', avoid=seen)['layout'], 'arch')
+        model = Model(dict(GOOD, layout='full', occasion='other'))
+        self.assertEqual(da.plan(model, 'un afiș cu lalele', 'poster', avoid=seen)['layout'], 'arch')
         self.assertEqual(model.asked[0][1]['properties']['layout']['enum'], ['arch'])
 
     def test_pictures_are_only_shown_when_asked_for(self):
@@ -87,6 +87,56 @@ class Plan(unittest.TestCase):
         self.assertIsInstance(model.asked[0][0][1]['content'], str)
         da.plan(model, BRIEF, 'poster', looks=['data:image/png;base64,AA'])
         self.assertEqual(model.asked[1][0][1]['content'][1]['type'], 'image_url')
+
+
+class Occasions(unittest.TestCase):
+    def test_it_is_read_from_the_request(self):
+        for brief, occasion in ((BRIEF, 'book'), ('Conferință despre orașe, 3 mai', 'conference'),
+                                ('concert de jazz sâmbătă', 'concert'), ('Book launch on Friday', 'book'),
+                                ('Afis pentru lansarea romanului meu', 'book'), ('Recital de pian', 'concert'),
+                                ('conferinta despre cărți vechi', 'conference'), ('Reducere la pantofi', None),
+                                ('Felicitare pentru bunica', None), ('Party for my husband', None)):
+            self.assertEqual(da.occasions.recognize(brief), occasion, brief)
+
+    def test_only_templates_for_it_are_offered(self):
+        model = Model(dict(GOOD, layout='full'))
+        design = da.plan(model, BRIEF, 'poster')
+        made = {'cover', 'label', 'margin', 'spines'}
+        self.assertEqual(set(model.asked[0][1]['properties']['layout']['enum']), made)
+        self.assertIn(design['layout'], made)
+        self.assertEqual((design['palette'], design['lettering']), da.occasions.STYLES[design['layout']])
+
+    def test_the_model_can_say_what_it_is_for(self):
+        design = da.plan(Model(dict(GOOD, occasion='concert')), 'Seara cu Trio Vesper, la Capitol', 'poster')
+        self.assertIn(design['layout'], ('sound', 'record', 'ticket', 'recital'))
+        for wrong in ('wedding', ['concert'], None):
+            design = da.plan(Model(dict(GOOD, occasion=wrong)), 'Seara cu Trio Vesper, la Capitol', 'poster')
+            self.assertEqual(design['layout'], 'gallery')
+
+    def test_the_layout_they_chose_stays(self):
+        self.assertEqual(da.plan(Model(GOOD), 'concert de jazz', 'poster', 'gallery')['layout'], 'gallery')
+
+    def test_the_first_line_is_in_their_language(self):
+        for brief, line in ((BRIEF, 'Lansare de carte'), ('A book launch for Moths', 'Book launch')):
+            words = da.plan(Model(dict(GOOD, kicker='')), brief, 'poster')['words']
+            self.assertEqual(words['kicker'], line)
+
+    def test_nobody_is_shown_as_a_speaker_who_is_not_one(self):
+        self.assertNotIn('speakers', da.occasions.templates('conference'))
+        self.assertIn('speakers', da.occasions.templates('conference', 2))
+        self.assertEqual(da.occasions.templates('conference', 4), ['speakers'])
+        self.assertEqual(da.occasions.templates('book', 4), [])
+
+    def test_it_works_without_ai(self):
+        design = da.without_ai(BRIEF, 'poster')
+        self.assertEqual((design['words'], design['search']),
+                         ({'title': 'Molii', 'kicker': 'Lansare de carte'}, 'old books'))
+        self.assertEqual(da.without_ai('Reducere la pantofi', 'poster')['layout'], 'block')
+
+    def test_every_template_belongs_to_one_occasion(self):
+        listed = [name for entry in da.occasions.OCCASIONS for name in entry[2]]
+        self.assertEqual(sorted(listed), sorted(entry[0] for entry in da.occasions.TEMPLATES))
+        self.assertEqual(set(listed), set(da.occasions.STYLES))
 
 
 class Order(unittest.TestCase):

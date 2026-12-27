@@ -13,7 +13,7 @@
 
 """What the AI on this computer decides for "Create with AI".
 
-exports: SEARCH_FALLBACK, plan, order_pictures, check_words, clean_design, rules
+exports: SEARCH_FALLBACK, plan, without_ai, order_pictures, check_words, clean_design, rules
 used_by: create_ai.py, design_jobs.py, test-design-ai.py
 rules:   a small model writes the words and chooses from lists, it never places anything. What it
          answers is checked: an unknown layout, a date or a name nobody gave is not used.
@@ -26,6 +26,7 @@ import random
 import re
 
 import design_layouts as dl
+import design_occasions as occasions
 import qwen_engine
 
 LONGEST = {'kicker': 60, 'title': 70, 'subtitle': 160, 'when': 90, 'where': 120, 'details': 420}
@@ -56,11 +57,13 @@ def _table(table, position=None):
 
 def rules():
     """The choices there are, for whatever AI fills in the design"""
-    return ('layout, choose the one that suits it:\n%s\npalette, the colors:\n%s\nlettering, the title:\n%s'
-            % (_table(dl.LAYOUTS, 2), _table(dl.PALETTES), _table(dl.LETTERINGS)))
+    made = '\n'.join('  %s: %s' % (entry[1], ', '.join(entry[2])) for entry in occasions.OCCASIONS)
+    return ('layout, choose the one that suits it:\n%s\nlayouts made for an occasion, use one of them for it:\n%s\n'
+            'palette, the colors:\n%s\nlettering, the title:\n%s'
+            % (_table(dl.LAYOUTS, 2), made, _table(dl.PALETTES), _table(dl.LETTERINGS)))
 
 
-def _schema(layouts):
+def _schema(layouts, ask_occasion=False):
     text = {'type': 'string'}
     properties = {name: dict(text, maxLength=LONGEST[name]) for name, _title, _hint in dl.FIELDS}
     properties.update({
@@ -68,6 +71,8 @@ def _schema(layouts):
         'layout': {'type': 'string', 'enum': layouts},
         'palette': {'type': 'string', 'enum': [entry[0] for entry in dl.PALETTES]},
         'lettering': {'type': 'string', 'enum': [entry[0] for entry in dl.LETTERINGS]}})
+    if ask_occasion:
+        properties['occasion'] = {'type': 'string', 'enum': [entry[0] for entry in occasions.OCCASIONS] + ['other']}
     return {'type': 'object', 'properties': properties, 'required': list(properties), 'additionalProperties': False}
 
 
@@ -133,17 +138,24 @@ def clean_design(answer, brief):
             'kind': answer.get('kind') if answer.get('kind') in ('photo', 'art', 'space') else 'photo'}
 
 
-def plan(chat, brief, form, layout=None, own=0, avoid=(), looks=(), again=False):
+def plan(chat, brief, form, layout=None, own=0, avoid=(), looks=(), again=False,
+         occasion=None):
     """A design for what the person wrote.
 
     chat:   Runner.chat
     layout: the one they chose, or None: "Surprise me"
     own:    how many pictures of their own they gave
     avoid:  layouts they have already seen
+    occasion: the id in OCCASIONS that they chose, or None: it is read from brief, or the model says it
     looks:  data URLs of their pictures and references, for a model that can see
     """
-    layouts = [layout] if layout else _suitable(own, avoid)
+    occasion = occasion or occasions.recognize(brief)
+    ask = not occasion and not layout
+    layouts = [layout] if layout else occasions.templates(occasion, own, avoid) or _suitable(own, avoid)
+    random.shuffle(layouts)
     choices = rules()
+    if ask:
+        choices += '\noccasion, what the design is for:\n%s\n  other: anything else' % _table(occasions.OCCASIONS)
     if layout:
         choices += '\nThe customer has already chosen the layout "%s".' % layout
     else:
@@ -158,22 +170,55 @@ def plan(chat, brief, form, layout=None, own=0, avoid=(), looks=(), again=False)
     messages = [{'role': 'system', 'content': PROMPT.replace('{choices}', choices)},
                 {'role': 'user', 'content': content}]
     for attempt in range(2):
-        reply = chat(messages, schema=_schema(layouts), temperature=0.9 if again else 0.4)
+        reply = chat(messages, schema=_schema(layouts, ask), temperature=0.9 if again else 0.4)
         try:
-            design = clean_design(_json(reply.get('content') or ''), brief)
+            answer = _json(reply.get('content') or '')
+            design = clean_design(answer, brief)
             break
         except qwen_engine.LocalAiError:
             if attempt:
                 raise
     if design['layout'] not in layouts:
         design['layout'] = layouts[0]
+    if ask:
+        # The model says what it is for, and the templates made for that are better than what it chose itself
+        occasion = answer.get('occasion')
+        made = occasions.templates(occasion, own, avoid) if isinstance(occasion, str) else []
+        if made:
+            design['layout'] = random.choice(made)
+    suit(design, occasion, brief, colors=not again)
     design['format'] = form
+    return design
+
+
+def suit(design, occasion, brief, colors=True):
+    """What was tried out for a template and an occasion, instead of what a small model guesses"""
+    if design['layout'] in occasions.STYLES:
+        palette, design['lettering'] = occasions.STYLES[design['layout']]
+        if colors:
+            design['palette'] = palette
+    words, line = design['words'], occasions.first_line(occasion, brief)
+    if line and not words.get('kicker') and line.lower() != words['title'].lower():
+        words['kicker'] = line
+    if design.get('search') in ('', SEARCH_FALLBACK):
+        design['search'], design['kind'] = occasions.photo(occasion) or (design['search'], design.get('kind', 'photo'))
+
+
+def without_ai(brief, form, layout=None, own=0, occasion=None):
+    """A design to start from when there is no AI: only what can be read from brief itself"""
+    occasion = occasion or occasions.recognize(brief)
+    quoted = re.search('[„“"«](.{2,60}?)[”“"»]', brief)      # most people put the name in quotation marks
+    title = quoted.group(1) if quoted else ' '.join(brief.split()[:4]).strip(' ,.;:')
+    layout = layout or random.choice(occasions.templates(occasion, own) or ['collage' if own > 2 else 'block'])
+    design = {'format': form, 'layout': layout, 'palette': 'tomato', 'lettering': 'poster',
+              'words': {'title': title}, 'search': ''}
+    suit(design, occasion, brief)
     return design
 
 
 def _suitable(own, avoid):
     """Layouts for "Surprise me", in no fixed order, since a small model likes the first one"""
-    names = [entry[0] for entry in dl.LAYOUTS]
+    names = [entry[0] for entry in dl.LAYOUTS if entry not in occasions.TEMPLATES]
     if own < 3:
         names.remove('collage')             # it needs pictures that belong together
     else:

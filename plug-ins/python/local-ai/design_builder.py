@@ -35,7 +35,7 @@ import design_layouts as dl
 def _(message): return GLib.dgettext(None, message)
 
 FRAME = 'gimpcraft-frame'       # app/tools/gimpframetool.c
-FOCUS = 0.4                     # what is cut off: a little more below than above, where faces are
+FOCUS = 0.2                     # what is cut off: more below than above, where faces are
 
 _fonts, _extents, _pixbufs = {}, {}, {}
 
@@ -156,6 +156,13 @@ class _Builder:
         Gimp.context_set_gradient_reverse(False)
         layer.edit_gradient_fill(Gimp.GradientType.LINEAR, 0, False, 1, 0, True, 0, box[3], 0, 0)
 
+    def ellipse(self, item):
+        layer = self._layer(_(item['name']), self._box(item), None)
+        self.image.select_ellipse(Gimp.ChannelOps.REPLACE, item['x'], item['y'], item['width'], item['height'])
+        Gimp.context_set_foreground(Gegl.Color.new(item['color']))
+        layer.edit_fill(Gimp.FillType.FOREGROUND)
+        Gimp.Selection.none(self.image)
+
     def picture(self, item):
         x, y, w, h = self._box(item)
         group = Gimp.GroupLayer.new(self.image, _(item['name']))
@@ -178,6 +185,12 @@ class _Builder:
             top = min(w, 2 * h)
             self.image.select_ellipse(replace, x, y, w, top)
             self.image.select_rectangle(add, x, y + top / 2, w, h - top / 2)
+        elif item['shape'] == 'circle':
+            self.image.select_ellipse(replace, x, y, w, h)
+        elif item['shape'] == 'windows':
+            Gimp.Selection.none(self.image)
+            for left, top, width, height in item['windows']:
+                self.image.select_rectangle(add, round(left), round(top), max(1, round(width)), max(1, round(height)))
         else:
             self.image.select_rectangle(replace, x, y, w, h)
         mask.edit_fill(Gimp.FillType.WHITE)

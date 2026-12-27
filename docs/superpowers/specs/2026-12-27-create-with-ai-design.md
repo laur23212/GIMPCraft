@@ -5,7 +5,7 @@
 ## What the person sees
 
 1. An empty window has three buttons: **Create with AI**, **Open a picture**, **Start with an empty page**. Easy Mode has the same as a card, and it is in File > Create.
-2. One page asks: which format, what it is about, their pictures (drop box), something they like the look of (drop box), and how it should look: **Surprise me** or one of ten layouts shown as small posters.
+2. One page asks: which format, what it is about, their pictures (drop box), something they like the look of (drop box), and how it should look: **Surprise me** or one of the layouts shown as small posters. Ten work for everything. Twelve were made for one occasion: four each for book launches, conferences and concerts. The occasion is read from what the person types (or they press its button), and then only its templates are shown and chosen from.
 3. Without an AI, the next page offers three ways: download the local one, connect Claude or another assistant, or fill it in without AI.
 4. The result is a live preview with three tabs: Words, Picture, Look. **Another idea** gives a new one. **Open in GIMPCraft** makes the layers.
 

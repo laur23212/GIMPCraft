@@ -10,6 +10,8 @@ python_plugins += {
     'local-ai/design_builder.py',
     'local-ai/design_jobs.py',
     'local-ai/design_layouts.py',
+    'local-ai/design_occasions.py',
+    'local-ai/design_page.py',
     'local-ai/fill_engine.py',
     'local-ai/gimp_ops.py',
     'local-ai/local_downloads.py',

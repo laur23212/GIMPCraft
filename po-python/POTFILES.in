@@ -14,6 +14,8 @@ plug-ins/python/local-ai/create_ai.py
 plug-ins/python/local-ai/design_builder.py
 plug-ins/python/local-ai/design_jobs.py
 plug-ins/python/local-ai/design_layouts.py
+plug-ins/python/local-ai/design_occasions.py
+plug-ins/python/local-ai/design_page.py
 plug-ins/python/local-ai/fill_engine.py
 plug-ins/python/local-ai/local-ai.py
 plug-ins/python/palette-export-as-kpl.py
