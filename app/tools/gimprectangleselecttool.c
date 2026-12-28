@@ -28,6 +28,7 @@
 #include "core/gimpchannel-select.h"
 #include "core/gimpchannel.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-pick-item.h"
 #include "core/gimplayer-floating-selection.h"
 #include "core/gimppickable.h"
 
@@ -54,6 +55,7 @@ struct _GimpRectangleSelectToolPrivate
 
   gdouble         press_x;
   gdouble         press_y;
+  GdkModifierType press_state;
 
   GimpToolWidget *widget;
   GimpToolWidget *grab_widget;
@@ -120,6 +122,7 @@ static void     gimp_rectangle_select_tool_rectangle_change_complete
 static void     gimp_rectangle_select_tool_start          (GimpRectangleSelectTool *rect_tool,
                                                            GimpDisplay             *display);
 static void     gimp_rectangle_select_tool_commit         (GimpRectangleSelectTool *rect_tool);
+static void     gimp_rectangle_select_tool_pick_layer     (GimpRectangleSelectTool *rect_tool);
 static void     gimp_rectangle_select_tool_halt           (GimpRectangleSelectTool *rect_tool);
 
 static GimpChannelOps
@@ -297,8 +300,9 @@ gimp_rectangle_select_tool_button_press (GimpTool            *tool,
       private->grab_widget = private->widget;
     }
 
-  private->press_x = coords->x;
-  private->press_y = coords->y;
+  private->press_x     = coords->x;
+  private->press_y     = coords->y;
+  private->press_state = state;
 
   /* if we have an existing rectangle in the current display, then
    * we have already "executed", and need to undo at this point,
@@ -760,12 +764,46 @@ gimp_rectangle_select_tool_commit (GimpRectangleSelectTool *rect_tool)
                   break;
                 }
 
+              gimp_rectangle_select_tool_pick_layer (rect_tool);
+
               gimp_tool_control_pop_preserve (tool->control);
             }
         }
 
       gimp_rectangle_select_tool_update_option_defaults (rect_tool, FALSE);
     }
+}
+
+/*  A click which selects nothing chooses the layer under the pointer, so
+ *  that it doesn't have to be looked for in the list. With Shift or Ctrl the
+ *  click is about the selection only.
+ */
+static void
+gimp_rectangle_select_tool_pick_layer (GimpRectangleSelectTool *rect_tool)
+{
+  GimpTool                       *tool  = GIMP_TOOL (rect_tool);
+  GimpRectangleSelectToolPrivate *priv  = rect_tool->private;
+  GimpImage                      *image = gimp_display_get_image (tool->display);
+  GimpLayer                      *layer;
+  GList                          *layers;
+
+  if (priv->press_state & (gimp_get_extend_selection_mask () |
+                           gimp_get_modify_selection_mask ()))
+    return;
+
+  layer = gimp_image_pick_layer (image,
+                                 (gint) priv->press_x,
+                                 (gint) priv->press_y,
+                                 NULL);
+
+  if (! layer)
+    return;
+
+  layers = g_list_prepend (NULL, layer);
+  gimp_image_set_selected_layers (image, layers);
+  g_list_free (layers);
+
+  gimp_image_flush (image);
 }
 
 static void
