@@ -182,9 +182,28 @@ ORDERS = re.compile(r'\b(replace|remove|change|turn|make|add|put|place|insert|dr
                     r'delete|show|extend|open|close|move|fix|restore)\b', re.I)
 
 
-def fill_prompt(model, text):
+# Each one needs graphics memory and time of its own.
+MAX_REFERENCES = 2
+
+
+def area_for(model, references):
+    """The pixels to work on. On a small card, reference pictures leave no room for the full size."""
+    area = MODELS[model].area
+    if references and MODELS[model].edits and qe.vram_gb() < 7:
+        return min(area, 768 * 768)
+    return area
+
+
+def fill_prompt(model, text, references=0):
     """A model that edits needs to be told what to do, and what to look at. The others need a description."""
     text = text.strip().rstrip('.')
+    if references and MODELS[model].edits:
+        which = 'picture 2' if references == 1 else 'pictures 2 and 3'
+        return ('%s. Take how it looks from %s: the same shapes, colors, materials and details. Put it into '
+                'picture 1, with the light and shadows, perspective, sharpness and grain of picture 1. Keep '
+                'everything else in picture 1 as it is.' % (
+                    (text if ORDERS.search(text) else 'Add %s' % text) if text else
+                    'Add what %s shows' % which, which))
     if not text:
         return MODELS[model].empty
     if not MODELS[model].edits:
@@ -375,13 +394,20 @@ class Filler:
         if process and process.poll() is None:
             process.kill()
 
-    def run(self, model, picture, mask, size, prompt, count, seed, folder, progress=lambda fraction: None):
-        """picture and mask are PNG files in folder; white in mask is what to fill. Returns PNG paths."""
+    def run(self, model, picture, mask, size, prompt, count, seed, folder, progress=lambda fraction: None,
+            references=()):
+        """picture and mask are PNG files in folder; white in mask is what to fill. Returns PNG paths.
+
+        references: more PNG files in folder, to take looks from. Only a model that edits can use them.
+        """
+        if not MODELS[model].edits:
+            references = ()
         steps = MODELS[model].steps
         described = DESCRIBED_OPTIONS.get(model) if prompt.strip().rstrip('.') else None
         return self._run(model, [('-i', picture), ('--mask', mask)], picture, size,
-                         fill_prompt(model, prompt), ['--steps', str(steps), '--strength', '1'], steps,
-                         count, seed, folder, progress, described)
+                         fill_prompt(model, prompt, len(references)),
+                         ['--steps', str(steps), '--strength', '1'], steps,
+                         count, seed, folder, progress, described, references)
 
     def reimagine(self, model, picture, size, style, amount, text, count, seed, folder,
                   progress=lambda fraction: None):
@@ -398,7 +424,7 @@ class Filler:
                          count, seed, folder, progress)
 
     def _run(self, model, paths, picture, size, prompt, options, steps, count, seed, folder, progress,
-             model_options=None):
+             model_options=None, references=()):
         self._stopping.clear()
         engine, here = find_engine(self.own_dir), find_parts(self.own_dir)
         if missing(self.own_dir, model)[0]:
@@ -410,7 +436,8 @@ class Filler:
         paths = parts + paths
         paths.append(('-o', os.path.join(folder, 'fill-%d.png')))
         if model.edits:
-            paths.append(('-r', picture))
+            # The order matters: the prompt calls them picture 1, 2 and 3.
+            paths += [('-r', path) for path in (picture, *references)]
         args = [engine]
         for option, path in paths:
             args += [option, _plain_path(path, self.own_dir)]

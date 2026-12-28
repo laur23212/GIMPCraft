@@ -148,6 +148,24 @@ class Engine(unittest.TestCase):
             self.assertEqual(args[args.index('-p') + 1], model.empty)
             self.assertEqual('-r' in args, model.edits)
 
+    def test_references_on_a_small_card_use_fewer_pixels(self):
+        for memory, expected in ((4, 768 * 768), (8, 1024 * 1024)):
+            with mock.patch.object(qe, 'vram_gb', return_value=memory):
+                self.assertEqual(fe.area_for('flux', ['one.png']), expected)
+                self.assertEqual(fe.area_for('flux', []), 1024 * 1024)
+
+    @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
+    def test_reference_pictures(self):
+        for key, model in fe.MODELS.items():
+            self.install(key)
+            fe.Filler(self.own).run(key, 'p.png', 'm.png', (512, 512), 'a red hat', 1, 7, self.own,
+                                    references=('one.png', 'two.png'))
+            with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
+                args = json.load(f)
+            given = [os.path.basename(args[i + 1]) for i, arg in enumerate(args) if arg == '-r']
+            self.assertEqual(given, ['p.png', 'one.png', 'two.png'] if model.edits else [])
+            self.assertEqual('pictures 2 and 3' in args[args.index('-p') + 1], model.edits)
+
     @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
     def test_words_get_stronger_guidance(self):
         self.install('dreamshaper')

@@ -46,6 +46,7 @@ def _(message): return GLib.dgettext(None, message)
 PROC_NAME = 'python-fu-ai-fill'
 RESULT_PARASITE = 'gimpcraft-ai-fill'       # the box on the picture finds the results by it
 MASK_FORMAT = 'Y float'
+REFERENCE_SIDE = 768          # of a reference picture; more needs more graphics memory
 
 
 def own_dir():
@@ -55,20 +56,27 @@ def own_dir():
 class Job:
     """One fill. __init__ and finish() use GIMP (main thread); generate() does not (any thread)."""
 
-    def __init__(self, image, model, removing=False):
+    def __init__(self, image, model, removing=False, references=()):
         self.removing = removing
         self.image = image
         self.model = model
         self.folder = None
+        self.references = []                    # PNG files in self.folder
+        if not fill_engine.MODELS[model].edits:
+            references = ()
+        elif len(references) > fill_engine.MAX_REFERENCES:
+            raise LocalAiError(_("Use at most %d reference pictures.") % fill_engine.MAX_REFERENCES)
         _ok, not_empty, *bounds = Gimp.Selection.bounds(image)
         if not not_empty:
             raise LocalAiError(_("Select the area to fill first."))
         self.x, self.y, self.width, self.height, *self.size = fill_engine.crop_for(
-            bounds, image.get_width(), image.get_height(), fill_engine.MODELS[model].area)
+            bounds, image.get_width(), image.get_height(), fill_engine.area_for(model, references))
         os.makedirs(own_dir(), exist_ok=True)
         self.folder = tempfile.mkdtemp(prefix='fill-', dir=own_dir())
         try:
             self._export()
+            for number, path in enumerate(references, 1):
+                self._export_reference(path, number)
         except Exception:
             self.close()
             raise
@@ -123,6 +131,37 @@ class Job:
         finally:
             copy.delete()
 
+    def _export_reference(self, path, number):
+        """A small PNG of a picture of any kind that GIMP can open."""
+        try:
+            picture = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, Gio.File.new_for_path(path))
+        except GLib.Error:
+            picture = None
+        if not picture:
+            raise LocalAiError(_("The reference picture could not be opened: %s") % os.path.basename(path))
+        try:
+            picture.undo_disable()
+            if picture.get_base_type() != Gimp.ImageBaseType.RGB:
+                picture.convert_rgb()
+            picture.convert_color_profile(Gimp.ColorProfile.new_rgb_srgb(),
+                                          Gimp.ColorRenderingIntent.RELATIVE_COLORIMETRIC, True)
+            if picture.get_precision() != Gimp.Precision.U8_NON_LINEAR:
+                picture.convert_precision(Gimp.Precision.U8_NON_LINEAR)
+            Gimp.context_push()
+            try:
+                Gimp.context_set_background(Gegl.Color.new('white'))
+                picture.flatten()
+            finally:
+                Gimp.context_pop()
+            width, height = picture.get_width(), picture.get_height()
+            scale = min(1.0, REFERENCE_SIDE / max(width, height))
+            picture.scale(*(max(16, round(side * scale / 16) * 16) for side in (width, height)))
+            name = 'reference-%d.png' % number
+            self._save(picture, name)
+            self.references.append(os.path.join(self.folder, name))
+        finally:
+            picture.delete()
+
     def _hide(self, copy, hidden):
         """Blurs shut what is to be taken away, so the model cannot draw it again."""
         width, height = self.size
@@ -174,7 +213,7 @@ class Job:
 
     def generate(self, filler, prompt, count, seed, progress):
         return filler.run(self.model, os.path.join(self.folder, 'picture.png'), os.path.join(self.folder, 'mask.png'),
-                          self.size, prompt, count, seed, self.folder, progress)
+                          self.size, prompt, count, seed, self.folder, progress, self.references)
 
     def _small(self, name, format_name):
         """One of the files, as small as match_light wants it."""
@@ -256,7 +295,7 @@ class Job:
             shutil.rmtree(self.folder, ignore_errors=True)
 
 
-def fill(image, prompt, count, seed, model='', ask=False):
+def fill(image, prompt, count, seed, model='', ask=False, references=()):
     """Without a window: for the box on the picture, scripts and the MCP server.
 
     Never downloads, but with ask it lets the person do that if the model is missing.
@@ -273,7 +312,9 @@ def fill(image, prompt, count, seed, model='', ask=False):
     elif names:
         raise LocalAiError(_("The image model is not on this computer yet (%.1f GB). Choose Edit > AI Fill "
                              "in GIMP once to download it.") % size)
-    job = Job(image, model, removing=not prompt.strip())
+    if references and not fill_engine.MODELS[model].edits:
+        raise LocalAiError(_("This model cannot use reference pictures."))
+    job = Job(image, model, removing=not (prompt.strip() or references), references=references)
     try:
         Gimp.progress_init(_("AI Fill"))        # writing the files has moved it
         results = job.generate(fill_engine.Filler(own_dir()), prompt, count, seed, Gimp.progress_update)
@@ -324,6 +365,16 @@ class Dialog:
                                placeholder_text=_("What should be there? Leave empty to remove"))
         self.entry.set_no_show_all(not image)
         box.add(self.entry)
+        self.references = []                    # paths
+        self.reference_box = Gtk.Box(spacing=6, no_show_all=not image)
+        self.reference_box.add(Gtk.Label(label=_("References:")))
+        self.chips = Gtk.Box(spacing=6)
+        self.reference_box.add(self.chips)
+        self.add_reference = Gtk.Button(label=_("_Add Picture..."), use_underline=True)
+        self.add_reference.set_tooltip_text(_("A picture of what to put there, or of how it should look"))
+        self.add_reference.connect('clicked', self._choose_reference)
+        self.reference_box.add(self.add_reference)
+        box.add(self.reference_box)
         row = Gtk.Box(spacing=6, no_show_all=not image)
         self.count = Gtk.SpinButton.new_with_range(1, 4, 1)
         self.count.set_value(3)
@@ -357,6 +408,7 @@ class Dialog:
         self.ok.set_label(_("_Download and Install") if names else self.ready)
         self.entry.set_sensitive(not names)
         self.count.set_sensitive(not names)
+        self.reference_box.set_sensitive(not names and fill_engine.MODELS[self.model].edits)
         self.status.set_text(_(fill_engine.MODELS[self.model].about) + ' ' + (
             _("Everything it needs is downloaded and set up for you.") if names else
             _("Only the selected area changes. It runs on this computer and nothing is uploaded.")))
@@ -382,14 +434,45 @@ class Dialog:
         self.dialog.destroy()
         return self.layers
 
+    def _choose_reference(self, _button):
+        chooser = self.Gtk.FileChooserNative.new(_("Reference Picture"), self.dialog,
+                                                 self.Gtk.FileChooserAction.OPEN, _("_Add"), _("_Cancel"))
+        pictures = self.Gtk.FileFilter()
+        pictures.set_name(_("Pictures"))
+        pictures.add_mime_type('image/*')
+        chooser.add_filter(pictures)
+        if chooser.run() == self.Gtk.ResponseType.ACCEPT and chooser.get_filename():
+            self.references.append(chooser.get_filename())
+            self._list_references()
+        chooser.destroy()
+
+    def _list_references(self):
+        """A button for each, which takes it away."""
+        for chip in self.chips.get_children():
+            chip.destroy()
+        for path in self.references:
+            name = os.path.basename(path)
+            chip = self.Gtk.Button(label='%s  \u2715' % (name if len(name) <= 24 else name[:21] + '...'))
+            chip.set_tooltip_text(_("Remove %s") % name)
+            chip.connect('clicked', self._remove_reference, path)
+            self.chips.add(chip)
+        self.chips.show_all()
+        self.add_reference.set_visible(len(self.references) < fill_engine.MAX_REFERENCES)
+
+    def _remove_reference(self, _button, path):
+        self.references.remove(path)
+        self._list_references()
+
     def _choose(self):
         fill_engine.save_choice(own_dir(), self.model)
         self.chosen = self.model
 
     def _generate(self):
         prompt, count = self.entry.get_text(), self.count.get_value_as_int()
+        references = self.references if fill_engine.MODELS[self.model].edits else []
         try:
-            job = Job(self.image, self.model, removing=not prompt.strip())
+            job = Job(self.image, self.model, removing=not (prompt.strip() or references),
+                      references=references)
         except LocalAiError as error:
             self.status.set_text(str(error))
             return False
@@ -435,6 +518,7 @@ class Dialog:
         self.ok.set_sensitive(False)
         self.entry.set_sensitive(False)
         self.models.set_sensitive(False)
+        self.reference_box.set_sensitive(False)
         handler = self.dialog.connect('response', on_response)
         thread = threading.Thread(target=work, daemon=True)
         thread.start()
@@ -445,6 +529,7 @@ class Dialog:
         self.ok.set_sensitive(True)
         self.models.set_sensitive(True)
         self.entry.set_sensitive(not self.missing)
+        self.reference_box.set_sensitive(not self.missing and fill_engine.MODELS[self.model].edits)
         result, self.error = answer.get()
         if self.error:
             self.status.set_text(self.error)
@@ -461,9 +546,10 @@ def run(procedure, run_mode, image, drawables, config, data):
             choose_model()
         else:
             seed = config.get_property('seed')
+            references = [line for line in config.get_property('references').splitlines() if line.strip()]
             fill(image, config.get_property('prompt'), config.get_property('variations'),
                  seed if seed >= 0 else random.randrange(2 ** 31), config.get_property('model'),
-                 config.get_property('window') == 'ask')
+                 config.get_property('window') == 'ask', references)
     except Cancelled:
         return procedure.new_return_values(Gimp.PDBStatusType.CANCEL, GLib.Error())
     except (LocalAiError, OSError) as error:
@@ -488,6 +574,10 @@ def create_procedure(plug_in):
     procedure.add_menu_path('<Image>/Edit')
     flags = GObject.ParamFlags.READWRITE
     procedure.add_string_argument('prompt', _("_Description"), _("What to put there; empty removes"), '', flags)
+    procedure.add_string_argument('references', _("_References"),
+                                  _("Picture files to take looks from, one in each line; only for %s")
+                                  % ', '.join(key for key, model in fill_engine.MODELS.items() if model.edits),
+                                  '', flags)
     procedure.add_int_argument('variations', _("_Variations"), _("Number of results"), 1, 4, 1, flags)
     procedure.add_int_argument('seed', _("_Seed"), _("The same seed gives the same result; -1 is random"),
                                -1, 2 ** 31 - 1, -1, flags)

@@ -3309,3 +3309,51 @@ msgstr "Imaginea aceea e închisă. Alege „Ca imagine nouă” sau trage poza.
 #: plug-ins/python/local-ai/picture_window.py
 msgid "From Wikimedia Commons, museums, the Internet Archive, NASA, Poly Haven, Iconify and, with your own key, Pixabay."
 msgstr "De la Wikimedia Commons, muzee, Internet Archive, NASA, Poly Haven, Iconify și, cu cheia ta, Pixabay."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "Use at most %d reference pictures."
+msgstr "Folosiți cel mult %d poze de referință."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "The reference picture could not be opened: %s"
+msgstr "Poza de referință nu a putut fi deschisă: %s"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "This model cannot use reference pictures."
+msgstr "Acest model nu poate folosi poze de referință."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "References:"
+msgstr "Referințe:"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Add Picture..."
+msgstr "_Adaugă o poză..."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "A picture of what to put there, or of how it should look"
+msgstr "O poză cu ce să fie pus acolo sau cu cum să arate"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Reference Picture"
+msgstr "Poză de referință"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Add"
+msgstr "_Adaugă"
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "Remove %s"
+msgstr "Elimină %s"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_References"
+msgstr "_Referințe"
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "Picture files to take looks from, one in each line; only for %s"
+msgstr "Fișiere cu poze de referință, câte unul pe rând; doar pentru %s"
