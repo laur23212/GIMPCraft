@@ -32072,6 +32072,45 @@ msgstr "Ziua porților deschise"
 msgid "Flea market"
 msgstr "Târg de vechituri"
 
+msgid "Sign"
+msgstr "Indicator"
+
+msgid "Business day"
+msgstr "Zi de afaceri"
+
+msgid "Cooking workshop"
+msgstr "Atelier de gătit"
+
+msgid "Health forum"
+msgstr "Forum de sănătate"
+
+msgid "Leadership workshop"
+msgstr "Atelier de conducere"
+
+msgid "Marketing conference"
+msgstr "Conferință de marketing"
+
+msgid "Online conference"
+msgstr "Conferință online"
+
+msgid "Open school"
+msgstr "Ziua porților deschise la școală"
+
+msgid "Photography workshop"
+msgstr "Atelier de fotografie"
+
+msgid "Wellness day"
+msgstr "Ziua stării de bine"
+
+msgid "Wifi cafe"
+msgstr "Wi-Fi pentru cafenea"
+
+msgid "Wifi classic"
+msgstr "Wi-Fi clasic"
+
+msgid "Wifi night"
+msgstr "Wi-Fi seara"
+
 msgid "Template"
 msgstr "Șablon"
 

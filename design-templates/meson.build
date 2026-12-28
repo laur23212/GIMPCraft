@@ -5,7 +5,11 @@
 
 design_templates = {
   'instagram-post': [ 'new-product', 'quote', 'summer-sale' ],
-  'poster':         [ 'flea-market', 'live-music', 'open-day' ],
+  'poster':         [ 'business-day', 'cooking-workshop', 'flea-market',
+                      'health-forum', 'leadership-workshop', 'live-music',
+                      'marketing-conference', 'online-conference', 'open-day',
+                      'open-school', 'photography-workshop', 'wellness-day' ],
+  'sign':           [ 'wifi-cafe', 'wifi-classic', 'wifi-night' ],
   'story':          [ 'new-video', 'opening', 'questions' ],
   'thumbnail':      [ 'comparison', 'travel', 'tutorial' ],
 }

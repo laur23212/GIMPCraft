@@ -83,6 +83,7 @@ static const Category categories[] =
   { "story",          N_("Story") },
   { "thumbnail",      N_("Video thumbnail") },
   { "poster",         N_("Poster") },
+  { "sign",           N_("Sign") },
   { "",               N_("My templates") }
 };
 
@@ -94,7 +95,19 @@ static const gchar * const template_names[] =
   N_("Summer sale"), N_("Quote"),    N_("New product"),
   N_("New video"),   N_("Questions"), N_("Opening"),
   N_("Travel"),      N_("Tutorial"), N_("Comparison"),
-  N_("Live music"),  N_("Open day"), N_("Flea market")
+  N_("Live music"),  N_("Open day"), N_("Flea market"),
+  N_("Business day"),
+  N_("Cooking workshop"),
+  N_("Health forum"),
+  N_("Leadership workshop"),
+  N_("Marketing conference"),
+  N_("Online conference"),
+  N_("Open school"),
+  N_("Photography workshop"),
+  N_("Wellness day"),
+  N_("Wifi cafe"),
+  N_("Wifi classic"),
+  N_("Wifi night")
 };
 
 typedef struct
