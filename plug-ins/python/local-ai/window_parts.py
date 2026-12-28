@@ -13,8 +13,8 @@
 
 """What the windows of the templates share: their look, and small parts to build them from.
 
-exports: Parts, CSS, CARD
-used_by: create_ai.py, background_window.py, templates.py, easy_edit.py
+exports: Parts, CSS, CARD, language, belong
+used_by: local-ai.py, ai_fill.py, create_ai.py, picture_window.py, background_window.py, templates.py, easy_edit.py
 rules:   GTK is only loaded with a window, the procedures also run without a display.
 agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
 """
@@ -50,6 +50,21 @@ CSS = b"""
 """
 
 
+def language():
+    """Of the program, like "ro"."""
+    return GLib.get_language_names()[0][:2].lower()
+
+
+def belong(window):
+    """To the main window: it stays above it, and the taskbar has one entry for the program, not one for each window.
+    Call this before the window is shown."""
+    from gi.repository import Gdk, GimpUi
+    if Gimp.progress_get_window_handle():           # without a main window it would be hard to find again
+        GimpUi.window_set_transient(window)         # comes after the window, when the taskbar has already looked
+        window.set_type_hint(Gdk.WindowTypeHint.NORMAL)     # for a dialog without a parent it ignores the next line
+        window.set_skip_taskbar_hint(True)
+
+
 class Parts:
     filling = False         # True while a window sets its own buttons, nobody clicked them
 
@@ -65,10 +80,16 @@ class Parts:
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-    def _new_window(self, title, role, width, height):
-        """Closes with Escape, and ends the plug-in"""
+    def _new_window(self, title, role, width, height, over=None):
+        """Closes with Escape, and ends the plug-in. over: the window it belongs to, else the main one"""
         window = self.Gtk.Window(title=title)
         window.set_role(role)
+        if over:
+            window.set_type_hint(self.Gdk.WindowTypeHint.DIALOG)
+            window.set_transient_for(over)
+            window.set_modal(True)
+        else:
+            belong(window)
         area = self.Gdk.Display.get_default().get_monitor_at_point(0, 0).get_workarea()
         window.set_default_size(min(width, area.width - 40), min(height, area.height - 60))
         window.connect('destroy', lambda _window: self.Gtk.main_quit())

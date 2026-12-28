@@ -123,6 +123,84 @@ class Sources(unittest.TestCase):
         self.assertEqual([picture['id'] for picture in found], ['nasa:n1'])
         self.assertTrue(found[0]['url'].endswith('~large.jpg') and found[0]['thumb'].startswith('https:'))
 
+    def test_romanian_words(self):
+        for words, meant in (('biserică', 'church'), ('Flori', 'flowers'), ('ouă roșii', 'red eggs'), ('muntele', 'mountain'),
+                             ('biserici ortodoxe', 'church orthodox'), ('cana de cafea', 'cana coffee'), ('xyz', 'xyz'),
+                             ('de', 'de')):
+            self.assertEqual(ps.in_english(words, 'ro'), meant)
+        self.assertEqual(ps.in_english('mere', 'en'), 'mere')
+
+    def test_museums_only_help_out_if_they_may(self):
+        self.replies = {'commons': {'query': {}}, 'openverse': {'results': []},
+                        'cleveland': {'data': [{'id': 1, 'title': 'Pot', 'share_license_status': 'CC0', 'images': {
+                            'web': {'url': 'https://openaccess-cdn.clevelandart.org/a.jpg'}}}]}}
+        self.assertEqual(len(ps.search('coffee')), 1)
+        self.assertEqual(ps.search('coffee', museums=False), [])
+        self.replies['openverse'] = OSError('busy')
+        self.assertRaises(ps.SourceError, ps.search, 'coffee', museums=False)
+
+    def test_pixabay_is_asked_first_and_only_with_a_key(self):
+        self.replies = {'commons': commons(commons_page(1, 'A')), 'openverse': {'results': []}, 'pixabay': {'hits': [
+            {'id': 7, 'tags': 'cafea, masa', 'user': 'Ana', 'imageWidth': 5000, 'imageHeight': 2500,
+             'largeImageURL': 'https://pixabay.com/get/a.jpg', 'webformatURL': 'https://cdn.pixabay.com/a.jpg'}]}}
+        self.assertEqual([one['source'] for one in ps.search('cafea', museums=False)], ['Wikimedia Commons'])
+        found = ps.search('cafea', museums=False, keys={'pixabay': 'abc'}, language='ro')
+        self.assertEqual((found[0]['source'], found[0]['width'], found[0]['height']), ('Pixabay', 1280, 640))
+        asked = next(url for url in self.asked if 'pixabay' in url)
+        self.assertIn('q=cafea', asked)
+        self.assertIn('lang=ro', asked)
+        self.assertTrue(any('coffee' in url for url in self.asked if 'commons' in url))
+
+    def test_icons_with_a_free_license(self):
+        self.replies = {'iconify': {'icons': ['mdi:church', 'noto:church', 'maki:x'], 'collections': {
+            'mdi': {'name': 'MDI', 'license': {'spdx': 'Apache-2.0'}}, 'noto': {'name': 'Noto', 'license': {'spdx': 'MIT'}},
+            'maki': {'name': 'Maki', 'license': {'spdx': 'CC-BY-4.0'}}}}}
+        self.assertEqual([one['id'] for one in ps.search('church', 'icon')], ['iconify:noto:church', 'iconify:mdi:church'])
+
+    def test_textures(self):
+        self.replies = {'polyhaven': {'oak': {'name': 'Oak Wood', 'tags': ['wood'], 'download_count': 5},
+                                      'pine': {'name': 'Pine', 'tags': ['wood'], 'download_count': 9},
+                                      'brick': {'name': 'Brick', 'tags': []}}}
+        found = ps.search('lemn', 'texture', language='ro')
+        self.assertEqual([one['id'] for one in found], ['polyhaven:pine', 'polyhaven:oak'])
+
+    def test_the_key_is_only_for_its_owner(self):
+        folder = os.path.join(self.folder, 'new')
+        self.assertEqual(ps.read_keys(folder), {})
+        ps.save_key(folder, 'pixabay', 'abc')
+        self.assertEqual(ps.read_keys(folder), {'pixabay': 'abc'})
+        if os.name == 'posix':
+            self.assertEqual(os.stat(os.path.join(folder, 'pixabay-key')).st_mode & 0o777, 0o600)
+        ps.save_key(folder, 'pixabay', '')
+        self.assertEqual(ps.read_keys(folder), {})
+
+    def test_the_internet_archive_only_gives_what_is_free(self):
+        self.replies = {'advancedsearch': {'response': {'docs': [
+            {'identifier': 'a', 'title': 'Rose', 'licenseurl': 'http://creativecommons.org/publicdomain/zero/1.0/'},
+            {'identifier': 'b', 'title': 'Tulip', 'date': 'ca. 1874'}, {'identifier': 'c', 'title': 'New', 'date': '1890-1931'},
+            {'identifier': 'd', 'title': 'Who knows'}]}},
+            'metadata/a/files': {'result': [
+                {'name': '__ia_thumb.jpg', 'format': 'JPEG', 'size': '900'}, {'name': 'a full.jpg', 'format': 'JPEG', 'size': '800'}]},
+            'download/a/a%20full.jpg': b'\xff\xd8\xff.'}
+        found = ps._archive('flowers', 10)
+        self.assertEqual([one['id'] for one in found], ['archive:a', 'archive:b'])
+        with open(ps.fetch(found[0], self.folder, 'url'), 'rb') as file:
+            self.assertEqual(file.read(), b'\xff\xd8\xff.')
+
+    def test_europeana_with_the_words_as_typed(self):
+        def item(number, url, rights='http://creativecommons.org/publicdomain/mark/1.0/'):
+            return {'id': '/1/%d' % number, 'title': ['T%d' % number], 'rights': [rights], 'edmIsShownBy': [url],
+                    'edmPreview': ['https://api.europeana.eu/thumbnail/v2/url.json?uri=x'], 'dataProvider': ['SMK']}
+        self.replies = {'europeana': {'items': [
+            item(1, 'https://iip-thumb.smk.dk/a.jpg'), item(2, 'http://192.168.0.1/a.jpg'),
+            item(3, 'https://iip-thumb.smk.dk/b.jpg', 'http://rightsstatements.org/vocab/InC/1.0/')]}}
+        found = ps.search('flori', 'art', keys={'europeana': 'mine'}, language='ro')
+        self.assertEqual([one['id'] for one in found], ['europeana:/1/1'])
+        asked = next(url for url in self.asked if 'europeana' in url)
+        self.assertIn('wskey=mine', asked)
+        self.assertIn('flori', asked)
+        self.assertFalse(any('mine' in url for url in self.asked if 'europeana' not in url))
+
     def test_the_same_question_is_asked_once(self):
         self.replies = {'commons.wikimedia.org': commons(commons_page(1, 'a.jpg'))}
         first = ps.search('Lake', cache=self.folder)

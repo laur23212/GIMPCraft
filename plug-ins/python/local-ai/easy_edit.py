@@ -32,6 +32,7 @@ from gi.repository import Babl, GdkPixbuf, Gegl, Gimp, GLib, GObject
 
 import design_builder
 import design_page
+import picture_window
 from design_page import strongest, turned
 import window_parts
 
@@ -222,11 +223,11 @@ class Picture:
         with _Step(self.image):
             layer.set_offsets(*self._spot(layer.get_width(), layer.get_height(), across, down))
 
-    def put(self, path):
+    def put(self, path, name=None):
         """Another picture"""
         self._keep_nothing()
         self.source = design_builder.load_picture(path)
-        self._fill(1.0, 0.5, 0.4, path)
+        self._fill(1.0, 0.5, 0.4, path, name)
 
     def zoom(self, zoom):
         """1 just covers the frame"""
@@ -251,14 +252,14 @@ class Picture:
                 self.kept.insert_layer(Gimp.Layer.new_from_drawable(layer, self.kept), None, 0)
         self._fill(max(1.0, zoom), across, down)
 
-    def _fill(self, zoom, across, down, path=None):
+    def _fill(self, zoom, across, down, path=None, name=None):
         _x, _y, w, h = self.box
         old, layer = self.frame.get_children(), self.layer
         source = self.source or self.kept.get_layers()[0]
         scale = max(w / source.get_width(), h / source.get_height()) * zoom
         width, height = max(w, round(source.get_width() * scale)), max(h, round(source.get_height() * scale))
         # Named after its file, like a picture that is dragged into the program
-        name = os.path.splitext(os.path.basename(path))[0] if path else layer.get_name() if layer else _("Picture")
+        name = name or os.path.splitext(os.path.basename(path))[0] if path else layer.get_name() if layer else _("Picture")
         with _Step(self.image):
             if self.source:
                 pixbuf = self.source.scale_simple(width, height, GdkPixbuf.InterpType.HYPER if scale < 1 else
@@ -703,10 +704,19 @@ class Window(window_parts.Parts):
             if path:
                 self._do(picture.put, path)
                 self._show_picture(holder, picture)
+
+        def look():
+            found = picture_window.choose(self.window)
+            if found:
+                self._do(picture.put, *found)
+                self._show_picture(holder, picture)
+        free = self._button(_("Free pictures…"), look)
+        free.set_tooltip_text(_("Search for photos and museum art on the internet"))
         if picture.layer:
             pad = _Pad(self, picture)
             line.pack_start(pad.area, False, False, 0)
             side.pack_start(self._button(_("Another picture…"), choose), False, False, 0)
+            side.pack_start(free, False, False, 0)
 
             def zoomed(value):
                 self._do(picture.zoom, value)
@@ -716,6 +726,7 @@ class Window(window_parts.Parts):
             side.pack_start(self._label(_("Drag the picture to move it."), 'create-dim', max_width_chars=16), False, False, 0)
         else:
             side.pack_start(self._button(_("Add a picture…"), choose, True), False, False, 0)
+            side.pack_start(free, False, False, 0)
         line.pack_start(side, True, True, 0)
         holder.pack_start(line, False, False, 0)
         holder.show_all()

@@ -30,9 +30,10 @@ import os
 
 import gi
 gi.require_version('Gimp', '3.0')
+gi.require_version('Babl', '0.1')
 gi.require_version('Gegl', '0.4')
 gi.require_version('GdkPixbuf', '2.0')
-from gi.repository import GdkPixbuf, Gegl, Gimp, Gio, GLib
+from gi.repository import Babl, GdkPixbuf, Gegl, Gimp, Gio, GLib
 
 import background_art
 import design_layouts as dl
@@ -86,8 +87,35 @@ def readable_file(path, cache):
 
 
 def load_picture(path):
+    """Upright and in the colors of the page: photographers often use Adobe RGB, which looks dull without this"""
     whole = GdkPixbuf.Pixbuf.new_from_file(path)
-    return whole.apply_embedded_orientation() or whole
+    profile = whole.get_option('icc-profile')
+    whole = whole.apply_embedded_orientation() or whole
+    if not profile:
+        return whole
+    try:
+        return _in_srgb(whole, Gimp.ColorProfile.new_from_icc_profile(base64.b64decode(profile)))
+    except (GLib.Error, TypeError, ValueError):     # a broken profile, then it is shown as it is
+        return whole
+
+
+def _in_srgb(picture, profile):
+    srgb = Gimp.ColorProfile.new_rgb_srgb()
+    if not profile or not profile.is_rgb() or profile.is_equal(srgb):
+        return picture
+    width, height, channels = picture.get_width(), picture.get_height(), picture.get_n_channels()
+    form, stride, row = "R'G'B'A u8" if channels == 4 else "R'G'B' u8", picture.get_rowstride(), width * channels
+    transform = Gimp.ColorTransform.new(profile, Babl.format(form), srgb, Babl.format(form),
+                                        Gimp.ColorRenderingIntent.RELATIVE_COLORIMETRIC,
+                                        Gimp.ColorTransformFlags.BLACK_POINT_COMPENSATION)
+    if not transform:                               # there is nothing to change
+        return picture
+    data, area = picture.read_pixel_bytes().get_data(), Gegl.Rectangle.new(0, 0, width, height)
+    before, after = (Gegl.Buffer.new(form, 0, 0, width, height) for _ in range(2))
+    before.set(area, form, b''.join(data[top:top + row] for top in range(0, height * stride, stride)))
+    transform.process_buffer(before, area, after, area)
+    return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(after.get(area, 1.0, form, Gegl.AbyssPolicy.NONE)),
+                                           GdkPixbuf.Colorspace.RGB, channels == 4, 8, width, height, row)
 
 
 def _cover(path, width, height):

@@ -48,6 +48,11 @@ def cache():
     return os.path.join(folder(), 'pictures')
 
 
+def picture_keys():
+    """The person's own keys for the picture websites"""
+    return photo_sources.read_keys(folder())
+
+
 # ---- What the person asked for ----------------------------------------------
 
 def _write(name, value):
@@ -100,7 +105,7 @@ def _get_brief(_request):
 
 def _find_pictures(request):
     found = photo_sources.search(str(request.get('query') or ''), request.get('kind'),
-                                 max(1, min(24, int(request.get('count') or 12))), cache())
+                                 max(1, min(24, int(request.get('count') or 12))), cache(), picture_keys())
     known = _read('found.json')
     known.update({picture['id']: picture for picture in found})
     _write('found.json', dict(list(known.items())[-300:]))

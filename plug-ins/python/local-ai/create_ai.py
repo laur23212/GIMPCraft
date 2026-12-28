@@ -79,6 +79,7 @@ class Window(window_parts.Parts):
         Gtk, Gdk = self.Gtk, self.Gdk
         self.window = Gtk.Window(title=_("Create with AI"))
         self.window.set_role(PROC_NAME)
+        window_parts.belong(self.window)
         area = Gdk.Display.get_default().get_monitor_at_point(0, 0).get_workarea()
         self.window.set_default_size(min(940, area.width - 40), min(760, area.height - 60))
         self.window.connect('destroy', self._on_destroy)
@@ -741,21 +742,10 @@ class Window(window_parts.Parts):
         self.spinner.start()
         self._show('work')
 
-    def _search(self, words, kind):
+    def _search(self, words, kind, language=''):
         """On the worker thread. With the small pictures, since they are shown next."""
-        found = photo_sources.search(words, kind, 12, design_jobs.cache())
-
-        def fetch(picture):
-            try:
-                picture['small'] = photo_sources.fetch(picture, design_jobs.cache())
-            except photo_sources.SourceError:
-                picture['small'] = None
-        threads = [threading.Thread(target=fetch, args=(picture,), daemon=True) for picture in found]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join()
-        return [picture for picture in found if picture['small']]
+        found = photo_sources.search(words, kind, 12, design_jobs.cache(), design_jobs.picture_keys(), language)
+        return photo_sources.fetch_small(found, design_jobs.cache())
 
     @staticmethod
     def _get_large(picture):
@@ -814,7 +804,7 @@ class Window(window_parts.Parts):
 
         side = tab('picture', _("Picture"))
         line = self._box(False)
-        self.query = Gtk.SearchEntry(hexpand=True, placeholder_text=_("Search free photos, in English"))
+        self.query = Gtk.SearchEntry(hexpand=True, placeholder_text=_("Search free pictures"))
         self.query.connect('activate', lambda _entry: self._find_pictures())
         self.kind = Gtk.ComboBoxText()
         for name, title in (('photo', _("Photos")), ('art', _("Museum art")), ('space', _("Space"))):
@@ -989,7 +979,7 @@ class Window(window_parts.Parts):
         def failed(_error):
             self._say(_("The photo websites do not answer. Check the internet connection, or try again later."))
         self._say(_("Looking for photos…"))
-        self._run(lambda: self._search(words, kind), done, failed)
+        self._run(lambda: self._search(words, kind, window_parts.language()), done, failed)
 
     def _add_own(self):
         Gtk = self.Gtk

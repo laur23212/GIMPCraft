@@ -26,6 +26,7 @@ python_plugins += {
     'local-ai/local_downloads.py',
     'local-ai/match_light.py',
     'local-ai/photo_sources.py',
+    'local-ai/picture_window.py',
     'local-ai/templates.py',
     'local-ai/window_parts.py',
   ],

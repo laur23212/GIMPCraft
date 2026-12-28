@@ -40,8 +40,10 @@ import design_jobs
 import gimp_ops
 import local_downloads
 import easy_edit
+import picture_window
 import qwen_engine
 import templates
+import window_parts
 
 def N_(message): return message
 def _(message): return GLib.dgettext(None, message)
@@ -83,6 +85,7 @@ class Panel:
 
         self.window = Gtk.Window(title=_("Local AI"))
         self.window.set_role(PROC_NAME)
+        window_parts.belong(self.window)
         self.window.set_default_size(420, 560)
         self.window.connect('destroy', self._on_destroy)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=12)
@@ -431,7 +434,7 @@ class LocalAi(Gimp.PlugIn):
     def do_query_procedures(self):
         return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, FEATURES_PROC_NAME,
                 create_ai.PROC_NAME, design_jobs.PROC_NAME, templates.PROC_NAME, background_window.PROC_NAME,
-                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME]
+                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME, picture_window.PROC_NAME]
 
     def do_create_procedure(self, name):
         if name == ai_fill.PROC_NAME:
@@ -446,6 +449,8 @@ class LocalAi(Gimp.PlugIn):
             return templates.create_procedure(self)
         if name == background_window.PROC_NAME:
             return background_window.create_procedure(self)
+        if name == picture_window.PROC_NAME:
+            return picture_window.create_procedure(self)
         if name in (easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME):
             return easy_edit.create_procedure(self, name)
         if name == FEATURES_PROC_NAME:

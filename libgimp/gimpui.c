@@ -716,7 +716,16 @@ gimp_window_transient_on_mapped (GtkWidget   *window,
       parent = gimp_ui_get_foreign_window ((gpointer) parent_ID);
 
       if (parent)
-        gdk_window_set_transient_for (gtk_widget_get_window (window), parent);
+        {
+          gdk_window_set_transient_for (gtk_widget_get_window (window), parent);
+
+          /* The window is already shown, and the taskbar has made an
+           * entry for it, as for another program. Now that it has a
+           * parent, asking to be left out makes the window manager
+           * look again.
+           */
+          gdk_window_set_skip_taskbar_hint (gtk_widget_get_window (window), TRUE);
+        }
 
       transient_set = TRUE;
     }

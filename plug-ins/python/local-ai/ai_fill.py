@@ -37,6 +37,7 @@ from gi.repository import GObject
 
 import fill_engine
 import match_light
+import window_parts
 from qwen_engine import Cancelled, LocalAiError
 
 def N_(message): return message
@@ -308,6 +309,7 @@ class Dialog:
 
         self.ready = _("_Generate") if image else _("_Use This Model")
         self.dialog = GimpUi.Dialog(title=_("AI Fill") if image else _("Model for AI Fill"), role=PROC_NAME)
+        window_parts.belong(self.dialog)
         self.dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
         self.ok = self.dialog.add_button(self.ready, Gtk.ResponseType.OK)
         self.dialog.set_default_response(Gtk.ResponseType.OK)

@@ -2931,3 +2931,381 @@ msgstr "Măslin"
 #: plug-ins/python/local-ai/design_page.py
 msgid "Flowers"
 msgstr "Flori"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Free pictures"
+msgstr "Poze gratuite"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Free Pictures..."
+msgstr "_Poze gratuite..."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Free pictures…"
+msgstr "Poze gratuite…"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Search for photos and museum art on the internet"
+msgstr "Caută pe internet fotografii și artă din muzee"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Search photos, museum art, textures and icons"
+msgstr "Caută fotografii, artă din muzee, texturi și pictograme"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Search photos, museum art, textures and icons that everybody may use"
+msgstr "Caută fotografii, artă din muzee, texturi și pictograme pe care le poate folosi oricine"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Search free pictures"
+msgstr "Caută poze gratuite"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Textures"
+msgstr "Texturi"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Icons"
+msgstr "Pictograme"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Wedding"
+msgstr "Nuntă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Mountains"
+msgstr "Munți"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Forest"
+msgstr "Pădure"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Sky"
+msgstr "Cer"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Autumn"
+msgstr "Toamnă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Coffee"
+msgstr "Cafea"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Bread"
+msgstr "Pâine"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Books"
+msgstr "Cărți"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "City"
+msgstr "Oraș"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Icons of saints"
+msgstr "Icoane"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Virgin Mary"
+msgstr "Maica Domnului"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Angels"
+msgstr "Îngeri"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Landscapes"
+msgstr "Peisaje"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Village"
+msgstr "Sat"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Portraits"
+msgstr "Portrete"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Music"
+msgstr "Muzică"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Pottery"
+msgstr "Ceramică"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Wood"
+msgstr "Lemn"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Stone"
+msgstr "Piatră"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Marble"
+msgstr "Marmură"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Brick"
+msgstr "Cărămidă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Fabric"
+msgstr "Pânză"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Leather"
+msgstr "Piele"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Wall"
+msgstr "Zid"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Metal"
+msgstr "Metal"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Sand"
+msgstr "Nisip"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Cross"
+msgstr "Cruce"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Heart"
+msgstr "Inimă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Phone"
+msgstr "Telefon"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Place"
+msgstr "Loc"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Date"
+msgstr "Dată"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Gift"
+msgstr "Cadou"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Earth"
+msgstr "Pământ"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Moon"
+msgstr "Lună"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Stars"
+msgstr "Stele"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Galaxy"
+msgstr "Galaxie"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Nebula"
+msgstr "Nebuloasă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Rocket"
+msgstr "Rachetă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Astronaut"
+msgstr "Astronaut"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "What are you looking for?"
+msgstr "Ce cauți?"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Click a topic above, or type what you are looking for."
+msgstr "Apasă pe un subiect de mai sus sau scrie ce cauți."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Free to use, also on posters you print. Only your search words go to the internet."
+msgstr "Le poți folosi gratuit, și pe afișe tipărite. Pe internet ajung doar cuvintele căutate."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "In the open image"
+msgstr "În imaginea deschisă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "As a new image"
+msgstr "Ca imagine nouă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Use This Picture"
+msgstr "_Folosește poza"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Looking for pictures…"
+msgstr "Caut poze…"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The photo website is busy or does not answer. Try again in a few minutes, connect Pixabay below, or look at Museum art."
+msgstr "Site-ul cu fotografii este ocupat sau nu răspunde. Încearcă din nou peste câteva minute, conectează Pixabay mai jos sau caută la Artă din muzee."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The picture websites do not answer. Check the internet connection, or try again later."
+msgstr "Site-urile cu poze nu răspund. Verifică internetul sau încearcă mai târziu."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Nothing was found. Try one simple word, like “flower”."
+msgstr "Nu am găsit nimic. Încearcă un singur cuvânt simplu, de exemplu „floare”."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Want many more photos? Connect Pixabay, it is free."
+msgstr "Vrei mult mai multe fotografii? Conectează Pixabay, e gratuit."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Connect Pixabay…"
+msgstr "Conectează Pixabay…"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "1. Open the Pixabay page and sign in.  2. Copy the key that is shown in green next to “key”.  3. Paste it here."
+msgstr "1. Deschide pagina Pixabay și intră în cont.  2. Copiază cheia scrisă cu verde lângă „key”.  3. Lipește-o aici."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Open the Page"
+msgstr "Deschide pagina"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Getting the picture in full size…"
+msgstr "Descarc poza la mărimea completă…"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "This picture could not be downloaded. Try again, or choose another one."
+msgstr "Poza nu a putut fi descărcată. Încearcă din nou sau alege alta."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Cancel"
+msgstr "Renunță"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Grass"
+msgstr "Iarbă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Concrete"
+msgstr "Beton"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Many more photos, also in Romanian"
+msgstr "Mult mai multe fotografii, și cu căutare în română"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Museum art. With your own key you can search it more often."
+msgstr "Artă din muzee. Cu cheia ta poți căuta mai des."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "1. Open the page and type your name and email.  2. The key comes by email.  3. Paste it here."
+msgstr "1. Deschide pagina și scrie-ți numele și emailul.  2. Cheia vine pe email.  3. Lipește-o aici."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Museums of Europe. With your own key you can search it more often."
+msgstr "Muzee din Europa. Cu cheia ta poți căuta mai des."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "1. Open the page and ask for a key.  2. Paste it here."
+msgstr "1. Deschide pagina și cere o cheie.  2. Lipește-o aici."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Museum art. Only works that are certainly free to use."
+msgstr "Artă din muzee. Doar lucrări care sigur pot fi folosite liber."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Back to the Pictures"
+msgstr "_Înapoi la poze"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Sources…"
+msgstr "_Surse…"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Free to use, also on posters you print. You can also drag a picture onto your page or into the Layers panel."
+msgstr "Le poți folosi gratuit, și pe afișe tipărite. Poți și să tragi o poză pe pagină sau în panoul Straturi."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Keep open"
+msgstr "_Rămâne deschisă"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "This window stays open after a picture was used"
+msgstr "Fereastra rămâne deschisă după ce folosești o poză"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Where the pictures come from"
+msgstr "De unde vin pozele"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Everything works without a key, only Pixabay needs one. A key is free, stays on this computer and is only sent to its own website."
+msgstr "Totul merge fără cheie, doar Pixabay are nevoie de una. Cheia e gratuită, rămâne pe acest calculator și ajunge doar la site-ul ei."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Your key is used"
+msgstr "Folosește cheia ta"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Needs your key"
+msgstr "Are nevoie de cheia ta"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Ready"
+msgstr "Gata de folosit"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Remove Key"
+msgstr "Șterge cheia"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Add Key…"
+msgstr "Adaugă cheia…"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Paste your key here"
+msgstr "Lipește cheia aici"
+
+#: plug-ins/python/local-ai/picture_window.py
+#, python-format
+msgid "%s does not know this key. Copy all of it and try again."
+msgstr "%s nu cunoaște această cheie. Copiaz-o întreagă și încearcă din nou."
+
+#: plug-ins/python/local-ai/picture_window.py
+#, python-format
+msgid "%s does not answer. Check the internet connection."
+msgstr "%s nu răspunde. Verifică conexiunea la internet."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Drop it on your picture or in the Layers panel."
+msgstr "Dă-i drumul pe imagine sau în panoul Straturi."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "This picture is large and still on its way. Drag it again in a moment."
+msgstr "Poza e mare și încă se descarcă. Trage-o din nou peste câteva clipe."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Added as a new layer."
+msgstr "Adăugată ca strat nou."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Opened as a new image."
+msgstr "Deschisă ca imagine nouă."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "That image is closed. Choose “As a new image”, or drag the picture."
+msgstr "Imaginea aceea e închisă. Alege „Ca imagine nouă” sau trage poza."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "From Wikimedia Commons, museums, the Internet Archive, NASA, Poly Haven, Iconify and, with your own key, Pixabay."
+msgstr "De la Wikimedia Commons, muzee, Internet Archive, NASA, Poly Haven, Iconify și, cu cheia ta, Pixabay."

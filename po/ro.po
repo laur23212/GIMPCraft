@@ -36824,3 +36824,11 @@ msgstr "Schimbă toate culorile deodată, de exemplu din albastru în verde"
 #: app/display/gimpeasypanel.c
 msgid "Type other words, move or swap a picture, click a color"
 msgstr "Scrie alt text, mută sau schimbă o poză, apasă pe o culoare"
+
+#: app/display/gimpeasypanel.c
+msgid "Free pictures"
+msgstr "Poze gratuite"
+
+#: app/display/gimpeasypanel.c
+msgid "Search photos, museum art, textures and icons"
+msgstr "Caută fotografii, artă din muzee, texturi și pictograme"

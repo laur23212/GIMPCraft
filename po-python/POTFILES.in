@@ -20,6 +20,7 @@ plug-ins/python/local-ai/design_page.py
 plug-ins/python/local-ai/easy_edit.py
 plug-ins/python/local-ai/fill_engine.py
 plug-ins/python/local-ai/local-ai.py
+plug-ins/python/local-ai/picture_window.py
 plug-ins/python/local-ai/templates.py
 plug-ins/python/local-ai/window_parts.py
 plug-ins/python/palette-export-as-kpl.py

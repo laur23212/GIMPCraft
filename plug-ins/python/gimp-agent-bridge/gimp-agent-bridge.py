@@ -1871,6 +1871,7 @@ def run_connect(procedure, config, data):
         return procedure.new_return_values(Gimp.PDBStatusType.CALLING_ERROR, GLib.Error())
     gi.require_version("GimpUi", "3.0")
     gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")        # else version 4 is taken where it is installed, and nothing opens
     from gi.repository import Gdk, GimpUi, Gtk
 
     text = connect.configuration(_client_config())
@@ -1881,6 +1882,11 @@ def run_connect(procedure, config, data):
 
     GimpUi.init("gimp-agent-bridge")
     dialog = GimpUi.Dialog(use_header_bar=True, title=_("Connect an AI Assistant"), role="gimp-agent-bridge")
+    if Gimp.progress_get_window_handle():
+        # Else the taskbar shows it like another program, see belong() in local-ai/window_parts.py
+        GimpUi.window_set_transient(dialog)
+        dialog.set_type_hint(Gdk.WindowTypeHint.NORMAL)
+        dialog.set_skip_taskbar_hint(True)
     dialog.add_button(_("Co_py"), Gtk.ResponseType.APPLY)
     dialog.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, border_width=12)
