@@ -33,6 +33,7 @@
 #include "psd-image-res-load.h"
 #include "psd-layer-res-load.h"
 #include "psd-load.h"
+#include "psd-text-export.h"
 
 #include "libgimp/stdplugins-intl.h"
 
@@ -55,6 +56,8 @@ typedef struct
   gboolean  underline;
   gboolean  strikethrough;
   gdouble   baseline_shift;
+  gdouble   leading;        /* 0 if it is automatic */
+  gdouble   tracking;
 } FontInfo;
 
 /*  Local function prototypes  */
@@ -2072,6 +2075,159 @@ get_font_name_list (JsonNode *node,
   return font_names;
 }
 
+static const gchar *
+get_style_value (JsonObject  *style,
+                 const gchar *key)
+{
+  if (json_object_has_member (style, key))
+    return json_object_get_string_member_with_default (json_object_get_object_member (style, key),
+                                                       "value", "");
+
+  return "";
+}
+
+/* Goes down in the engine data, through names and the first element of lists */
+static JsonNode *
+get_engine_node (JsonNode    *node,
+                 const gchar *path)
+{
+  gchar **parts = g_strsplit (path, "/", -1);
+
+  for (gint i = 0; parts[i] && node; i++)
+    {
+      JsonObject *object = (JSON_NODE_HOLDS_OBJECT (node) ?
+                            json_node_get_object (node) : NULL);
+
+      node = object ? json_object_get_member (object, parts[i]) : NULL;
+
+      if (node && ! strcmp (parts[i], "values") && parts[i + 1])
+        {
+          JsonArray *array = json_node_get_array (node);
+
+          node = json_array_get_length (array) ? json_array_get_element (array, 0) : NULL;
+        }
+    }
+
+  g_strfreev (parts);
+
+  return node;
+}
+
+static JsonNode *
+get_engine_data (PSDlayer *lyr_a)
+{
+  JsonNode  *root = lyr_a->text.textdata;
+  JsonArray *items;
+
+  if (! root || ! JSON_NODE_HOLDS_OBJECT (root) ||
+      ! json_object_has_member (json_node_get_object (root), "descriptor"))
+    return NULL;
+
+  items = json_object_get_array_member (json_node_get_object (root), "descriptor");
+
+  for (guint i = 0; items && i < json_array_get_length (items); i++)
+    {
+      JsonNode *item = json_array_get_element (items, i);
+
+      if (JSON_NODE_HOLDS_OBJECT (item) &&
+          json_string_equal (json_object_get_string_member_with_default (json_node_get_object (item),
+                                                                         "key", ""),
+                             "EngineData"))
+        return get_engine_node (item, "descriptor/descriptor/descriptor");
+    }
+
+  return NULL;
+}
+
+/* We have written it, but its effects are only in the pixels */
+static gboolean
+text_has_effects (PSDlayer *lyr_a)
+{
+  JsonNode *data = get_engine_data (lyr_a);
+  JsonNode *name = NULL;
+
+  if (data)
+    name = get_engine_node (data, "ResourceDict/descriptor/StyleSheetSet/values/"
+                                  "Name/value");
+
+  return name && ! g_strcmp0 (json_node_get_string (name), PSD_TEXT_WITH_EFFECTS);
+}
+
+/* What belongs to the whole text, and not to some of its letters */
+static void
+set_text_paragraph (GimpTextLayer *layer,
+                    PSDlayer      *lyr_a,
+                    FontInfo      *font_props,
+                    GimpFont      *font)
+{
+  JsonNode *data = get_engine_data (lyr_a);
+  JsonNode *node;
+
+  if (! data)
+    return;
+
+  node = get_engine_node (data, "EngineDict/descriptor/ParagraphRun/descriptor/"
+                                "RunArray/values/ParagraphSheet/descriptor/"
+                                "Properties/descriptor/Justification/value");
+  if (node)
+    switch (atoi (json_node_get_string (node)))
+      {
+      case 0:
+        gimp_text_layer_set_justification (layer, GIMP_TEXT_JUSTIFY_LEFT);
+        break;
+      case 1:
+        gimp_text_layer_set_justification (layer, GIMP_TEXT_JUSTIFY_RIGHT);
+        break;
+      case 2:
+        gimp_text_layer_set_justification (layer, GIMP_TEXT_JUSTIFY_CENTER);
+        break;
+      default:
+        gimp_text_layer_set_justification (layer, GIMP_TEXT_JUSTIFY_FILL);
+        break;
+      }
+
+  if (fabs (font_props->tracking) > 0.5)
+    gimp_text_layer_set_letter_spacing (layer,
+                                        font_props->tracking / 1000.0 *
+                                        font_props->font_size);
+
+  if (font && font_props->leading > 0.0)
+    {
+      PangoFontDescription *desc = gimp_font_get_pango_font_description (font);
+      gdouble               height;
+      gdouble               baseline;
+
+      g_free (psd_text_get_metrics (desc, font_props->font_size,
+                                    &height, &baseline));
+      pango_font_description_free (desc);
+
+      if (fabs (font_props->leading - height) > 0.5)
+        gimp_text_layer_set_line_spacing (layer, font_props->leading - height);
+    }
+
+  /* The words are wrapped in a box */
+  node = get_engine_node (data, "EngineDict/descriptor/Rendered/descriptor/"
+                                "Shapes/descriptor/Children/values/Cookie/"
+                                "descriptor/Photoshop/descriptor/BoxBounds/"
+                                "values");
+  if (node && json_array_get_length (json_node_get_array (node)) == 4)
+    {
+      JsonArray *box = json_node_get_array (node);
+      gdouble    bounds[4];
+      gdouble    width;
+      gdouble    height;
+
+      for (gint i = 0; i < 4; i++)
+        bounds[i] = g_ascii_strtod (json_array_get_string_element (box, i), NULL);
+
+      width  = (bounds[2] - bounds[0]) * hypot (lyr_a->text.xx, lyr_a->text.xy);
+      height = (bounds[3] - bounds[1]) * hypot (lyr_a->text.yx, lyr_a->text.yy);
+
+      if (width >= 1.0 && height >= 1.0)
+        gimp_text_layer_resize (layer, width, height);
+    }
+}
+
 static GList *
 get_font_info_list (JsonNode *node,
                     GList    *font_names,
@@ -2131,6 +2287,16 @@ get_font_info_list (JsonNode *node,
             g_ascii_strtod (get_json_string (obj_reader2, "value", ""),
                             NULL);
           json_reader_set_root (obj_reader2, node);
+
+          {
+            JsonObject *style = json_node_get_object (node);
+
+            if (g_strcmp0 (get_style_value (style, "AutoLeading"), "true"))
+              font->leading = g_ascii_strtod (get_style_value (style, "Leading"),
+                                              NULL);
+            font->tracking = g_ascii_strtod (get_style_value (style, "Tracking"),
+                                             NULL);
+          }
 
           if (json_reader_read_member (obj_reader2, "FauxBold"))
             {
@@ -2306,7 +2472,9 @@ create_text_markup (GimpTextLayer *layer,
 
   for (gint i = 0; i < font_count; i++)
     {
-      gint      end       = sections[i];
+      /* The last one also counts an end of line that is not in the text */
+      gint      end       = CLAMP (sections[i], 0,
+                                   MAX (0, g_utf8_strlen (full_text, -1) - (glong) start));
       gchar    *text      = g_utf8_substring (full_text, start, (end  + start));
       GString  *start_tag = g_string_new ("");
       GString  *end_tag   = g_string_new ("");
@@ -2353,9 +2521,9 @@ create_text_markup (GimpTextLayer *layer,
             {
               g_string_append_printf (start_tag,
                                       "<span foreground='#%.2x%.2x%.2x'>",
-                                      (gint) (font->fg_color[0] * 255),
-                                      (gint) (font->fg_color[1] * 255),
-                                      (gint) (font->fg_color[2] * 255));
+                                      ROUND (font->fg_color[0] * 255),
+                                      ROUND (font->fg_color[1] * 255),
+                                      ROUND (font->fg_color[2] * 255));
               g_string_prepend (end_tag, "</span>");
             }
 
@@ -3079,7 +3247,7 @@ add_layers (GimpImage     *image,
                * embedded images. */
               layer = get_linked_layer (image, lyr_a[lidx], img_a);
             }
-          else if (lyr_a[lidx]->text.textdata)
+          else if (lyr_a[lidx]->text.textdata && ! text_has_effects (lyr_a[lidx]))
             {
               layer = get_text_layer (image, parent_group, lyr_a[lidx], img_a);
             }
@@ -4517,6 +4685,11 @@ get_text_layer (GimpImage *image,
                   if (json_string_equal (key, "Txt "))
                     {
                       text = g_strdup (get_json_string (obj_reader, "value", ""));
+
+                      /* Photoshop ends lines like an old Mac, and those inside
+                       * of a paragraph with a code of its own.
+                       */
+                      g_strdelimit (text, "\r\003", '\n');
                     }
                   else if (json_string_equal (key, "AntA"))
                     {
@@ -4571,6 +4744,17 @@ get_text_layer (GimpImage *image,
         {
           FontInfo  *font_props = font_info->data;
           GeglColor *color      = gegl_color_new ("black");
+          gdouble    scale      = hypot (lyr_a->text.yx, lyr_a->text.yy);
+
+          /* A text that was made larger only has another transform */
+          if (scale > 0.0)
+            for (GList *iter = font_info; iter; iter = g_list_next (iter))
+              {
+                FontInfo *info = iter->data;
+
+                info->font_size *= scale;
+                info->leading   *= scale;
+              }
 
           gimp_text_layer_set_font_size (GIMP_TEXT_LAYER (layer),
                                          font_props->font_size,
@@ -4589,6 +4773,8 @@ get_text_layer (GimpImage *image,
           create_text_markup (GIMP_TEXT_LAYER (layer),
                               (const gchar *) text, font_info,
                               font_sections, font_section_count);
+
+          set_text_paragraph (GIMP_TEXT_LAYER (layer), lyr_a, font_props, font);
 
           g_clear_object (&color);
         }

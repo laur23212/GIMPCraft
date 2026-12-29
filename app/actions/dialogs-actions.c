@@ -373,6 +373,14 @@ static const GimpStringActionEntry dialogs_toplevel_actions[] =
     "gimp-update-dialog",
     GIMP_HELP_UPDATE_DIALOG },
 
+  { "dialogs-steps", "media-record",
+    NC_("dialogs-action", "My _Steps..."), NULL,
+    { "<alt>F9", NULL },
+    NC_("dialogs-action", "Record what you do, and do the same to other "
+                          "photos with one click"),
+    "gimp-steps-dialog",
+    GIMP_HELP_STEPS_DIALOG },
+
   { "dialogs-optional-features", "folder-download",
     NC_("dialogs-action", "_Optional Features..."), NULL,
     { NULL },

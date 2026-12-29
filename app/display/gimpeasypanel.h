@@ -19,4 +19,5 @@
 
 
 GtkWidget * gimp_easy_panel_new    (GimpContext *context);
+GtkWidget * gimp_easy_layers_new   (GtkWidget   *easy_panel);
 GtkWidget * gimp_easy_file_bar_new (GimpContext *context);

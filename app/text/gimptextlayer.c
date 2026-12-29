@@ -807,6 +807,36 @@ gimp_text_layer_get_style_overlay_offset (GimpTextLayer *layer,
   *offset_y = priv->style_overlay_offset_y;
 }
 
+gint
+gimp_text_layer_get_lines_height (GimpTextLayer *layer)
+{
+  GimpTextLayout *layout;
+  PangoRectangle  ink;
+  PangoRectangle  logical;
+  GimpImage      *image;
+  gdouble         xres, yres;
+  gint            height;
+
+  g_return_val_if_fail (GIMP_IS_TEXT_LAYER (layer), 0);
+  g_return_val_if_fail (layer->text != NULL, 0);
+
+  image = gimp_item_get_image (GIMP_ITEM (layer));
+  gimp_image_get_resolution (image, &xres, &yres);
+
+  layout = gimp_text_layout_new (layer->text, image, xres, yres, NULL);
+  pango_layout_get_pixel_extents (gimp_text_layout_get_pango_layout (layout),
+                                  &ink, &logical);
+  g_object_unref (layout);
+
+  height = (MAX (ink.y + ink.height, logical.y + logical.height) -
+            MIN (ink.y, logical.y));
+
+  if (layer->text->border > 0)
+    height += 2 * layer->text->border;
+
+  return MAX (height, 1);
+}
+
 GimpTextLayout *
 gimp_text_layer_get_layout (GimpTextLayer *layer)
 {

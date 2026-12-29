@@ -78,6 +78,7 @@
 #include "psd.h"
 #include "psd-util.h"
 #include "psd-export.h"
+#include "psd-text-export.h"
 
 #include "libgimp/stdplugins-intl.h"
 
@@ -1796,6 +1797,11 @@ save_layer_and_mask (GOutputStream       *output,
       WRITE_RETURN (gint16, output, 0, "sheet color unused value", ;);
       WRITE_RETURN (gint16, output, 0, "sheet color unused value", ;);
       WRITE_RETURN (gint16, output, 0, "sheet color unused value", ;);
+
+      /* The words of a text layer */
+      if (psd_layer->type == PSD_LAYER_TYPE_LAYER && ! options->tif &&
+          ! psd_text_write (output, psd_layer->layer, error))
+        return FALSE;
 
       /* Group layer section divider */
       if (psd_layer->type != PSD_LAYER_TYPE_LAYER)

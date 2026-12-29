@@ -477,11 +477,14 @@ gimp_file_dialog_real_get_default_folder (GimpFileDialog *dialog)
 #endif
 
           /* Paranoia fallback, see bug #722400 */
-          if (! path)
-            path = g_build_path (G_DIR_SEPARATOR_S,
-                                 g_get_home_dir (),
-                                 G_DIR_SEPARATOR_S,
-                                 NULL);
+          if (! path || ! *path)
+            {
+              g_free (path);
+              path = g_build_path (G_DIR_SEPARATOR_S,
+                                   g_get_home_dir (),
+                                   G_DIR_SEPARATOR_S,
+                                   NULL);
+            }
 
           file = g_file_new_for_path (path);
           g_free (path);

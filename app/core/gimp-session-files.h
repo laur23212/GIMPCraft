@@ -18,8 +18,9 @@
 /* gimp-session-files.h — Deletes what is only of use while GIMP runs.
  *
  * exports: gimp_session_files_init(), gimp_session_files_exit(),
- *          gimp_session_files_add_copy(), gimp_session_files_discard_backup()
- * used_by: app/app.c, app/widgets/gimpdnd.c
+ *          gimp_session_files_add_copy(), gimp_session_files_discard_backup(),
+ *          gimp_session_files_is_alone()
+ * used_by: app/app.c, app/gui/gimpautosave.c, app/widgets/gimpdnd.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | leftover files | created
  */
 
@@ -31,4 +32,5 @@ void       gimp_session_files_init           (Gimp        *gimp,
 void       gimp_session_files_exit           (void);
 
 void       gimp_session_files_add_copy       (GFile       *copy);
+gboolean   gimp_session_files_is_alone       (void);
 gboolean   gimp_session_files_discard_backup (GFile       *folder);

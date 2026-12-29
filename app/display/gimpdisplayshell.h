@@ -99,6 +99,7 @@ struct _GimpDisplayShell
   GtkWidget         *selection_bar;    /*  the bar next to the selection      */
   guint              selection_bar_idle_id;
   gboolean           selection_bar_wanted;
+  GtkWidget         *moment_bar;       /*  the slider for titles that move    */
 
   GtkWidget         *tip;              /*  about the tool, for who is new     */
   gchar             *tip_tool;

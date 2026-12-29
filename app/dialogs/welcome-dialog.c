@@ -80,13 +80,6 @@ static void   welcome_dialog_response                (GtkWidget     *widget,
 static void   welcome_dialog_release_item_activated  (GtkListBox    *listbox,
                                                       GtkListBoxRow *row,
                                                       gpointer       user_data);
-static void   welcome_add_link                       (GtkGrid        *grid,
-                                                      GtkSizeGroup   *size_group,
-                                                      gint            column,
-                                                      gint           *row,
-                                                      const gchar    *emoji,
-                                                      const gchar    *title,
-                                                      const gchar    *link);
 static void   welcome_size_allocate                  (GtkWidget      *welcome_dialog,
                                                       GtkAllocation  *allocation,
                                                       gpointer        user_data);
@@ -227,16 +220,20 @@ welcome_dialog_new (Gimp       *gimp,
   gchar         **accels;
 
   /* Translators: the %s string will be the version, e.g. "3.0". */
-  title = g_strdup_printf (_("Welcome to GIMP %s"), GIMP_VERSION);
+  title = g_strdup (_("Welcome to GIMPCraft"));
   windows = gimp_get_image_windows (gimp);
   dialog = gimp_dialog_new (title,
                             "gimp-welcome-dialog",
                             windows ?  windows->data : NULL,
                             0, gimp_standard_help_func,
                             GIMP_HELP_WELCOME_DIALOG,
-                            _("_Close"), GTK_RESPONSE_CLOSE,
+                            _("_Start"), GTK_RESPONSE_CLOSE,
                             NULL);
   g_list_free (windows);
+  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CLOSE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (gtk_dialog_get_widget_for_response (GTK_DIALOG (dialog),
+                                                                                                 GTK_RESPONSE_CLOSE)),
+                               "suggested-action");
   gtk_window_set_position (GTK_WINDOW (dialog), GTK_WIN_POS_CENTER_ON_PARENT);
   g_free (title);
 
@@ -608,7 +605,8 @@ static void
 welcome_dialog_add_features (Gimp      *gimp,
                              GtkWidget *main_vbox)
 {
-  GtkWidget *frame = gimp_frame_new (_("Optional features"));
+  GtkWidget *frame = gtk_expander_new (_("Extra AI features (downloads)"));
+  GtkWidget *list  = optional_features_list_new (gimp);
 
   gtk_widget_set_margin_start (frame, 12);
   gtk_widget_set_margin_end (frame, 12);
@@ -616,7 +614,8 @@ welcome_dialog_add_features (Gimp      *gimp,
   gtk_box_pack_start (GTK_BOX (main_vbox), frame, FALSE, FALSE, 0);
   gtk_widget_set_visible (frame, TRUE);
 
-  gtk_container_add (GTK_CONTAINER (frame), optional_features_list_new (gimp));
+  gtk_container_add (GTK_CONTAINER (frame), list);
+  gtk_widget_set_visible (list, TRUE);
 
 }
 
@@ -706,13 +705,8 @@ welcome_dialog_create_welcome_page (Gimp       *gimp,
                                     GtkWidget  *welcome_dialog,
                                     GtkWidget  *main_vbox)
 {
-  GtkWidget    *grid;
-  GtkSizeGroup *size_group;
   GtkWidget    *image;
   GtkWidget    *widget;
-  gchar        *markup;
-  gchar        *tmp;
-  gint          row;
 
   /****************/
   /* Welcome page */
@@ -737,112 +731,12 @@ welcome_dialog_create_welcome_page (Gimp       *gimp,
   if (welcome_dialog_add_whats_new (welcome_dialog, main_vbox))
     return;
 
-  /* Welcome title. */
-  grid = gtk_grid_new ();
-  gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
-  gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
-  gtk_box_pack_start (GTK_BOX (main_vbox), grid, TRUE, TRUE, 0);
-  gtk_widget_set_margin_start (GTK_WIDGET (grid), 12);
-  gtk_widget_set_margin_end (GTK_WIDGET (grid), 12);
-  gtk_widget_set_visible (grid, TRUE);
-
-  /* Translators: the %s string will be the version, e.g. "3.0". */
-  tmp = g_strdup_printf (_("You installed GIMP %s"), GIMP_VERSION);
-  widget = gtk_label_new (NULL);
-  /* XXX For GTK4, we may just replace with gtk_widget_add_css_class() AFAICS. */
-  gtk_style_context_add_class (gtk_widget_get_style_context (widget), "title-3");
-  gtk_label_set_text (GTK_LABEL (widget), tmp);
-  g_free (tmp);
-  gtk_label_set_justify (GTK_LABEL (widget), GTK_JUSTIFY_CENTER);
-  gtk_label_set_line_wrap (GTK_LABEL (widget), FALSE);
-  gtk_widget_set_margin_bottom (widget, 10);
-  gtk_grid_attach (GTK_GRID (grid), widget, 0, 0, 2, 1);
-  gtk_widget_set_visible (widget, TRUE);
-
-  /* Welcome message: left */
-
-  markup = _("GIMP is Free Software for image authoring and manipulation.\n"
-             "Want to know more?");
-
-  widget = gtk_label_new (NULL);
-  gtk_label_set_max_width_chars (GTK_LABEL (widget), 30);
-  /*gtk_widget_set_size_request (widget, max_width / 2, -1);*/
+  widget = gtk_label_new (_("Open a picture or choose a template to begin."));
   gtk_label_set_line_wrap (GTK_LABEL (widget), TRUE);
-  gtk_widget_set_vexpand (widget, FALSE);
-  gtk_widget_set_hexpand (widget, FALSE);
-
-  /* Making sure the labels are well top aligned to avoid some ugly
-   * misalignment if left and right labels have different sizes,
-   * but also left-aligned so that the messages are slightly to the left
-   * of the emoji/link list below.
-   * Following design decisions by Aryeom.
-   */
-  gtk_label_set_xalign (GTK_LABEL (widget), 0.0);
-  gtk_label_set_yalign (GTK_LABEL (widget), 0.0);
-  gtk_widget_set_margin_bottom (widget, 10);
-  gtk_label_set_markup (GTK_LABEL (widget), markup);
-
-  gtk_grid_attach (GTK_GRID (grid), widget, 0, 1, 1, 1);
-
+  gtk_widget_set_margin_top (widget, 12);
+  gtk_widget_set_margin_bottom (widget, 12);
+  gtk_box_pack_start (GTK_BOX (main_vbox), widget, FALSE, FALSE, 0);
   gtk_widget_set_visible (widget, TRUE);
-
-  size_group = gtk_size_group_new (GTK_SIZE_GROUP_HORIZONTAL);
-
-  row = 2;
-  welcome_add_link (GTK_GRID (grid), size_group, 0, &row,
-                    /* "globe with meridians" emoticone in UTF-8. */
-                    "\xf0\x9f\x8c\x90",
-                    _("GIMP website"), "https://www.gimp.org/");
-  welcome_add_link (GTK_GRID (grid), size_group, 0, &row,
-                    /* "open book" emoticone in UTF-8. */
-                    "\xf0\x9f\x93\x96",
-                    _("Documentation"),
-                    "https://docs.gimp.org/");
-  welcome_add_link (GTK_GRID (grid), size_group, 0, &row,
-                    /* "graduation cap" emoticone in UTF-8. */
-                    "\xf0\x9f\x8e\x93",
-                    _("Community Tutorials"),
-                    "https://www.gimp.org/tutorials/");
-
-  /* XXX: should we add API docs for plug-in developers once it's
-   * properly set up? */
-
-  /* Welcome message: right */
-
-  markup = _("GIMP is Community Software under the GNU general public license v3.\n"
-             "Want to contribute?");
-
-  widget = gtk_label_new (NULL);
-  gtk_label_set_line_wrap (GTK_LABEL (widget), TRUE);
-  gtk_label_set_max_width_chars (GTK_LABEL (widget), 30);
-  /*gtk_widget_set_size_request (widget, max_width / 2, -1);*/
-
-  /* Again the alignments are important. */
-  gtk_label_set_xalign (GTK_LABEL (widget), 0.0);
-  gtk_widget_set_vexpand (widget, FALSE);
-  gtk_widget_set_hexpand (widget, FALSE);
-  gtk_label_set_xalign (GTK_LABEL (widget), 0.0);
-  gtk_label_set_yalign (GTK_LABEL (widget), 0.0);
-  gtk_widget_set_margin_bottom (widget, 10);
-  gtk_label_set_markup (GTK_LABEL (widget), markup);
-
-  gtk_grid_attach (GTK_GRID (grid), widget, 1, 1, 1, 1);
-
-  gtk_widget_set_visible (widget, TRUE);
-
-  row = 2;
-  welcome_add_link (GTK_GRID (grid), size_group, 1, &row,
-                    /* "keyboard" emoticone in UTF-8. */
-                    "\xe2\x8c\xa8",
-                    _("Contributing"),
-                    "https://www.gimp.org/develop/");
-  welcome_add_link (GTK_GRID (grid), size_group, 1, &row,
-                    /* "love letter" emoticone in UTF-8. */
-                    "\xf0\x9f\x92\x8c",
-                    _("Donating"),
-                    "https://www.gimp.org/donating/");
-
-  g_object_unref (size_group);
 }
 
 static void
@@ -1411,10 +1305,19 @@ welcome_dialog_template_dialog (GtkWidget *button,
   GimpUIManager *manager = menus_get_image_manager_singleton (gimp);
   GtkWidget     *dialog;
 
-  if (gimp_ui_manager_activate_action (manager, "image",
-                                       "image-new-from-template") &&
-      (dialog = gimp_dialog_factory_find_widget (gimp_dialog_factory_get_singleton (),
-                                                 "gimp-template-gallery-dialog")))
+  if (! gimp_ui_manager_activate_action (manager, "image",
+                                         "image-new-from-template"))
+    return;
+
+  dialog = gimp_dialog_factory_find_widget (gimp_dialog_factory_get_singleton (),
+                                            "gimp-template-gallery-dialog");
+
+  /*  it is a window of a plug-in  */
+  if (! dialog)
+    {
+      gtk_widget_destroy (welcome_dialog);
+    }
+  else
     {
       g_object_set_data (G_OBJECT (welcome_dialog), "n-images",
                          GINT_TO_POINTER (gimp_container_get_n_children (gimp->images)));
@@ -1700,40 +1603,6 @@ welcome_dialog_release_item_activated (GtkListBox    *listbox,
     }
 
   g_strfreev (script_steps);
-}
-
-static void
-welcome_add_link (GtkGrid      *grid,
-                  GtkSizeGroup *size_group,
-                  gint          column,
-                  gint         *row,
-                  const gchar  *emoji,
-                  const gchar  *title,
-                  const gchar  *link)
-{
-  GtkWidget *hbox;
-  GtkWidget *button;
-  GtkWidget *icon;
-
-  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
-  gtk_grid_attach (grid, hbox, column, *row, 1, 1);
-  /* These margin are by design to emphasize a bit the link list by
-   * moving them a tiny bit to the right instead of being exactly
-   * aligned with the top text.
-   */
-  gtk_widget_set_margin_start (hbox, 10);
-  gtk_widget_set_visible (hbox, TRUE);
-
-  ++(*row);
-
-  icon = gtk_label_new (emoji);
-  gtk_size_group_add_widget (size_group, icon);
-  gtk_box_pack_start (GTK_BOX (hbox), icon, FALSE, FALSE, 0);
-  gtk_widget_set_visible (icon, TRUE);
-
-  button = gtk_link_button_new_with_label (link, title);
-  gtk_box_pack_start (GTK_BOX (hbox), button, FALSE, FALSE, 0);
-  gtk_widget_set_visible (button, TRUE);
 }
 
 static void

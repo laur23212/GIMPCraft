@@ -47,6 +47,7 @@
 #include "items-actions.h"
 #include "layers-actions.h"
 #include "layers-commands.h"
+#include "layers-design-commands.h"
 
 #include "gimp-intl.h"
 
@@ -84,7 +85,7 @@ static const GimpActionEntry layers_actions[] =
     GIMP_HELP_LAYER_NEW },
 
   { "layers-new-last-values", GIMP_ICON_DOCUMENT_NEW,
-    NC_("layers-action", "_New Layer"), NULL, { NULL },
+    NC_("layers-action", "_New Layer"), NULL, { "<primary><alt><shift>N", NULL },
     NC_("layers-action", "Create new layers with last used values"),
     layers_new_last_vals_cmd_callback,
     GIMP_HELP_LAYER_NEW },
@@ -107,6 +108,49 @@ static const GimpActionEntry layers_actions[] =
     NC_("layers-action", "Put the selected layers in a new layer group"),
     layers_group_cmd_callback,
     GIMP_HELP_LAYER_NEW },
+
+  { "layers-style-copy", NULL,
+    NC_("layers-action", "Cop_y Layer Style"), NULL, { NULL },
+    NC_("layers-action", "Copy the shadow, stroke and other effects of the layer style"),
+    layers_style_copy_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-style-paste", NULL,
+    NC_("layers-action", "_Paste Layer Style"), NULL, { NULL },
+    NC_("layers-action", "Give the copied layer style to all selected layers"),
+    layers_style_paste_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-style-clear", NULL,
+    NC_("layers-action", "Cl_ear Layer Style"), NULL, { NULL },
+    NC_("layers-action", "Remove the layer style from the selected layers"),
+    layers_style_clear_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-text-replace", NULL,
+    NC_("layers-action", "_Find and Replace Text..."), NULL, { NULL },
+    NC_("layers-action", "Replace words in all texts of the picture"),
+    layers_text_replace_cmd_callback,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-ungroup", NULL,
+    NC_("layers-action", "_Ungroup Layers"), NULL, { "<primary><shift>G", NULL },
+    NC_("layers-action", "Take the layers out of the selected layer groups"),
+    layers_ungroup_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-select-all", NULL,
+    NC_("layers-action", "Select A_ll Layers"), NULL, { "<primary><alt>A", NULL },
+    NC_("layers-action", "Choose all layers at once"),
+    layers_select_all_cmd_callback,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-activate", GIMP_ICON_EDIT,
+    NC_("layers-action", "Edit or _Style Layer"), NULL, { NULL },
+    NC_("layers-action",
+        "Edit the text or the adjustment, or open the style of the layer"),
+    layers_activate_cmd_callback,
+    GIMP_HELP_LAYER_EDIT },
 
   { "layers-via-copy", GIMP_ICON_OBJECT_DUPLICATE,
     NC_("layers-action", "Layer via _Copy"), NULL, { "<primary>J", NULL },
@@ -324,6 +368,14 @@ static const GimpActionEntry layers_actions[] =
     layers_mask_add_cmd_callback,
     GIMP_HELP_LAYER_MASK_ADD },
 
+  /*  what the button under the layers does: no dialog  */
+  { "layers-mask-add-quick", GIMP_ICON_LAYER_MASK,
+    NC_("layers-action", "Add Layer Mask"), NULL, { NULL },
+    NC_("layers-action",
+        "Add a white mask at once, or a mask of the selection if there is one"),
+    layers_mask_add_quick_cmd_callback,
+    GIMP_HELP_LAYER_MASK_ADD },
+
   { "layers-mask-from-selection", GIMP_ICON_LAYER_MASK,
     NC_("layers-action", "Mask from _Selection"), NULL, { NULL },
     NC_("layers-action",
@@ -500,13 +552,13 @@ static const GimpToggleActionEntry layers_toggle_actions[] =
     GIMP_HELP_LAYER_MASK_DISABLE },
 
   { "layers-visible", GIMP_ICON_VISIBLE,
-    NC_("layers-action", "Toggle Layer _Visibility"), NULL, { NULL }, NULL,
+    NC_("layers-action", "Toggle Layer _Visibility"), NULL, { "<primary>comma", NULL }, NULL,
     layers_visible_cmd_callback,
     FALSE,
     GIMP_HELP_LAYER_VISIBLE },
 
   { "layers-lock-content", GIMP_ICON_LOCK_CONTENT,
-    NC_("layers-action", "L_ock Pixels of Layer"), NULL, { NULL }, NULL,
+    NC_("layers-action", "L_ock Pixels of Layer"), NULL, { "<primary>slash", NULL }, NULL,
     layers_lock_content_cmd_callback,
     FALSE,
     GIMP_HELP_LAYER_LOCK_PIXELS },
@@ -743,6 +795,120 @@ static const GimpEnumActionEntry layers_alpha_to_selection_actions[] =
     GIMP_HELP_LAYER_ALPHA_SELECTION_INTERSECT }
 };
 
+static const GimpEnumActionEntry layers_align_actions[] =
+{
+  { "layers-align-left", GIMP_ICON_GRAVITY_WEST,
+    NC_("layers-action", "_Left Edges"), NULL, { NULL },
+    NC_("layers-action", "Align the left edges of the selected layers, or one layer to the picture"),
+    LAYERS_ALIGN_LEFT, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-align-center", GIMP_ICON_CENTER_HORIZONTAL,
+    NC_("layers-action", "_Horizontal Centers"), NULL, { NULL },
+    NC_("layers-action", "Center the selected layers from left to right"),
+    LAYERS_ALIGN_CENTER, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-align-right", GIMP_ICON_GRAVITY_EAST,
+    NC_("layers-action", "_Right Edges"), NULL, { NULL },
+    NC_("layers-action", "Align the right edges of the selected layers, or one layer to the picture"),
+    LAYERS_ALIGN_RIGHT, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-align-top", GIMP_ICON_GRAVITY_NORTH,
+    NC_("layers-action", "_Top Edges"), NULL, { NULL },
+    NC_("layers-action", "Align the top edges of the selected layers, or one layer to the picture"),
+    LAYERS_ALIGN_TOP, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-align-middle", GIMP_ICON_CENTER_VERTICAL,
+    NC_("layers-action", "_Vertical Centers"), NULL, { NULL },
+    NC_("layers-action", "Center the selected layers from top to bottom"),
+    LAYERS_ALIGN_MIDDLE, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-align-bottom", GIMP_ICON_GRAVITY_SOUTH,
+    NC_("layers-action", "_Bottom Edges"), NULL, { NULL },
+    NC_("layers-action", "Align the bottom edges of the selected layers, or one layer to the picture"),
+    LAYERS_ALIGN_BOTTOM, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-align-both", GIMP_ICON_CENTER,
+    NC_("layers-action", "In the _Middle"), NULL, { NULL },
+    NC_("layers-action", "Put the selected layers in the middle"),
+    LAYERS_ALIGN_BOTH, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-distribute-horizontal", GIMP_ICON_EVEN_HORIZONTAL_GAP,
+    NC_("layers-action", "Distribute _Horizontally"), NULL, { NULL },
+    NC_("layers-action", "The same space between three or more layers, from left to right"),
+    LAYERS_DISTRIBUTE_HORIZONTAL, FALSE,
+    GIMP_HELP_LAYER_NEW },
+
+  { "layers-distribute-vertical", GIMP_ICON_EVEN_VERTICAL_GAP,
+    NC_("layers-action", "Distribute _Vertically"), NULL, { NULL },
+    NC_("layers-action", "The same space between three or more layers, from top to bottom"),
+    LAYERS_DISTRIBUTE_VERTICAL, FALSE,
+    GIMP_HELP_LAYER_NEW }
+};
+
+static const GimpEnumActionEntry layers_text_change_actions[] =
+{
+  { "layers-text-upper", NULL,
+    NC_("layers-action", "_UPPERCASE"), NULL, { NULL },
+    NC_("layers-action", "Write the selected texts in capital letters"),
+    LAYERS_TEXT_UPPER, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-lower", NULL,
+    NC_("layers-action", "_lowercase"), NULL, { NULL },
+    NC_("layers-action", "Write the selected texts in small letters"),
+    LAYERS_TEXT_LOWER, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-title", NULL,
+    NC_("layers-action", "_Title Case"), NULL, { NULL },
+    NC_("layers-action", "Start every word of the selected texts with a capital letter"),
+    LAYERS_TEXT_TITLE, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-larger", NULL,
+    NC_("layers-action", "L_arger"), NULL, { "<primary><shift>greater", NULL },
+    NC_("layers-action", "Make the selected texts a little larger"),
+    LAYERS_TEXT_LARGER, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-smaller", NULL,
+    NC_("layers-action", "S_maller"), NULL, { "<primary><shift>less", NULL },
+    NC_("layers-action", "Make the selected texts a little smaller"),
+    LAYERS_TEXT_SMALLER, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-left", GIMP_ICON_FORMAT_JUSTIFY_LEFT,
+    NC_("layers-action", "_Left"), NULL, { NULL },
+    NC_("layers-action", "Align the lines of the selected texts to the left"),
+    LAYERS_TEXT_LEFT, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-center", GIMP_ICON_FORMAT_JUSTIFY_CENTER,
+    NC_("layers-action", "_Center"), NULL, { NULL },
+    NC_("layers-action", "Center the lines of the selected texts"),
+    LAYERS_TEXT_CENTER, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-right", GIMP_ICON_FORMAT_JUSTIFY_RIGHT,
+    NC_("layers-action", "_Right"), NULL, { NULL },
+    NC_("layers-action", "Align the lines of the selected texts to the right"),
+    LAYERS_TEXT_RIGHT, FALSE,
+    GIMP_HELP_TOOL_TEXT },
+
+  { "layers-text-fill", GIMP_ICON_FORMAT_JUSTIFY_FILL,
+    NC_("layers-action", "_Justify"), NULL, { NULL },
+    NC_("layers-action", "Fill the whole width with the lines of the selected texts"),
+    LAYERS_TEXT_FILL, FALSE,
+    GIMP_HELP_TOOL_TEXT }
+};
+
 static const GimpEnumActionEntry layers_select_actions[] =
 {
   { "layers-select-top", NULL,
@@ -829,12 +995,109 @@ static const GimpEnumActionEntry layers_mode_actions[] =
     GIMP_ACTION_SELECT_LAST, FALSE,
     GIMP_HELP_LAYER_MODE },
   { "layers-mode-previous", GIMP_ICON_TOOL_PENCIL,
-    NC_("layers-action", "Layer Mode: Select Previous"), NULL, { NULL }, NULL,
+    NC_("layers-action", "Layer Mode: Select Previous"), NULL, { "underscore", NULL }, NULL,
     GIMP_ACTION_SELECT_PREVIOUS, FALSE,
     GIMP_HELP_LAYER_MODE },
   { "layers-mode-next", GIMP_ICON_TOOL_PENCIL,
-    NC_("layers-action", "Layer Mode: Select Next"), NULL, { NULL }, NULL,
+    NC_("layers-action", "Layer Mode: Select Next"), NULL, { "plus", NULL }, NULL,
     GIMP_ACTION_SELECT_NEXT, FALSE,
+    GIMP_HELP_LAYER_MODE }
+};
+
+/*  the keys of Photoshop  */
+static const GimpEnumActionEntry layers_set_mode_actions[] =
+{
+  { "layers-set-mode-normal", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Normal"), NULL, { "<alt><shift>N", NULL }, NULL,
+    GIMP_LAYER_MODE_NORMAL, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-dissolve", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Dissolve"), NULL, { "<alt><shift>I", NULL }, NULL,
+    GIMP_LAYER_MODE_DISSOLVE, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-darken", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Darken"), NULL, { "<alt><shift>K", NULL }, NULL,
+    GIMP_LAYER_MODE_DARKEN_ONLY, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-multiply", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Multiply"), NULL, { "<alt><shift>M", NULL }, NULL,
+    GIMP_LAYER_MODE_MULTIPLY, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-color-burn", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Color Burn"), NULL, { "<alt><shift>B", NULL }, NULL,
+    GIMP_LAYER_MODE_BURN, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-linear-burn", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Linear Burn"), NULL, { "<alt><shift>A", NULL }, NULL,
+    GIMP_LAYER_MODE_LINEAR_BURN, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-lighten", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Lighten"), NULL, { "<alt><shift>G", NULL }, NULL,
+    GIMP_LAYER_MODE_LIGHTEN_ONLY, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-screen", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Screen"), NULL, { "<alt><shift>S", NULL }, NULL,
+    GIMP_LAYER_MODE_SCREEN, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-color-dodge", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Color Dodge"), NULL, { "<alt><shift>D", NULL }, NULL,
+    GIMP_LAYER_MODE_DODGE, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-linear-dodge", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Linear Dodge (Add)"), NULL, { "<alt><shift>W", NULL }, NULL,
+    GIMP_LAYER_MODE_ADDITION, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-overlay", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Overlay"), NULL, { "<alt><shift>O", NULL }, NULL,
+    GIMP_LAYER_MODE_OVERLAY, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-soft-light", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Soft Light"), NULL, { "<alt><shift>F", NULL }, NULL,
+    GIMP_LAYER_MODE_SOFTLIGHT, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-hard-light", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Hard Light"), NULL, { "<alt><shift>H", NULL }, NULL,
+    GIMP_LAYER_MODE_HARDLIGHT, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-vivid-light", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Vivid Light"), NULL, { "<alt><shift>V", NULL }, NULL,
+    GIMP_LAYER_MODE_VIVID_LIGHT, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-linear-light", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Linear Light"), NULL, { "<alt><shift>J", NULL }, NULL,
+    GIMP_LAYER_MODE_LINEAR_LIGHT, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-pin-light", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Pin Light"), NULL, { "<alt><shift>Z", NULL }, NULL,
+    GIMP_LAYER_MODE_PIN_LIGHT, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-hard-mix", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Hard Mix"), NULL, { "<alt><shift>L", NULL }, NULL,
+    GIMP_LAYER_MODE_HARD_MIX, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-difference", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Difference"), NULL, { "<alt><shift>E", NULL }, NULL,
+    GIMP_LAYER_MODE_DIFFERENCE, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-exclusion", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Exclusion"), NULL, { "<alt><shift>X", NULL }, NULL,
+    GIMP_LAYER_MODE_EXCLUSION, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-hue", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Hue"), NULL, { "<alt><shift>U", NULL }, NULL,
+    GIMP_LAYER_MODE_LCH_HUE, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-saturation", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Saturation"), NULL, { "<alt><shift>T", NULL }, NULL,
+    GIMP_LAYER_MODE_LCH_CHROMA, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-color", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Color"), NULL, { "<alt><shift>C", NULL }, NULL,
+    GIMP_LAYER_MODE_LCH_COLOR, FALSE,
+    GIMP_HELP_LAYER_MODE },
+  { "layers-set-mode-luminosity", GIMP_ICON_TOOL_PENCIL,
+    NC_("layers-action", "Layer Mode: Luminosity"), NULL, { "<alt><shift>Y", NULL }, NULL,
+    GIMP_LAYER_MODE_LUMINANCE, FALSE,
     GIMP_HELP_LAYER_MODE }
 };
 
@@ -949,6 +1212,16 @@ layers_actions_setup (GimpActionGroup *group)
                               extend_mask | modify_mask | GDK_MOD1_MASK);
 
   gimp_action_group_add_enum_actions (group, "layers-action",
+                                      layers_align_actions,
+                                      G_N_ELEMENTS (layers_align_actions),
+                                      layers_align_cmd_callback);
+
+  gimp_action_group_add_enum_actions (group, "layers-action",
+                                      layers_text_change_actions,
+                                      G_N_ELEMENTS (layers_text_change_actions),
+                                      layers_text_change_cmd_callback);
+
+  gimp_action_group_add_enum_actions (group, "layers-action",
                                       layers_select_actions,
                                       G_N_ELEMENTS (layers_select_actions),
                                       layers_select_cmd_callback);
@@ -962,6 +1235,11 @@ layers_actions_setup (GimpActionGroup *group)
                                       layers_mode_actions,
                                       G_N_ELEMENTS (layers_mode_actions),
                                       layers_mode_cmd_callback);
+
+  gimp_action_group_add_enum_actions (group, "layers-action",
+                                      layers_set_mode_actions,
+                                      G_N_ELEMENTS (layers_set_mode_actions),
+                                      layers_set_mode_cmd_callback);
 
   items_actions_setup (group, "layers");
 }
@@ -1254,6 +1532,47 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-duplicate",        n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-delete",           n_selected_layers > 0 && !ac);
 
+  {
+    gboolean groups = FALSE;
+
+    for (iter = layers; iter && ! groups; iter = iter->next)
+      groups = (gimp_viewable_get_children (iter->data) != NULL);
+
+    SET_SENSITIVE ("layers-ungroup",        groups && !fs);
+  }
+  SET_SENSITIVE ("layers-style-copy",       layer && !fs && !ac && layers_has_style (layer));
+  SET_SENSITIVE ("layers-style-clear",      layer && !fs && !ac && layers_has_style (layer));
+  SET_SENSITIVE ("layers-style-paste",      n_selected_layers > 0 && !fs && !ac && layers_style_is_copied ());
+
+  {
+    static const gchar *aligns[] =
+    {
+      "layers-align-left", "layers-align-center", "layers-align-right",
+      "layers-align-top", "layers-align-middle", "layers-align-bottom",
+      "layers-align-both"
+    };
+    static const gchar *texts[] =
+    {
+      "layers-text-upper", "layers-text-lower", "layers-text-title",
+      "layers-text-larger", "layers-text-smaller", "layers-text-left",
+      "layers-text-center", "layers-text-right", "layers-text-fill"
+    };
+    gint i;
+
+    for (i = 0; i < G_N_ELEMENTS (aligns); i++)
+      SET_SENSITIVE (aligns[i], n_selected_layers > 0 && !fs && !ac);
+
+    for (i = 0; i < G_N_ELEMENTS (texts); i++)
+      SET_SENSITIVE (texts[i], n_text_layers > 0 && !ac);
+
+    SET_SENSITIVE ("layers-distribute-horizontal", n_selected_layers > 2 && !ac);
+    SET_SENSITIVE ("layers-distribute-vertical",   n_selected_layers > 2 && !ac);
+    SET_SENSITIVE ("layers-text-replace",          n_layers > 0 && !ac);
+  }
+
+  SET_SENSITIVE ("layers-select-all",       n_layers > 0 && !fs);
+  SET_SENSITIVE ("layers-activate",         n_selected_layers == 1 && !fs);
+
   SET_SENSITIVE ("layers-mode-first",       n_selected_layers > 0 && !ac && first_mode);
   SET_SENSITIVE ("layers-mode-last",        n_selected_layers > 0 && !ac && last_mode);
   SET_SENSITIVE ("layers-mode-previous",    n_selected_layers > 0 && !ac && prev_mode);
@@ -1316,6 +1635,7 @@ layers_actions_update (GimpActionGroup *group,
 
   SET_SENSITIVE ("layers-mask-add",             n_selected_layers > 0 && !fs && !ac && have_no_masks);
   SET_SENSITIVE ("layers-mask-add-button",      n_selected_layers > 0 && !fs && !ac);
+  SET_SENSITIVE ("layers-mask-add-quick",       n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-mask-from-selection",  n_selected_layers > 0 && !fs && !ac && have_no_masks && sel);
   SET_SENSITIVE ("layers-mask-add-last-values", n_selected_layers > 0 && !fs && !ac && have_no_masks);
 

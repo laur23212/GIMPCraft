@@ -169,6 +169,7 @@
 #define GIMP_HELP_IMAGE_RESIZE_TO_SELECTION       "gimp-image-resize-to-selection"
 #define GIMP_HELP_IMAGE_PRINT_SIZE                "gimp-image-print-size"
 #define GIMP_HELP_IMAGE_SCALE                     "gimp-image-scale"
+#define GIMP_HELP_IMAGE_SMART_SIZE                "gimp-image-content-aware-scale"
 #define GIMP_HELP_IMAGE_SCALE_WARNING             "gimp-image-scale-warning"
 #define GIMP_HELP_IMAGE_CROP                      "gimp-image-crop"
 #define GIMP_HELP_IMAGE_MERGE_LAYERS              "gimp-image-merge-layers"
@@ -799,6 +800,7 @@
 #define GIMP_HELP_DOCK_VIEW_AS_GRID               "gimp-dock-view-as-grid"
 #define GIMP_HELP_DOCK_SHOW_BUTTON_BAR            "gimp-dock-show-button-bar"
 
+#define GIMP_HELP_STEPS_DIALOG                    "gimp-steps-dialog"
 #define GIMP_HELP_OPTIONAL_FEATURES_DIALOG        "gimp-optional-features-dialog"
 #define GIMP_HELP_UPDATE_DIALOG                   "gimp-update-dialog"
 #define GIMP_HELP_ABOUT_DIALOG                    "gimp-about-dialog"

@@ -28,6 +28,8 @@
 
 #include "widgets-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimp-utils.h"
 #include "core/gimpimage.h"
@@ -64,14 +66,20 @@ gimp_export_dialog_init (GimpExportDialog *dialog)
 GtkWidget *
 gimp_export_dialog_new (Gimp *gimp)
 {
+  gboolean easy;
+
   g_return_val_if_fail (GIMP_IS_GIMP (gimp), NULL);
+
+  /*  the words of the button which opens it  */
+  easy = GIMP_GUI_CONFIG (gimp->config)->easy_layout;
 
   return g_object_new (GIMP_TYPE_EXPORT_DIALOG,
                        "gimp",                  gimp,
-                       "title",                 _("Export Image"),
+                       "title",                 easy ? _("Save as Photo") :
+                                                _("Export Image"),
                        "role",                  "gimp-file-export",
                        "help-id",               GIMP_HELP_FILE_EXPORT_AS,
-                       "ok-button-label",       _("_Export"),
+                       "ok-button-label",       easy ? _("_Save") : _("_Export"),
 
                        "automatic-label",       _("By Extension"),
                        "automatic-help-id",     GIMP_HELP_FILE_SAVE_BY_EXTENSION,
@@ -83,6 +91,14 @@ gimp_export_dialog_new (Gimp *gimp)
                        NULL);
 }
 
+static gboolean
+gimp_export_dialog_is_easy (GimpExportDialog *dialog)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (GIMP_FILE_DIALOG (dialog)->gimp->config);
+
+  return config->single_window_mode && config->easy_layout;
+}
+
 void
 gimp_export_dialog_set_image (GimpExportDialog *dialog,
                               GimpImage        *image,
@@ -92,6 +108,8 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
   GFile          *dir_file  = NULL;
   GFile          *name_file = NULL;
   GFile          *ext_file  = NULL;
+  GFile          *pictures  = NULL;
+  GFile          *jpg       = NULL;
   gchar          *basename;
 
   g_return_if_fail (GIMP_IS_EXPORT_DIALOG (dialog));
@@ -111,7 +129,7 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
    *   3. Path of XCF source
    *   4. Last path of any save to XCF
    *   5. Last Export path of any document
-   *   6. The default path (usually the OS 'Documents' path)
+   *   6. The default path, or the folder for pictures
    */
 
   dir_file = gimp_image_get_exported_file (image);
@@ -133,6 +151,12 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
   if (! dir_file)
     dir_file = g_object_get_data (G_OBJECT (file_dialog->gimp),
                                   GIMP_FILE_EXPORT_LAST_FILE_KEY);
+
+  /*  photos are looked for among the pictures  */
+  if (! dir_file && ! file_dialog->gimp->default_folder &&
+      g_get_user_special_dir (G_USER_DIRECTORY_PICTURES))
+    dir_file = pictures =
+      g_file_new_for_path (g_get_user_special_dir (G_USER_DIRECTORY_PICTURES));
 
   if (! dir_file)
     dir_file = gimp_file_dialog_get_default_folder (file_dialog);
@@ -170,6 +194,21 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
   if (! ext_file)
     ext_file = gimp_image_get_imported_file (image);
 
+  /*  the photos of phones and cameras come in types that others cannot open  */
+  if (ext_file && ! gimp_image_get_exported_file (image) &&
+      gimp_export_dialog_is_easy (dialog))
+    {
+      gchar *name = g_ascii_strdown (gimp_file_get_utf8_name (ext_file), -1);
+
+      if (! g_str_has_suffix (name, ".jpg")  &&
+          ! g_str_has_suffix (name, ".jpeg") &&
+          ! g_str_has_suffix (name, ".png")  &&
+          ! g_str_has_suffix (name, ".webp"))
+        ext_file = jpg = g_file_new_for_path ("photo.jpg");
+
+      g_free (name);
+    }
+
   if (! ext_file)
     ext_file = g_object_get_data (G_OBJECT (file_dialog->gimp),
                                   GIMP_FILE_EXPORT_LAST_FILE_KEY);
@@ -204,6 +243,31 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
       basename = g_path_get_basename (gimp_file_get_utf8_name (name_file));
     }
 
+  g_clear_object (&jpg);
+
+  /*  who only clicks on "Save" must not lose the photo as it was  */
+  if (gimp_export_dialog_is_easy (dialog) &&
+      ! gimp_image_get_exported_file (image) &&
+      gimp_image_get_imported_file (image))
+    {
+      gchar *original = g_path_get_basename (gimp_file_get_utf8_name (gimp_image_get_imported_file (image)));
+      gchar *dot      = strrchr (basename, '.');
+
+      if (dot && ! strcmp (original, basename))
+        {
+          gchar *stem = g_strndup (basename, dot - basename);
+          /*  the name of the changed copy of a photo, like "beach edited.jpg"  */
+          gchar *name = g_strdup_printf (_("%s edited"), stem);
+          gchar *full = g_strconcat (name, dot, NULL);
+
+          g_free (stem);
+          g_free (name);
+          g_free (basename);
+          basename = full;
+        }
+      g_free (original);
+    }
+
   if (g_file_query_file_type (dir_file, G_FILE_QUERY_INFO_NONE, NULL) ==
       G_FILE_TYPE_DIRECTORY)
     {
@@ -218,6 +282,8 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
                                                 parent_file, NULL);
       g_object_unref (parent_file);
     }
+
+  g_clear_object (&pictures);
 
   gtk_file_chooser_set_current_name (GTK_FILE_CHOOSER (dialog), basename);
 }

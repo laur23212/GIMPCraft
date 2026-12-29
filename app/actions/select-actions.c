@@ -52,6 +52,12 @@ static const GimpActionEntry select_actions[] =
     select_none_cmd_callback,
     GIMP_HELP_SELECTION_NONE },
 
+  { "select-reselect", GIMP_ICON_SELECTION,
+    NC_("select-action", "R_eselect"), NULL, { "<primary><shift>D", NULL },
+    NC_("select-action", "Bring the last selection back"),
+    select_reselect_cmd_callback,
+    GIMP_HELP_SELECTION_NONE },
+
   { "select-invert", GIMP_ICON_INVERT,
     NC_("select-action", "_Inverse"), NULL, { "<primary><shift>I", NULL },
     NC_("select-action", "Invert the selection"),
@@ -136,7 +142,7 @@ static const GimpActionEntry select_actions[] =
     GIMP_HELP_SELECTION_TO_CHANNEL },
 
   { "select-fill", GIMP_ICON_TOOL_BUCKET_FILL,
-    NC_("select-action", "_Fill Selection Outline..."), NULL, { "<shift>F5", NULL },
+    NC_("select-action", "_Fill Selection Outline..."), NULL, { "<shift>F5", "<shift>BackSpace", NULL },
     NC_("select-action", "Fill the selection outline"),
     select_fill_cmd_callback,
     GIMP_HELP_SELECTION_FILL },

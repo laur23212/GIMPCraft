@@ -69,45 +69,83 @@ enum
   RESPONSE_DELETE = 1
 };
 
-typedef struct
+/*  What someone wants to do with it, not how large the page is  */
+typedef enum
 {
-  const gchar *folder;
-  const gchar *label;
-} Category;
+  PURPOSE_ALL,
+  PURPOSE_CELEBRATE,
+  PURPOSE_PHOTOS,
+  PURPOSE_SELL,
+  PURPOSE_EVENT,
+  PURPOSE_SOCIAL,
+  PURPOSE_OWN
+} Purpose;
 
-/*  NULL as folder: all templates, "": those of the user  */
-static const Category categories[] =
+static const gchar * const purposes[] =
 {
-  { NULL,             N_("All") },
-  { "instagram-post", N_("Instagram post") },
-  { "story",          N_("Story") },
-  { "thumbnail",      N_("Video thumbnail") },
-  { "poster",         N_("Poster") },
-  { "sign",           N_("Sign") },
-  { "",               N_("My templates") }
+  N_("All"),
+  N_("Celebrate and thank"),
+  N_("Show my photos"),
+  N_("Sell and shop"),
+  N_("Announce an event"),
+  N_("Social media"),
+  N_("My templates")
 };
 
-/*  The names of the files, made readable. They are only here so that they get
- *  translated.
- */
-static const gchar * const template_names[] =
+typedef struct
 {
-  N_("Summer sale"), N_("Quote"),    N_("New product"),
-  N_("New video"),   N_("Questions"), N_("Opening"),
-  N_("Travel"),      N_("Tutorial"), N_("Comparison"),
-  N_("Live music"),  N_("Open day"), N_("Flea market"),
-  N_("Business day"),
-  N_("Cooking workshop"),
-  N_("Health forum"),
-  N_("Leadership workshop"),
-  N_("Marketing conference"),
-  N_("Online conference"),
-  N_("Open school"),
-  N_("Photography workshop"),
-  N_("Wellness day"),
-  N_("Wifi cafe"),
-  N_("Wifi classic"),
-  N_("Wifi night")
+  const gchar *path;      /*  without the extension  */
+  const gchar *name;
+  const gchar *format;
+  Purpose      purpose;
+} Design;
+
+/*  in the order in which they are shown  */
+static const Design designs[] =
+{
+  { "card/birthday-invitation", N_("Birthday invitation"), N_("A5 card"), PURPOSE_CELEBRATE },
+  { "card/wedding-invitation", N_("Wedding invitation"), N_("A5 card"), PURPOSE_CELEBRATE },
+  { "card/save-the-date", N_("Save the date"), N_("A5 card"), PURPOSE_CELEBRATE },
+  { "card/wedding-thank-you", N_("Wedding thank you"), N_("A6 card"), PURPOSE_CELEBRATE },
+  { "card/wedding-menu", N_("Wedding menu"), N_("Tall card"), PURPOSE_CELEBRATE },
+  { "collage/love-story", N_("Love story"), N_("Photos and a title"), PURPOSE_CELEBRATE },
+  { "card/thank-you", N_("Thank you"), N_("A6 card"), PURPOSE_CELEBRATE },
+  { "card/christmas-card", N_("Christmas card"), N_("A5 card"), PURPOSE_CELEBRATE },
+  { "collage/two-photos", N_("Two photos"), N_("Square"), PURPOSE_PHOTOS },
+  { "collage/four-photos", N_("Four photos"), N_("Square"), PURPOSE_PHOTOS },
+  { "collage/six-photos", N_("Six photos"), N_("Wide"), PURPOSE_PHOTOS },
+  { "collage/before-and-after", N_("Before and after"), N_("Square"), PURPOSE_PHOTOS },
+  { "collage/photo-wall", N_("Photo wall"), N_("Wide"), PURPOSE_PHOTOS },
+  { "business/for-sale", N_("For sale"), N_("A4 page"), PURPOSE_SELL },
+  { "business/price-list", N_("Price list"), N_("A4 page"), PURPOSE_SELL },
+  { "business/business-card", N_("Business card"), N_("Small card"), PURPOSE_SELL },
+  { "instagram-post/summer-sale", N_("Summer sale"), N_("Instagram post"), PURPOSE_SELL },
+  { "instagram-post/new-product", N_("New product"), N_("Instagram post"), PURPOSE_SELL },
+  { "sign/wifi-cafe", N_("Wifi cafe"), N_("Sign"), PURPOSE_SELL },
+  { "sign/wifi-classic", N_("Wifi classic"), N_("Sign"), PURPOSE_SELL },
+  { "sign/wifi-night", N_("Wifi night"), N_("Sign"), PURPOSE_SELL },
+  { "poster/flea-market", N_("Flea market"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/live-music", N_("Live music"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/open-day", N_("Open day"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/business-day", N_("Business day"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/open-school", N_("Open school"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/wellness-day", N_("Wellness day"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/cooking-workshop", N_("Cooking workshop"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/leadership-workshop",
+    N_("Leadership workshop"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/photography-workshop",
+    N_("Photography workshop"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/health-forum", N_("Health forum"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/marketing-conference",
+    N_("Marketing conference"), N_("Poster"), PURPOSE_EVENT },
+  { "poster/online-conference", N_("Online conference"), N_("Poster"), PURPOSE_EVENT },
+  { "instagram-post/quote", N_("Quote"), N_("Instagram post"), PURPOSE_SOCIAL },
+  { "story/new-video", N_("New video"), N_("Story"), PURPOSE_SOCIAL },
+  { "story/questions", N_("Questions"), N_("Story"), PURPOSE_SOCIAL },
+  { "story/opening", N_("Opening"), N_("Story"), PURPOSE_SOCIAL },
+  { "thumbnail/travel", N_("Travel"), N_("Video thumbnail"), PURPOSE_SOCIAL },
+  { "thumbnail/tutorial", N_("Tutorial"), N_("Video thumbnail"), PURPOSE_SOCIAL },
+  { "thumbnail/comparison", N_("Comparison"), N_("Video thumbnail"), PURPOSE_SOCIAL }
 };
 
 typedef struct
@@ -338,7 +376,7 @@ template_gallery_dialog_new (GimpContext *context)
 
   gallery->search = gtk_search_entry_new ();
   gtk_entry_set_placeholder_text (GTK_ENTRY (gallery->search),
-                                  _("Search templates"));
+                                  _("Search, for example: birthday, poster, menu"));
   gtk_box_pack_start (GTK_BOX (main_vbox), gallery->search, FALSE, FALSE, 0);
   g_signal_connect_swapped (gallery->search, "search-changed",
                             G_CALLBACK (template_gallery_filter),
@@ -355,9 +393,9 @@ template_gallery_dialog_new (GimpContext *context)
   gtk_widget_set_size_request (gallery->list, 150, -1);
   gtk_box_pack_start (GTK_BOX (hbox), gallery->list, FALSE, FALSE, 0);
 
-  for (i = 0; i < G_N_ELEMENTS (categories); i++)
+  for (i = 0; i < G_N_ELEMENTS (purposes); i++)
     {
-      label = gtk_label_new (gettext (categories[i].label));
+      label = gtk_label_new (gettext (purposes[i]));
       gtk_label_set_xalign (GTK_LABEL (label), 0.0);
       g_object_set (label,
                     "margin-start",  12,
@@ -514,7 +552,7 @@ static void
 template_gallery_add (TemplateGallery *gallery,
                       GFile           *file,
                       GFile           *preview,
-                      const gchar     *folder)
+                      const Design    *design)
 {
   GtkWidget *vbox;
   GtkWidget *image;
@@ -523,26 +561,11 @@ template_gallery_add (TemplateGallery *gallery,
   GdkPixbuf *pixbuf;
   gchar     *basename = g_file_get_basename (file);
   gchar     *name;
+  gchar     *text;
   gint       scale    = gtk_widget_get_scale_factor (gallery->dialog);
 
-  name = get_readable_name (basename);
+  name = design ? g_strdup (gettext (design->name)) : get_readable_name (basename);
   g_free (basename);
-
-  if (*folder)
-    {
-      gint i;
-
-      g_strdelimit (name, "-", ' ');
-      *name = g_ascii_toupper (*name);
-
-      for (i = 0; i < G_N_ELEMENTS (template_names); i++)
-        if (! strcmp (name, template_names[i]))
-          {
-            g_free (name);
-            name = g_strdup (gettext (template_names[i]));
-            break;
-          }
-    }
 
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
   gtk_container_set_border_width (GTK_CONTAINER (vbox), 6);
@@ -574,15 +597,36 @@ template_gallery_add (TemplateGallery *gallery,
   gtk_label_set_max_width_chars (GTK_LABEL (label), 18);
   gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
 
+  if (design)
+    {
+      label = gtk_label_new (gettext (design->format));
+      gtk_style_context_add_class (gtk_widget_get_style_context (label),
+                                   "dim-label");
+      gimp_label_set_attributes (GTK_LABEL (label),
+                                 PANGO_ATTR_SCALE, PANGO_SCALE_SMALL,
+                                 -1);
+      gtk_widget_set_margin_top (label, -4);
+      gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+    }
+
   gtk_container_add (GTK_CONTAINER (gallery->flow), vbox);
   child = gtk_widget_get_parent (vbox);
 
   g_object_set_data_full (G_OBJECT (child), "file", g_object_ref (file),
                           g_object_unref);
-  g_object_set_data_full (G_OBJECT (child), "folder", g_strdup (folder),
-                          g_free);
+  g_object_set_data (G_OBJECT (child), "purpose",
+                     GINT_TO_POINTER (design ? design->purpose : PURPOSE_OWN));
+
+  /*  what the search looks at  */
+  if (design)
+    text = g_strjoin (" ", name, gettext (design->format),
+                      gettext (purposes[design->purpose]), NULL);
+  else
+    text = g_strdup (name);
+
   g_object_set_data_full (G_OBJECT (child), "name",
-                          g_utf8_casefold (name, -1), g_free);
+                          g_utf8_casefold (text, -1), g_free);
+  g_free (text);
 
   gtk_widget_show_all (child);
 
@@ -597,16 +641,18 @@ compare_names (gconstpointer a,
 }
 
 static void
-template_gallery_add_folder (TemplateGallery *gallery,
-                             GFile           *dir,
-                             const gchar     *folder)
+template_gallery_add_own (TemplateGallery *gallery)
 {
+  GFile     *dir     = get_user_dir ();
   GDir      *entries = g_dir_open (g_file_peek_path (dir), 0, NULL);
   GPtrArray *names;
   gint       i;
 
   if (! entries)
-    return;
+    {
+      g_object_unref (dir);
+      return;
+    }
 
   names = g_ptr_array_new_with_free_func (g_free);
 
@@ -629,32 +675,21 @@ template_gallery_add_folder (TemplateGallery *gallery,
       const gchar *name = g_ptr_array_index (names, i);
       GFile       *file = g_file_get_child (dir, name);
       GFile       *preview;
-      gchar       *preview_name;
-
-      if (*folder)
-        {
-          gchar *base = get_readable_name (name);
-
-          preview_name = g_strconcat (base, ".png", NULL);
-          g_free (base);
-        }
-      else
-        {
-          preview_name = g_strconcat (name, ".png", NULL);
-        }
+      gchar       *preview_name = g_strconcat (name, ".png", NULL);
 
       preview = g_file_get_child (dir, preview_name);
       g_free (preview_name);
 
       if (g_file_query_file_type (file, G_FILE_QUERY_INFO_NONE,
                                   NULL) == G_FILE_TYPE_REGULAR)
-        template_gallery_add (gallery, file, preview, folder);
+        template_gallery_add (gallery, file, preview, NULL);
 
       g_object_unref (preview);
       g_object_unref (file);
     }
 
   g_ptr_array_unref (names);
+  g_object_unref (dir);
 }
 
 static void
@@ -665,21 +700,25 @@ template_gallery_reload (TemplateGallery *gallery)
   gtk_container_foreach (GTK_CONTAINER (gallery->flow),
                          (GtkCallback) gtk_widget_destroy, NULL);
 
-  for (i = 0; i < G_N_ELEMENTS (categories); i++)
+  /*  the own ones first: who made them wants to find them again  */
+  template_gallery_add_own (gallery);
+
+  for (i = 0; i < G_N_ELEMENTS (designs); i++)
     {
-      const gchar *folder = categories[i].folder;
-      GFile       *dir;
+      gchar *path    = g_strconcat (TEMPLATES_DIR "/", designs[i].path, ".xcf", NULL);
+      GFile *file    = gimp_data_directory_file (path, NULL);
+      GFile *preview;
 
-      if (! folder)
-        continue;
+      g_free (path);
+      path    = g_strconcat (TEMPLATES_DIR "/", designs[i].path, ".png", NULL);
+      preview = gimp_data_directory_file (path, NULL);
+      g_free (path);
 
-      if (*folder)
-        dir = gimp_data_directory_file (TEMPLATES_DIR, folder, NULL);
-      else
-        dir = get_user_dir ();
+      if (g_file_query_exists (file, NULL))
+        template_gallery_add (gallery, file, preview, &designs[i]);
 
-      template_gallery_add_folder (gallery, dir, folder);
-      g_object_unref (dir);
+      g_object_unref (preview);
+      g_object_unref (file);
     }
 
   gtk_flow_box_invalidate_filter (GTK_FLOW_BOX (gallery->flow));
@@ -698,9 +737,9 @@ template_gallery_is_visible (GtkFlowBoxChild *child,
 {
   TemplateGallery *gallery = data;
   GtkListBoxRow   *row     = gtk_list_box_get_selected_row (GTK_LIST_BOX (gallery->list));
-  const gchar     *folder  = g_object_get_data (G_OBJECT (child), "folder");
+  Purpose          purpose = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (child), "purpose"));
   const gchar     *name    = g_object_get_data (G_OBJECT (child), "name");
-  const gchar     *wanted  = NULL;
+  Purpose          wanted  = PURPOSE_ALL;
   gchar           *text;
   gboolean         visible;
 
@@ -709,9 +748,9 @@ template_gallery_is_visible (GtkFlowBoxChild *child,
     return FALSE;
 
   if (row)
-    wanted = categories[gtk_list_box_row_get_index (row)].folder;
+    wanted = gtk_list_box_row_get_index (row);
 
-  if (wanted && g_strcmp0 (wanted, folder) != 0)
+  if (wanted != PURPOSE_ALL && wanted != purpose)
     return FALSE;
 
   text = g_utf8_casefold (gtk_entry_get_text (GTK_ENTRY (gallery->search)), -1);
@@ -739,9 +778,6 @@ template_gallery_selected (GtkFlowBox      *flow,
                            TemplateGallery *gallery)
 {
   GtkFlowBoxChild *child = template_gallery_get_selected (gallery);
-  const gchar     *folder;
-
-  folder = child ? g_object_get_data (G_OBJECT (child), "folder") : NULL;
 
   gtk_dialog_set_response_sensitive (GTK_DIALOG (gallery->dialog),
                                      GTK_RESPONSE_OK, child != NULL);
@@ -749,7 +785,9 @@ template_gallery_selected (GtkFlowBox      *flow,
   /*  only the own ones can be deleted  */
   gtk_widget_set_visible (gtk_dialog_get_widget_for_response (GTK_DIALOG (gallery->dialog),
                                                               RESPONSE_DELETE),
-                          folder && ! *folder);
+                          child &&
+                          GPOINTER_TO_INT (g_object_get_data (G_OBJECT (child),
+                                                              "purpose")) == PURPOSE_OWN);
 }
 
 /*  Escape clears the search first, and closes the dialog after that  */
@@ -906,7 +944,7 @@ template_gallery_import (TemplateGallery *gallery,
               gtk_entry_set_text (GTK_ENTRY (gallery->search), "");
               gtk_list_box_select_row (GTK_LIST_BOX (gallery->list),
                                        gtk_list_box_get_row_at_index (GTK_LIST_BOX (gallery->list),
-                                                                      G_N_ELEMENTS (categories) - 1));
+                                                                      PURPOSE_OWN));
             }
           else
             {

@@ -20,7 +20,9 @@
  * exports: gimp_easy_stickers_new()
  * used_by: app/display/gimpeasypanel.c
  * related: gimpeasystickers-data.h — the drawings, made by
- *          tools/generate-stickers.mjs from those of the Android version
+ *          tools/generate-stickers.mjs from those of the Android version,
+ *          gimpeasystickers-craft.h — the papercraft and hand-drawn ones, made
+ *          by tools/generate-craft-stickers.py
  * rules:   A sticker is a layer like any other. It is drawn as large as it is
  *          needed, and can be moved, resized and turned right away.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | stickers | created
@@ -36,6 +38,7 @@
 #include "libgimpbase/gimpbase.h"
 
 #include "display-types.h"
+#include "tools/tools-types.h"
 
 #include "core/gimp.h"
 #include "core/gimpcontext.h"
@@ -46,6 +49,8 @@
 #include "core/gimplayer.h"
 #include "core/gimplayer-new.h"
 #include "core/gimptoolinfo.h"
+
+#include "tools/tool_manager.h"
 
 #include "gimpeasystickers.h"
 #include "gimpeasywidgets.h"
@@ -66,6 +71,7 @@ typedef struct
 } Sticker;
 
 #include "gimpeasystickers-data.h"
+#include "gimpeasystickers-craft.h"
 
 
 static const struct
@@ -77,8 +83,12 @@ static const struct
 }
 groups[] =
 {
+  { N_("Weddings and love"), wedding, G_N_ELEMENTS (wedding), 0.34 },
+  { N_("Papercraft"),    paper,    G_N_ELEMENTS (paper),    0.32 },
+  { N_("Hand drawn"),    doodles,  G_N_ELEMENTS (doodles),  0.32 },
+  { N_("White pen"),     pen,      G_N_ELEMENTS (pen),      0.40 },
   { N_("Word balloons"), balloons, G_N_ELEMENTS (balloons), 0.45 },
-  { N_("Stickers"),      stickers, G_N_ELEMENTS (stickers), 0.25 },
+  { N_("More stickers"), stickers, G_N_ELEMENTS (stickers), 0.25 },
   { N_("Props"),         props,    G_N_ELEMENTS (props),    0.35 }
 };
 
@@ -109,6 +119,44 @@ easy_sticker_render (const Sticker *sticker,
   return pixbuf;
 }
 
+/*  Without the empty space around it, so that the handles are at its edges  */
+static GdkPixbuf *
+easy_sticker_trim (GdkPixbuf *pixbuf)
+{
+  const guchar *pixels = gdk_pixbuf_read_pixels (pixbuf);
+  gint          stride = gdk_pixbuf_get_rowstride (pixbuf);
+  gint          width  = gdk_pixbuf_get_width (pixbuf);
+  gint          height = gdk_pixbuf_get_height (pixbuf);
+  gint          x1 = width, y1 = height, x2 = -1, y2 = -1;
+  gint          x, y;
+  GdkPixbuf    *part;
+
+  if (! gdk_pixbuf_get_has_alpha (pixbuf))
+    return pixbuf;
+
+  for (y = 0; y < height; y++)
+    for (x = 0; x < width; x++)
+      if (pixels[(gsize) y * stride + 4 * x + 3] > 0)
+        {
+          x1 = MIN (x1, x);
+          x2 = MAX (x2, x);
+          y1 = MIN (y1, y);
+          y2 = MAX (y2, y);
+        }
+
+  if (x2 < 0)
+    return pixbuf;
+
+  part = gdk_pixbuf_new_subpixbuf (pixbuf, x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+  g_object_unref (pixbuf);
+
+  /*  a copy, its rows are next to each other  */
+  pixbuf = gdk_pixbuf_copy (part);
+  g_object_unref (part);
+
+  return pixbuf;
+}
+
 static void
 easy_sticker_clicked (GtkWidget   *button,
                       GimpContext *context)
@@ -122,17 +170,38 @@ easy_sticker_clicked (GtkWidget   *button,
   GdkPixbuf     *pixbuf;
   GList         *layers;
   gdouble        size;
+  gint64         now     = g_get_monotonic_time () / 1000;
+  gint64        *last    = g_object_get_data (G_OBJECT (button), "last-click");
+  gint           quick;
 
   if (! image)
     return;
 
+  /*  a double-click is meant as one: two of them exactly on top of each other
+   *  look like one, until it is moved
+   */
+  g_object_get (gtk_widget_get_settings (button),
+                "gtk-double-click-time", &quick, NULL);
+  if (last && now - *last < quick)
+    return;
+
+  last  = g_new (gint64, 1);
+  *last = now;
+  g_object_set_data_full (G_OBJECT (button), "last-click", last, g_free);
+
   size   = groups[group].size * MIN (gimp_image_get_width  (image),
                                      gimp_image_get_height (image));
   size   = MAX (size, 24.0);
+
+  /*  paper in a large photo takes a second  */
+  gimp_set_busy (context->gimp);
   pixbuf = easy_sticker_render (sticker, (gint) size, -1);
+  gimp_unset_busy (context->gimp);
 
   if (! pixbuf)
     return;
+
+  pixbuf = easy_sticker_trim (pixbuf);
 
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Add Sticker"));
@@ -158,9 +227,24 @@ easy_sticker_clicked (GtkWidget   *button,
   gimp_image_set_selected_layers (image, layers);
   g_list_free (layers);
 
-  tool = gimp_get_tool_info (context->gimp, "gimp-unified-transform-tool");
+  /*  it has handles there, and what is clicked next is not turned or pushed
+   *  away
+   */
+  tool = gimp_get_tool_info (context->gimp, "gimp-move-tool");
   if (tool)
-    gimp_context_set_tool (context, tool);
+    {
+      g_object_set (tool->tool_options, "move-current", FALSE, NULL);
+      gimp_context_set_tool (context, tool);
+    }
+
+  /*  its handles are seen at once, not when the mouse comes  */
+  if (gimp_context_get_display (context))
+    {
+      GimpCoords coords = GIMP_COORDS_DEFAULT_VALUES;
+
+      tool_manager_oper_update_active (context->gimp, &coords, 0, TRUE,
+                                       gimp_context_get_display (context));
+    }
 
   gimp_image_flush (image);
 }

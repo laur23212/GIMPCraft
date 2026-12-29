@@ -37,6 +37,9 @@ static gboolean  gimp_unique_dbus_open  (const gchar **filenames,
                                          gboolean      as_new);
 static gboolean  gimp_unique_dbus_batch_run (const gchar  *batch_interpreter,
                                              const gchar **batch_commands);
+#ifndef GIMP_CONSOLE_COMPILATION
+static gboolean  gimp_unique_dbus_wait  (void);
+#endif
 #elif defined(G_OS_WIN32)
 static gboolean  gimp_unique_win32_open (const gchar **filenames,
                                          gboolean      as_new);
@@ -177,6 +180,100 @@ gimp_unique_win32_open (const gchar **filenames,
 
 #elif !defined(PLATFORM_OSX)
 
+#ifndef GIMP_CONSOLE_COMPILATION
+
+/*  A start takes some seconds, and only at the end of them the program can be
+ *  asked to open something. Who clicks again in the meantime must not get a
+ *  second one. So the first one takes this name right away, and keeps it until
+ *  it quits.
+ */
+#define STARTING_NAME   GIMP_DBUS_SERVICE_NAME ".Starting"
+
+#define WAIT_INTERVAL   (G_USEC_PER_SEC / 10)
+#define WAIT_PATIENCE   (120 * G_USEC_PER_SEC)
+
+/*  in milliseconds. It can be busy for longer than the usual 25 seconds  */
+#define CALL_PATIENCE   120000
+
+static gboolean
+gimp_unique_dbus_has_owner (GDBusConnection *connection,
+                            const gchar     *name)
+{
+  GVariant *result;
+  gboolean  has_owner = FALSE;
+
+  result = g_dbus_connection_call_sync (connection,
+                                        "org.freedesktop.DBus",
+                                        "/org/freedesktop/DBus",
+                                        "org.freedesktop.DBus",
+                                        "NameHasOwner",
+                                        g_variant_new ("(s)", name),
+                                        G_VARIANT_TYPE ("(b)"),
+                                        G_DBUS_CALL_FLAGS_NONE,
+                                        -1, NULL, NULL);
+
+  if (result)
+    {
+      g_variant_get (result, "(b)", &has_owner);
+      g_variant_unref (result);
+    }
+
+  return has_owner;
+}
+
+/*  Returns TRUE when another one runs and can be talked to, and FALSE when this
+ *  one is the first.
+ */
+static gboolean
+gimp_unique_dbus_wait (void)
+{
+  /*  the name is lost with the connection, so that one is kept  */
+  static GDBusConnection *connection = NULL;
+  gint64                  start      = g_get_monotonic_time ();
+
+  if (! connection)
+    connection = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+
+  if (! connection)
+    return FALSE;
+
+  while (! gimp_unique_dbus_has_owner (connection, GIMP_DBUS_SERVICE_NAME))
+    {
+      GVariant *result;
+      guint32   reply = 0;
+
+      /*  4: do not wait in a queue for it  */
+      result = g_dbus_connection_call_sync (connection,
+                                            "org.freedesktop.DBus",
+                                            "/org/freedesktop/DBus",
+                                            "org.freedesktop.DBus",
+                                            "RequestName",
+                                            g_variant_new ("(su)",
+                                                           STARTING_NAME, 4),
+                                            G_VARIANT_TYPE ("(u)"),
+                                            G_DBUS_CALL_FLAGS_NONE,
+                                            -1, NULL, NULL);
+
+      /*  not allowed, for example in a sandbox  */
+      if (! result)
+        return FALSE;
+
+      g_variant_get (result, "(u)", &reply);
+      g_variant_unref (result);
+
+      /*  3: another one has it  */
+      if (reply != 3 ||
+          g_get_monotonic_time () - start > WAIT_PATIENCE)
+        return FALSE;
+
+      g_usleep (WAIT_INTERVAL);
+    }
+
+  return TRUE;
+}
+
+#endif
+
 static gboolean
 gimp_unique_dbus_open (const gchar **filenames,
                        gboolean      as_new)
@@ -185,6 +282,9 @@ gimp_unique_dbus_open (const gchar **filenames,
 
   GDBusConnection *connection;
   GError          *error = NULL;
+
+  if (! gimp_unique_dbus_wait ())
+    return FALSE;
 
   connection = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, &error);
 
@@ -231,7 +331,7 @@ gimp_unique_dbus_open (const gchar **filenames,
                                                                        uri),
                                                         NULL,
                                                         G_DBUS_CALL_FLAGS_NO_AUTO_START,
-                                                        -1,
+                                                        CALL_PATIENCE,
                                                         NULL, NULL);
 
                   g_free (uri);
@@ -264,7 +364,7 @@ gimp_unique_dbus_open (const gchar **filenames,
                                                 NULL,
                                                 NULL,
                                                 G_DBUS_CALL_FLAGS_NO_AUTO_START,
-                                                -1,
+                                                CALL_PATIENCE,
                                                 NULL, NULL);
           if (result)
             g_variant_unref (result);

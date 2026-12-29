@@ -84,7 +84,41 @@ static const gchar *titles[GIMP_PHOTO_N_LOOKS + 1] =
   NC_("photo-look", "Black & white"),
   NC_("photo-look", "Lomo"),
   NC_("photo-look", "Cross process"),
-  NC_("photo-look", "Matte")
+  NC_("photo-look", "Matte"),
+  NC_("photo-look", "Cinema"),
+  NC_("photo-look", "Summer"),
+  NC_("photo-look", "Autumn"),
+  NC_("photo-look", "Winter"),
+  NC_("photo-look", "Moonlight"),
+  NC_("photo-look", "Forest"),
+  NC_("photo-look", "Peach"),
+  NC_("photo-look", "Instant photo"),
+  NC_("photo-look", "Vivid"),
+  NC_("photo-look", "Nightlife"),
+  NC_("photo-look", "Sepia"),
+  NC_("photo-look", "Blueprint"),
+  NC_("photo-look", "Noir"),
+  NC_("photo-look", "Silver"),
+  NC_("photo-look", "White dress"),
+  NC_("photo-look", "Light and airy"),
+  NC_("photo-look", "Blush"),
+  NC_("photo-look", "Champagne"),
+  NC_("photo-look", "Fine art"),
+  NC_("photo-look", "Candlelight")
+};
+
+/*  as they are shown  */
+static const struct
+{
+  const gchar *title;
+  gint         first;      /*  numbers of buttons  */
+  gint         last;
+}
+groups[] =
+{
+  { NULL,                         0, GIMP_PHOTO_LOOK_LIGHT_LEAK + 1 },
+  { N_("Weddings and couples"),   GIMP_PHOTO_LOOK_DRESS + 1, GIMP_PHOTO_N_LOOKS },
+  { N_("More looks"),             GIMP_PHOTO_LOOK_FILM + 1,  GIMP_PHOTO_LOOK_SILVER + 1 }
 };
 
 
@@ -311,7 +345,7 @@ gimp_easy_looks_new (GimpContext *context)
 {
   EasyLooks *looks;
   GtkWidget *grid;
-  gint       i;
+  gint       g, i;
 
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
 
@@ -322,38 +356,49 @@ gimp_easy_looks_new (GimpContext *context)
   g_object_set_data_full (G_OBJECT (looks->box), "gimp-easy-looks", looks,
                           (GDestroyNotify) easy_looks_free);
 
-  grid = gtk_grid_new ();
-  gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
-  gtk_grid_set_column_spacing (GTK_GRID (grid), 2);
-  gtk_grid_set_row_spacing (GTK_GRID (grid), 2);
-  gtk_box_pack_start (GTK_BOX (looks->box), grid, FALSE, FALSE, 0);
-
-  for (i = 0; i <= GIMP_PHOTO_N_LOOKS; i++)
+  for (g = 0; g < G_N_ELEMENTS (groups); g++)
     {
-      GtkWidget *button = gtk_toggle_button_new ();
-      GtkWidget *vbox   = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
-      GtkWidget *label  = gtk_label_new (get_title (i));
+      if (groups[g].title)
+        gtk_box_pack_start (GTK_BOX (looks->box),
+                            gimp_easy_label_new (gettext (groups[g].title),
+                                                 "heading"),
+                            FALSE, FALSE, 0);
 
-      gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
-      gtk_widget_set_focus_on_click (button, FALSE);
-      gtk_widget_set_tooltip_text (button, get_title (i));
-      gtk_style_context_add_class (gtk_widget_get_style_context (button),
-                                   "thumb");
-      gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
-      gtk_label_set_max_width_chars (GTK_LABEL (label), 9);
+      grid = gtk_grid_new ();
+      gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
+      gtk_grid_set_column_spacing (GTK_GRID (grid), 2);
+      gtk_grid_set_row_spacing (GTK_GRID (grid), 2);
+      gtk_box_pack_start (GTK_BOX (looks->box), grid, FALSE, FALSE, 0);
 
-      looks->buttons[i]  = button;
-      looks->previews[i] = gtk_image_new ();
-      gtk_widget_set_size_request (looks->previews[i], PREVIEW_SIZE, PREVIEW_SIZE);
+      for (i = groups[g].first; i <= groups[g].last; i++)
+        {
+          GtkWidget *button = gtk_toggle_button_new ();
+          GtkWidget *vbox   = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+          GtkWidget *label  = gtk_label_new (get_title (i));
 
-      gtk_box_pack_start (GTK_BOX (vbox), looks->previews[i], FALSE, FALSE, 0);
-      gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
-      gtk_container_add (GTK_CONTAINER (button), vbox);
-      gtk_grid_attach (GTK_GRID (grid), button, i % COLUMNS, i / COLUMNS, 1, 1);
+          gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+          gtk_widget_set_focus_on_click (button, FALSE);
+          gtk_widget_set_tooltip_text (button, get_title (i));
+          gtk_style_context_add_class (gtk_widget_get_style_context (button),
+                                       "thumb");
+          gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+          gtk_label_set_max_width_chars (GTK_LABEL (label), 9);
 
-      g_signal_connect (button, "toggled",
-                        G_CALLBACK (easy_looks_toggled),
-                        looks);
+          looks->buttons[i]  = button;
+          looks->previews[i] = gtk_image_new ();
+          gtk_widget_set_size_request (looks->previews[i], PREVIEW_SIZE, PREVIEW_SIZE);
+
+          gtk_box_pack_start (GTK_BOX (vbox), looks->previews[i], FALSE, FALSE, 0);
+          gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+          gtk_container_add (GTK_CONTAINER (button), vbox);
+          gtk_grid_attach (GTK_GRID (grid), button,
+                           (i - groups[g].first) % COLUMNS,
+                           (i - groups[g].first) / COLUMNS, 1, 1);
+
+          g_signal_connect (button, "toggled",
+                            G_CALLBACK (easy_looks_toggled),
+                            looks);
+        }
     }
 
   looks->strength = gimp_easy_slider_new (_("How much"), 0.0, 1.0,

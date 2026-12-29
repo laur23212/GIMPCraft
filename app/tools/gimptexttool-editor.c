@@ -31,6 +31,8 @@
 
 #include "tools-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpdatafactory.h"
 #include "core/gimpimage.h"
@@ -55,6 +57,7 @@
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-text-click.h"
 #include "display/gimpdisplayshell-transform.h"
 
 #include "gimptextoptions.h"
@@ -187,6 +190,15 @@ gimp_text_tool_editor_finalize (GimpTextTool *text_tool)
   gimp_text_tool_destroy_im_context (text_tool);
 }
 
+static gboolean
+gimp_text_tool_editor_is_easy (GimpTextTool *text_tool)
+{
+  Gimp          *gimp   = GIMP_CONTEXT (GIMP_TEXT_TOOL_GET_OPTIONS (text_tool))->gimp;
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (gimp->config);
+
+  return config->single_window_mode && config->easy_layout;
+}
+
 void
 gimp_text_tool_editor_start (GimpTextTool *text_tool)
 {
@@ -293,7 +305,12 @@ gimp_text_tool_editor_start (GimpTextTool *text_tool)
     }
 
   gimp_text_tool_editor_position (text_tool);
-  if (options->show_on_canvas)
+
+  /*  In Easy Mode the bar above the picture has all of it, and what is next to
+   *  the words can be seen
+   */
+  if (options->show_on_canvas &&
+      ! gimp_text_tool_editor_is_easy (text_tool))
     gtk_widget_set_visible (text_tool->style_overlay, TRUE);
 }
 
@@ -344,10 +361,34 @@ gimp_text_tool_editor_position (GimpTextTool *text_tool)
                                                    text_tool->style_overlay);
           gimp_overlay_child_set_relative_to_shell (child_overlay, FALSE);
 
-          gimp_display_shell_move_overlay (shell,
-                                           text_tool->style_overlay,
-                                           x, y, GIMP_HANDLE_ANCHOR_SOUTH_WEST,
-                                           4, 12);
+          {
+            gdouble screen_x, screen_y;
+            gdouble y2;
+
+            gimp_display_shell_transform_xy_f (shell, x, y,
+                                               &screen_x, &screen_y);
+
+            /*  with no room above, it goes below the words, not on them  */
+            /*  not yet measured the first time: it has two rows  */
+            if (screen_y < MAX (requisition.height, 80) + 16)
+              {
+                g_object_get (text_tool->widget, "y2", &y2, NULL);
+
+                gimp_display_shell_move_overlay (shell,
+                                                 text_tool->style_overlay,
+                                                 x, y2,
+                                                 GIMP_HANDLE_ANCHOR_NORTH_WEST,
+                                                 4, 12);
+              }
+            else
+              {
+                gimp_display_shell_move_overlay (shell,
+                                                 text_tool->style_overlay,
+                                                 x, y,
+                                                 GIMP_HANDLE_ANCHOR_SOUTH_WEST,
+                                                 4, 12);
+              }
+          }
         }
 
 
@@ -593,6 +634,10 @@ gimp_text_tool_editor_key_press (GimpTextTool *text_tool,
     case GDK_KEY_Return:
     case GDK_KEY_KP_Enter:
     case GDK_KEY_ISO_Enter:
+      if ((kevent->state & gimp_get_all_modifiers_mask ()) == primary_mask &&
+          gimp_display_shell_text_done (shell))
+        break;
+
       gimp_text_tool_reset_im_context (text_tool);
       gimp_text_tool_enter_text (text_tool, "\n");
       break;
@@ -605,8 +650,10 @@ gimp_text_tool_editor_key_press (GimpTextTool *text_tool,
       break;
 
     case GDK_KEY_Escape:
-      gimp_tool_control (GIMP_TOOL (text_tool), GIMP_TOOL_ACTION_HALT,
-                         GIMP_TOOL (text_tool)->display);
+      /*  after a click on a text, back to the box around it  */
+      if (! gimp_display_shell_text_done (shell))
+        gimp_tool_control (GIMP_TOOL (text_tool), GIMP_TOOL_ACTION_HALT,
+                           GIMP_TOOL (text_tool)->display);
       break;
 
     case GDK_KEY_b:
@@ -1530,7 +1577,8 @@ gimp_text_tool_options_notify (GimpTextOptions *options,
       gtk_widget_set_visible (text_tool->style_editor,
                               options->show_on_canvas);
       gtk_widget_set_visible (text_tool->style_overlay,
-                              options->show_on_canvas);
+                              options->show_on_canvas &&
+                              ! gimp_text_tool_editor_is_easy (text_tool));
     }
 }
 

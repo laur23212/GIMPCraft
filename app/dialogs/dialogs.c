@@ -292,6 +292,8 @@ static const GimpDialogFactoryEntry entries[] =
             dialogs_update_get,             TRUE, FALSE, FALSE),
   TOPLEVEL ("gimp-optional-features-dialog",
             dialogs_optional_features_get,  TRUE, FALSE, FALSE),
+  TOPLEVEL ("gimp-steps-dialog",
+            dialogs_steps_get,              TRUE, FALSE, FALSE),
   TOPLEVEL ("gimp-reimagine-dialog",
             dialogs_reimagine_get,          TRUE, FALSE, FALSE),
   TOPLEVEL ("gimp-action-search-dialog",

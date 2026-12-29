@@ -217,6 +217,15 @@ gimp_user_install_new (GObject  *gimp,
   return install;
 }
 
+/*  TRUE when settings of an older version are taken over  */
+gboolean
+gimp_user_install_is_migration (GimpUserInstall *install)
+{
+  g_return_val_if_fail (install != NULL, FALSE);
+
+  return install->migrate;
+}
+
 gboolean
 gimp_user_install_run (GimpUserInstall *install,
                        gint             scale_factor)

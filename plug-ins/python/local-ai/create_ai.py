@@ -224,6 +224,7 @@ class Window(window_parts.Parts):
 
         def typed(_buffer):
             hint.set_visible(buffer.get_char_count() == 0)
+            frame.get_style_context().remove_class('create-missing')
             if not self.occasion_chosen:            # what they write says what it is for
                 self._show_occasion(occasions.recognize(self._brief_text()) or '')
             self._update_ask()
@@ -316,7 +317,6 @@ class Window(window_parts.Parts):
     def _update_ask(self):
         if self.stack.get_visible_child_name() == 'ask':
             self._say('')
-        self.create_button.set_sensitive(bool(self._brief_text() or self.own))
 
     # ---- Which AI -----------------------------------------------------------
 
@@ -657,7 +657,10 @@ class Window(window_parts.Parts):
     # ---- Making a design ----------------------------------------------------
 
     def _create(self):
-        if not self._brief_text() and not self.own:
+        if not self._brief_text() and not self.own:     # a gray button would not say what is missing
+            self._say(_("First write here what it is for. A few words are enough, like: birthday of Maria, Saturday, 4 pm"))
+            self.text.get_parent().get_style_context().add_class('create-missing')
+            self.text.grab_focus()
             return
         choice = self.settings.get('ai')
         if choice == 'assistant':

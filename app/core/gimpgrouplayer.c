@@ -43,6 +43,7 @@
 #include "gimpgrouplayer.h"
 #include "gimpgrouplayerundo.h"
 #include "gimpimage.h"
+#include "gimpimage-frames.h"
 #include "gimpimage-undo.h"
 #include "gimpimage-undo-push.h"
 #include "gimplayerstack.h"
@@ -2613,6 +2614,8 @@ gimp_group_layer_proj_update (GimpProjection *proj,
 
   if (! private->pass_through)
     {
+      GeglRectangle rect;
+
       /* TODO: groups can currently have a gegl:transform op attached as a filter
        * when using a transform tool, in which case the updated region needs
        * undergo the same transformation.  more generally, when a drawable has
@@ -2629,6 +2632,23 @@ gimp_group_layer_proj_update (GimpProjection *proj,
         {
           width  = -1;
           height = -1;
+        }
+
+      /*  a photo is often much larger than what its frame shows  */
+      if (gimp_layer_is_frame (GIMP_LAYER (group))              &&
+          gimp_layer_get_apply_mask (GIMP_LAYER (group))        &&
+          ! gimp_layer_get_show_mask (GIMP_LAYER (group))       &&
+          gimp_frame_get_rect (GIMP_LAYER (group), &rect))
+        {
+          if (width >= 0 && height >= 0 &&
+              ! gegl_rectangle_intersect (&rect, &rect,
+                                          GEGL_RECTANGLE (x, y, width, height)))
+            return;
+
+          x      = rect.x;
+          y      = rect.y;
+          width  = rect.width;
+          height = rect.height;
         }
 
       /*  the projection speaks in image coordinates, transform to layer

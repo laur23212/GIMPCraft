@@ -24,6 +24,7 @@
 #include "libgimpbase/gimpbase.h"
 #include "libgimpcolor/gimpcolor.h"
 #include "libgimpconfig/gimpconfig.h"
+#include "libgimpmath/gimpmath.h"
 
 #include "core-types.h"
 
@@ -44,10 +45,153 @@
 #include "gimpstrokeoptions.h"
 #include "gimpimage.h"
 #include "gimplineart.h"
+#include "gimpobjectfinder.h"
 #include "gimppickable.h"
 #include "gimppickable-contiguous-region.h"
 
 #include "gimp-intl.h"
+
+
+/*  private functions  */
+
+/*  How much @region and @thing have in common, and how much there is of each  */
+static void
+compare_regions (GeglBuffer *region,
+                 GeglBuffer *thing,
+                 gdouble    *in_region,
+                 gdouble    *in_thing,
+                 gdouble    *in_both)
+{
+  GeglBufferIterator *iter;
+
+  *in_region = *in_thing = *in_both = 0.0;
+
+  iter = gegl_buffer_iterator_new (region, NULL, 0, babl_format ("Y float"),
+                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 2);
+  gegl_buffer_iterator_add (iter, thing, NULL, 0, babl_format ("Y float"),
+                            GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+
+  while (gegl_buffer_iterator_next (iter))
+    {
+      const gfloat *a = iter->items[0].data;
+      const gfloat *b = iter->items[1].data;
+      gint          i;
+
+      for (i = 0; i < iter->length; i++)
+        {
+          *in_region += a[i];
+          *in_thing  += b[i];
+          *in_both   += MIN (a[i], b[i]);
+        }
+    }
+}
+
+/*  An empty page, or something drawn with one color: nothing to look for  */
+static gboolean
+is_one_color (GeglBuffer *colors,
+              GeglBuffer *region)
+{
+  GeglBufferIterator *iter;
+  gdouble             sum[3]    = { 0.0, };
+  gdouble             square[3] = { 0.0, };
+  gdouble             n         = 0.0;
+  gdouble             variance  = 0.0;
+  gint                c;
+
+  iter = gegl_buffer_iterator_new (region, NULL, 0, babl_format ("Y float"),
+                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 2);
+  gegl_buffer_iterator_add (iter, colors, NULL, 0,
+                            babl_format ("R'G'B' float"),
+                            GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+
+  while (gegl_buffer_iterator_next (iter))
+    {
+      const gfloat *a = iter->items[0].data;
+      const gfloat *b = iter->items[1].data;
+      gint          i;
+
+      for (i = 0; i < iter->length; i++, b += 3)
+        if (a[i] > 0.9f)
+          {
+            for (c = 0; c < 3; c++)
+              {
+                sum[c]    += b[c];
+                square[c] += b[c] * b[c];
+              }
+            n += 1.0;
+          }
+    }
+
+  if (n < 1.0)
+    return TRUE;
+
+  for (c = 0; c < 3; c++)
+    variance += square[c] / n - (sum[c] / n) * (sum[c] / n);
+
+  return variance < 3.0 * 0.006 * 0.006;
+}
+
+/*  A shirt or a wall is never of one color only: the similar colors end at the
+ *  first fold or shadow, or go on into the next thing. Takes @region, and
+ *  returns what should be filled.
+ */
+static GeglBuffer *
+find_whole_thing (GimpPickable *pickable,
+                  GeglBuffer   *region,
+                  gdouble       seed_x,
+                  gdouble       seed_y)
+{
+  GeglBuffer *colors   = gimp_pickable_get_buffer (pickable);
+  gdouble     point[2] = { floor (seed_x) + 0.5, floor (seed_y) + 0.5 };
+  GeglBuffer *best     = NULL;
+  gdouble     closest  = 0.0;
+  gint        i;
+
+  if (! gimp_object_finder_is_available () || is_one_color (colors, region))
+    return region;
+
+  /*  the thing that is most like the similar colors  */
+  for (i = GIMP_OBJECT_PART; i <= GIMP_OBJECT_LARGEST; i++)
+    {
+      GeglBuffer *thing;
+      gdouble     in_region, in_thing, in_both;
+      gdouble     like;
+
+      thing = gimp_object_finder_find (colors, NULL, NULL, point, 1, i, TRUE);
+
+      if (! thing)
+        continue;
+
+      compare_regions (region, thing, &in_region, &in_thing, &in_both);
+      like = in_both / MAX (1.0, in_region + in_thing - in_both);
+
+      /*  hair has so many colors that hardly any are similar: then the
+       *  smallest thing around them
+       */
+      if (in_both > 0.7 * in_region)
+        like = MAX (like, 0.03);
+
+      if (in_thing >= 1.0 && like > closest * 1.1)
+        {
+          g_clear_object (&best);
+          best    = g_object_ref (thing);
+          closest = like;
+        }
+
+      g_object_unref (thing);
+    }
+
+  /*  they are not about the same place  */
+  if (! best || closest < 0.03)
+    {
+      g_clear_object (&best);
+      return region;
+    }
+
+  g_object_unref (region);
+
+  return best;
+}
 
 
 /*  public functions  */
@@ -80,7 +224,7 @@ gimp_drawable_bucket_fill (GimpDrawable         *drawable,
   buffer = gimp_drawable_get_bucket_fill_buffer (drawable, options,
                                                  fill_transparent, fill_criterion,
                                                  threshold, FALSE, sample_merged,
-                                                 diagonal_neighbors,
+                                                 diagonal_neighbors, FALSE,
                                                  seed_x, seed_y, NULL,
                                                  &mask_x, &mask_y, &width, &height);
 
@@ -144,6 +288,7 @@ gimp_drawable_get_bucket_fill_buffer (GimpDrawable         *drawable,
                                       gboolean              show_all,
                                       gboolean              sample_merged,
                                       gboolean              diagonal_neighbors,
+                                      gboolean              whole_things,
                                       gdouble               seed_x,
                                       gdouble               seed_y,
                                       GeglBuffer          **mask_buffer,
@@ -213,6 +358,10 @@ gimp_drawable_get_bucket_fill_buffer (GimpDrawable         *drawable,
                                                       0,
                                                       (gint) seed_x,
                                                       (gint) seed_y);
+
+  if (whole_things)
+    new_mask = find_whole_thing (pickable, new_mask, seed_x, seed_y);
+
   if (mask_buffer && *mask_buffer)
     {
       gimp_gegl_mask_combine_buffer (new_mask, *mask_buffer,

@@ -43,8 +43,18 @@ GimpLayer * gimp_image_add_frame       (GimpImage           *image,
 /*  Takes the layers, scales them to fill the frame, and removes what the
  *  frame had before.
  */
+/*  The picture that stands for a photo to come  */
+gboolean    gimp_layer_is_empty_frame  (GimpLayer           *layer);
+
 void        gimp_frame_set_contents    (GimpLayer           *frame,
                                         GList               *layers);
+
+/*  Resizes a photo of a frame from what it was when it was put there  */
+void        gimp_frame_scale_photo     (GimpLayer           *photo,
+                                        gint                 width,
+                                        gint                 height,
+                                        gint                 x,
+                                        gint                 y);
 
 gboolean    gimp_layer_is_frame        (GimpLayer           *layer);
 gboolean    gimp_layer_is_artboard     (GimpLayer           *layer);

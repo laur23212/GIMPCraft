@@ -22,11 +22,15 @@
 
 #include "display-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
 #include "core/gimplist.h"
+
+#include "text/gimptextlayer.h"
 
 #include "gimpdisplay.h"
 #include "gimpdisplay-foreach.h"
@@ -34,6 +38,41 @@
 #include "gimpdisplayshell-cursor.h"
 #include "gimpimagewindow.h"
 
+
+/*  Whether closing @image loses something. In Easy Mode a photo that was saved
+ *  as a photo is saved, unless there are words in it to change later.
+ */
+gboolean
+gimp_display_image_unsaved (GimpImage *image)
+{
+  GimpGuiConfig *config;
+  GList         *layers;
+  GList         *list;
+  gboolean       unsaved = FALSE;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+
+  if (! gimp_image_is_dirty (image))
+    return FALSE;
+
+  config = GIMP_GUI_CONFIG (image->gimp->config);
+
+  if (! config->single_window_mode || ! config->easy_layout ||
+      ! gimp_image_get_exported_file (image)                ||
+      gimp_image_is_export_dirty (image))
+    return TRUE;
+
+  /*  "Save Photo" was the answer when it was closed  */
+  if (g_object_get_data (G_OBJECT (image), GIMP_PHOTO_IS_ENOUGH_KEY))
+    return FALSE;
+
+  layers = gimp_image_get_layer_list (image);
+  for (list = layers; list && ! unsaved; list = g_list_next (list))
+    unsaved = gimp_item_is_text_layer (list->data);
+  g_list_free (layers);
+
+  return unsaved;
+}
 
 gboolean
 gimp_displays_dirty (Gimp *gimp)
@@ -49,7 +88,7 @@ gimp_displays_dirty (Gimp *gimp)
       GimpDisplay *display = list->data;
       GimpImage   *image   = gimp_display_get_image (display);
 
-      if (image && gimp_image_is_dirty (image))
+      if (image && gimp_display_image_unsaved (image))
         return TRUE;
     }
 
@@ -133,7 +172,7 @@ gimp_displays_get_dirty_images (Gimp *gimp)
         {
           GimpImage *image = list->data;
 
-          if (gimp_image_is_dirty (image) &&
+          if (gimp_display_image_unsaved (image) &&
               gimp_image_get_display_count (image) > 0)
             gimp_container_add (container, GIMP_OBJECT (image));
         }

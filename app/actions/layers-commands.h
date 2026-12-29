@@ -149,6 +149,9 @@ void   layers_crop_to_content_cmd_callback    (GimpAction *action,
 void   layers_mask_add_cmd_callback           (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
+void   layers_mask_add_quick_cmd_callback     (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
 void   layers_mask_add_last_vals_cmd_callback (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
@@ -182,6 +185,18 @@ void   layers_alpha_to_selection_cmd_callback (GimpAction *action,
                                                gpointer    data);
 
 void   layers_opacity_cmd_callback            (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_ungroup_cmd_callback            (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_select_all_cmd_callback         (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_activate_cmd_callback           (GimpAction *action,
+                                               GVariant   *value,
+                                               gpointer    data);
+void   layers_set_mode_cmd_callback           (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
 void   layers_mode_cmd_callback               (GimpAction *action,

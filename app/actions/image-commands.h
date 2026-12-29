@@ -72,6 +72,9 @@ void   image_print_size_cmd_callback               (GimpAction *action,
 void   image_scale_cmd_callback                    (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);
+void   image_smart_size_cmd_callback               (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
 void   image_flip_cmd_callback                     (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);

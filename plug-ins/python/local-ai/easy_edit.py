@@ -136,8 +136,11 @@ def set_text(layer, text):
                  if other[2] > top + size * 0.5 and other[4] < start + limit and other[5] > start]
         foot = min([other[2] - 1.2 * unit - 0.27 * size for other in below], default=image.get_height() - 3 * unit)
         old = design_page.CAPITALS.get(font, 0.70) * size
+        if 'room' in note:                          # a card or a picture can be next, too
+            foot = min(foot, top + note['room'] * scale - 0.27 * size)
         most = max(foot - top, old)
-        made = design_page.Text(_Measure, text, font, note['size'] * scale, limit, most, note['spacing'], 0.55, note['name'])
+        made = design_page.Text(_Measure, text, font, note['size'] * scale, limit, most, note['spacing'],
+                                0.3 if 'room' in note else 0.55, note['name'])
         if ' '.join(' '.join(made.lines).split()) != ' '.join(text.split()):
             made = design_page.Text(_Measure, text, font, note['size'] * scale, limit, 1e9, note['spacing'], 0.55, note['name'])
         _place(layer, '\n'.join(made.lines), font, made.size, made.spacing, note['align'],

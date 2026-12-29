@@ -51,6 +51,7 @@
 #include "core/gimp-palettes.h"
 #include "core/gimpimage-pick-item.h"
 #include "core/gimpimage-photo-jobs.h"
+#include "core/gimpimage-titles.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
 #include "core/gimplayer-floating-selection.h"
@@ -100,6 +101,8 @@
 
 /*  local function prototypes  */
 
+static void      gimp_text_tool_keep_place      (GimpTextTool      *text_tool,
+                                                 gint               old_width);
 static void      gimp_text_tool_constructed     (GObject           *object);
 static void      gimp_text_tool_finalize        (GObject           *object);
 
@@ -1044,6 +1047,7 @@ gimp_text_tool_draw_selection (GimpDrawTool *draw_tool)
   gint              min, max;
   gint              i;
   GimpTextDirection direction;
+  PangoRectangle    marked = { 0, };
 
   group = gimp_draw_tool_add_stroke_group (draw_tool);
   gimp_canvas_item_set_highlight (GIMP_CANVAS_ITEM (group), TRUE);
@@ -1123,9 +1127,26 @@ gimp_text_tool_draw_selection (GimpDrawTool *draw_tool)
             case GIMP_TEXT_DIRECTION_RTL:
               rect.x += offset_x;
               rect.y += offset_y;
-              gimp_draw_tool_add_rectangle (draw_tool, FALSE,
-                                            rect.x, rect.y,
-                                            rect.width, rect.height);
+
+              /*  letters next to each other are one box, not a fence  */
+              if (marked.height == rect.height && marked.y == rect.y &&
+                  rect.x <= marked.x + marked.width + 1              &&
+                  rect.x + rect.width >= marked.x - 1)
+                {
+                  gint right = MAX (marked.x + marked.width,
+                                    rect.x + rect.width);
+
+                  marked.x     = MIN (marked.x, rect.x);
+                  marked.width = right - marked.x;
+                }
+              else
+                {
+                  if (marked.height > 0)
+                    gimp_draw_tool_add_rectangle (draw_tool, FALSE,
+                                                  marked.x, marked.y,
+                                                  marked.width, marked.height);
+                  marked = rect;
+                }
               break;
             case GIMP_TEXT_DIRECTION_TTB_RTL:
             case GIMP_TEXT_DIRECTION_TTB_RTL_UPRIGHT:
@@ -1147,6 +1168,11 @@ gimp_text_tool_draw_selection (GimpDrawTool *draw_tool)
         }
     }
   while (pango_layout_iter_next_char (iter));
+
+  if (marked.height > 0)
+    gimp_draw_tool_add_rectangle (draw_tool, FALSE,
+                                  marked.x, marked.y,
+                                  marked.width, marked.height);
 
   gimp_draw_tool_pop_group (draw_tool);
 
@@ -1646,6 +1672,7 @@ gimp_text_tool_connect (GimpTextTool  *text_tool,
         }
 
       text_tool->layer = layer;
+      text_tool->place_size_now = 0;
 
       if (layer)
         {
@@ -1722,6 +1749,7 @@ gimp_text_tool_proxy_notify (GimpText         *text,
            */
 
           GList *list = NULL;
+          gint   width;
 
          /* if there are pending changes, apply them before applying
            * preedit stuff directly (bypassing undo)
@@ -1735,9 +1763,11 @@ gimp_text_tool_proxy_notify (GimpText         *text,
 
           gimp_text_tool_block_drawing (text_tool);
 
+          width = gimp_item_get_width (GIMP_ITEM (text_tool->layer));
           list = g_list_append (list, (gpointer) pspec);
           gimp_text_tool_apply_list (text_tool, list);
           g_list_free (list);
+          gimp_text_tool_keep_place (text_tool, width);
 
           gimp_text_tool_frame_item (text_tool);
 
@@ -2377,6 +2407,54 @@ gimp_text_tool_ensure_layout (GimpTextTool *text_tool)
   return text_tool->layout != NULL;
 }
 
+/*  The words of a template stay on it: longer ones get smaller letters, and
+ *  shorter ones get them back. They also stay in the middle if they were there.
+ */
+static void
+gimp_text_tool_keep_place (GimpTextTool *text_tool,
+                           gint          old_width)
+{
+  GimpText *text = text_tool->text;
+  GimpItem *item = GIMP_ITEM (text_tool->layer);
+  gdouble   max_width, font_size, anchor;
+  gint      width;
+
+  if (! gimp_layer_get_text_place (GIMP_LAYER (item),
+                                   &max_width, &font_size, &anchor))
+    return;
+
+  width = gimp_item_get_width (item);
+
+  if (text->box_mode == GIMP_TEXT_BOX_DYNAMIC && text->font_size > 0 &&
+      width > 0)
+    {
+      gdouble now = text->font_size;
+      gdouble size;
+
+      /*  somebody has chosen another size, or it is another text  */
+      if (fabs (now - text_tool->place_size_now) > 0.01)
+        {
+          text_tool->place_size = now;
+
+          /*  it is only this small because it was too long  */
+          if (now < font_size && old_width > 0.9 * max_width)
+            text_tool->place_size = font_size;
+        }
+
+      size = MIN (text_tool->place_size, now * max_width / width);
+      size = MAX (size, 0.3 * text_tool->place_size);
+      if (size < text_tool->place_size)
+        size = floor (size * 10) / 10;
+
+      if (fabs (size - now) > 0.01)
+        g_object_set (text, "font-size", size, NULL);
+
+      text_tool->place_size_now = size;
+    }
+
+  gimp_layer_keep_text_place (GIMP_LAYER (item), old_width);
+}
+
 void
 gimp_text_tool_apply (GimpTextTool *text_tool,
                       gboolean      push_undo)
@@ -2386,6 +2464,10 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
   GimpTextLayer    *layer;
   GList            *list;
   gboolean          undo_group = FALSE;
+  gboolean          words;
+  gboolean          hugs;
+  gdouble           max_width, font_size, anchor;
+  gint              width;
 
   if (text_tool->idle_id)
     {
@@ -2414,6 +2496,21 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
   if (g_list_length (list) == 1)
     pspec = list->data;
 
+  /*  In a template other words can change the size of the letters too, so
+   *  the undo has to have both.
+   */
+  words = (pspec && (! strcmp (pspec->name, "text") ||
+                     ! strcmp (pspec->name, "markup")));
+  if (words &&
+      (text_tool->text->box_mode == GIMP_TEXT_BOX_FIXED ||
+       gimp_layer_get_text_place (GIMP_LAYER (layer),
+                                  &max_width, &font_size, &anchor)))
+    pspec = NULL;
+  else
+    words = FALSE;
+
+  width = gimp_item_get_width (GIMP_ITEM (layer));
+
   /*  If we are changing a single property, we don't need to push
    *  an undo if all of the following is true:
    *   - the redo stack is empty
@@ -2421,7 +2518,7 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
    *   - the last undo changed the same text property on the same layer
    *   - the last undo happened less than TEXT_UNDO_TIMEOUT seconds ago
    */
-  if (pspec)
+  if (pspec || words)
     {
       GimpUndo *undo = gimp_image_undo_can_compress (image, GIMP_TYPE_TEXT_UNDO,
                                                      GIMP_UNDO_TEXT_LAYER);
@@ -2462,7 +2559,24 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
       gimp_image_undo_push_text_layer (image, NULL, layer, pspec);
     }
 
+  hugs = (text_tool->text->box_mode == GIMP_TEXT_BOX_FIXED &&
+          text_tool->text->box_unit == gimp_unit_pixel ()  &&
+          fabs (text_tool->text->box_height -
+                gimp_text_layer_get_lines_height (layer)) < 1.5);
+
   gimp_text_tool_apply_list (text_tool, list);
+
+  /*  a box that is just as high as its lines, stays so  */
+  if (hugs)
+    {
+      gint lines = gimp_text_layer_get_lines_height (layer);
+
+      if (fabs (text_tool->text->box_height - lines) > 0.5)
+        g_object_set (text_tool->text, "box-height", (gdouble) lines, NULL);
+    }
+
+  if (words)
+    gimp_text_tool_keep_place (text_tool, width);
 
   g_list_free (text_tool->pending);
   text_tool->pending = NULL;

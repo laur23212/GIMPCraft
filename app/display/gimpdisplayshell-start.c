@@ -45,6 +45,7 @@
 #include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-start.h"
+#include "gimpeasyopen.h"
 
 #include "gimp-intl.h"
 
@@ -59,18 +60,18 @@ typedef struct
 
 static const Start starts[] =
 {
-  { "python-fu-create-with-ai", "gimp-reimagine",
-    N_("Create with AI"),
-    N_("A poster, a card or a post, from your words and pictures") },
-  { "python-fu-templates", "gimp-collage",
-    N_("Templates"),
-    N_("Choose a design, then change its words and pictures") },
   { "file-open", GIMP_ICON_DOCUMENT_OPEN,
     N_("Open a picture"),
     N_("Choose one from your computer, or drop it here") },
-  { "image-new-from-template", GIMP_ICON_DOCUMENT_NEW,
+  { "python-fu-templates", "gimp-collage",
+    N_("Templates"),
+    N_("Choose a design, then change its words and pictures") },
+  { "image-new", GIMP_ICON_DOCUMENT_NEW,
     N_("Start with an empty page"),
-    N_("In the size you need") }
+    N_("In the size you need") },
+  { "python-fu-create-with-ai", "gimp-reimagine",
+    N_("Create with AI"),
+    N_("A poster, a card or a post, from your words and pictures") }
 };
 
 
@@ -95,7 +96,9 @@ start_clicked (GtkWidget        *button,
                                                              "action"));
 
   if (action)
-    gimp_action_activate (action);
+    gimp_easy_open (shell->display->gimp, button,
+                    g_object_get_data (G_OBJECT (button), "text"),
+                    action);
 }
 
 static GtkWidget *
@@ -127,6 +130,7 @@ start_button_new (GimpDisplayShell *shell,
   gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_max_width_chars (GTK_LABEL (label), 44);
   gtk_box_pack_start (GTK_BOX (column), label, FALSE, FALSE, 0);
+  g_object_set_data (G_OBJECT (button), "text", label);
 
   gtk_container_add (GTK_CONTAINER (button), row);
 

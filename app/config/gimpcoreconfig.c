@@ -828,11 +828,11 @@ gimp_core_config_class_init (GimpCoreConfigClass *klass)
                          "Try generating backtrace upon errors",
                          GENERATE_BACKTRACE_BLURB,
                          GIMP_TYPE_DEBUG_POLICY,
-#ifdef GIMP_UNSTABLE
-                         GIMP_DEBUG_POLICY_WARNING,
-#else
+                         /*  also in versions that count as unstable: to
+                          *  look into a harmless warning, the debugger stops
+                          *  the program for a minute
+                          */
                          GIMP_DEBUG_POLICY_FATAL,
-#endif
                          GIMP_PARAM_STATIC_STRINGS);
 
 #ifdef G_OS_WIN32

@@ -1005,7 +1005,7 @@ main (int    argc,
       if (primary_instance && primary_instance_error == ERROR_ALREADY_EXISTS)
         {
           /* another GIMP instance is already running */
-          for (gint retry = 0; retry < 20; retry++)
+          for (gint retry = 0; retry < 100; retry++)
             {
               is_running = gimp_unique_open (filenames, as_new);
 

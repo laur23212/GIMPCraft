@@ -822,6 +822,7 @@ title_styles (void)
       const gint    height = 50 + 2 * margin;
       gfloat       *pixels = g_new0 (gfloat, width * height * 4);
       gint          beyond = 0;
+      gdouble       inside = 0.0;
       gint          x, y, i;
 
       /*  two bars, like a wide letter  */
@@ -837,7 +838,7 @@ title_styles (void)
               p[3] = 1.0f;
             }
 
-      gimp_title_style_render (style, size, pixels, width, height);
+      gimp_title_style_render (style, size, 0.5, pixels, width, height);
 
       for (y = 0; y < height; y++)
         for (x = 0; x < width; x++)
@@ -852,10 +853,22 @@ title_styles (void)
 
             if ((x < margin || y < margin) && p[3] > 0.05f)
               beyond++;
+
+            if (x >= margin && x < margin + 25 && y >= margin && y < margin + 50)
+              inside += p[3] / (25.0 * 50.0);
           }
 
-      g_assert_cmpfloat (pixels[4 * ((margin + 25) * width + margin + 10) + 3],
-                         >, 0.99f);
+      /*  chalk and stamps have small holes, the photo can be seen through
+       *  glass, and others are only an outline
+       */
+      if (style == GIMP_TITLE_STYLE_CHALK || style == GIMP_TITLE_STYLE_STAMP)
+        g_assert_cmpfloat (inside, >, 0.6);
+      else if (style == GIMP_TITLE_STYLE_GLASS     ||
+               style == GIMP_TITLE_STYLE_NEON_SIGN ||
+               style == GIMP_TITLE_STYLE_OUTLINE)
+        g_assert_cmpfloat (inside, >, 0.1);
+      else
+        g_assert_cmpfloat (inside, >, 0.97);
       g_assert_cmpint (beyond, >, 0);
 
       g_free (pixels);
@@ -865,7 +878,7 @@ title_styles (void)
   {
     gfloat empty[4 * 16] = { 0.0f, };
 
-    gimp_title_style_render (GIMP_TITLE_STYLE_POP, 20.0, empty, 4, 4);
+    gimp_title_style_render (GIMP_TITLE_STYLE_POP, 20.0, 0.5, empty, 4, 4);
     g_assert_cmpfloat (empty[3], ==, 0.0f);
   }
 }

@@ -129,7 +129,7 @@ gimp_operation_tool_register (GimpToolRegisterCallback  callback,
                 GIMP_CONTEXT_PROP_MASK_FOREGROUND |
                 GIMP_CONTEXT_PROP_MASK_BACKGROUND,
                 "gimp-operation-tool",
-                _("GEGL Operation"),
+                _("Adjustment"),
                 _("Operation Tool: Use an arbitrary GEGL operation"),
                 NULL, NULL,
                 NULL, GIMP_HELP_TOOL_GEGL,

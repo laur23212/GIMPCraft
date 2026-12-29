@@ -56,6 +56,7 @@
 #include "gimpguidetool.h"
 #include "gimpmoveoptions.h"
 #include "gimpmovetool.h"
+#include "gimpmovetool-adjust.h"
 #include "gimptoolcontrol.h"
 #include "gimptools-utils.h"
 
@@ -71,6 +72,11 @@ static void   gimp_move_tool_button_press   (GimpTool              *tool,
                                              guint32                time,
                                              GdkModifierType        state,
                                              GimpButtonPressType    press_type,
+                                             GimpDisplay           *display);
+static void   gimp_move_tool_motion         (GimpTool              *tool,
+                                             const GimpCoords      *coords,
+                                             guint32                time,
+                                             GdkModifierType        state,
                                              GimpDisplay           *display);
 static void   gimp_move_tool_button_release (GimpTool              *tool,
                                              const GimpCoords      *coords,
@@ -132,6 +138,7 @@ gimp_move_tool_class_init (GimpMoveToolClass *klass)
 
   tool_class->button_press   = gimp_move_tool_button_press;
   tool_class->button_release = gimp_move_tool_button_release;
+  tool_class->motion         = gimp_move_tool_motion;
   tool_class->key_press      = gimp_move_tool_key_press;
   tool_class->modifier_key   = gimp_move_tool_modifier_key;
   tool_class->oper_update    = gimp_move_tool_oper_update;
@@ -146,6 +153,7 @@ gimp_move_tool_init (GimpMoveTool *move_tool)
 {
   GimpTool *tool = GIMP_TOOL (move_tool);
 
+  gimp_tool_control_set_wants_all_key_events (tool->control, TRUE);
   gimp_tool_control_set_snap_to            (tool->control, FALSE);
   gimp_tool_control_set_handle_empty_image (tool->control, TRUE);
   gimp_tool_control_set_tool_cursor        (tool->control,
@@ -197,6 +205,9 @@ gimp_move_tool_button_press (GimpTool            *tool,
   move->floating_layer = NULL;
 
   g_clear_pointer (&move->guides, g_list_free);
+
+  if (gimp_move_adjust_press (tool, coords, state, display))
+    return;
 
   if (! options->move_current)
     {
@@ -403,6 +414,17 @@ gimp_move_tool_button_press (GimpTool            *tool,
 }
 
 static void
+gimp_move_tool_motion (GimpTool         *tool,
+                       const GimpCoords *coords,
+                       guint32           time,
+                       GdkModifierType   state,
+                       GimpDisplay      *display)
+{
+  if (! gimp_move_adjust_motion (tool, coords, display))
+    GIMP_TOOL_CLASS (parent_class)->motion (tool, coords, time, state, display);
+}
+
+static void
 gimp_move_tool_button_release (GimpTool              *tool,
                                const GimpCoords      *coords,
                                guint32                time,
@@ -416,6 +438,9 @@ gimp_move_tool_button_release (GimpTool              *tool,
   gboolean       flush  = FALSE;
 
   gimp_tool_control_halt (tool->control);
+
+  if (gimp_move_adjust_release (tool, coords, release_type, display))
+    return;
 
   if (! config->move_tool_changes_active ||
       (release_type == GIMP_BUTTON_RELEASE_CANCEL))
@@ -457,6 +482,9 @@ gimp_move_tool_key_press (GimpTool    *tool,
                           GimpDisplay *display)
 {
   GimpMoveOptions *options = GIMP_MOVE_TOOL_GET_OPTIONS (tool);
+
+  if (gimp_move_adjust_key_press (tool, kevent, display))
+    return TRUE;
 
   return gimp_edit_selection_tool_translate (tool, kevent,
                                              options->move_type,
@@ -570,6 +598,9 @@ gimp_move_tool_oper_update (GimpTool         *tool,
     {
       g_list_free (guides);
     }
+
+  if (proximity)
+    gimp_move_adjust_update (tool, display);
 }
 
 static void
@@ -585,6 +616,13 @@ gimp_move_tool_cursor_update (GimpTool         *tool,
   GimpToolCursorType  tool_cursor   = GIMP_TOOL_CURSOR_MOVE;
   GimpCursorModifier  modifier      = GIMP_CURSOR_MODIFIER_NONE;
   gint                snap_distance = display->config->snap_distance;
+
+  if (gimp_move_adjust_cursor (tool, coords, display))
+    {
+      GIMP_TOOL_CLASS (parent_class)->cursor_update (tool, coords, state,
+                                                     display);
+      return;
+    }
 
   if (options->move_type == GIMP_TRANSFORM_TYPE_PATH)
     {
@@ -709,4 +747,6 @@ gimp_move_tool_draw (GimpDrawTool *draw_tool)
                                        style);
       gimp_canvas_item_set_highlight (item, TRUE);
     }
+
+  gimp_move_adjust_draw (draw_tool);
 }

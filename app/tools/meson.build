@@ -84,6 +84,7 @@ libapptools_sources = [
   'gimpmeasureoptions.c',
   'gimpmeasuretool.c',
   'gimpmoveoptions.c',
+  'gimpmovetool-adjust.c',
   'gimpmovetool.c',
   'gimpmybrushoptions-gui.c',
   'gimpmybrushtool.c',

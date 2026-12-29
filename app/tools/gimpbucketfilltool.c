@@ -321,6 +321,14 @@ gimp_bucket_fill_tool_finalize (GObject *object)
 }
 
 static gboolean
+gimp_bucket_fill_tool_is_easy (GimpBucketFillTool *tool)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (GIMP_TOOL (tool)->tool_info->gimp->config);
+
+  return config->single_window_mode && config->easy_layout;
+}
+
+static gboolean
 gimp_bucket_fill_tool_coords_in_active_pickable (GimpBucketFillTool *tool,
                                                  GimpDisplay        *display,
                                                  const GimpCoords   *coords)
@@ -336,7 +344,8 @@ gimp_bucket_fill_tool_coords_in_active_pickable (GimpBucketFillTool *tool,
       break;
 
     case GIMP_BUCKET_FILL_SIMILAR_COLORS:
-      sample_merged = options->sample_merged;
+      sample_merged = (options->sample_merged ||
+                       gimp_bucket_fill_tool_is_easy (tool));
       break;
 
     case GIMP_BUCKET_FILL_LINE_ART:
@@ -420,7 +429,17 @@ gimp_bucket_fill_tool_preview (GimpBucketFillTool *tool,
 
       if (options->fill_area == GIMP_BUCKET_FILL_SIMILAR_COLORS)
         {
-          if (! options->sample_merged)
+          /*  What is painted in Easy Mode is often on an empty layer above the
+           *  photo. There, everything has the same color: nothing.
+           */
+          gboolean easy          = gimp_bucket_fill_tool_is_easy (tool);
+          gboolean sample_merged = options->sample_merged || easy;
+
+          /*  one click, one thing  */
+          if (easy && tool->priv->fill_mask)
+            return;
+
+          if (! sample_merged)
             {
               gint off_x, off_y;
 
@@ -435,8 +454,9 @@ gimp_bucket_fill_tool_preview (GimpBucketFillTool *tool,
                                                        options->fill_criterion,
                                                        options->threshold / 255.0,
                                                        shell->show_all,
-                                                       options->sample_merged,
+                                                       sample_merged,
                                                        options->diagonal_neighbors,
+                                                       easy,
                                                        x, y,
                                                        &tool->priv->fill_mask,
                                                        &x, &y, NULL, NULL);

@@ -220,9 +220,21 @@ gimp_image_duplicate_save_source_file (GimpImage *image,
   GFile *file = gimp_image_get_file (image);
 
   if (file)
-    g_object_set_data_full (G_OBJECT (new_image), "gimp-image-source-file",
-                            g_object_ref (file),
-                            (GDestroyNotify) g_object_unref);
+    {
+      GFile *data = g_file_new_for_path (gimp_data_directory ());
+      GFile *own  = g_file_new_for_path (gimp_directory ());
+
+      /*  a copy of a template is not to be saved where the program has its
+       *  templates: nobody finds it there, or it is not even possible
+       */
+      if (! g_file_has_prefix (file, data) && ! g_file_has_prefix (file, own))
+        g_object_set_data_full (G_OBJECT (new_image), "gimp-image-source-file",
+                                g_object_ref (file),
+                                (GDestroyNotify) g_object_unref);
+
+      g_object_unref (data);
+      g_object_unref (own);
+    }
 }
 
 static void

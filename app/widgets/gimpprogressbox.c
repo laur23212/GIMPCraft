@@ -79,6 +79,8 @@ gimp_progress_box_init (GimpProgressBox *box)
 
   box->progress = gtk_progress_bar_new ();
   gtk_widget_set_size_request (box->progress, 250, 20);
+  /*  the percentage, as long as it is known  */
+  gtk_progress_bar_set_text (GTK_PROGRESS_BAR (box->progress), NULL);
   gtk_box_pack_start (GTK_BOX (box), box->progress, FALSE, FALSE, 0);
   gtk_widget_set_visible (box->progress, TRUE);
 
@@ -150,6 +152,7 @@ gimp_progress_box_progress_end (GimpProgress *progress)
       GtkProgressBar  *bar = GTK_PROGRESS_BAR (box->progress);
 
       gtk_label_set_text (GTK_LABEL (box->label), "");
+      gtk_progress_bar_set_show_text (bar, FALSE);
       gtk_progress_bar_set_fraction (bar, 0.0);
 
       box->active      = FALSE;
@@ -196,7 +199,8 @@ gimp_progress_box_progress_set_value (GimpProgress *progress,
       if (fabs (allocation.width *
                 (percentage - gtk_progress_bar_get_fraction (bar))) > 1.0)
         {
-          gtk_progress_bar_set_fraction (bar, box->value);
+          gtk_progress_bar_set_show_text (bar, box->value > 0.0);
+          gtk_progress_bar_set_fraction (bar, CLAMP (box->value, 0.0, 1.0));
         }
     }
 }
@@ -220,6 +224,7 @@ gimp_progress_box_progress_pulse (GimpProgress *progress)
       GimpProgressBox *box = GIMP_PROGRESS_BOX (progress);
       GtkProgressBar  *bar = GTK_PROGRESS_BAR (box->progress);
 
+      gtk_progress_bar_set_show_text (bar, FALSE);
       gtk_progress_bar_pulse (bar);
     }
 }

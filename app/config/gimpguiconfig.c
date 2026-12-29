@@ -132,7 +132,7 @@ gimp_gui_config_class_init (GimpGuiConfigClass *klass)
                             "move-tool-changes-active",
                             "Move tool changes active layer",
                             MOVE_TOOL_CHANGES_ACTIVE_BLURB,
-                            FALSE,
+                            TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_INT (object_class, PROP_FILTER_TOOL_MAX_RECENT,

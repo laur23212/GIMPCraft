@@ -332,7 +332,7 @@ gimp_color_config_class_init (GimpColorConfigClass *klass)
                             "show-rgb-u8",
                             "Show RGB 0..255",
                             _("Show RGB 0..255 scales"),
-                            FALSE,
+                            TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SHOW_HSV,

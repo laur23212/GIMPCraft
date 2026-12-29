@@ -103,6 +103,9 @@ void   tools_warp_effect_hardness_cmd_callback      (GimpAction *action,
 void   tools_opacity_cmd_callback                   (GimpAction *action,
                                                      GVariant   *value,
                                                      gpointer    data);
+void   tools_opacity_number_cmd_callback            (GimpAction *action,
+                                                     GVariant   *value,
+                                                     gpointer    data);
 void   tools_size_cmd_callback                      (GimpAction *action,
                                                      GVariant   *value,
                                                      gpointer    data);

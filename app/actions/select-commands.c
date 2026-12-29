@@ -30,6 +30,7 @@
 
 #include "core/gimp.h"
 #include "core/gimpchannel.h"
+#include "core/gimpchannel-select.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpimage.h"
 #include "core/gimppickable.h"
@@ -102,6 +103,28 @@ select_none_cmd_callback (GimpAction *action,
 
   gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
   gimp_image_flush (image);
+}
+
+void
+select_reselect_cmd_callback (GimpAction *action,
+                              GVariant   *value,
+                              gpointer    data)
+{
+  GimpImage  *image;
+  GeglBuffer *last;
+  return_if_no_image (image, data);
+
+  last = g_object_get_data (G_OBJECT (image), "gimp-last-selection");
+
+  if (last)
+    {
+      gimp_channel_select_buffer (gimp_image_get_mask (image),
+                                  C_("undo-type", "Reselect"),
+                                  last, 0, 0,
+                                  GIMP_CHANNEL_OP_REPLACE,
+                                  FALSE, 0.0, 0.0);
+      gimp_image_flush (image);
+    }
 }
 
 void

@@ -64,6 +64,7 @@
 #include "gimppropgui-replace-color.h"
 #include "gimppropgui-blend-if.h"
 #include "gimppropgui-color-lookup.h"
+#include "gimppropgui-layer-style.h"
 #include "gimppropgui-light-color.h"
 #include "gimppropgui-selective-color.h"
 #include "gimppropgui-shadows-highlights.h"
@@ -470,6 +471,8 @@ gui_new_funcs[] =
     _gimp_prop_gui_new_color_warper },
   { "GimpGegl-gimp-replace-color-config",
     _gimp_prop_gui_new_replace_color },
+  { "GimpGegl-gegl-styles-config",
+    _gimp_prop_gui_new_layer_style },
   { "GimpGegl-gimp-blend-if-config",
     _gimp_prop_gui_new_blend_if },
   { "GimpGegl-gimp-color-lookup-config",

@@ -61,6 +61,9 @@ GtkWidget * gimp_easy_colors_new        (const guint32     *colors,
                                          GtkWidget         *any_color,
                                          GimpEasyColorFunc  func,
                                          gpointer           data);
+/*  shows @color as the one in use, without calling @func  */
+void        gimp_easy_colors_set_color  (GtkWidget         *colors,
+                                         GeglColor         *color);
 GeglColor * gimp_easy_color_new         (guint32            rgb);
 
 /*  Whose face the jobs are for. Invisible if there is only one. The choice is
@@ -72,10 +75,11 @@ void        gimp_easy_face_chooser_update
                                         (GtkWidget         *chooser,
                                          GimpImage         *image);
 gint        gimp_easy_get_face          (GimpImage         *image);
+/*  or was it not said yet for whom it is, although there are several people?  */
+gboolean    gimp_easy_is_face_chosen    (GimpImage         *image);
 
-void        gimp_easy_choose_pictures   (GtkWidget         *widget,
+void        gimp_easy_choose_picture    (GtkWidget         *widget,
                                          const gchar       *title,
-                                         gboolean           several,
                                          GimpEasyFilesFunc  func,
                                          gpointer           data);
 

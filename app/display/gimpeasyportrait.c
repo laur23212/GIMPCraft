@@ -68,6 +68,7 @@
 
 #define LOAD_DELAY      200   /*  milliseconds  */
 #define SELECTION_DELAY 120
+#define AREA_TOOL       "gimp-paint-select-tool"
 
 
 typedef struct
@@ -124,7 +125,8 @@ typedef struct
   GeglColor         *color;
 
   gboolean           painting;
-  GimpToolInfo      *old_tool;
+  GimpToolInfo      *old_tool;    /*  before the brush                */
+  GimpToolInfo      *first_tool;  /*  before the selection tool       */
   GeglColor         *old_color;
   GimpBrush         *old_brush;
   GValue            *old_values;
@@ -217,7 +219,8 @@ static const gchar *brush_options[] =
 
 /*  local function prototypes  */
 
-static void   easy_portrait_close (EasyPortrait *portrait);
+static void     easy_portrait_close             (EasyPortrait *portrait);
+static gboolean easy_portrait_selection_timeout (gpointer      data);
 
 
 /*  How the area of a layer was changed, as long as nobody paints on it. The base
@@ -246,6 +249,13 @@ static inline gboolean
 is_hair (const PortraitJob *job)
 {
   return job->job == GIMP_PORTRAIT_HAIR && ! job->clothes;
+}
+
+/*  Not everyone wants it  */
+static inline gboolean
+is_makeup (const PortraitJob *job)
+{
+  return job->job == GIMP_PORTRAIT_LIPS || job->job == GIMP_PORTRAIT_BLUSH;
 }
 
 /*  This hair belongs to someone else  */
@@ -434,6 +444,39 @@ get_brush (EasyPortrait *portrait)
   return gimp_get_tool_info (portrait->context->gimp, "gimp-paintbrush-tool");
 }
 
+static gboolean
+is_area_tool (GimpToolInfo *tool)
+{
+  return tool && ! g_strcmp0 (gimp_object_get_name (tool), AREA_TOOL);
+}
+
+/*  Hair and clothes: what is painted with the selection tool is added to what
+ *  there was, so that has to be selected
+ */
+static void
+easy_portrait_select_area (EasyPortrait *portrait)
+{
+  GimpImage     *image = portrait->image;
+  GimpLayerMask *mask;
+
+  if (! image || ! portrait->job || ! portrait->job->how ||
+      ! portrait->layer || portrait->closing             ||
+      ! gimp_item_is_attached (GIMP_ITEM (portrait->layer)))
+    return;
+
+  mask = gimp_layer_get_mask (portrait->layer);
+
+  if (mask && gimp_channel_is_empty (gimp_image_get_mask (image)))
+    {
+      gimp_channel_select_channel (gimp_image_get_mask (image),
+                                   gettext (portrait->job->title),
+                                   GIMP_CHANNEL (mask), 0, 0,
+                                   GIMP_CHANNEL_OP_REPLACE,
+                                   FALSE, 0.0, 0.0);
+      g_clear_handle_id (&portrait->selection_id, g_source_remove);
+    }
+}
+
 /*  Gives the paintbrush back as it was  */
 static void
 easy_portrait_stop_painting (EasyPortrait *portrait)
@@ -469,11 +512,27 @@ easy_portrait_stop_painting (EasyPortrait *portrait)
 
   if (portrait->old_tool &&
       gimp_context_get_tool (portrait->context) == brush)
-    gimp_context_set_tool (portrait->context, portrait->old_tool);
+    {
+      /*  hair and clothes go on with the selection, as the hint says  */
+      if (portrait->job && portrait->job->how && ! portrait->closing &&
+          ! is_area_tool (portrait->old_tool))
+        {
+          g_set_object (&portrait->first_tool, portrait->old_tool);
+          gimp_context_set_tool (portrait->context,
+                                 gimp_get_tool_info (portrait->context->gimp,
+                                                     AREA_TOOL));
+        }
+      else
+        {
+          gimp_context_set_tool (portrait->context, portrait->old_tool);
+        }
+    }
   g_clear_object (&portrait->old_tool);
 
   if (portrait->image)
     gimp_easy_select_photo (portrait->image);
+
+  easy_portrait_select_area (portrait);
 }
 
 static void
@@ -521,6 +580,20 @@ easy_portrait_paint (EasyPortrait *portrait,
         g_set_object (&portrait->old_tool, tool);
 
       portrait->painting = TRUE;
+
+      /*  the brush can't paint outside of a selection, and what was missed is
+       *  outside. What was selected last still has to get into the area.
+       */
+      if (portrait->selection_id)
+        {
+          g_clear_handle_id (&portrait->selection_id, g_source_remove);
+          easy_portrait_selection_timeout (portrait);
+        }
+      if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
+        {
+          gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
+          gimp_image_flush (image);
+        }
 
       gimp_context_set_tool (portrait->context, brush);
 
@@ -882,12 +955,12 @@ static void
 easy_portrait_choose_area_tool (EasyPortrait *portrait)
 {
   GimpToolInfo *tool = gimp_get_tool_info (portrait->context->gimp,
-                                           "gimp-paint-select-tool");
+                                           AREA_TOOL);
 
   if (tool)
     {
       if (gimp_context_get_tool (portrait->context) != tool)
-        g_set_object (&portrait->old_tool,
+        g_set_object (&portrait->first_tool,
                       gimp_context_get_tool (portrait->context));
       gimp_context_set_tool (portrait->context, tool);
     }
@@ -987,6 +1060,13 @@ easy_portrait_show_controls (EasyPortrait *portrait,
                            "position", &index,
                            NULL);
   gtk_box_reorder_child (GTK_BOX (portrait->box), portrait->controls, index + 1);
+
+  /*  for whom it is can be seen and changed next to it  */
+  gtk_box_reorder_child (GTK_BOX (portrait->box), portrait->chooser, -1);
+  gtk_container_child_get (GTK_CONTAINER (portrait->box), portrait->controls,
+                           "position", &index,
+                           NULL);
+  gtk_box_reorder_child (GTK_BOX (portrait->box), portrait->chooser, index);
   portrait->card = portrait->scroll_to = card;
   gtk_widget_show (portrait->controls);
 }
@@ -1108,22 +1188,22 @@ easy_portrait_open (EasyPortrait      *portrait,
     {
       portrait->layer = g_object_ref (layer);
 
+      if (job->colors)
+        {
+          GeglColor *color = gimp_portrait_layer_get_color (layer);
+
+          if (color)
+            {
+              g_set_object (&portrait->color, color);
+              gimp_easy_colors_set_color (portrait->colors, color);
+              g_object_unref (color);
+            }
+        }
+
       if (job->how)
         {
-          GimpLayerMask *mask = gimp_layer_get_mask (layer);
-
           gimp_selection_bar_set_quiet (image, TRUE);
-
-          /*  what is painted now is added to what there was  */
-          if (mask && gimp_channel_is_empty (gimp_image_get_mask (image)))
-            {
-              gimp_channel_select_channel (gimp_image_get_mask (image),
-                                           gettext (job->title),
-                                           GIMP_CHANNEL (mask), 0, 0,
-                                           GIMP_CHANNEL_OP_REPLACE,
-                                           FALSE, 0.0, 0.0);
-              g_clear_handle_id (&portrait->selection_id, g_source_remove);
-            }
+          easy_portrait_select_area (portrait);
 
           easy_portrait_set_hint (portrait, gettext (job->how));
           easy_portrait_choose_area_tool (portrait);
@@ -1146,6 +1226,10 @@ easy_portrait_open (EasyPortrait      *portrait,
         easy_portrait_add_layer (portrait);
 
       easy_portrait_choose_area_tool (portrait);
+    }
+  else if (is_makeup (job) && ! gimp_easy_is_face_chosen (image))
+    {
+      easy_portrait_set_hint (portrait, _("For whom? Click on a face."));
     }
   else
     {
@@ -1200,14 +1284,11 @@ easy_portrait_close (EasyPortrait *portrait)
       gimp_image_flush (portrait->image);
     }
 
-  /*  painting has put it back already  */
-  if (portrait->old_tool)
+  if (portrait->first_tool)
     {
-      GimpToolInfo *tool = gimp_context_get_tool (portrait->context);
-
-      if (tool && ! g_strcmp0 (gimp_object_get_name (tool), "gimp-paint-select-tool"))
-        gimp_context_set_tool (portrait->context, portrait->old_tool);
-      g_clear_object (&portrait->old_tool);
+      if (is_area_tool (gimp_context_get_tool (portrait->context)))
+        gimp_context_set_tool (portrait->context, portrait->first_tool);
+      g_clear_object (&portrait->first_tool);
     }
 
   portrait->job = NULL;
@@ -1216,6 +1297,7 @@ easy_portrait_close (EasyPortrait *portrait)
   g_clear_object (&portrait->step);
   g_clear_object (&portrait->area_step);
   gtk_widget_hide (portrait->controls);
+  gtk_box_reorder_child (GTK_BOX (portrait->box), portrait->chooser, 0);
 
   portrait->closing = FALSE;
 
@@ -1522,9 +1604,20 @@ easy_portrait_face_chosen (gpointer data)
 
   gimp_easy_gaze_update (portrait->gaze);
 
+  /*  this was the answer to "For whom?"  */
+  if (portrait->image && job && is_makeup (job) && ! portrait->layer)
+    {
+      easy_portrait_close (portrait);
+      easy_portrait_open (portrait, job, card);
+      gimp_image_flush (portrait->image);
+      return;
+    }
+
   if (! portrait->image || (job && job->how && ! is_hair (job)))
     {
       easy_portrait_update_face (portrait);
+      if (portrait->image && ! portrait->painting)
+        easy_portrait_choose_area_tool (portrait);
       easy_portrait_update_cards (portrait);
       return;
     }
@@ -1617,6 +1710,11 @@ easy_portrait_undo_event (GimpImage     *image,
     easy_portrait_close (portrait);
   else if (portrait->job)
     {
+      /*  the selection came back, and the brush can't paint outside of it  */
+      if (portrait->painting && portrait->job->how &&
+          ! gimp_channel_is_empty (gimp_image_get_mask (image)))
+        easy_portrait_stop_painting (portrait);
+
       /*  the mask is another one, perhaps  */
       easy_portrait_forget_area (portrait);
       easy_portrait_sync_controls (portrait);

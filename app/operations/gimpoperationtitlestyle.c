@@ -50,7 +50,8 @@ enum
 {
   PROP_0,
   PROP_STYLE,
-  PROP_SIZE
+  PROP_SIZE,
+  PROP_MOMENT
 };
 
 
@@ -128,6 +129,14 @@ gimp_operation_title_style_class_init (GimpOperationTitleStyleClass *klass)
                            _("The font size, in pixels"),
                            1.0, 8192.0, 100.0,
                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_DOUBLE (object_class, PROP_MOMENT,
+                           "moment",
+                           _("Moment"),
+                           _("Which moment of the motion is shown, for the "
+                             "styles that move"),
+                           0.0, 1.0, 0.5,
+                           GIMP_PARAM_STATIC_STRINGS);
 }
 
 static void
@@ -153,6 +162,10 @@ gimp_operation_title_style_get_property (GObject    *object,
       g_value_set_double (value, self->size);
       break;
 
+    case PROP_MOMENT:
+      g_value_set_double (value, self->moment);
+      break;
+
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
@@ -175,6 +188,10 @@ gimp_operation_title_style_set_property (GObject      *object,
 
     case PROP_SIZE:
       self->size = g_value_get_double (value);
+      break;
+
+    case PROP_MOMENT:
+      self->moment = g_value_get_double (value);
       break;
 
     default:
@@ -315,7 +332,7 @@ gimp_operation_title_style_process (GeglOperation       *operation,
   gegl_buffer_get (input, &text, 1.0, format, pixels,
                    GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
-  gimp_title_style_render (self->style, self->size, pixels,
+  gimp_title_style_render (self->style, self->size, self->moment, pixels,
                            text.width, text.height);
 
   gegl_buffer_set (output, &text, 0, format, pixels, GEGL_AUTO_ROWSTRIDE);

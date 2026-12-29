@@ -8,6 +8,7 @@ gimpdbusservice_gen = gnome.gdbus_codegen(
 
 libappgui_sources = [
   'gimpapp.c',
+  'gimpautosave.c',
   'gimpdbusservice.c',
   'gimpuiconfigurer.c',
   'gui-message.c',

@@ -31,8 +31,10 @@
 #include "core/gimp.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
+#include "core/gimpgrouplayer.h"
 #include "core/gimpimage.h"
 #include "core/gimpprogress.h"
+#include "core/gimpprojection.h"
 
 #include "widgets/gimpdialogfactory.h"
 
@@ -799,6 +801,33 @@ gimp_display_flush (GimpDisplay *display)
 
       gimp_display_shell_flush (gimp_display_get_shell (display));
     }
+}
+
+/*  A step of a drag: shows it at once and whole  */
+void
+gimp_display_flush_step (GimpDisplay *display)
+{
+  GimpImage *image;
+
+  g_return_if_fail (GIMP_IS_DISPLAY (display));
+
+  image = gimp_display_get_image (display);
+  if (image)
+    {
+      GList *layers = g_list_reverse (gimp_image_get_layer_list (image));
+      GList *list;
+
+      /*  the inner groups first: each tells the one around it what is new  */
+      for (list = layers; list; list = g_list_next (list))
+        if (GIMP_IS_GROUP_LAYER (list->data))
+          gimp_projection_flush_visible (gimp_group_layer_get_projection (list->data),
+                                         FALSE);
+      g_list_free (layers);
+
+      gimp_projection_flush_visible (gimp_image_get_projection (image), TRUE);
+    }
+
+  gimp_display_flush_update_region (display);
 }
 
 void

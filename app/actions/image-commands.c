@@ -23,6 +23,7 @@
 #include <gtk/gtk.h>
 
 #include "libgimpbase/gimpbase.h"
+#include "libgimpmath/gimpmath.h"
 #include "libgimpcolor/gimpcolor.h"
 #include "libgimpconfig/gimpconfig.h"
 #include "libgimpwidgets/gimpwidgets.h"
@@ -35,6 +36,7 @@
 
 #include "core/core-enums.h"
 #include "core/gimp.h"
+#include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-color-profile.h"
@@ -50,13 +52,18 @@
 #include "core/gimpimage-resize.h"
 #include "core/gimpimage-rotate.h"
 #include "core/gimpimage-scale.h"
+#include "core/gimpimage-smart-size.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpitem.h"
 #include "core/gimppickable.h"
 #include "core/gimppickable-auto-shrink.h"
 #include "core/gimpprogress.h"
+#include "core/gimpsteps.h"
 
+#include "widgets/gimpaction.h"
 #include "widgets/gimpdialogfactory.h"
+#include "widgets/gimpviewabledialog.h"
+#include "widgets/gimpsizebox.h"
 #include "widgets/gimpdock.h"
 #include "widgets/gimphelp-ids.h"
 #include "widgets/gimpwidgets-utils.h"
@@ -231,7 +238,19 @@ image_new_from_template_cmd_callback (GimpAction *action,
 {
   GtkWidget *widget;
   GtkWidget *dialog;
+  GAction   *templates;
   return_if_no_widget (widget, data);
+
+  /*  The window with all templates is a plug-in. The gallery only has some of
+   *  them, and is for when there is no Python.
+   */
+  templates = g_action_map_lookup_action (G_ACTION_MAP (action_data_get_gimp (data)->app),
+                                          "python-fu-templates");
+  if (templates && g_action_get_enabled (templates))
+    {
+      gimp_action_activate (GIMP_ACTION (templates));
+      return;
+    }
 
   dialog = gimp_dialog_factory_dialog_new (gimp_dialog_factory_get_singleton (),
                                            gimp_widget_get_monitor (widget),
@@ -883,6 +902,144 @@ image_scale_cmd_callback (GimpAction *action,
                                        display);
 
       dialogs_attach_dialog (G_OBJECT (image), SCALE_DIALOG_KEY, dialog);
+    }
+
+  gtk_window_present (GTK_WINDOW (dialog));
+}
+
+static void
+image_smart_size_response (GtkWidget *dialog,
+                           gint       response_id,
+                           GimpImage *image)
+{
+  if (response_id == GTK_RESPONSE_OK)
+    {
+      GObject     *box     = g_object_get_data (G_OBJECT (dialog), "size-box");
+      GimpContext *context = g_object_get_data (G_OBJECT (dialog), "context");
+      gdouble      kept    = 1.0;
+      gint         width;
+      gint         height;
+
+      g_object_get (box, "width", &width, "height", &height, NULL);
+
+      if (width > 0 && height > 0 &&
+          (width  != gimp_image_get_width  (image) ||
+           height != gimp_image_get_height (image)))
+        {
+          gtk_widget_hide (dialog);
+
+          gimp_set_busy (image->gimp);
+          kept = gimp_image_smart_size (image, context, width, height);
+          gimp_steps_record (image, GIMP_STEP_SMART_SIZE,
+                             _("Content-Aware Scale"), "%d %d", width, height);
+          gimp_unset_busy (image->gimp);
+
+          gimp_image_flush (image);
+
+          if (kept < 0.93)
+            gimp_message (image->gimp, NULL, GIMP_MESSAGE_INFO,
+                          _("There was not enough empty space for this size. "
+                            "People and what was selected changed by %d%%."),
+                          (gint) RINT ((1.0 - kept) * 100.0));
+        }
+    }
+
+  gtk_widget_destroy (dialog);
+}
+
+void
+image_smart_size_cmd_callback (GimpAction *action,
+                               GVariant   *value,
+                               gpointer    data)
+{
+  GimpDisplay *display;
+  GimpImage   *image;
+  GtkWidget   *widget;
+  GtkWidget   *dialog;
+  return_if_no_display (display, data);
+  return_if_no_widget (widget, data);
+
+  image = gimp_display_get_image (display);
+
+#define SMART_SIZE_DIALOG_KEY "gimp-smart-size-dialog"
+
+  dialog = dialogs_get_dialog (G_OBJECT (image), SMART_SIZE_DIALOG_KEY);
+
+  if (! dialog)
+    {
+      GtkWidget *vbox;
+      GtkWidget *box;
+      GtkWidget *label;
+      gdouble    xres, yres;
+
+      gimp_image_get_resolution (image, &xres, &yres);
+
+      dialog = gimp_viewable_dialog_new (g_list_prepend (NULL, image),
+                                         action_data_get_context (data),
+                                         _("Content-Aware Scale"),
+                                         "gimp-image-smart-size",
+                                         GIMP_ICON_OBJECT_SCALE,
+                                         _("Another size, nobody is squashed"),
+                                         widget,
+                                         gimp_standard_help_func,
+                                         GIMP_HELP_IMAGE_SMART_SIZE,
+
+                                         _("_Cancel"), GTK_RESPONSE_CANCEL,
+                                         _("_Scale"),  GTK_RESPONSE_OK,
+
+                                         NULL);
+
+      gimp_dialog_set_alternative_button_order (GTK_DIALOG (dialog),
+                                                GTK_RESPONSE_OK,
+                                                GTK_RESPONSE_CANCEL,
+                                                -1);
+      gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
+
+      vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
+      gtk_container_set_border_width (GTK_CONTAINER (vbox), 12);
+      gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
+                          vbox, TRUE, TRUE, 0);
+      gtk_widget_set_visible (vbox, TRUE);
+
+      box = g_object_new (GIMP_TYPE_SIZE_BOX,
+                          "width",           gimp_image_get_width  (image),
+                          "height",          gimp_image_get_height (image),
+                          "unit",            gimp_unit_pixel (),
+                          "xresolution",     xres,
+                          "yresolution",     yres,
+                          "resolution-unit", gimp_image_get_unit (image),
+                          "keep-aspect",     FALSE,
+                          "edit-resolution", FALSE,
+                          NULL);
+      gtk_box_pack_start (GTK_BOX (vbox), box, FALSE, FALSE, 0);
+      gtk_widget_set_visible (box, TRUE);
+
+      label = gtk_label_new (gimp_channel_is_empty (gimp_image_get_mask (image)) ?
+                             _("People are found and keep their shape. To "
+                               "protect something else, select it first.") :
+                             _("What is selected keeps its shape."));
+      gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
+      gtk_label_set_max_width_chars (GTK_LABEL (label), 40);
+      gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+      gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+      gtk_widget_set_visible (label, TRUE);
+
+      gimp_size_entry_set_activates_default (
+        gimp_size_box_get_size_entry (GIMP_SIZE_BOX (box)), TRUE);
+      gimp_size_entry_grab_focus (
+        gimp_size_box_get_size_entry (GIMP_SIZE_BOX (box)));
+      gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
+
+      g_object_set_data (G_OBJECT (dialog), "size-box", box);
+      g_object_set_data_full (G_OBJECT (dialog), "context",
+                              g_object_ref (action_data_get_context (data)),
+                              g_object_unref);
+
+      g_signal_connect (dialog, "response",
+                        G_CALLBACK (image_smart_size_response),
+                        image);
+
+      dialogs_attach_dialog (G_OBJECT (image), SMART_SIZE_DIALOG_KEY, dialog);
     }
 
   gtk_window_present (GTK_WINDOW (dialog));
@@ -1820,6 +1977,8 @@ image_scale_callback (GtkWidget              *dialog,
   GimpImage    *image    = GIMP_IMAGE (viewable);
   gdouble       xres;
   gdouble       yres;
+  gint          old_width;
+  gint          old_height;
 
   image_scale_unit   = unit;
   image_scale_interp = interpolation;
@@ -1836,6 +1995,9 @@ image_scale_callback (GtkWidget              *dialog,
           yresolution     == yres                          &&
           resolution_unit == gimp_image_get_unit (image))
         return;
+
+      old_width  = gimp_image_get_width  (image);
+      old_height = gimp_image_get_height (image);
 
       gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_IMAGE_SCALE,
                                    _("Scale Image"));
@@ -1856,6 +2018,14 @@ image_scale_callback (GtkWidget              *dialog,
         }
 
       gimp_image_undo_group_end (image);
+
+      /*  for others only the longer side counts, if the shape stays  */
+      if (fabs ((gdouble) width / old_width * old_height - height) <= 1.0)
+        gimp_steps_record (image, GIMP_STEP_SCALE, _("Scale Image"), "%d 0",
+                           MAX (width, height));
+      else
+        gimp_steps_record (image, GIMP_STEP_SCALE, _("Scale Image"), "%d %d",
+                           width, height);
 
       gimp_image_flush (image);
     }

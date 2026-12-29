@@ -39,6 +39,7 @@ CSS = b"""
 .create-drop button { border: none; background: none; box-shadow: none; }
 .create-remove, .create-drop .create-remove { padding: 1px; min-width: 18px; min-height: 18px; margin: 3px;
   background: rgba(0, 0, 0, 0.65); color: white; border-radius: 10px; }
+.create-missing { border: 2px solid @theme_selected_bg_color; border-radius: 6px; }
 .create-card { border: 1px solid alpha(currentColor, 0.2); border-radius: 8px; padding: 16px; }
 .create-dim { opacity: 0.7; }
 .create-choice { padding: 6px; border-radius: 8px; }

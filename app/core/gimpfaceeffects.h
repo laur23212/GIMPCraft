@@ -121,6 +121,12 @@ typedef enum
   GIMP_FACE_WIDE_MOUTH,
   GIMP_FACE_FISHEYE,
 
+  /*  0 .. 1, feelings as in life, see gimpfaceemotion.h  */
+  GIMP_FACE_REAL_SMILE,
+  GIMP_FACE_REAL_SURPRISED,
+  GIMP_FACE_REAL_SAD,
+  GIMP_FACE_REAL_ANGRY,
+
   GIMP_FACE_N_EFFECTS
 } GimpFaceEffect;
 

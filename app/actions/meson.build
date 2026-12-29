@@ -54,6 +54,7 @@ libappactions_sources = [
   'items-commands.c',
   'layers-actions.c',
   'layers-commands.c',
+  'layers-design-commands.c',
   'mypaint-brushes-actions.c',
   'palette-editor-actions.c',
   'palette-editor-commands.c',

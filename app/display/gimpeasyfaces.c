@@ -113,6 +113,15 @@ typedef struct
 } EasyFaces;
 
 
+/*  as in life  */
+static const Effect feelings[] =
+{
+  { GIMP_FACE_REAL_SMILE,     N_("Smile"),      KIND_MOOD, 0.8 },
+  { GIMP_FACE_REAL_SURPRISED, N_("Surprised"),  KIND_MOOD, 0.8 },
+  { GIMP_FACE_REAL_SAD,       N_("Sad"),        KIND_MOOD, 0.8 },
+  { GIMP_FACE_REAL_ANGRY,     N_("Angry"),      KIND_MOOD, 0.8 }
+};
+
 static const Effect moods[] =
 {
   { GIMP_FACE_SMILE,       N_("Smile"),         KIND_MOOD, 0.8 },
@@ -175,7 +184,8 @@ static const Effect dress_up[] =
 
 static const Group groups[] =
 {
-  { N_("Moods"),    moods,    G_N_ELEMENTS (moods)    },
+  { N_("Real"),     feelings, G_N_ELEMENTS (feelings) },
+  { N_("Funny"),    moods,    G_N_ELEMENTS (moods)    },
   { N_("Dress up"), dress_up, G_N_ELEMENTS (dress_up) }
 };
 

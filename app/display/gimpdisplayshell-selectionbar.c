@@ -41,7 +41,7 @@
 
 #include "display-types.h"
 
-#include "config/gimpdisplayconfig.h"
+#include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
 #include "core/gimpchannel.h"
@@ -50,6 +50,8 @@
 #include "core/gimpimage-undo.h"
 #include "core/gimpundo.h"
 #include "core/gimpundostack.h"
+
+#include "text/gimptextlayer.h"
 
 #include "menus/menus.h"
 
@@ -63,6 +65,7 @@
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-appearance.h"
 #include "gimpdisplayshell-fillbox.h"
+#include "gimpdisplayshell-momentbar.h"
 #include "gimpdisplayshell-selectionbar.h"
 #include "gimpdisplayshell-transform.h"
 
@@ -237,6 +240,22 @@ selection_bar_create (GimpDisplayShell *shell)
                                       shell->selection_bar, 0.95);
 }
 
+/*  The buttons are for photos. In Easy Mode they do not cover the words, or the
+ *  handles around them, while a text is worked on.
+ */
+static gboolean
+selection_bar_is_in_the_way (GimpDisplayShell *shell,
+                             GimpImage        *image)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (shell->display->gimp->config);
+  GList         *layers = gimp_image_get_selected_layers (image);
+
+  return (config->single_window_mode && config->easy_layout &&
+          layers && ! layers->next                          &&
+          gimp_item_is_text_layer (layers->data)            &&
+          gimp_channel_is_empty (gimp_image_get_mask (image)));
+}
+
 static gboolean
 selection_bar_is_possible (GimpDisplayShell *shell)
 {
@@ -247,6 +266,7 @@ selection_bar_is_possible (GimpDisplayShell *shell)
           shell->selection_bar_wanted                       &&
           shell->display->config->show_selection_bar        &&
           ! shell->grab_seat                                &&
+          ! selection_bar_is_in_the_way (shell, image)      &&
           /*  the selection is still being worked on. What is shown under
            *  the pointer is not that: the bar has to stay, to be reached
            */
@@ -308,6 +328,7 @@ selection_bar_idle (gpointer data)
   GimpDisplayShell *shell = data;
   GdkRectangle      picture;
   gboolean          visible;
+  gboolean          moment;
 
   shell->selection_bar_idle_id = 0;
 
@@ -317,7 +338,16 @@ selection_bar_idle (gpointer data)
                                                                   &picture) ?
                                        &picture : NULL);
 
-  visible = (! shell->fill_box                 &&
+  /*  a title that moves needs its slider more than the photo its buttons  */
+  moment = gimp_display_shell_moment_bar_place (shell,
+                                                (! shell->fill_box           &&
+                                                 shell->selection_bar_wanted &&
+                                                 selection_bar_get_picture (shell,
+                                                                            &picture)) ?
+                                                &picture : NULL);
+
+  visible = (! moment                          &&
+             ! shell->fill_box                 &&
              selection_bar_is_possible (shell) &&
              selection_bar_get_picture (shell, &picture));
 
@@ -376,6 +406,13 @@ gimp_display_shell_selection_bar_connect (GimpDisplayShell *shell,
   g_signal_connect_swapped (image, "size-changed",
                             G_CALLBACK (gimp_display_shell_selection_bar_update),
                             shell);
+  g_signal_connect_swapped (image, "selected-layers-changed",
+                            G_CALLBACK (gimp_display_shell_selection_bar_update),
+                            shell);
+  /*  a title gets a style, or another moment  */
+  g_signal_connect_swapped (image, "undo-event",
+                            G_CALLBACK (gimp_display_shell_selection_bar_update),
+                            shell);
   g_signal_connect_swapped (shell->display->config,
                             "notify::show-selection-bar",
                             G_CALLBACK (gimp_display_shell_selection_bar_update),
@@ -428,7 +465,8 @@ gimp_display_shell_selection_bar_update (GimpDisplayShell *shell)
   g_return_if_fail (GIMP_IS_DISPLAY_SHELL (shell));
 
   if (! shell->selection_bar_idle_id &&
-      (shell->selection_bar_wanted || shell->selection_bar || shell->fill_box))
+      (shell->selection_bar_wanted || shell->selection_bar || shell->fill_box ||
+       shell->moment_bar))
     {
       /*  before the next redraw, or the bar would lag behind the picture  */
       shell->selection_bar_idle_id =
@@ -445,6 +483,7 @@ gimp_display_shell_selection_bar_free (GimpDisplayShell *shell)
 
   g_clear_handle_id (&shell->selection_bar_idle_id, g_source_remove);
   g_clear_pointer (&shell->selection_bar, gtk_widget_destroy);
+  gimp_display_shell_moment_bar_free (shell);
 }
 
 gboolean

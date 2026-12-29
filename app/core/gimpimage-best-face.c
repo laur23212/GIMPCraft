@@ -26,11 +26,13 @@
 #include "config.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <cairo.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <gegl.h>
+#include <gexiv2/gexiv2.h>
 
 #include "libgimpbase/gimpbase.h"
 #include "libgimpmath/gimpmath.h"
@@ -38,10 +40,12 @@
 #include "core-types.h"
 
 #include "gimpfacefinder.h"
+#include "gimpheadswap.h"
 #include "gimpimage.h"
 #include "gimpimage-auto-edit.h"
 #include "gimpimage-best-face.h"
 #include "gimpimage-faces.h"
+#include "gimpimage-metadata.h"
 #include "gimpimage-photo-jobs.h"
 #include "gimpimage-undo.h"
 #include "gimplayer.h"
@@ -53,6 +57,16 @@
 #define SCENE_SIZE   48     /*  of the photos, to compare them roughly   */
 #define SCENE_LEVELS 3      /*  each one is twice as large               */
 #define SCENE_LIKE   0.55   /*  how alike the edges have to be, 1 is the same  */
+#define TURNED_MOST  0.06   /*  the same head position is about 0.01, looking
+                             *  into the camera and beside it 0.11          */
+#define SEEN_FROM    0.10   /*  GimpHeadSwap->worst: an edge may be seen      */
+#define BROKEN_FROM  0.20   /*  and here it would surely look cut out         */
+#define MOST_HEADS   40     /*  for each face, they need much more memory     */
+#define N_COLORS     9      /*  steps of light, red and blue in clothes       */
+#define SAME_MINUTES 3      /*  between two photos of the same moment         */
+#define SAME_CLOTHES 0.60   /*  how alike the colors have to be, 1 is the same */
+#define WALL_SIZE    1024   /*  of the photos, to line them up                */
+#define HEAD_SIZE    220    /*  of a head, to find the cut                    */
 #define SEAM_SIZE    72     /*  of the face, to match its light          */
 
 
@@ -74,6 +88,29 @@ typedef struct
 } Match;
 
 
+/*  A face in another shot  */
+typedef struct
+{
+  GeglBuffer *shot;      /*  only the place around the face  */
+  GimpFace   face;
+  gdouble    eyes_open;
+  gdouble    turned;     /*  see fit_faces()  */
+  GimpHeadSwap *swap;    /*  only if it is turned: how to take the head  */
+  GimpLayer *layer;      /*  made when it is needed  */
+} Choice;
+
+struct _GimpBestFaces
+{
+  GimpImage  *image;
+  GeglBuffer *photo;
+  GArray     *faces;
+  GimpHeadImage small;     /*  the photo, for the wall. Made when needed  */
+  gfloat     *small_wall;  /*  1 where nobody is                          */
+  GArray     *left_out;    /*  for each face, how many shots              */
+  GPtrArray  *choices;   /*  a GArray of Choice for each face  */
+};
+
+
 /*  around the face, see the face mesh of MediaPipe  */
 static const gint oval[] =
 {
@@ -91,6 +128,72 @@ static const gint firm[] =
 
 
 /*  private functions  */
+
+static void
+choice_clear (Choice *choice)
+{
+  g_clear_object (&choice->shot);
+  g_clear_pointer (&choice->swap, g_free);
+  g_clear_object (&choice->layer);
+}
+
+/*  Those that change the photo the least come first  */
+static gint
+choice_compare (gconstpointer a,
+                gconstpointer b)
+{
+  const Choice *first  = a;
+  const Choice *second = b;
+
+  /*  then the whole heads, and at the end those with an edge  */
+  gint          a_edge = first->swap  && first->swap->worst  >= SEEN_FROM;
+  gint          b_edge = second->swap && second->swap->worst >= SEEN_FROM;
+
+  if (a_edge != b_edge)
+    return a_edge - b_edge;
+
+  return ((first->turned > second->turned) - (first->turned < second->turned));
+}
+
+/*  Many whole photos would need many GB. The copy has the coordinates of @shot  */
+static GeglBuffer *
+copy_place (GeglBuffer     *shot,
+            const GimpFace *face,
+            gboolean        whole_head)
+{
+  GeglRectangle  area;
+  GeglBuffer    *place;
+  gdouble        x1 = G_MAXDOUBLE,  y1 = G_MAXDOUBLE;
+  gdouble        x2 = -G_MAXDOUBLE, y2 = -G_MAXDOUBLE;
+  gdouble        margin;
+  gint           i;
+
+  for (i = 0; i < GIMP_FACE_N_POINTS; i++)
+    {
+      x1 = MIN (x1, face->points[i][0]);
+      x2 = MAX (x2, face->points[i][0]);
+      y1 = MIN (y1, face->points[i][1]);
+      y2 = MAX (y2, face->points[i][1]);
+    }
+
+  /*  enough for the soft edge, and for the small picture in the menu. Or for
+   *  the hair, the shoulders and the wall around them
+   */
+  margin = (whole_head ? 1.7 : 0.4) * MAX (x2 - x1, y2 - y1) + 8.0;
+
+  area.x      = floor (x1 - margin);
+  area.y      = floor (y1 - margin);
+  area.width  = ceil (x2 + margin) - area.x;
+  area.height = ceil (y2 + margin) - area.y;
+
+  if (! gegl_rectangle_intersect (&area, &area, gegl_buffer_get_extent (shot)))
+    return g_object_ref (shot);
+
+  place = gegl_buffer_new (&area, gegl_buffer_get_format (shot));
+  gegl_buffer_copy (shot, &area, GEGL_ABYSS_NONE, place, &area);
+
+  return place;
+}
 
 static void
 get_middle (const GimpFace *face,
@@ -266,49 +369,65 @@ to_other (const gdouble *m,
   *ox = other_x;
 }
 
-/*  The best fit of the firm points, with turning, size and a slight lean  */
+/*  The best fit of the firm points, with turning, size and position only: with
+ *  more than that the face gets another shape, and is not this person any more.
+ *  @turned is how much of the difference is left, as a part of the size of the
+ *  face. It is large when the head is turned another way.
+ */
 static gboolean
 fit_faces (const GimpFace *from,
            const GimpFace *to,
-           gdouble        *m)
+           gdouble        *m,
+           gdouble        *turned)
 {
-  GimpMatrix3 matrix;
-  gdouble     s[3][3] = { { 0.0, } };
-  gdouble     r[2][3] = { { 0.0, } };
-  gint        n       = G_N_ELEMENTS (firm) + G_N_ELEMENTS (oval);
-  gint        i, j, k;
+  gdouble fx = 0.0, fy = 0.0, tx = 0.0, ty = 0.0;
+  gdouble a  = 0.0, b  = 0.0, square = 0.0, rest = 0.0;
+  gdouble x, y, size;
+  gint    n  = G_N_ELEMENTS (firm);
+  gint    i;
 
   for (i = 0; i < n; i++)
     {
-      gboolean inner  = i < G_N_ELEMENTS (firm);
-      gint     index  = inner ? firm[i] : oval[i - G_N_ELEMENTS (firm)];
-      gdouble  weight = inner ? 1.0 : 0.35;
-      gdouble  p[3]   = { from->points[index][0], from->points[index][1], 1.0 };
-
-      for (j = 0; j < 3; j++)
-        {
-          for (k = 0; k < 3; k++)
-            s[j][k] += weight * p[j] * p[k];
-
-          r[0][j] += weight * p[j] * to->points[index][0];
-          r[1][j] += weight * p[j] * to->points[index][1];
-        }
+      fx += from->points[firm[i]][0] / n;
+      fy += from->points[firm[i]][1] / n;
+      tx += to->points[firm[i]][0] / n;
+      ty += to->points[firm[i]][1] / n;
     }
 
-  memcpy (matrix.coeff, s, sizeof (s));
+  for (i = 0; i < n; i++)
+    {
+      gdouble px = from->points[firm[i]][0] - fx;
+      gdouble py = from->points[firm[i]][1] - fy;
+      gdouble qx = to->points[firm[i]][0] - tx;
+      gdouble qy = to->points[firm[i]][1] - ty;
 
-  if (fabs (gimp_matrix3_determinant (&matrix)) < 1e-6)
+      a      += px * qx + py * qy;
+      b      += px * qy - py * qx;
+      square += px * px + py * py;
+    }
+
+  if (square < 1e-6 || hypot (a, b) < 1e-6)
     return FALSE;
 
-  gimp_matrix3_invert (&matrix);
+  a /= square;
+  b /= square;
 
-  for (i = 0; i < 2; i++)
-    for (j = 0; j < 3; j++)
-      {
-        m[3 * i + j] = 0.0;
-        for (k = 0; k < 3; k++)
-          m[3 * i + j] += matrix.coeff[j][k] * r[i][k];
-      }
+  m[0] = a;
+  m[1] = -b;
+  m[2] = tx - a * fx + b * fy;
+  m[3] = b;
+  m[4] = a;
+  m[5] = ty - b * fx - a * fy;
+
+  for (i = 0; i < n; i++)
+    {
+      to_other (m, from->points[firm[i]][0], from->points[firm[i]][1], &x, &y);
+      rest += (SQR (x - to->points[firm[i]][0]) +
+               SQR (y - to->points[firm[i]][1])) / n;
+    }
+
+  get_middle (to, &x, &y, &size);
+  *turned = sqrt (rest) / size;
 
   return TRUE;
 }
@@ -525,12 +644,12 @@ make_layer (GimpImage      *image,
   gfloat        *old;
   gfloat        *mask;
   gdouble        m[6];
-  gdouble        cx, cy, size, soft;
+  gdouble        cx, cy, size, soft, turned;
   gdouble        x1 = G_MAXDOUBLE, y1 = G_MAXDOUBLE;
   gdouble        x2 = -G_MAXDOUBLE, y2 = -G_MAXDOUBLE;
   gint           x, y, i;
 
-  if (! fit_faces (face, other_face, m))
+  if (! fit_faces (face, other_face, m, &turned))
     return NULL;
 
   get_middle (face, &cx, &cy, &size);
@@ -606,6 +725,565 @@ make_layer (GimpImage      *image,
 
   g_free (mask);
   g_free (old);
+  g_free (pixels);
+
+  return layer;
+}
+
+
+/*  Of too many whole heads, the one with the most closed eyes goes  */
+static void
+leave_out_heads (GArray *choices)
+{
+  gint n_heads = 0;
+  gint worst   = -1;
+  gint i;
+
+  for (i = 0; i < choices->len; i++)
+    {
+      const Choice *choice = &g_array_index (choices, Choice, i);
+
+      if (choice->turned <= TURNED_MOST)
+        continue;
+
+      n_heads++;
+
+      if (worst < 0 ||
+          choice->eyes_open <= g_array_index (choices, Choice, worst).eyes_open)
+        worst = i;
+    }
+
+  if (n_heads > MOST_HEADS)
+    g_array_remove_index (choices, worst);
+}
+
+/*  A part of @buffer, @scale times as large. @area is in pixels of the result  */
+static GimpHeadImage
+get_small (GeglBuffer          *buffer,
+           const GeglRectangle *area,
+           gdouble              scale)
+{
+  GimpHeadImage small = { NULL, area->width, area->height };
+
+  small.data = g_new (gfloat, (gsize) area->width * area->height * 3);
+  gegl_buffer_get (buffer, area, scale, babl_format ("R'G'B' float"),
+                   small.data, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+
+  return small;
+}
+
+static GimpHeadImage
+get_small_photo (GeglBuffer *buffer,
+                 gdouble    *scale)
+{
+  gint width  = gegl_buffer_get_width  (buffer);
+  gint height = gegl_buffer_get_height (buffer);
+
+  *scale = MIN (1.0, (gdouble) WALL_SIZE / MAX (width, height));
+
+  return get_small (buffer,
+                    GEGL_RECTANGLE (0, 0,
+                                    MAX (1, floor (width  * *scale)),
+                                    MAX (1, floor (height * *scale))),
+                    *scale);
+}
+
+static void
+get_outline (const GimpFace *face,
+             gdouble       (*points)[2])
+{
+  gint i;
+
+  for (i = 0; i < G_N_ELEMENTS (oval); i++)
+    {
+      points[i][0] = face->points[oval[i]][0];
+      points[i][1] = face->points[oval[i]][1];
+    }
+}
+
+/*  Of all but one  */
+static GArray *
+get_outlines (GArray         *faces,
+              const GimpFace *without)
+{
+  GArray *outlines = g_array_new (FALSE, FALSE, 2 * sizeof (gdouble));
+  gint    i;
+
+  for (i = 0; i < faces->len; i++)
+    {
+      const GimpFace *face = &g_array_index (faces, GimpFace, i);
+      gdouble         points[G_N_ELEMENTS (oval)][2];
+
+      if (face == without)
+        continue;
+
+      get_outline (face, points);
+      g_array_append_vals (outlines, points, G_N_ELEMENTS (oval));
+    }
+
+  return outlines;
+}
+
+/*  @m is roughly right, @wall is exact. Returns TRUE if it surely is the same
+ *  wall
+ */
+static gboolean
+align_walls (GimpBestFaces *faces,
+             GeglBuffer    *shot,
+             const gdouble *m,
+             gboolean       wide,
+             gdouble       *wall)
+{
+  GimpHeadImage small;
+  gboolean      same_place;
+  gdouble       photo_scale, shot_scale;
+  gint          i, x, y;
+
+  photo_scale = MIN (1.0, ((gdouble) WALL_SIZE /
+                           MAX (gegl_buffer_get_width  (faces->photo),
+                                gegl_buffer_get_height (faces->photo))));
+
+  if (! faces->small.data)
+    {
+      faces->small      = get_small_photo (faces->photo, &photo_scale);
+      faces->small_wall = g_new (gfloat, ((gsize) faces->small.width *
+                                          faces->small.height));
+
+      for (i = 0; i < faces->small.width * faces->small.height; i++)
+        faces->small_wall[i] = 1.0f;
+
+      for (i = 0; i < faces->faces->len; i++)
+        {
+          gdouble cx, cy, size;
+
+          get_middle (&g_array_index (faces->faces, GimpFace, i), &cx, &cy, &size);
+          cx   *= photo_scale;
+          cy   *= photo_scale;
+          size *= photo_scale;
+
+          /*  the head with its hair, and everything below the shoulders  */
+          for (y = 0; y < faces->small.height; y++)
+            for (x = 0; x < faces->small.width; x++)
+              {
+                gdouble dx = (x - cx) / size;
+                gdouble dy = (y - cy) / size;
+
+                if (hypot (dx, dy - 0.3) < 2.3 || (dy > 1.8 && fabs (dx) < 3.5))
+                  faces->small_wall[(gsize) y * faces->small.width + x] = 0.0f;
+              }
+        }
+    }
+
+  small = get_small_photo (shot, &shot_scale);
+
+  for (i = 0; i < 6; i++)
+    wall[i] = m[i] * (i % 3 == 2 ? shot_scale : shot_scale / photo_scale);
+
+  gimp_head_align (&faces->small, &small, faces->small_wall, wide, wall,
+                   &same_place);
+
+  for (i = 0; i < 6; i++)
+    wall[i] *= i % 3 == 2 ? 1.0 / shot_scale : photo_scale / shot_scale;
+
+  g_free (small.data);
+
+  return same_place;
+}
+
+/*  When the photo was taken, in seconds. 0 if it does not say  */
+static gint64
+get_time (GimpMetadata *metadata)
+{
+  gchar  *text;
+  gint    year, month, day, hour, minute, second;
+  gint64  result = 0;
+
+  if (! metadata)
+    return 0;
+
+  text = gexiv2_metadata_try_get_tag_string (GEXIV2_METADATA (metadata),
+                                             "Exif.Photo.DateTimeOriginal",
+                                             NULL);
+
+  if (text && sscanf (text, "%d:%d:%d %d:%d:%d",
+                      &year, &month, &day, &hour, &minute, &second) == 6)
+    {
+      GDateTime *time = g_date_time_new_utc (year, month, day,
+                                             hour, minute, second);
+
+      if (time)
+        {
+          result = g_date_time_to_unix (time);
+          g_date_time_unref (time);
+        }
+    }
+
+  g_free (text);
+
+  return result;
+}
+
+/*  What colors are below a face. Returns FALSE if too little of it is seen  */
+static gboolean
+get_clothes (GeglBuffer     *buffer,
+             const GimpFace *face,
+             const gdouble  *gain,
+             gdouble        *colors)
+{
+  const GeglRectangle *canvas = gegl_buffer_get_extent (buffer);
+  const gint           n      = 48;
+  GimpHeadImage        small;
+  GeglRectangle        area;
+  gdouble              x, y, size, scale;
+  gdouble              total = 0.0;
+  gint                 i, k, c;
+
+  get_middle (face, &x, &y, &size);
+
+  scale       = n / (4.0 * size);
+  area.x      = floor ((x - 2.0 * size) * scale);
+  area.y      = floor ((y + 2.3 * size) * scale);
+  area.width  = n;
+  area.height = n / 2;
+
+  if (! gegl_rectangle_intersect (&area, &area,
+                                  GEGL_RECTANGLE (0, 0,
+                                                  floor (canvas->width  * scale),
+                                                  floor (canvas->height * scale))) ||
+      area.width * area.height < n * n / 5)
+    return FALSE;
+
+  small = get_small (buffer, &area, scale);
+  memset (colors, 0, N_COLORS * N_COLORS * N_COLORS * sizeof (gdouble));
+
+  for (i = 0; i < area.width * area.height; i++)
+    {
+      gdouble v[3], part[3];
+      gint    at[3];
+      gdouble light;
+
+      for (c = 0; c < 3; c++)
+        v[c] = CLAMP (small.data[3 * i + c] * gain[c], 0.0, 1.0);
+
+      /*  how light it is, and how much red and blue there is in it  */
+      light = (v[0] + v[1] + v[2]) / 3.0;
+      v[0]  = 0.5 + (v[0] - v[1]) / (light + 0.10) / 3.0;
+      v[2]  = 0.5 + (v[2] - v[1]) / (light + 0.10) / 3.0;
+      v[1]  = sqrt (light);
+
+      for (c = 0; c < 3; c++)
+        {
+          part[c] = CLAMP (v[c], 0.0, 0.999) * (N_COLORS - 1);
+          at[c]   = part[c];
+          part[c] -= at[c];
+        }
+
+      for (k = 0; k < 8; k++)
+        colors[((at[0] + (k & 1)) * N_COLORS +
+                at[1] + ((k >> 1) & 1)) * N_COLORS + at[2] + (k >> 2)] +=
+          ((k & 1        ? part[0] : 1.0 - part[0]) *
+           ((k >> 1) & 1 ? part[1] : 1.0 - part[1]) *
+           (k >> 2       ? part[2] : 1.0 - part[2]));
+      total += 1.0;
+    }
+
+  for (i = 0; i < N_COLORS * N_COLORS * N_COLORS; i++)
+    colors[i] /= total;
+
+  g_free (small.data);
+
+  return TRUE;
+}
+
+/*  Everyone wears something else, so this tells if someone else stands there  */
+static gboolean
+same_clothes (GimpBestFaces  *faces,
+              const GimpFace *face,
+              GeglBuffer     *shot,
+              const GimpFace *there,
+              const gdouble  *gain)
+{
+  const gdouble  one[3] = { 1.0, 1.0, 1.0 };
+  gdouble        a[N_COLORS * N_COLORS * N_COLORS];
+  gdouble        b[N_COLORS * N_COLORS * N_COLORS];
+  gdouble        same = 0.0;
+  gint           i;
+
+  if (get_clothes (faces->photo, face,  one,  a) &&
+      get_clothes (shot,         there, gain, b))
+    for (i = 0; i < G_N_ELEMENTS (a); i++)
+      same += MIN (a[i], b[i]);
+
+  g_debug ("%s: %.2f", G_STRFUNC, same);
+
+  return same >= SAME_CLOTHES;
+}
+
+/*  How much brighter the wall of the photo is than that of the shot  */
+static void
+get_wall_gain (GimpBestFaces *faces,
+               GeglBuffer    *shot,
+               const gdouble *wall,
+               gdouble       *gain)
+{
+  gdouble       photo_scale, shot_scale;
+  GimpHeadImage small  = get_small_photo (shot, &shot_scale);
+  gdouble       a[3]   = { 1e-3, 1e-3, 1e-3 };
+  gdouble       b[3]   = { 1e-3, 1e-3, 1e-3 };
+  gint          x, y, c;
+
+  photo_scale = ((gdouble) faces->small.width /
+                 gegl_buffer_get_width (faces->photo));
+
+  for (y = 0; y < faces->small.height; y += 3)
+    for (x = 0; x < faces->small.width; x += 3)
+      {
+        gsize   i = (gsize) y * faces->small.width + x;
+        gdouble sx, sy;
+
+        if (faces->small_wall[i] < 0.5f)
+          continue;
+
+        to_other (wall, x / photo_scale, y / photo_scale, &sx, &sy);
+        sx *= shot_scale;
+        sy *= shot_scale;
+
+        if (sx < 0.0 || sy < 0.0 || sx >= small.width || sy >= small.height)
+          continue;
+
+        for (c = 0; c < 3; c++)
+          {
+            a[c] += faces->small.data[3 * i + c];
+            b[c] += small.data[3 * ((gsize) sy * small.width + (gsize) sx) + c];
+          }
+      }
+
+  for (c = 0; c < 3; c++)
+    gain[c] = CLAMP (a[c] / b[c], 0.5, 2.0);
+
+  g_free (small.data);
+}
+
+/*  People who moved can hide from gimp_best_face_match_shots() that it is the
+ *  same moment. Here the photos have to say that they were taken at the same
+ *  time, and the wall has to be exactly the same. The clothes are looked at
+ *  later, for each person.
+ */
+static gboolean
+look_closer (GimpBestFaces *faces,
+             GeglBuffer    *shot,
+             GFile         *file,
+             gdouble       *wall)
+{
+  GimpMetadata *metadata;
+  gint64        time, other_time;
+  gdouble       scale;
+  gdouble       m[6] = { 0.0, };
+
+  time = get_time (gimp_image_get_metadata (faces->image));
+
+  if (! time || ! file)
+    return FALSE;
+
+  metadata   = gimp_metadata_load_from_file (file, NULL);
+  other_time = get_time (metadata);
+  g_clear_object (&metadata);
+
+  if (! other_time || ABS (time - other_time) > SAME_MINUTES * 60)
+    return FALSE;
+
+  scale = ((gdouble) gegl_buffer_get_width (shot) /
+           gegl_buffer_get_width (faces->photo));
+  m[0]  = m[4] = scale;
+
+  return align_walls (faces, shot, m, TRUE, wall);
+}
+
+/*  How to take the whole head from @shot, FALSE if that is not possible  */
+static gboolean
+find_head (GimpBestFaces *faces,
+           gint           index,
+           GeglBuffer    *shot,
+           GArray        *shot_faces,
+           const GimpFace *better,
+           const gdouble *shot_wall,
+           GimpHeadSwap  *swap)
+{
+  const GeglRectangle *canvas   = gegl_buffer_get_extent (faces->photo);
+  const GeglRectangle *place    = gegl_buffer_get_extent (shot);
+  const GimpFace      *face     = &g_array_index (faces->faces, GimpFace, index);
+  GArray              *others;
+  GArray              *shot_others;
+  const gint           n_points = G_N_ELEMENTS (oval);
+  GimpHeadImage        small, small_shot;
+  GeglRectangle        area, shot_area;
+  gdouble              outline[G_N_ELEMENTS (oval)][2];
+  gdouble              new_outline[G_N_ELEMENTS (oval)][2];
+  gdouble              wall[6];
+  gdouble              x1 = G_MAXDOUBLE,  y1 = G_MAXDOUBLE;
+  gdouble              x2 = -G_MAXDOUBLE, y2 = -G_MAXDOUBLE;
+  gdouble              size, scale;
+  gboolean             found;
+  gint                 i;
+
+  get_outline (face,          outline);
+  get_outline (better, new_outline);
+
+  for (i = 0; i < n_points; i++)
+    {
+      x1 = MIN (x1, outline[i][0]);
+      x2 = MAX (x2, outline[i][0]);
+      y1 = MIN (y1, outline[i][1]);
+      y2 = MAX (y2, outline[i][1]);
+    }
+
+  size  = MAX (x2 - x1, y2 - y1);
+  scale = MIN (1.0, HEAD_SIZE / size);
+
+  area.x      = floor (((x1 + x2) / 2.0 - 1.7 * size) * scale);
+  area.y      = floor (((y1 + y2) / 2.0 - 1.7 * size) * scale);
+  area.width  = ceil (3.4 * size * scale);
+  area.height = area.width;
+
+  /*  the same place in the shot, and some more because people move  */
+  to_other (shot_wall, (x1 + x2) / 2.0, (y1 + y2) / 2.0, &x1, &y1);
+  size *= hypot (shot_wall[0], shot_wall[3]);
+
+  shot_area.x      = floor ((x1 - 2.3 * size) * scale);
+  shot_area.y      = floor ((y1 - 2.3 * size) * scale);
+  shot_area.width  = ceil (4.6 * size * scale);
+  shot_area.height = shot_area.width;
+
+  if (! gegl_rectangle_intersect (&shot_area, &shot_area,
+                                  GEGL_RECTANGLE (0, 0,
+                                                  floor (place->width  * scale),
+                                                  floor (place->height * scale))) ||
+      ! gegl_rectangle_intersect (&area, &area,
+                                  GEGL_RECTANGLE (0, 0,
+                                                  floor (canvas->width  * scale),
+                                                  floor (canvas->height * scale))) ||
+      MIN (area.width, area.height) < 48 ||
+      MIN (shot_area.width, shot_area.height) < 48)
+    return FALSE;
+
+  others      = get_outlines (faces->faces, face);
+  shot_others = get_outlines (shot_faces, better);
+
+  small      = get_small (faces->photo, &area,      scale);
+  small_shot = get_small (shot,          &shot_area, scale);
+
+  /*  everything in the coordinates of these two  */
+#define TO_SMALL(points, n, rect)                              \
+  for (i = 0; i < (n); i++)                                    \
+    {                                                          \
+      (points)[i][0] = (points)[i][0] * scale - (rect).x;      \
+      (points)[i][1] = (points)[i][1] * scale - (rect).y;      \
+    }
+
+  TO_SMALL (outline,     n_points, area);
+  TO_SMALL (new_outline, n_points, shot_area);
+  TO_SMALL ((gdouble (*)[2]) others->data, (gint) others->len, area);
+  TO_SMALL ((gdouble (*)[2]) shot_others->data, (gint) shot_others->len, shot_area);
+#undef TO_SMALL
+
+  memcpy (wall, shot_wall, sizeof (wall));
+  wall[2] = wall[2] * scale + wall[0] * area.x + wall[1] * area.y - shot_area.x;
+  wall[5] = wall[5] * scale + wall[3] * area.x + wall[4] * area.y - shot_area.y;
+
+  found = gimp_head_swap_find (&small, &small_shot, wall,
+                               (const gdouble (*)[2]) outline,
+                               (const gdouble (*)[2]) new_outline, n_points,
+                               (const gdouble (*)[2]) others->data,
+                               others->len / n_points,
+                               (const gdouble (*)[2]) shot_others->data,
+                               shot_others->len / n_points,
+                               swap);
+
+  g_free (small.data);
+  g_free (small_shot.data);
+  g_array_unref (others);
+  g_array_unref (shot_others);
+
+  g_debug ("%s: %s, %.3f, worst %.3f", G_STRFUNC, found ? "found" : "not possible",
+           found ? swap->mismatch : 0.0, found ? swap->worst : 0.0);
+
+  if (found)
+    gimp_head_swap_scale (swap,
+                          1.0 / scale, area.x / scale, area.y / scale,
+                          1.0 / scale, shot_area.x / scale, shot_area.y / scale);
+
+  return found;
+}
+
+/*  The head of someone who looks another way: with the hair, the neck and the
+ *  wall around it, so that nothing has to be bent or cut out
+ */
+static GimpLayer *
+make_head_layer (GimpBestFaces *faces,
+                 Choice        *choice)
+{
+  const Babl          *format   = babl_format ("R'G'B'A float");
+  const GeglRectangle *canvas   = gegl_buffer_get_extent (faces->photo);
+  const GimpHeadSwap  *swap     = choice->swap;
+  GeglRectangle        area;
+  GimpLayer           *layer;
+  GeglSampler         *sampler;
+  gfloat              *pixels;
+  gdouble              farthest = 0.0;
+  gint                 i, x, y;
+
+  for (i = 0; i < GIMP_HEAD_N_ANGLES; i++)
+    farthest = MAX (farthest, swap->edge[i]);
+  farthest += 0.04 * swap->size;
+
+  area.x      = floor (swap->x - farthest);
+  area.y      = floor (swap->y - farthest);
+  area.width  = ceil (swap->x + farthest) - area.x;
+  area.height = ceil (swap->y + farthest) - area.y;
+  gegl_rectangle_intersect (&area, &area, canvas);
+
+  pixels = g_new0 (gfloat, (gsize) area.width * area.height * 4);
+  gegl_buffer_get (faces->photo, &area, 1.0, format, pixels,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  sampler = gegl_buffer_sampler_new (choice->shot, format,
+                                     GEGL_SAMPLER_NOHALO);
+
+  for (y = 0; y < area.height; y++)
+    for (x = 0; x < area.width; x++)
+      {
+        gfloat  *p = pixels + 4 * ((gsize) y * area.width + x);
+        gdouble  sx, sy;
+        gdouble  alpha = gimp_head_swap_get (swap,
+                                             area.x + x + 0.5,
+                                             area.y + y + 0.5, &sx, &sy);
+        gfloat   old = p[3];
+
+        if (alpha > 0.0)
+          {
+            GeglBufferMatrix2 matrix = { { { swap->body[0], swap->body[1] },
+                                           { swap->body[3], swap->body[4] } } };
+
+            gegl_sampler_get (sampler, sx, sy, &matrix, p, GEGL_ABYSS_CLAMP);
+
+            for (i = 0; i < 3; i++)
+              p[i] = CLAMP (p[i] * swap->gain[i], 0.0, 1.0);
+          }
+
+        p[3] = alpha * old;
+      }
+
+  g_object_unref (sampler);
+
+  layer = gimp_layer_new (faces->image, area.width, area.height,
+                          gimp_image_get_layer_format (faces->image, TRUE),
+                          _("Whole head"), GIMP_OPACITY_OPAQUE,
+                          gimp_image_get_default_new_layer_mode (faces->image));
+  gimp_item_set_offset (GIMP_ITEM (layer), area.x, area.y);
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_BETTER_FACE);
+  gegl_buffer_set (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
+                   GEGL_RECTANGLE (0, 0, area.width, area.height), 0,
+                   format, pixels, GEGL_AUTO_ROWSTRIDE);
   g_free (pixels);
 
   return layer;
@@ -826,112 +1504,393 @@ gimp_best_face_match_shots (GeglBuffer   *photo,
   return best >= SCENE_LIKE;
 }
 
+GimpBestFaces *
+gimp_best_faces_new (GimpImage *image)
+{
+  GimpBestFaces *faces;
+  gint           i;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+
+  faces = g_new0 (GimpBestFaces, 1);
+
+  faces->image   = g_object_ref (image);
+  faces->photo   = gimp_image_render_plain_photo (image);
+  faces->faces   = gimp_face_finder_find (faces->photo);
+  faces->choices = g_ptr_array_new_with_free_func ((GDestroyNotify) g_array_unref);
+
+  faces->left_out = g_array_new (FALSE, TRUE, sizeof (gint));
+  g_array_set_size (faces->left_out, gimp_best_faces_get_n_faces (faces));
+
+  for (i = 0; i < gimp_best_faces_get_n_faces (faces); i++)
+    {
+      GArray *choices = g_array_new (FALSE, TRUE, sizeof (Choice));
+
+      g_array_set_clear_func (choices, (GDestroyNotify) choice_clear);
+      g_ptr_array_add (faces->choices, choices);
+    }
+
+  return faces;
+}
+
+void
+gimp_best_faces_free (GimpBestFaces *faces)
+{
+  g_ptr_array_unref (faces->choices);
+  g_clear_pointer (&faces->faces, g_array_unref);
+  g_array_unref (faces->left_out);
+  g_free (faces->small.data);
+  g_free (faces->small_wall);
+  g_object_unref (faces->photo);
+  g_object_unref (faces->image);
+  g_free (faces);
+}
+
+GimpBestFaceResult
+gimp_best_faces_add_shot (GimpBestFaces *faces,
+                          GeglBuffer    *shot,
+                          GFile         *file)
+{
+  GimpBestFaceResult  result = GIMP_BEST_FACE_NOT_THERE;
+  GArray             *others;
+  gdouble             m[6];
+  gdouble             wall[6];
+  gdouble             gain[3];
+  gboolean            wall_known = FALSE;
+  gboolean            check_clothes = FALSE;
+  gint                i, j;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (shot), GIMP_BEST_FACE_NO_FACE);
+
+  if (gimp_best_faces_get_n_faces (faces) == 0)
+    return GIMP_BEST_FACE_NO_FACE;
+
+  others = gimp_face_finder_find (shot);
+
+  if (! gimp_best_face_match_shots (faces->photo, faces->faces, shot, others, m))
+    {
+      if (! others || ! look_closer (faces, shot, file, wall))
+        {
+          g_clear_pointer (&others, g_array_unref);
+          return GIMP_BEST_FACE_OTHER_SCENE;
+        }
+
+      memcpy (m, wall, sizeof (m));
+      wall_known    = TRUE;
+      check_clothes = TRUE;
+      get_wall_gain (faces, shot, wall, gain);
+    }
+
+  for (i = 0; i < faces->faces->len; i++)
+    {
+      const GimpFace *old    = &g_array_index (faces->faces, GimpFace, i);
+      const GimpFace *better = NULL;
+      gdouble         closest = G_MAXDOUBLE;
+      gdouble         x, y, size;
+
+      get_middle (old, &x, &y, &size);
+      to_other (m, x, y, &x, &y);
+      size *= hypot (m[0], m[3]);
+
+      /*  the same person: at the same place, and as large  */
+      for (j = 0; others && j < others->len; j++)
+        {
+          const GimpFace *there = &g_array_index (others, GimpFace, j);
+          gdouble         ox, oy, osize;
+          gdouble         distance;
+
+          get_middle (there, &ox, &oy, &osize);
+          distance = hypot (ox - x, oy - y);
+
+          if (distance < 1.3 * size && distance < closest &&
+              osize > 0.7 * size && osize < 1.4 * size)
+            {
+              better  = there;
+              closest = distance;
+            }
+        }
+
+      if (better && check_clothes &&
+          ! same_clothes (faces, old, shot, better, gain))
+        better = NULL;
+
+      if (better)
+        {
+          Choice choice = { NULL, *better, 0.0, G_MAXDOUBLE, NULL, NULL };
+          GArray *choices = g_ptr_array_index (faces->choices, i);
+          gdouble fit[6];
+
+          choice.eyes_open = gimp_face_get_eyes_open (shot, better);
+          fit_faces (old, better, fit, &choice.turned);
+
+          if (choice.turned > TURNED_MOST)
+            {
+              if (! wall_known)
+                align_walls (faces, shot, m, FALSE, wall);
+              wall_known = TRUE;
+
+              choice.swap = g_new0 (GimpHeadSwap, 1);
+
+              if (! find_head (faces, i, shot, others, better, wall,
+                               choice.swap) ||
+                  choice.swap->worst >= BROKEN_FROM)
+                {
+                  /*  better no choice than one that looks cut out  */
+                  g_free (choice.swap);
+                  g_array_index (faces->left_out, gint, i)++;
+                  result = GIMP_BEST_FACE_DONE;
+                  continue;
+                }
+            }
+
+          choice.shot = copy_place (shot, better, choice.turned > TURNED_MOST);
+
+          g_array_append_val (choices, choice);
+          g_array_sort (choices, choice_compare);
+          leave_out_heads (choices);
+          result = GIMP_BEST_FACE_DONE;
+        }
+    }
+
+  g_clear_pointer (&others, g_array_unref);
+
+  return result;
+}
+
+GeglBuffer *
+gimp_best_faces_get_photo (GimpBestFaces *faces)
+{
+  return faces->photo;
+}
+
+gint
+gimp_best_faces_get_n_faces (GimpBestFaces *faces)
+{
+  return faces->faces ? faces->faces->len : 0;
+}
+
+const GimpFace *
+gimp_best_faces_get_face (GimpBestFaces *faces,
+                          gint           face)
+{
+  g_return_val_if_fail (face >= 0 && face < gimp_best_faces_get_n_faces (faces),
+                        NULL);
+
+  return &g_array_index (faces->faces, GimpFace, face);
+}
+
+gint
+gimp_best_faces_get_n_choices (GimpBestFaces *faces,
+                               gint           face)
+{
+  g_return_val_if_fail (face >= 0 && face < gimp_best_faces_get_n_faces (faces),
+                        0);
+
+  return ((GArray *) g_ptr_array_index (faces->choices, face))->len;
+}
+
+const GimpFace *
+gimp_best_faces_get_choice (GimpBestFaces  *faces,
+                            gint            face,
+                            gint            choice,
+                            GeglBuffer    **shot)
+{
+  Choice *c;
+
+  g_return_val_if_fail (choice >= 0 &&
+                        choice < gimp_best_faces_get_n_choices (faces, face),
+                        NULL);
+
+  c = &g_array_index ((GArray *) g_ptr_array_index (faces->choices, face),
+                      Choice, choice);
+
+  if (shot)
+    *shot = c->shot;
+
+  return &c->face;
+}
+
+gboolean
+gimp_best_faces_choice_fits (GimpBestFaces *faces,
+                             gint           face,
+                             gint           choice)
+{
+  g_return_val_if_fail (choice >= 0 &&
+                        choice < gimp_best_faces_get_n_choices (faces, face),
+                        FALSE);
+
+  return g_array_index ((GArray *) g_ptr_array_index (faces->choices, face),
+                        Choice, choice).turned <= TURNED_MOST;
+}
+
+gint
+gimp_best_faces_get_best (GimpBestFaces *faces,
+                          gint           face)
+{
+  gint    n    = gimp_best_faces_get_n_choices (faces, face);
+  gint    best = -1;
+  gdouble open;
+  gint    i;
+
+  if (! n)
+    return -1;
+
+  open = gimp_face_get_eyes_open (faces->photo,
+                                  gimp_best_faces_get_face (faces, face)) *
+         1.25 + 0.03;
+
+  for (i = 0; i < n; i++)
+    {
+      Choice *c = &g_array_index ((GArray *) g_ptr_array_index (faces->choices, face),
+                                  Choice, i);
+
+      if (c->turned <= TURNED_MOST && c->eyes_open >= open)
+        {
+          best = i;
+          open = c->eyes_open;
+        }
+    }
+
+  return best;
+}
+
+GimpLayer *
+gimp_best_faces_get_layer (GimpBestFaces *faces,
+                           gint           face,
+                           gint           choice)
+{
+  Choice *c;
+
+  g_return_val_if_fail (choice >= 0 &&
+                        choice < gimp_best_faces_get_n_choices (faces, face),
+                        NULL);
+
+  c = &g_array_index ((GArray *) g_ptr_array_index (faces->choices, face),
+                      Choice, choice);
+
+  if (! c->layer)
+    {
+      if (c->turned > TURNED_MOST)
+        c->layer = make_head_layer (faces, c);
+      else
+        c->layer = make_layer (faces->image, faces->photo,
+                               gimp_best_faces_get_face (faces, face),
+                               c->shot,
+                               &c->face);
+      if (c->layer)
+        g_object_ref_sink (c->layer);
+    }
+
+  return c->layer;
+}
+
+gboolean
+gimp_best_faces_choice_is_exact (GimpBestFaces *faces,
+                                 gint           face,
+                                 gint           choice)
+{
+  const Choice *c;
+
+  g_return_val_if_fail (choice >= 0 &&
+                        choice < gimp_best_faces_get_n_choices (faces, face),
+                        FALSE);
+
+  c = &g_array_index ((GArray *) g_ptr_array_index (faces->choices, face),
+                      Choice, choice);
+
+  return ! c->swap || c->swap->worst < SEEN_FROM;
+}
+
+gint
+gimp_best_faces_get_n_left_out (GimpBestFaces *faces,
+                                gint           face)
+{
+  g_return_val_if_fail (face >= 0 && face < faces->left_out->len, 0);
+
+  return g_array_index (faces->left_out, gint, face);
+}
+
+gboolean
+gimp_best_faces_apply (GimpBestFaces *faces,
+                       const gint    *choices)
+{
+  GimpImage *image = faces->image;
+  GimpLayer *below = gimp_image_get_photo (image);
+  gboolean   done  = FALSE;
+  gint       i;
+
+  for (i = 0; i < gimp_best_faces_get_n_faces (faces); i++)
+    {
+      GimpLayer *layer = (choices[i] < 0 ? NULL :
+                          gimp_best_faces_get_layer (faces, i, choices[i]));
+
+      if (! layer || gimp_item_is_attached (GIMP_ITEM (layer)))
+        continue;
+
+      if (! done)
+        gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
+                                     C_("undo-type", "Better Face"));
+      done = TRUE;
+
+      gimp_image_add_layer (image, layer, NULL,
+                            below ? gimp_item_get_index (GIMP_ITEM (below)) : 0,
+                            TRUE);
+    }
+
+  if (done)
+    gimp_image_undo_group_end (image);
+
+  return done;
+}
+
 GimpBestFaceResult
 gimp_image_take_better_face (GimpImage  *image,
                              GeglBuffer *other,
                              gint        face)
 {
-  GimpBestFaceResult  result = GIMP_BEST_FACE_NOT_THERE;
-  GeglBuffer         *photo;
-  GArray             *faces;
-  GArray             *other_faces;
-  GList              *layers = NULL;
-  GList              *list;
-  gdouble             m[6];
-  gint                i, j;
+  GimpBestFaceResult  result;
+  GimpBestFaces      *faces;
+  gint               *choices;
+  gint                n, i;
+  gboolean            there = FALSE;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), GIMP_BEST_FACE_NO_FACE);
   g_return_val_if_fail (GEGL_IS_BUFFER (other), GIMP_BEST_FACE_NO_FACE);
 
-  photo       = gimp_image_render_plain_photo (image);
-  faces       = gimp_face_finder_find (photo);
-  other_faces = gimp_face_finder_find (other);
+  faces   = gimp_best_faces_new (image);
+  n       = gimp_best_faces_get_n_faces (faces);
+  choices = g_new (gint, MAX (n, 1));
 
-  if (! faces || faces->len == 0 || face >= (gint) faces->len)
-    {
-      result = GIMP_BEST_FACE_NO_FACE;
-    }
-  else if (! gimp_best_face_match_shots (photo, faces, other, other_faces, m))
-    {
-      result = GIMP_BEST_FACE_OTHER_SCENE;
-    }
+  if (face >= n)
+    result = GIMP_BEST_FACE_NO_FACE;
   else
+    result = gimp_best_faces_add_shot (faces, other, NULL);
+
+  if (result == GIMP_BEST_FACE_DONE)
     {
-      for (i = 0; i < faces->len; i++)
+      for (i = 0; i < n; i++)
         {
-          const GimpFace *old    = &g_array_index (faces, GimpFace, i);
-          const GimpFace *better = NULL;
-          gdouble         x, y, size;
-          gdouble         closest = G_MAXDOUBLE;
+          choices[i] = -1;
 
-          if (face != GIMP_ALL_FACES && i != face)
-            continue;
-
-          get_middle (old, &x, &y, &size);
-          to_other (m, x, y, &x, &y);
-          size *= hypot (m[0], m[3]);
-
-          /*  the same person: at the same place, and as large  */
-          for (j = 0; other_faces && j < other_faces->len; j++)
+          if ((face == GIMP_ALL_FACES || i == face) &&
+              gimp_best_faces_get_n_choices (faces, i) > 0)
             {
-              const GimpFace *there = &g_array_index (other_faces, GimpFace, j);
-              gdouble         ox, oy, osize;
-              gdouble         distance;
-
-              get_middle (there, &ox, &oy, &osize);
-              distance = hypot (ox - x, oy - y);
-
-              if (distance < 1.3 * size && distance < closest &&
-                  osize > 0.7 * size && osize < 1.4 * size)
-                {
-                  better  = there;
-                  closest = distance;
-                }
+              there      = TRUE;
+              choices[i] = (face == GIMP_ALL_FACES ?
+                            gimp_best_faces_get_best (faces, i) :
+                            gimp_best_faces_choice_fits (faces, i, 0) ? 0 : -1);
             }
-
-          if (! better)
-            continue;
-
-          if (face == GIMP_ALL_FACES &&
-              gimp_face_get_eyes_open (other, better) <
-              gimp_face_get_eyes_open (photo, old) * 1.25 + 0.03)
-            {
-              if (! layers)
-                result = GIMP_BEST_FACE_NOT_BETTER;
-              continue;
-            }
-
-          {
-            GimpLayer *layer = make_layer (image, photo, old, other, better);
-
-            if (layer)
-              {
-                layers = g_list_prepend (layers, layer);
-                result = GIMP_BEST_FACE_DONE;
-              }
-          }
         }
+
+      if (! there)
+        result = GIMP_BEST_FACE_NOT_THERE;
+      else if (! gimp_best_faces_apply (faces, choices))
+        result = (face == GIMP_ALL_FACES ?
+                  GIMP_BEST_FACE_NOT_BETTER : GIMP_BEST_FACE_NOT_THERE);
     }
 
-  if (layers)
-    {
-      GimpLayer *below = gimp_image_get_photo (image);
-
-      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
-                                   C_("undo-type", "Better Face"));
-
-      for (list = layers; list; list = g_list_next (list))
-        gimp_image_add_layer (image, list->data, NULL,
-                              below ? gimp_item_get_index (GIMP_ITEM (below)) : 0,
-                              TRUE);
-
-      gimp_image_undo_group_end (image);
-      g_list_free (layers);
-    }
-
-  g_object_unref (photo);
-  g_clear_pointer (&faces, g_array_unref);
-  g_clear_pointer (&other_faces, g_array_unref);
+  g_free (choices);
+  gimp_best_faces_free (faces);
 
   return result;
 }

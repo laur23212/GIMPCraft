@@ -28,6 +28,7 @@
 #include "gegl/gimp-babl.h"
 
 #include "core/gimp-memsize.h"
+#include "core/gimpimage-titles.h"
 #include "core/gimpitem.h"
 #include "core/gimpitemundo.h"
 
@@ -197,12 +198,22 @@ gimp_text_undo_pop (GimpUndo            *undo,
 {
   GimpTextUndo  *text_undo = GIMP_TEXT_UNDO (undo);
   GimpTextLayer *layer     = GIMP_TEXT_LAYER (GIMP_ITEM_UNDO (undo)->item);
+  gchar         *words     = NULL;
+  gint           width     = 0;
 
   GIMP_UNDO_CLASS (parent_class)->pop (undo, undo_mode, accum);
 
   switch (undo->undo_type)
     {
     case GIMP_UNDO_TEXT_LAYER:
+      if (layer->text)
+        {
+          words = g_strconcat (layer->text->text   ? layer->text->text   : "",
+                               layer->text->markup ? layer->text->markup : "",
+                               NULL);
+          width = gimp_item_get_width (GIMP_ITEM (layer));
+        }
+
       if (text_undo->pspec)
         {
           GValue *value;
@@ -241,6 +252,19 @@ gimp_text_undo_pop (GimpUndo            *undo,
 
           text_undo->text = text;
         }
+
+      /*  only for other words: when a layer is scaled, it has its new place  */
+      if (words && layer->text)
+        {
+          gchar *now = g_strconcat (layer->text->text   ? layer->text->text   : "",
+                                    layer->text->markup ? layer->text->markup : "",
+                                    NULL);
+
+          if (strcmp (words, now))
+            gimp_layer_keep_text_place (GIMP_LAYER (layer), width);
+          g_free (now);
+        }
+      g_free (words);
       break;
 
     case GIMP_UNDO_TEXT_LAYER_CONVERT:

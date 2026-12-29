@@ -17,6 +17,7 @@
 
 #include "config.h"
 
+#include <math.h>
 #include <string.h>
 
 #include <gegl.h>
@@ -36,6 +37,7 @@
 #include "core/gimpdrawable-edit.h"
 #include "core/gimpfilloptions.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-frames.h"
 #include "core/gimpimage-new.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer.h"
@@ -60,8 +62,12 @@
 #include "widgets/gimpdnd.h"
 
 #include "gimpdisplay.h"
+#include "gimpcanvasitem.h"
+#include "gimpcanvasrectangle.h"
 #include "gimpdisplayshell.h"
+#include "gimpdisplayshell-items.h"
 #include "gimpdisplayshell-dnd.h"
+#include "gimpdisplayshell-fillbox.h"
 #include "gimpdisplayshell-transform.h"
 
 #include "gimp-log.h"
@@ -121,6 +127,94 @@ static void   gimp_display_shell_drop_pixbuf    (GtkWidget       *widget,
 
 /*  public functions  */
 
+/*  the picture area of a template under a point of the canvas  */
+static GimpLayer *
+gimp_display_shell_dnd_frame_at (GimpDisplayShell *shell,
+                                 GimpImage        *image,
+                                 gint              x,
+                                 gint              y)
+{
+  gdouble image_x;
+  gdouble image_y;
+
+  gimp_display_shell_untransform_xy_f (shell, x, y, &image_x, &image_y);
+
+  return gimp_image_pick_frame (image, floor (image_x), floor (image_y));
+}
+
+static void
+gimp_display_shell_dnd_highlight (GimpDisplayShell *shell,
+                                  GimpLayer        *frame)
+{
+  GimpCanvasItem *item = g_object_get_data (G_OBJECT (shell), "gimp-drop-frame");
+  GeglRectangle   rect;
+
+  if (frame == g_object_get_data (G_OBJECT (shell), "gimp-drop-layer"))
+    return;
+
+  if (item)
+    {
+      gimp_display_shell_remove_tool_item (shell, item);
+      g_object_set_data (G_OBJECT (shell), "gimp-drop-frame", NULL);
+    }
+
+  g_object_set_data (G_OBJECT (shell), "gimp-drop-layer", frame);
+
+  if (frame && gimp_frame_get_rect (frame, &rect))
+    {
+      item = gimp_canvas_rectangle_new (shell, rect.x, rect.y,
+                                        rect.width, rect.height, FALSE);
+      gimp_canvas_item_set_highlight (item, TRUE);
+      gimp_display_shell_add_tool_item (shell, item);
+      g_object_unref (item);
+      g_object_set_data (G_OBJECT (shell), "gimp-drop-frame", item);
+    }
+}
+
+static gboolean
+gimp_display_shell_dnd_motion (GtkWidget        *widget,
+                               GdkDragContext   *context,
+                               gint              x,
+                               gint              y,
+                               guint             time,
+                               GimpDisplayShell *shell)
+{
+  GimpImage *image   = shell->display ?
+                       gimp_display_get_image (shell->display) : NULL;
+  gboolean   picture = FALSE;
+  GList     *list;
+
+  for (list = gdk_drag_context_list_targets (context); list; list = list->next)
+    {
+      gchar *name = gdk_atom_name (list->data);
+
+      if (! strcmp (name, "text/uri-list") || g_str_has_prefix (name, "image/"))
+        picture = TRUE;
+
+      g_free (name);
+    }
+
+  if (image && picture)
+    gimp_display_shell_dnd_highlight (shell,
+                                      gimp_display_shell_fill_box_is_at (shell,
+                                                                         x, y) ?
+                                      NULL :
+                                      gimp_display_shell_dnd_frame_at (shell,
+                                                                       image,
+                                                                       x, y));
+
+  return FALSE;
+}
+
+static void
+gimp_display_shell_dnd_leave (GtkWidget        *widget,
+                              GdkDragContext   *context,
+                              guint             time,
+                              GimpDisplayShell *shell)
+{
+  gimp_display_shell_dnd_highlight (shell, NULL);
+}
+
 void
 gimp_display_shell_dnd_init (GimpDisplayShell *shell)
 {
@@ -159,6 +253,13 @@ gimp_display_shell_dnd_init (GimpDisplayShell *shell)
   gimp_dnd_pixbuf_dest_add    (shell->canvas,
                                gimp_display_shell_drop_pixbuf,
                                shell);
+
+  g_signal_connect (shell->canvas, "drag-motion",
+                    G_CALLBACK (gimp_display_shell_dnd_motion),
+                    shell);
+  g_signal_connect (shell->canvas, "drag-leave",
+                    G_CALLBACK (gimp_display_shell_dnd_leave),
+                    shell);
 }
 
 
@@ -594,11 +695,15 @@ gimp_display_shell_drop_uri_list (GtkWidget *widget,
   GimpContext      *context;
   GList            *list;
   gboolean          open_as_layers;
+  GimpLayer        *frame = NULL;
 
   /* If the app is already being torn down, shell->display might be
    * NULL here.  Play it safe.
    */
   if (! shell->display)
+    return;
+
+  if (gimp_display_shell_fill_box_drop (shell, x, y, uri_list))
     return;
 
   image = gimp_display_get_image (shell->display);
@@ -609,7 +714,10 @@ gimp_display_shell_drop_uri_list (GtkWidget *widget,
   open_as_layers = (image != NULL);
 
   if (image)
-    g_object_ref (image);
+    {
+      g_object_ref (image);
+      frame = gimp_display_shell_dnd_frame_at (shell, image, x, y);
+    }
 
   for (list = uri_list; list; list = g_list_next (list))
     {
@@ -655,7 +763,14 @@ gimp_display_shell_drop_uri_list (GtkWidget *widget,
                                          open_file, GIMP_RUN_INTERACTIVE, NULL,
                                          &status, &error);
 
-          if (new_layers)
+          if (new_layers && frame)
+            {
+              /*  the first picture goes into the area it was dropped on  */
+              gimp_frame_set_contents (frame, new_layers);
+              g_list_free (new_layers);
+              frame = NULL;
+            }
+          else if (new_layers)
             {
               gint x      = 0;
               gint y      = 0;
@@ -671,7 +786,7 @@ gimp_display_shell_drop_uri_list (GtkWidget *widget,
                 }
 
               gimp_image_add_layers (image, new_layers,
-                                     GIMP_IMAGE_ACTIVE_PARENT, -1,
+                                     NULL, 0, /* above everything */
                                      x, y, width, height,
                                      _("Drop layers"));
 
@@ -843,17 +958,28 @@ gimp_display_shell_drop_pixbuf (GtkWidget *widget,
 
   if (new_layer)
     {
-      GimpItem *new_item = GIMP_ITEM (new_layer);
+      GimpItem  *new_item = GIMP_ITEM (new_layer);
+      GimpLayer *frame    = gimp_display_shell_dnd_frame_at (shell, image,
+                                                             x, y);
 
-      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_EDIT_PASTE,
-                                   _("Drop New Layer"));
+      if (frame)
+        {
+          GList *layers = g_list_prepend (NULL, new_layer);
 
-      gimp_display_shell_dnd_position_item (shell, image, new_item);
+          gimp_frame_set_contents (frame, layers);
+          g_list_free (layers);
+        }
+      else
+        {
+          gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_EDIT_PASTE,
+                                       _("Drop New Layer"));
 
-      gimp_image_add_layer (image, new_layer,
-                            GIMP_IMAGE_ACTIVE_PARENT, -1, TRUE);
+          gimp_display_shell_dnd_position_item (shell, image, new_item);
 
-      gimp_image_undo_group_end (image);
+          gimp_image_add_layer (image, new_layer, NULL, 0, TRUE);
+
+          gimp_image_undo_group_end (image);
+        }
 
       gimp_display_shell_dnd_flush (shell, image);
     }

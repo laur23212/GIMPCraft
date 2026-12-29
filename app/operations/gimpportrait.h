@@ -208,7 +208,8 @@ gimp_portrait_get_margin (GimpPortraitJob job,
   radius += gimp_portrait_get_scale (radius) / 2;  /*  it gets rounded  */
 
   /*  the mean of a mean looks further  */
-  if (job == GIMP_PORTRAIT_SHINE || job == GIMP_PORTRAIT_FOUNDATION)
+  if (job == GIMP_PORTRAIT_SHINE || job == GIMP_PORTRAIT_FOUNDATION ||
+      job == GIMP_PORTRAIT_EYES)
     return 8 * radius + 1;
   if (job == GIMP_PORTRAIT_DARK_CIRCLES || job == GIMP_PORTRAIT_MASCARA)
     return 13 * radius + 1;
@@ -341,6 +342,22 @@ gimp_portrait_look_around (GimpPortraitJob  job,
     {
       gimp_portrait_mean (L, wL, tmp, width, height, 3 * radius);
 
+      /*  how bright the white of the eye is, or else the skin: the mean of
+       *  what is brighter than the mean
+       */
+      if (job == GIMP_PORTRAIT_EYES)
+        {
+          for (i = 0; i < n; i++)
+            {
+              wB[i] = gimp_portrait_step (0.0f, 16.0f, sL[i] - wL[i]) + 1e-3f;
+              wS[i] = wB[i] * sL[i];
+            }
+          gimp_portrait_mean (wS, wS, tmp, width, height, 2 * radius);
+          gimp_portrait_mean (wB, wB, tmp, width, height, 2 * radius);
+          for (i = 0; i < n; i++)
+            wS[i] /= wB[i];
+        }
+
       if (job == GIMP_PORTRAIT_LIPS)
         {
           for (i = 0; i < n; i++)
@@ -442,16 +459,39 @@ gimp_portrait_change (GimpPortraitJob  job,
       break;
 
     case GIMP_PORTRAIT_EYES:
-      /*  the white gets whiter, the iris clearer, the black stays  */
-      d  = (1.0f - gimp_portrait_step (10.0f, 24.0f,
-                                       sqrtf (sA * sA +
-                                              sB * sB))) *
-           gimp_portrait_step (0.0f, 12.0f, sL - wL);
-      l += 0.6f * (L - sL) + 0.35f * (sL - wL) * (sL > wL);
-      l += 9.0f * gimp_portrait_step (12.0f, 45.0f, sL) *
-           (1.0f - gimp_portrait_step (70.0f, 98.0f, l));
-      a *= 1.15f - 0.65f * d;
-      b *= 1.15f - 0.65f * d;
+      {
+        /*  the white gets whiter, the iris clearer, the black stays. A blue, gray
+         *  or green iris can be as pale as the white and brighter than the skin,
+         *  but it is darker than the brightest around it, and cooler.
+         */
+        float chroma = sqrtf (sA * sA + sB * sB);
+        float bright = gimp_portrait_step (0.80f, 0.94f, sL / (wS + 1.0f));
+        float warm   = sA + 0.5f * sB;
+        float cool;
+        float clear;
+
+        /*  in a shadow the white is a little blue, but never that much  */
+        bright *= gimp_portrait_step (-10.0f, -4.0f, warm);
+        cool    = ((1.0f - gimp_portrait_step (-3.0f, 7.0f, warm)) *
+                   (1.0f - bright));
+
+        d  = (1.0f - gimp_portrait_step (10.0f, 24.0f, chroma)) * bright;
+        l += 0.6f * (L - sL) + 0.35f * (sL - wL) * (sL > wL) * (1.0f - cool);
+        l += (9.0f - 4.0f * cool) * gimp_portrait_step (12.0f, 45.0f, sL) *
+             (1.0f - gimp_portrait_step (70.0f, 98.0f, l));
+
+        /*  what gets brighter needs more color to look as colorful as before,
+         *  and light eyes live from their color
+         */
+        clear  = l > L ? (l + 8.0f) / (L + 8.0f) : 1.0f;
+        clear  = clear < 1.25f ? clear : 1.25f;
+        clear  = 1.0f + (clear - 1.0f) * (1.0f - bright);
+        clear *= 1.15f + 0.17f * cool;
+
+        /*  the white is only ever too red or too yellow  */
+        a *= clear + (a > 0.0f ? d * (0.50f - clear) : 0.0f);
+        b *= clear + (b > 0.0f ? d * (0.50f - clear) : d * (1.0f - clear));
+      }
       break;
 
     case GIMP_PORTRAIT_TEETH:

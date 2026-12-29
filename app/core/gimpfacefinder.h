@@ -31,7 +31,7 @@
 G_BEGIN_DECLS
 
 
-#define GIMP_FACE_FINDER_MAX_FACES 12
+#define GIMP_FACE_FINDER_MAX_FACES 60
 
 gboolean   gimp_face_finder_is_available (void);
 

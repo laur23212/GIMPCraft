@@ -33,6 +33,7 @@
 #include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
+#include "core/gimpsteps.h"
 
 #include "gimpaction.h"
 #include "gimpaction-history.h"
@@ -364,6 +365,10 @@ gimp_action_history_action_activated (GimpAction *action)
   GimpActionHistoryItem *item;
 
   g_return_if_fail (GIMP_IS_ACTION (action));
+
+  if (history.gimp)
+    gimp_steps_record_action (history.gimp, gimp_action_get_name (action),
+                              gimp_action_get_label (action));
 
   /* Silently return when called at the wrong time, like when the
    * activated action was "quit" and the history is already gone.

@@ -28,6 +28,8 @@
 
 #include "dialogs-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpimage.h"
 #include "core/gimpprogress.h"
@@ -52,6 +54,10 @@
 
 #include "gimp-log.h"
 #include "gimp-intl.h"
+
+
+static gboolean   file_save_dialog_is_simple (Gimp                *gimp,
+                                              GimpPlugInProcedure *save_proc);
 
 
 typedef enum
@@ -220,6 +226,9 @@ file_save_dialog_response (GtkWidget *dialog,
                                          image,
                                          file,
                                          save_proc,
+                                         ! is_save_dialog &&
+                                         file_save_dialog_is_simple (gimp, save_proc) ?
+                                         GIMP_RUN_WITH_LAST_VALS :
                                          GIMP_RUN_INTERACTIVE,
                                          is_save_dialog && ! save_a_copy,
                                          FALSE,
@@ -868,4 +877,27 @@ file_save_dialog_save_image (GimpProgress        *progress,
     }
 
   return success;
+}
+
+/*  In Easy Mode a photo is saved without questions about compression and
+ *  metadata: the values are good, or those that were last chosen in the Classic
+ *  Layout
+ */
+static gboolean
+file_save_dialog_is_simple (Gimp                *gimp,
+                            GimpPlugInProcedure *save_proc)
+{
+  const gchar   *names[] = { "file-png-export", "file-jpeg-export",
+                             "file-webp-export" };
+  GimpGuiConfig *config  = GIMP_GUI_CONFIG (gimp->config);
+  gint           i;
+
+  if (! config->single_window_mode || ! config->easy_layout)
+    return FALSE;
+
+  for (i = 0; i < G_N_ELEMENTS (names); i++)
+    if (! g_strcmp0 (gimp_object_get_name (save_proc), names[i]))
+      return TRUE;
+
+  return FALSE;
 }

@@ -86,4 +86,5 @@ void               gimp_display_update_area     (GimpDisplay       *display,
                                                  gint               h);
 
 void               gimp_display_flush           (GimpDisplay       *display);
+void               gimp_display_flush_step      (GimpDisplay       *display);
 void               gimp_display_flush_now       (GimpDisplay       *display);

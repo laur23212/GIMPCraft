@@ -63,6 +63,7 @@
 #include "core/gimpprogress.h"
 #include "core/gimpprojection.h"
 #include "core/gimpsettings.h"
+#include "core/gimpsteps.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimpundostack.h"
 
@@ -1455,6 +1456,13 @@ gimp_filter_tool_commit (GimpFilterTool *filter_tool,
                                            filter_name, drawable,
                                            filter_tool->filter);
         }
+
+      if (! filter_tool->existing_filter)
+        gimp_steps_record_filter (gimp_drawable_filter_get_drawable (filter_tool->filter),
+                                  gimp_object_get_name (filter_tool->filter),
+                                  gegl_node_get_operation (filter_tool->operation),
+                                  filter_tool->config,
+                                  non_destructive);
 
       drawable = gimp_drawable_filter_get_drawable (filter_tool->filter);
 

@@ -82,6 +82,7 @@
 #include "dialogs/dialogs.h"
 
 #include "gimpuiconfigurer.h"
+#include "gimpautosave.h"
 #include "gui.h"
 #include "gui-unique.h"
 #include "gui-vtable.h"
@@ -217,7 +218,7 @@ gui_abort (const gchar *abort_message)
   gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
 
   box = g_object_new (GIMP_TYPE_MESSAGE_BOX,
-                      "icon-name",    GIMP_ICON_WILBER_EEK,
+                      "icon-name",    GIMP_ICON_DIALOG_INFORMATION,
                       "border-width", 12,
                       NULL);
 
@@ -359,10 +360,10 @@ gui_recover (gint n_recoveries)
   GtkWidget *box;
   gboolean   recover;
 
-  dialog = gimp_dialog_new (_("Image Recovery"), "gimp-recovery",
+  dialog = gimp_dialog_new (_("Unsaved Pictures"), "gimp-recovery",
                             NULL, GTK_DIALOG_MODAL, NULL, NULL,
-                            _("_Discard"), GTK_RESPONSE_CANCEL,
-                            _("_Recover"), GTK_RESPONSE_OK,
+                            _("_Throw Away"),  GTK_RESPONSE_CANCEL,
+                            _("_Open Again"), GTK_RESPONSE_OK,
                             NULL);
   gimp_dialog_set_alternative_button_order (GTK_DIALOG (dialog),
                                             GTK_RESPONSE_OK,
@@ -370,6 +371,9 @@ gui_recover (gint n_recoveries)
                                             -1);
   gtk_dialog_set_default_response (GTK_DIALOG (dialog),
                                    GTK_RESPONSE_OK);
+  gtk_style_context_add_class (gtk_widget_get_style_context (gtk_dialog_get_widget_for_response (GTK_DIALOG (dialog),
+                                                                                                 GTK_RESPONSE_OK)),
+                               "suggested-action");
 
   box = gimp_message_box_new (GIMP_ICON_WILBER_EEK);
   gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
@@ -377,7 +381,7 @@ gui_recover (gint n_recoveries)
   gtk_widget_set_visible (box, TRUE);
 
   gimp_message_box_set_primary_text (GIMP_MESSAGE_BOX (box),
-                                     _("Eeek! It looks like GIMP recovered from a crash!"));
+                                     _("GIMPCraft was not closed properly the last time."));
 
   gimp_message_box_set_text (GIMP_MESSAGE_BOX (box),
                              /* TRANSLATORS: even if English singular form does
@@ -386,10 +390,10 @@ gui_recover (gint n_recoveries)
                               * suited. It will just work and be replaced by the
                               * number of images as expected.
                               */
-                             ngettext ("An image was salvaged from the crash. "
-                                       "Do you want to try and recover it?",
-                                       "%d images were salvaged from the crash. "
-                                       "Do you want to try and recover them?",
+                             ngettext ("What you were working on was kept "
+                                       "for you. Open it again?",
+                                       "%d pictures you were working on were "
+                                       "kept for you. Open them again?",
                                        n_recoveries), n_recoveries);
 
   recover = (gimp_dialog_run (GIMP_DIALOG (dialog)) == GTK_RESPONSE_OK);
@@ -692,6 +696,8 @@ gui_restore_after_callback (Gimp               *gimp,
                     G_CALLBACK (gui_menu_hide_tooltip),
                     gimp);
 
+  gimp_autosave_init (gimp);
+
   gimp_devices_restore (gimp);
   controller_manager = gimp_get_controller_manager (gimp);
   gimp_controller_manager_restore (controller_manager, image_ui_manager);
@@ -804,6 +810,7 @@ gui_exit_callback (Gimp     *gimp,
                                         gimp);
 
   gimp_displays_delete (gimp);
+  gimp_autosave_exit (gimp);
 
   if (gui_config->save_accels)
     menus_save (gimp, FALSE);

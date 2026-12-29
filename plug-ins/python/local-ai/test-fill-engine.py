@@ -203,6 +203,14 @@ class Engine(unittest.TestCase):
             with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
                 self.assertEqual('--vae-tiling' in json.load(f), tiles, (key, vram))
 
+    def test_references_need_a_model_that_can_look(self):
+        self.install('dreamshaper')
+        self.assertEqual(fe.model_for_references(self.own, 'dreamshaper'), 'flux')
+        self.assertEqual(fe.model_for_references(self.own, 'flux'), 'flux')
+        self.assertTrue(fe.missing(self.own, 'flux')[0])
+        self.install('flux')
+        self.assertEqual(fe.model_for_references(self.own, 'sdxl'), 'flux')
+
     def test_a_small_card_gets_the_small_model(self):
         for vram, model in ((0, 'flux'), (4, 'dreamshaper'), (8, 'flux')):
             with mock.patch.object(qe, 'vram_gb', return_value=vram):

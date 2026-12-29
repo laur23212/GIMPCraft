@@ -285,6 +285,14 @@ def pick_model(own_dir):
     return saved if saved in installed else (installed or list(MODELS))[0]
 
 
+def model_for_references(own_dir, model):
+    """model if it can look at pictures, else one that can: installed if possible."""
+    if MODELS[model].edits:
+        return model
+    able = [key for key in MODELS if MODELS[key].edits]
+    return next((key for key in able if not missing(own_dir, key)[0]), able[0])
+
+
 def recommend_model(own_dir):
     """For who has none yet: the best one that this graphics card can run."""
     model = pick_model(own_dir)

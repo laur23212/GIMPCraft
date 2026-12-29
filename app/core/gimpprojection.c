@@ -567,6 +567,84 @@ gimp_projection_flush_now (GimpProjection *proj,
     }
 }
 
+/**
+ * gimp_projection_flush_visible:
+ * @proj:
+ * @direct: FALSE for the projection of a group
+ *
+ * Renders all that is waiting and can be seen, in one go, and the rest later.
+ * While something is dragged each picture is whole then. With
+ * gimp_projection_flush() it comes in pieces, and the next step begins before
+ * the last piece, so one sees squares of several steps.
+ */
+void
+gimp_projection_flush_visible (GimpProjection *proj,
+                               gboolean        direct)
+{
+  cairo_region_t *region = NULL;
+  cairo_region_t *visible;
+  GeglRectangle   rect;
+  gint            off_x, off_y;
+  gint            i;
+
+  g_return_if_fail (GIMP_IS_PROJECTION (proj));
+
+  if (direct && gegl_rectangle_is_empty (&proj->priv->priority_rect))
+    {
+      gimp_projection_flush (proj);
+      return;
+    }
+
+  /*  what is left of the last step  */
+  gimp_projection_chunk_render_stop (proj, TRUE);
+
+  /*  what reads it, renders it: here only what is new is said  */
+  if (! direct)
+    {
+      gimp_projection_flush_now (proj, FALSE);
+      return;
+    }
+
+  if (! proj->priv->update_region)
+    return;
+
+  gimp_projectable_get_offset (proj->priv->projectable, &off_x, &off_y);
+  rect    = proj->priv->priority_rect;
+  rect.x -= off_x;
+  rect.y -= off_y;
+
+  region  = proj->priv->update_region;
+  visible = cairo_region_copy (region);
+  cairo_region_intersect_rectangle (visible,
+                                    (cairo_rectangle_int_t *) &rect);
+  cairo_region_subtract_rectangle (region,
+                                   (cairo_rectangle_int_t *) &rect);
+  proj->priv->update_region = NULL;
+
+  gimp_projection_allocate_buffer (proj);
+
+  for (i = 0; i < cairo_region_num_rectangles (visible); i++)
+    {
+      cairo_rectangle_int_t area;
+
+      cairo_region_get_rectangle (visible, i, &area);
+      gimp_projection_paint_area (proj, TRUE,
+                                  area.x, area.y, area.width, area.height);
+    }
+
+  cairo_region_destroy (visible);
+
+  if (cairo_region_is_empty (region))
+    {
+      cairo_region_destroy (region);
+    }
+  else
+    {
+      proj->priv->update_region = region;
+      gimp_projection_flush (proj);
+    }
+}
+
 void
 gimp_projection_finish_draw (GimpProjection *proj)
 {

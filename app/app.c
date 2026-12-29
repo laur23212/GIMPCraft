@@ -69,6 +69,7 @@
 #include "dialogs/user-install-dialog.h"
 
 #include "gui/gimpapp.h"
+#include "gui/gimpautosave.h"
 #include "gui/gui.h"
 #endif
 
@@ -202,6 +203,7 @@ app_run (const gchar         *full_prog_name,
          GimpPDBCompatMode    pdb_compat_mode,
          const gchar         *backtrace_file)
 {
+  gboolean            first_launch;
   Gimp               *gimp           = NULL;
   GApplication       *app            = NULL;
   GFile              *default_folder = NULL;
@@ -266,6 +268,9 @@ app_run (const gchar         *full_prog_name,
 
   gimp_cpu_accel_set_use (use_cpu_accel);
 
+  /*  set when there are no settings from before  */
+  first_launch = FALSE;
+
   /*  Check if the user's gimp_directory exists */
   gimpdir = gimp_directory_file (NULL);
 
@@ -284,12 +289,18 @@ app_run (const gchar         *full_prog_name,
         exit (EXIT_FAILURE);
 #endif
 
+      first_launch = ! gimp_user_install_is_migration (install);
+
       gimp_user_install_free (install);
     }
 
   g_object_unref (gimpdir);
 
   gimp_load_config (gimp, alternate_system_gimprc, alternate_gimprc);
+
+  /*  Who never used it begins with Easy Mode. Who did, keeps the layout  */
+  if (first_launch && ! no_interface)
+    g_object_set (gimp->config, "easy-layout", TRUE, NULL);
 
   /* Initialize the error handling after creating/migrating the config
    * directory because it will create some folders for backup and crash
@@ -502,6 +513,8 @@ app_activate_callback (GimpCoreApp *app,
         }
 
       g_hash_table_unref (recovering);
+
+      gimp_autosave_recover (gimp);
     }
 #endif
 

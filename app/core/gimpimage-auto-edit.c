@@ -41,6 +41,7 @@
 
 #include "gegl/gimp-gegl-apply-operation.h"
 
+#include "gegl/gimp-gegl-mask-combine.h"
 #include "text/gimptext.h"
 #include "text/gimptextlayer.h"
 
@@ -51,6 +52,7 @@
 #include "gimpimage.h"
 #include "gimpimage-auto-edit.h"
 #include "gimpimage-duplicate.h"
+#include "gimpimage-frames.h"
 #include "gimpimage-photo-jobs.h"
 #include "gimpimage-transform.h"
 #include "gimpimage-undo.h"
@@ -578,6 +580,42 @@ gimp_image_get_auto_edit (GimpImage            *image,
   return node ? layer : NULL;
 }
 
+/*  In a design with picture areas only the pictures are made better: its
+ *  colors and words stay as they were made.
+ */
+static void
+keep_to_pictures (GimpImage *image,
+                  GimpLayer *layer)
+{
+  GList         *layers = gimp_image_get_layer_list (image);
+  GimpLayerMask *mask   = NULL;
+  GList         *list;
+
+  for (list = layers; list; list = g_list_next (list))
+    {
+      GimpLayerMask *frame_mask;
+      gint           off_x, off_y;
+
+      if (! gimp_layer_is_frame (list->data))
+        continue;
+
+      if (! mask)
+        mask = gimp_layer_create_mask (layer, GIMP_ADD_MASK_BLACK, NULL);
+
+      frame_mask = gimp_layer_get_mask (list->data);
+      gimp_item_get_offset (GIMP_ITEM (frame_mask), &off_x, &off_y);
+
+      gimp_gegl_mask_combine_buffer (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                                     gimp_drawable_get_buffer (GIMP_DRAWABLE (frame_mask)),
+                                     GIMP_CHANNEL_OP_ADD, off_x, off_y);
+    }
+
+  g_list_free (layers);
+
+  if (mask)
+    gimp_layer_add_mask (layer, mask, FALSE, TRUE, NULL);
+}
+
 GimpLayer *
 gimp_image_set_auto_edit (GimpImage                  *image,
                           gint                        edit,
@@ -621,6 +659,8 @@ gimp_image_set_auto_edit (GimpImage                  *image,
       set_number (layer, EDIT_PARASITE, edit, FALSE);
       gimp_image_add_layer (image, layer, NULL,
                             gimp_image_get_portrait_index (image), TRUE);
+
+      keep_to_pictures (image, layer);
     }
 
   for (i = 0; i < GIMP_LIGHT_N_VALUES; i++)

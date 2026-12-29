@@ -353,6 +353,10 @@ gimp_tool_widget_real_key_press (GimpToolWidget *widget,
       return TRUE;
 
     case GDK_KEY_BackSpace:
+      /*  Ctrl and Alt make it a shortcut, like Fill with BG or FG Color  */
+      if (kevent->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_META_MASK))
+        break;
+
       gimp_tool_widget_response (widget, GIMP_TOOL_WIDGET_RESPONSE_RESET);
       return TRUE;
 

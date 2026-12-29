@@ -38,6 +38,7 @@
 #include "core/gimpdrawable.h"
 #include "core/gimpdrawablefilter.h"
 #include "core/gimpimage.h"
+#include "core/gimplayer.h"
 #include "core/gimpitem.h"
 #include "core/gimpprogress.h"
 
@@ -131,6 +132,16 @@ filters_apply_interactive_cmd_callback (GimpAction *action,
       /* We only support running filters on single drawable for now. */
       g_list_free (drawables);
       return;
+    }
+
+  /*  a photo gets the room for a style by itself  */
+  if ((! g_strcmp0 (g_variant_get_string (value, NULL), "gegl:styles") ||
+       ! g_strcmp0 (g_variant_get_string (value, NULL), "gimp:blend-if"))   &&
+      GIMP_IS_LAYER (drawables->data)                                       &&
+      ! gimp_drawable_has_alpha (drawables->data))
+    {
+      gimp_layer_add_alpha (drawables->data);
+      gimp_image_flush (image);
     }
 
   procedure = gimp_gegl_procedure_new (image->gimp,

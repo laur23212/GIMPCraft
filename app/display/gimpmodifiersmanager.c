@@ -388,7 +388,9 @@ gimp_modifiers_manager_get_action (GimpModifiersManager *manager,
     }
   else if (button == 3)
     {
-      if (mod_state == GDK_MOD1_MASK)
+      /*  many Linux desktops keep Alt for moving windows  */
+      if (mod_state == GDK_MOD1_MASK ||
+          mod_state == gimp_get_extend_selection_mask ())
         retval = GIMP_MODIFIER_ACTION_BRUSH_PIXEL_SIZE;
       else if (mod_state == 0)
         retval = GIMP_MODIFIER_ACTION_MENU;
@@ -610,6 +612,13 @@ gimp_modifiers_manager_initialize (GimpModifiersManager *manager,
 
           mapping = g_slice_new0 (GimpModifierMapping);
           mapping->modifiers  = GDK_MOD1_MASK;
+          mapping->mod_action = GIMP_MODIFIER_ACTION_BRUSH_PIXEL_SIZE;
+          gimp_modifiers_manager_get_keys (device, 3, mapping->modifiers,
+                                           &actions_key, NULL);
+          g_hash_table_insert (manager->p->actions, actions_key, mapping);
+
+          mapping = g_slice_new0 (GimpModifierMapping);
+          mapping->modifiers  = gimp_get_extend_selection_mask ();
           mapping->mod_action = GIMP_MODIFIER_ACTION_BRUSH_PIXEL_SIZE;
           gimp_modifiers_manager_get_keys (device, 3, mapping->modifiers,
                                            &actions_key, NULL);

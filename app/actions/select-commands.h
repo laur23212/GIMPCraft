@@ -24,6 +24,9 @@ void   select_all_cmd_callback              (GimpAction *action,
 void   select_none_cmd_callback             (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);
+void   select_reselect_cmd_callback         (GimpAction *action,
+                                             GVariant   *value,
+                                             gpointer    data);
 void   select_invert_cmd_callback           (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);

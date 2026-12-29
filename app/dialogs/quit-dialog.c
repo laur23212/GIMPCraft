@@ -27,7 +27,7 @@
 
 #include "dialogs-types.h"
 
-#include "config/gimpcoreconfig.h"
+#include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
 #include "core/gimpcontainer.h"
@@ -37,6 +37,7 @@
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplay-foreach.h"
 #include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-close.h"
 
 #include "widgets/gimpcontainerview.h"
 #include "widgets/gimphelp-ids.h"
@@ -44,9 +45,21 @@
 #include "widgets/gimpimagesaveview.h"
 #include "widgets/gimpmessagedialog.h"
 
+#include "widgets/gimpuimanager.h"
+#include "menus/menus.h"
 #include "quit-dialog.h"
 
 #include "gimp-intl.h"
+
+
+/*  The large button is the one that leads to a good end  */
+static gboolean
+quit_close_all_dialog_is_easy (Gimp *gimp)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (gimp->config);
+
+  return config->single_window_mode && config->easy_layout;
+}
 
 
 typedef struct _QuitDialog QuitDialog;
@@ -61,6 +74,7 @@ struct _QuitDialog
 
   GtkWidget             *dialog;
   GtkWidget             *ok_button;
+  GtkWidget      *save_button;
   GimpMessageBox        *box;
   GtkWidget             *lost_label;
   GtkWidget             *hint_label;
@@ -73,6 +87,8 @@ struct _QuitDialog
 static GtkWidget * quit_close_all_dialog_new               (Gimp              *gimp,
                                                             gboolean           do_quit);
 static void        quit_close_all_dialog_free              (QuitDialog        *private);
+static void      quit_close_all_dialog_save           (GtkWidget  *dialog,
+                                                       QuitDialog *private);
 static void        quit_close_all_dialog_response          (GtkWidget         *dialog,
                                                             gint               response_id,
                                                             QuitDialog        *private);
@@ -139,7 +155,7 @@ quit_close_all_dialog_new (Gimp     *gimp,
   g_return_val_if_fail (private->images != NULL, NULL);
 
   private->dialog =
-    gimp_message_dialog_new (do_quit ? _("Quit GIMP") : _("Close All Images"),
+    gimp_message_dialog_new (do_quit ? _("Quit GIMPCraft") : _("Close All Images"),
                              GIMP_ICON_DIALOG_WARNING,
                              NULL, 0,
                              gimp_standard_help_func,
@@ -150,10 +166,18 @@ quit_close_all_dialog_new (Gimp     *gimp,
 
                              NULL);
 
+  private->save_button = gtk_dialog_add_button (GTK_DIALOG (private->dialog),
+                                                quit_close_all_dialog_is_easy (gimp) ?
+                                                _("_Save Photo") : _("_Save"),
+                                                GTK_RESPONSE_APPLY);
+  if (quit_close_all_dialog_is_easy (gimp))
+    gtk_style_context_add_class (gtk_widget_get_style_context (private->save_button),
+                                 "suggested-action");
   private->ok_button = gtk_dialog_add_button (GTK_DIALOG (private->dialog),
                                               "", GTK_RESPONSE_OK);
 
   gimp_dialog_set_alternative_button_order (GTK_DIALOG (private->dialog),
+                                            GTK_RESPONSE_APPLY,
                                             GTK_RESPONSE_OK,
                                             GTK_RESPONSE_CANCEL,
                                             -1);
@@ -217,7 +241,7 @@ quit_close_all_dialog_new (Gimp     *gimp,
                     private);
 
   if (do_quit)
-    private->lost_label = gtk_label_new (_("If you quit GIMP now, "
+    private->lost_label = gtk_label_new (_("If you quit now, "
                                            "these changes will be lost."));
   else
     private->lost_label = gtk_label_new (_("If you close these images now, "
@@ -257,6 +281,58 @@ quit_close_all_dialog_free (QuitDialog *private)
   g_slice_free (QuitDialog, private);
 }
 
+/*  Saves the first picture with changes. If that asks for no name and
+ *  nothing else is left to save, it goes on and closes.
+ */
+static void
+quit_close_all_dialog_save (GtkWidget  *dialog,
+                            QuitDialog *private)
+{
+  Gimp     *gimp    = private->gimp;
+  gboolean  do_quit = private->do_quit;
+  GList    *list;
+
+  for (list = gimp_get_display_iter (gimp); list; list = g_list_next (list))
+    {
+      GimpDisplay *display = list->data;
+      GimpImage   *image   = gimp_display_get_image (display);
+
+      if (image && gimp_display_image_unsaved (image))
+        {
+          GimpContext *context = gimp_get_user_context (gimp);
+
+          /*  frees @private  */
+          gtk_widget_destroy (dialog);
+
+          gimp_context_set_display (context, display);
+          gimp_display_shell_present (gimp_display_get_shell (display));
+
+          if (quit_close_all_dialog_is_easy (gimp))
+            {
+              gimp_display_shell_save_photo_and_close (gimp_display_get_shell (display),
+                                                       do_quit);
+              return;
+            }
+
+          gimp_ui_manager_activate_action (menus_get_image_manager_singleton (gimp),
+                                           "file", "file-save");
+
+          for (list = gimp_get_image_iter (gimp); list; list = g_list_next (list))
+            if (gimp_image_is_dirty (list->data))
+              return;
+
+          if (do_quit)
+            gimp_exit (gimp, TRUE);
+          else
+            gimp_displays_close (gimp);
+
+          return;
+        }
+    }
+
+  gtk_widget_destroy (dialog);
+}
+
 static void
 quit_close_all_dialog_response (GtkWidget  *dialog,
                                 gint        response_id,
@@ -264,6 +340,12 @@ quit_close_all_dialog_response (GtkWidget  *dialog,
 {
   Gimp     *gimp    = private->gimp;
   gboolean  do_quit = private->do_quit;
+
+  if (response_id == GTK_RESPONSE_APPLY)
+    {
+      quit_close_all_dialog_save (dialog, private);
+      return;
+    }
 
   gtk_widget_destroy (dialog);
 
@@ -374,7 +456,8 @@ quit_close_all_dialog_container_changed (GimpContainer *images,
                                    "text-button");
 
       gtk_dialog_set_default_response (GTK_DIALOG (private->dialog),
-                                       GTK_RESPONSE_CANCEL);
+                                       quit_close_all_dialog_is_easy (private->gimp) ?
+                                       GTK_RESPONSE_APPLY : GTK_RESPONSE_CANCEL);
     }
 
   markup = g_strdup_printf ("<i><small>%s</small></i>", hint);

@@ -73,29 +73,25 @@ hue_saturation_config_notify (GObject          *object,
 }
 
 static void
-hue_saturation_range_callback (GtkWidget *widget,
+hue_saturation_swatch_clicked (GtkWidget *button,
                                GObject   *config)
 {
-  if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget)))
-    {
-      GimpHueRange range;
-
-      gimp_radio_button_update (widget, &range);
-      g_object_set (config,
-                    "range", range,
-                    NULL);
-    }
+  g_object_set (config,
+                "range",
+                GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button),
+                                                    "hue-range")),
+                NULL);
 }
 
+/*  all colors together have no border to others  */
 static void
 hue_saturation_range_notify (GObject          *object,
                              const GParamSpec *pspec,
-                             GtkWidget        *range_radio)
+                             GtkWidget        *overlap)
 {
-  GimpHueSaturationConfig *config = GIMP_HUE_SATURATION_CONFIG (object);
-
-  gimp_int_radio_group_set_active (GTK_RADIO_BUTTON (range_radio),
-                                   config->range);
+  gtk_widget_set_sensitive (overlap,
+                            GIMP_HUE_SATURATION_CONFIG (object)->range !=
+                            GIMP_HUE_RANGE_ALL);
 }
 
 GtkWidget *
@@ -109,35 +105,29 @@ _gimp_prop_gui_new_hue_saturation (GObject                  *config,
                                    gpointer                  creator)
 {
   GtkWidget *main_vbox;
-  GtkWidget *frame;
-  GtkWidget *vbox;
-  GtkWidget *grid;
+  GtkWidget *hbox;
+  GtkWidget *combo;
   GtkWidget *scale;
   GtkWidget *button;
-  GtkWidget *hbox;
-  GtkWidget *range_radio;
-  GSList    *group = NULL;
   gint       i;
 
-  const struct
+  /*  in the order of the rainbow  */
+  static const struct
   {
-    const gchar *label;
-    const gchar *tooltip;
-    gint         label_col;
-    gint         label_row;
-    gint         frame_col;
-    gint         frame_row;
+    GimpHueRange  range;
+    const gchar  *label;
   }
-  hue_range_grid[] =
+  ranges[] =
   {
-    { N_("M_aster"), N_("Adjust all colors"), 2, 3, 0, 0 },
-    { N_("_R"),      N_("Red"),               2, 1, 2, 0 },
-    { N_("_Y"),      N_("Yellow"),            1, 2, 0, 2 },
-    { N_("_G"),      N_("Green"),             1, 4, 0, 4 },
-    { N_("_C"),      N_("Cyan"),              2, 5, 2, 6 },
-    { N_("_B"),      N_("Blue"),              3, 4, 4, 4 },
-    { N_("_M"),      N_("Magenta"),           3, 2, 4, 2 }
+    { GIMP_HUE_RANGE_ALL,     N_("Master")   },
+    { GIMP_HUE_RANGE_RED,     N_("Reds")     },
+    { GIMP_HUE_RANGE_YELLOW,  N_("Yellows")  },
+    { GIMP_HUE_RANGE_GREEN,   N_("Greens")   },
+    { GIMP_HUE_RANGE_CYAN,    N_("Cyans")    },
+    { GIMP_HUE_RANGE_BLUE,    N_("Blues")    },
+    { GIMP_HUE_RANGE_MAGENTA, N_("Magentas") }
   };
+  GtkListStore *store;
 
   g_return_val_if_fail (G_IS_OBJECT (config), NULL);
   g_return_val_if_fail (param_specs != NULL, NULL);
@@ -146,118 +136,87 @@ _gimp_prop_gui_new_hue_saturation (GObject                  *config,
 
   main_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
 
-  frame = gimp_frame_new (_("Select Primary Color to Adjust"));
-  gtk_box_pack_start (GTK_BOX (main_vbox), frame, TRUE, TRUE, 0);
-  gtk_widget_set_visible (frame, TRUE);
+  store = GTK_LIST_STORE (g_object_new (GIMP_TYPE_INT_STORE, NULL));
+  for (i = 0; i < G_N_ELEMENTS (ranges); i++)
+    gtk_list_store_insert_with_values (store, NULL, -1,
+                                       GIMP_INT_STORE_VALUE, ranges[i].range,
+                                       GIMP_INT_STORE_LABEL, gettext (ranges[i].label),
+                                       -1);
 
-  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
-  gtk_container_add (GTK_CONTAINER (frame), vbox);
-  gtk_widget_set_visible (vbox, TRUE);
+  combo = gimp_prop_int_combo_box_new (config, "range", GIMP_INT_STORE (store));
+  g_object_unref (store);
+  gtk_box_pack_start (GTK_BOX (main_vbox), combo, FALSE, FALSE, 0);
+  gtk_widget_set_visible (combo, TRUE);
 
-  /*  The grid containing hue ranges  */
-  grid = gtk_grid_new ();
-  gtk_widget_set_halign (grid, GTK_ALIGN_CENTER);
-  gtk_grid_set_column_spacing (GTK_GRID (grid), 4);
-  gtk_grid_set_row_spacing (GTK_GRID (grid), 2);
-  gtk_box_pack_start (GTK_BOX (vbox), grid, FALSE, FALSE, 0);
+  /*  what becomes of each color, a click chooses it  */
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 2);
+  gtk_box_set_homogeneous (GTK_BOX (hbox), TRUE);
+  gtk_box_pack_start (GTK_BOX (main_vbox), hbox, FALSE, FALSE, 0);
+  gtk_widget_set_visible (hbox, TRUE);
 
-  /*  the radio buttons for hue ranges  */
-  for (i = 0; i < G_N_ELEMENTS (hue_range_grid); i++)
+  for (i = 1; i < G_N_ELEMENTS (ranges); i++)
     {
-      button = gtk_radio_button_new_with_mnemonic (group,
-                                                   gettext (hue_range_grid[i].label));
-      group = gtk_radio_button_get_group (GTK_RADIO_BUTTON (button));
-      g_object_set_data (G_OBJECT (button), "gimp-item-data",
-                         GINT_TO_POINTER (i));
+      GtkWidget *color_area;
+      GeglColor *color = gegl_color_new ("transparent");
 
-      gimp_help_set_help_data (button,
-                               gettext (hue_range_grid[i].tooltip),
-                               NULL);
-
-      if (i == 0)
-        {
-          gtk_toggle_button_set_mode (GTK_TOGGLE_BUTTON (button), FALSE);
-
-          range_radio = button;
-        }
-
-      gtk_grid_attach (GTK_GRID (grid), button,
-                       hue_range_grid[i].label_col,
-                       hue_range_grid[i].label_row,
-                       1, 1);
-
-      if (i > 0)
-        {
-          GtkWidget *color_area;
-          GeglColor *color = gegl_color_new ("transparent");
-
-          frame = gtk_frame_new (NULL);
-          gtk_frame_set_shadow_type (GTK_FRAME (frame), GTK_SHADOW_IN);
-          gtk_grid_attach (GTK_GRID (grid), frame,
-                           hue_range_grid[i].frame_col,
-                           hue_range_grid[i].frame_row,
-                           1, 1);
-          gtk_widget_set_visible (frame, TRUE);
-
-          color_area = gimp_color_area_new (color, GIMP_COLOR_AREA_FLAT, 0);
-          gtk_widget_set_size_request (color_area, COLOR_WIDTH, COLOR_HEIGHT);
-          gtk_container_add (GTK_CONTAINER (frame), color_area);
-          gtk_widget_set_visible (color_area, TRUE);
-
-          g_object_set_data (G_OBJECT (color_area), "hue-range",
-                             GINT_TO_POINTER (i));
-          g_signal_connect_object (config, "notify",
-                                   G_CALLBACK (hue_saturation_config_notify),
-                                   color_area, 0);
-          hue_saturation_config_notify (config, NULL, color_area);
-
-          g_object_unref (color);
-        }
-
-      g_signal_connect (button, "toggled",
-                        G_CALLBACK (hue_saturation_range_callback),
-                        config);
-
+      button = gtk_button_new ();
+      gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+      gimp_help_set_help_data (button, gettext (ranges[i].label), NULL);
+      g_object_set_data (G_OBJECT (button), "hue-range",
+                         GINT_TO_POINTER (ranges[i].range));
+      gtk_box_pack_start (GTK_BOX (hbox), button, TRUE, TRUE, 0);
       gtk_widget_set_visible (button, TRUE);
+
+      color_area = gimp_color_area_new (color, GIMP_COLOR_AREA_FLAT, 0);
+      gtk_widget_set_size_request (color_area, COLOR_WIDTH, COLOR_HEIGHT);
+      gtk_container_add (GTK_CONTAINER (button), color_area);
+      gtk_widget_set_visible (color_area, TRUE);
+
+      g_object_set_data (G_OBJECT (color_area), "hue-range",
+                         GINT_TO_POINTER (ranges[i].range));
+      g_signal_connect_object (config, "notify",
+                               G_CALLBACK (hue_saturation_config_notify),
+                               color_area, 0);
+      hue_saturation_config_notify (config, NULL, color_area);
+
+      g_signal_connect (button, "clicked",
+                        G_CALLBACK (hue_saturation_swatch_clicked),
+                        config);
+      g_object_unref (color);
     }
-
-  gtk_widget_set_visible (grid, TRUE);
-
-  /* Create the 'Overlap' option slider */
-  scale = gimp_prop_spin_scale_new (config, "overlap", 0.01, 0.1, 0);
-  gimp_prop_widget_set_factor (scale, 100.0, 1.0, 10.0, 1);
-  gimp_spin_scale_set_label (GIMP_SPIN_SCALE (scale), _("_Overlap"));
-  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
-
-  frame = gimp_frame_new (_("Adjust Selected Color"));
-  gtk_box_pack_start (GTK_BOX (main_vbox), frame, FALSE, FALSE, 0);
-  gtk_widget_set_visible (frame, TRUE);
-
-  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
-  gtk_container_add (GTK_CONTAINER (frame), vbox);
-  gtk_widget_set_visible (vbox, TRUE);
 
   /*  Create the hue scale widget  */
   scale = gimp_prop_spin_scale_new (config, "hue",
                                     1.0 / 180.0, 15.0 / 180.0, 0);
   gimp_prop_widget_set_factor (scale, 180.0, 1.0, 15.0, 1);
   gimp_spin_scale_set_label (GIMP_SPIN_SCALE (scale), _("_Hue"));
-  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (main_vbox), scale, FALSE, FALSE, 0);
 
   /*  Create the saturation scale widget  */
   scale = gimp_prop_spin_scale_new (config, "saturation", 0.01, 0.1, 0);
   gimp_prop_widget_set_factor (scale, 100.0, 1.0, 10.0, 1);
   gimp_spin_scale_set_label (GIMP_SPIN_SCALE (scale), _("_Saturation"));
-  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (main_vbox), scale, FALSE, FALSE, 0);
 
   /*  Create the lightness scale widget  */
   scale = gimp_prop_spin_scale_new (config, "lightness", 0.01, 0.1, 0);
   gimp_prop_widget_set_factor (scale, 100.0, 1.0, 10.0, 1);
   gimp_spin_scale_set_label (GIMP_SPIN_SCALE (scale), _("_Lightness"));
-  gtk_box_pack_start (GTK_BOX (vbox), scale, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (main_vbox), scale, FALSE, FALSE, 0);
+
+  /*  how softly one color goes over into the next  */
+  scale = gimp_prop_spin_scale_new (config, "overlap", 0.01, 0.1, 0);
+  gimp_prop_widget_set_factor (scale, 100.0, 1.0, 10.0, 1);
+  gimp_spin_scale_set_label (GIMP_SPIN_SCALE (scale), _("_Overlap"));
+  gtk_box_pack_start (GTK_BOX (main_vbox), scale, FALSE, FALSE, 0);
+
+  g_signal_connect_object (config, "notify::range",
+                           G_CALLBACK (hue_saturation_range_notify),
+                           scale, 0);
+  hue_saturation_range_notify (config, NULL, scale);
 
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-  gtk_box_pack_start (GTK_BOX (vbox), hbox, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (main_vbox), hbox, FALSE, FALSE, 0);
   gtk_widget_set_visible (hbox, TRUE);
 
   button = gtk_button_new_with_mnemonic (_("R_eset Color"));
@@ -267,11 +226,6 @@ _gimp_prop_gui_new_hue_saturation (GObject                  *config,
   g_signal_connect_swapped (button, "clicked",
                             G_CALLBACK (gimp_hue_saturation_config_reset_range),
                             config);
-
-  g_signal_connect_object (config, "notify::range",
-                           G_CALLBACK (hue_saturation_range_notify),
-                           range_radio, 0);
-  hue_saturation_range_notify (config, NULL, range_radio);
 
   return main_vbox;
 }

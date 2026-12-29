@@ -46,6 +46,40 @@
 #define GIMP_PICK_OPACITY_THRESHOLD 0.001
 
 
+/*  A photo is larger than its frame: the rest of it is hidden, and may be
+ *  behind the photo next to it
+ */
+static gboolean
+pick_is_masked (GimpLayer *layer,
+                gint       x,
+                gint       y)
+{
+  GimpLayer *group;
+
+  for (group = gimp_layer_get_parent (layer);
+       group;
+       group = gimp_layer_get_parent (group))
+    {
+      GimpLayerMask *mask = gimp_layer_get_mask (group);
+
+      if (mask && gimp_layer_get_apply_mask (group))
+        {
+          gdouble value = 0.0;
+          gint    off_x, off_y;
+
+          gimp_item_get_offset (GIMP_ITEM (mask), &off_x, &off_y);
+
+          gimp_pickable_get_pixel_at (GIMP_PICKABLE (mask),
+                                      x - off_x, y - off_y,
+                                      babl_format ("Y double"), &value);
+          if (value <= GIMP_PICK_OPACITY_THRESHOLD)
+            return TRUE;
+        }
+    }
+
+  return FALSE;
+}
+
 GimpLayer *
 gimp_image_pick_layer (GimpImage *image,
                        gint       x,
@@ -90,7 +124,8 @@ gimp_image_pick_layer (GimpImage *image,
           gimp_item_get_offset (GIMP_ITEM (layer), &off_x, &off_y);
 
           if (gimp_pickable_get_opacity_at (GIMP_PICKABLE (layer),
-                                            x - off_x, y - off_y) > GIMP_PICK_OPACITY_THRESHOLD)
+                                            x - off_x, y - off_y) > GIMP_PICK_OPACITY_THRESHOLD &&
+              ! pick_is_masked (layer, x, y))
             {
               g_list_free (all_layers);
 

@@ -767,7 +767,7 @@ gimp_tool_button_press (GimpTool            *tool,
                   if (gimp_item_is_text_layer (GIMP_ITEM (drawable)))
                     {
                       /* TRANSLATORS: the string between parentheses will be a menu path. */
-                      gimp_tool_message (tool, display, _("Text layers must be rasterized (%s)."), menu_path);
+                      gimp_tool_message (tool, display, _("This is a text. Paint on a new layer, or turn the text into a picture first (%s)."), menu_path);
                       gimp_tools_blink_item (display->gimp, GIMP_ITEM (drawable));
                     }
                   else if (gimp_item_is_link_layer (GIMP_ITEM (drawable)))

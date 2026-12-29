@@ -43,8 +43,12 @@
 #define GIMP_BACKGROUND_BLUR_DEFAULT 0.5
 
 /*  what was painted in Easy Mode  */
+/*  see gimpimage-blend.h  */
+#define GIMP_PHOTO_JOB_BLEND      "blend"
 #define GIMP_PHOTO_JOB_DRAWING    "drawing"
 #define GIMP_PHOTO_JOB_STICKER    "sticker"
+/*  petals, light: see gimpimage-petals.h  */
+#define GIMP_PHOTO_JOB_PETALS     "petals"
 
 void        gimp_layer_set_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
@@ -78,6 +82,7 @@ GimpLayer * gimp_image_add_portrait_layer  (GimpImage     *image,
                                             gdouble        opacity);
 void        gimp_portrait_layer_set_color  (GimpLayer     *layer,
                                             GeglColor     *color);
+GeglColor * gimp_portrait_layer_get_color  (GimpLayer     *layer);
 /*  Moves, resizes and softens the area of the layer. @base is its mask as it was
  *  before that. All values go from -1.0 to 1.0, 0.0 changes nothing. @unit is the
  *  distance of the eyes in pixels, or what fits as well
@@ -106,6 +111,8 @@ GimpLayer * gimp_image_get_photo           (GimpImage     *image);
 /*  An empty layer to paint on, above the selected one. The one that is there
  *  already, if there is one.
  */
+/*  below texts, stickers and the border  */
+gint        gimp_image_get_index_above_photos (GimpImage *image);
 GimpLayer * gimp_image_get_drawing_layer   (GimpImage     *image);
 /*  it is known what is in front, also from a background that was changed  */
 gboolean    gimp_image_photo_is_cut_out    (GimpImage     *image);

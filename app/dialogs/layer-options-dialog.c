@@ -86,6 +86,8 @@ struct _LayerOptionsDialog
 
 /*  local function prototypes  */
 
+static void   layer_options_dialog_hide_row (GtkWidget *widget);
+
 static void   layer_options_dialog_free           (LayerOptionsDialog *private);
 static void   layer_options_dialog_callback       (GtkWidget          *dialog,
                                                    GimpImage          *image,
@@ -110,6 +112,23 @@ static void   layer_options_file_set              (GtkFileChooserButton *widget,
                                                    LayerOptionsDialog   *private);
 static void   layer_options_dialog_path_selected  (GimpContainerView    *view,
                                                    LayerOptionsDialog   *private);
+
+
+static void
+layer_options_dialog_hide_row (GtkWidget *widget)
+{
+  GtkWidget *grid = gtk_widget_get_parent (widget);
+  GtkWidget *label;
+  gint       row;
+
+  gtk_container_child_get (GTK_CONTAINER (grid), widget,
+                           "top-attach", &row, NULL);
+  label = gtk_grid_get_child_at (GTK_GRID (grid), 0, row);
+
+  gtk_widget_set_visible (widget, FALSE);
+  if (label)
+    gtk_widget_set_visible (label, FALSE);
+}
 
 
 /*  public functions  */
@@ -249,6 +268,14 @@ layer_options_dialog_new (GimpImage                *image,
   private->composite_mode_combo = combo =
     gimp_enum_combo_box_new (GIMP_TYPE_LAYER_COMPOSITE_MODE);
   item_options_dialog_add_widget (dialog, _("Composite mo_de:"), combo);
+
+  /*  a new layer needs no technical choices  */
+  if (! layer)
+    {
+      layer_options_dialog_hide_row (private->blend_space_combo);
+      layer_options_dialog_hide_row (private->composite_space_combo);
+      layer_options_dialog_hide_row (private->composite_mode_combo);
+    }
   gimp_enum_combo_box_set_icon_prefix (GIMP_ENUM_COMBO_BOX (combo),
                                        "gimp-layer-composite");
   gimp_int_combo_box_connect (GIMP_INT_COMBO_BOX (combo),

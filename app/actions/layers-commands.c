@@ -30,6 +30,7 @@
 #include "actions-types.h"
 
 #include "config/gimpdialogconfig.h"
+#include "config/gimpguiconfig.h"
 
 #include "operations/layer-modes/gimp-layer-modes.h"
 
@@ -39,6 +40,8 @@
 #include "core/gimpchannel-combine.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
+#include "core/gimpdrawable-filters.h"
+#include "core/gimpdrawablefilter.h"
 #include "core/gimpdrawable-fill.h"
 #include "core/gimpdrawablefilter.h"
 #include "core/gimpgrouplayer.h"
@@ -79,8 +82,13 @@
 #include "widgets/gimpdialogfactory.h"
 #include "widgets/gimpdock.h"
 #include "widgets/gimphelp-ids.h"
+#include "widgets/gimpmessagebox.h"
+#include "widgets/gimpmessagedialog.h"
 #include "widgets/gimpopendialog.h"
 #include "widgets/gimpprogressdialog.h"
+#include "widgets/gimpuimanager.h"
+
+#include "menus/menus.h"
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
@@ -512,6 +520,25 @@ layers_new_last_vals_cmd_callback (GimpAction *action,
 
   layers   = gimp_image_get_selected_layers (image);
   layers   = g_list_copy (layers);
+
+  /*  one new layer above the topmost, not one for each selected layer  */
+  if (layers && layers->next)
+    {
+      GList *all = gimp_image_get_layer_list (image);
+
+      for (iter = all; iter; iter = iter->next)
+        if (g_list_find (layers, iter->data))
+          break;
+
+      if (iter)
+        {
+          g_list_free (layers);
+          layers = g_list_prepend (NULL, iter->data);
+        }
+
+      g_list_free (all);
+    }
+
   n_layers = g_list_length (layers);
   run_once = (n_layers == 0);
 
@@ -1478,6 +1505,53 @@ layers_merge_group_cmd_callback (GimpAction *action,
   gimp_image_flush (image);
 }
 
+/*  In Easy Mode: the photo below everything else, without which only a
+ *  checkerboard is left
+ */
+static gboolean
+layers_delete_would_empty (GimpImage *image,
+                           GList     *layers)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (image->gimp->config);
+  GList         *all    = gimp_image_get_layer_iter (image);
+  GimpItem      *bottom = all ? g_list_last (all)->data : NULL;
+
+  return (config->single_window_mode && config->easy_layout &&
+          bottom && g_list_find (layers, bottom)            &&
+          ! gimp_item_is_text_layer (bottom)                &&
+          gimp_item_get_width  (bottom) >= gimp_image_get_width  (image) &&
+          gimp_item_get_height (bottom) >= gimp_image_get_height (image));
+}
+
+static gboolean
+layers_delete_ask (GimpImage *image,
+                   gpointer   data)
+{
+  GtkWidget *parent = action_data_get_widget (data);
+  GtkWidget *dialog;
+  GtkWidget *keep;
+  gboolean   yes;
+
+  dialog = gimp_message_dialog_new (_("Delete"), GIMP_ICON_IMAGE,
+                                    parent, GTK_DIALOG_MODAL, NULL, NULL,
+                                    _("_Delete It"),     GTK_RESPONSE_OK,
+                                    _("_Keep My Photo"), GTK_RESPONSE_CANCEL,
+                                    NULL);
+  gimp_message_box_set_primary_text (GIMP_MESSAGE_DIALOG (dialog)->box,
+                                     _("This is your photo. Without it, the "
+                                       "page is empty."));
+  keep = gtk_dialog_get_widget_for_response (GTK_DIALOG (dialog),
+                                             GTK_RESPONSE_CANCEL);
+  gtk_style_context_add_class (gtk_widget_get_style_context (keep),
+                               "suggested-action");
+  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CANCEL);
+
+  yes = (gimp_dialog_run (GIMP_DIALOG (dialog)) == GTK_RESPONSE_OK);
+  gtk_widget_destroy (dialog);
+
+  return yes;
+}
+
 void
 layers_delete_cmd_callback (GimpAction *action,
                             GVariant   *value,
@@ -1492,6 +1566,10 @@ layers_delete_cmd_callback (GimpAction *action,
   return_if_no_image (image, data);
 
   layers = gimp_image_get_selected_layers (image);
+
+  if (layers_delete_would_empty (image, layers) &&
+      ! layers_delete_ask (image, data))
+    return;
 
   /*TODO: we should have a failsafe to determine when we are going to
    * delete all layers (i.e. all layers of first level at least) and
@@ -2015,6 +2093,50 @@ layers_mask_add_cmd_callback (GimpAction *action,
   gtk_window_present (GTK_WINDOW (dialog));
 }
 
+/*  A mask which changes nothing yet, ready to be painted on. With a
+ *  selection it keeps what is selected.
+ */
+void
+layers_mask_add_quick_cmd_callback (GimpAction *action,
+                                    GVariant   *value,
+                                    gpointer    data)
+{
+  GimpImage       *image;
+  GList           *layers;
+  GList           *iter;
+  GimpAddMaskType  type;
+  return_if_no_layers (image, layers, data);
+
+  for (iter = layers; iter; iter = iter->next)
+    {
+      if (! gimp_layer_get_mask (iter->data))
+        break;
+    }
+  if (iter == NULL)
+    return;
+
+  type = gimp_channel_is_empty (gimp_image_get_mask (image)) ?
+         GIMP_ADD_MASK_WHITE : GIMP_ADD_MASK_SELECTION;
+
+  /*  adding a mask can change which layers are selected  */
+  layers = g_list_copy (layers);
+
+  gimp_image_undo_group_start (image,
+                               GIMP_UNDO_GROUP_LAYER_ADD,
+                               _("Add Layer Masks"));
+  for (iter = layers; iter; iter = iter->next)
+    {
+      if (! gimp_layer_get_mask (iter->data))
+        gimp_layer_add_mask (iter->data,
+                             gimp_layer_create_mask (iter->data, type, NULL),
+                             TRUE, TRUE, NULL);
+    }
+  gimp_image_undo_group_end (image);
+
+  g_list_free (layers);
+  gimp_image_flush (image);
+}
+
 void
 layers_mask_add_last_vals_cmd_callback (GimpAction *action,
                                         GVariant   *value,
@@ -2501,6 +2623,152 @@ layers_opacity_cmd_callback (GimpAction *action,
     gimp_image_undo_group_end (image);
 
   gimp_image_flush (image);
+}
+
+void
+layers_set_mode_cmd_callback (GimpAction *action,
+                              GVariant   *value,
+                              gpointer    data)
+{
+  GimpImage     *image;
+  GList         *layers;
+  GList         *iter;
+  GimpLayerMode  mode = g_variant_get_int32 (value);
+  return_if_no_layers (image, layers, data);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_MODE,
+                               _("Set layer's mode"));
+
+  for (iter = layers; iter; iter = iter->next)
+    gimp_layer_set_mode (iter->data, mode, TRUE);
+
+  gimp_image_undo_group_end (image);
+  gimp_image_flush (image);
+}
+
+void
+layers_ungroup_cmd_callback (GimpAction *action,
+                             GVariant   *value,
+                             gpointer    data)
+{
+  GimpImage *image;
+  GList     *layers;
+  GList     *freed = NULL;
+  GList     *iter;
+  return_if_no_layers (image, layers, data);
+
+  layers = g_list_copy (layers);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_IMAGE_ITEM_REORDER,
+                               C_("undo-type", "Ungroup Layers"));
+
+  for (iter = layers; iter; iter = iter->next)
+    {
+      GimpItem *group = iter->data;
+      GimpItem *parent;
+      GList    *children;
+      GList    *child;
+      gint      index;
+
+      if (! gimp_viewable_get_children (GIMP_VIEWABLE (group)))
+        continue;
+
+      parent   = gimp_item_get_parent (group);
+      index    = gimp_item_get_index (group);
+      children = g_list_copy (GIMP_LIST (gimp_viewable_get_children (GIMP_VIEWABLE (group)))->queue->head);
+
+      /*  they keep their order, at the place of the group  */
+      for (child = children; child; child = child->next)
+        {
+          gimp_image_reorder_item (image, child->data, parent, index++,
+                                   TRUE, NULL);
+          freed = g_list_prepend (freed, child->data);
+        }
+
+      g_list_free (children);
+      gimp_image_remove_layer (image, GIMP_LAYER (group), TRUE, NULL);
+      freed = g_list_remove (freed, group);
+    }
+
+  if (freed)
+    gimp_image_set_selected_layers (image, freed);
+
+  gimp_image_undo_group_end (image);
+  gimp_image_flush (image);
+
+  g_list_free (freed);
+  g_list_free (layers);
+}
+
+void
+layers_select_all_cmd_callback (GimpAction *action,
+                                GVariant   *value,
+                                gpointer    data)
+{
+  GimpImage *image;
+  return_if_no_image (image, data);
+
+  gimp_image_set_selected_layers (image, gimp_image_get_layer_iter (image));
+  gimp_image_flush (image);
+}
+
+/*  what a double-click on a layer means  */
+void
+layers_activate_cmd_callback (GimpAction *action,
+                              GVariant   *value,
+                              gpointer    data)
+{
+  GimpImage     *image;
+  GList         *layers;
+  GList         *iter;
+  GimpContainer *filters;
+  GimpGuiConfig *config;
+  return_if_no_layers (image, layers, data);
+
+  if (g_list_length (layers) != 1)
+    return;
+
+  if (gimp_item_is_text_layer (layers->data)   ||
+      gimp_item_is_vector_layer (layers->data) ||
+      GIMP_IS_ADJUSTMENT_LAYER (layers->data))
+    {
+      layers_edit_cmd_callback (action, value, data);
+      return;
+    }
+
+  /*  one click has chosen it already, a beginner did not ask for more  */
+  config = GIMP_GUI_CONFIG (image->gimp->config);
+  if (config->single_window_mode && config->easy_layout)
+    return;
+
+  /*  the style it has already  */
+  filters = gimp_drawable_get_filters (layers->data);
+
+  for (iter = filters ? GIMP_LIST (filters)->queue->head : NULL;
+       iter;
+       iter = iter->next)
+    {
+      gchar *operation = NULL;
+
+      if (! GIMP_IS_DRAWABLE_FILTER (iter->data))
+        continue;
+
+      gegl_node_get (gimp_drawable_filter_get_operation (iter->data),
+                     "operation", &operation,
+                     NULL);
+
+      if (! g_strcmp0 (operation, "gegl:styles"))
+        {
+          g_free (operation);
+          filters_edit_filter (image->gimp, action_data_get_display (data),
+                               iter->data);
+          return;
+        }
+      g_free (operation);
+    }
+
+  gimp_ui_manager_activate_action (menus_get_image_manager_singleton (image->gimp),
+                                   "filters", "filters-layer-style");
 }
 
 void

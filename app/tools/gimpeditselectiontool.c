@@ -590,7 +590,7 @@ gimp_edit_selection_tool_update_motion (GimpEditSelectionTool *edit_select,
       g_list_free (selected_items);
     }
 
-  gimp_projection_flush (gimp_image_get_projection (image));
+  gimp_display_flush_step (display);
 
   gimp_tool_pop_status (tool, display);
   gimp_tool_push_status_coords (tool, display,

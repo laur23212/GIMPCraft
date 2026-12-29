@@ -103,6 +103,7 @@ static gboolean gimp_statusbar_progress_message   (GimpProgress      *progress,
                                                    GimpMessageSeverity severity,
                                                    const gchar       *domain,
                                                    const gchar       *message);
+static void     gimp_statusbar_progress_show_text (GimpStatusbar     *statusbar);
 static void     gimp_statusbar_progress_canceled  (GtkWidget         *button,
                                                    GimpStatusbar     *statusbar);
 static void     gimp_statusbar_soft_proof_button_toggled
@@ -639,6 +640,7 @@ gimp_statusbar_finalize (GObject *object)
   g_clear_object (&statusbar->icon);
   g_clear_pointer (&statusbar->icon_hash, g_hash_table_unref);
   g_clear_pointer (&statusbar->cursor_string_last,   g_free);
+  g_clear_pointer (&statusbar->progress_text, g_free);
   g_clear_pointer (&statusbar->cursor_string_todraw, g_free);
 
   g_slist_free_full (statusbar->messages,
@@ -688,6 +690,33 @@ gimp_statusbar_style_updated (GtkWidget *widget)
   gimp_statusbar_update_size (statusbar);
 }
 
+/*  Behind the message: how much is done. If nobody knows, how long it already
+ *  takes, so that it does not look stuck.
+ */
+static void
+gimp_statusbar_progress_show_text (GimpStatusbar *statusbar)
+{
+  GtkProgressBar *bar     = GTK_PROGRESS_BAR (statusbar->progressbar);
+  const gchar    *message = statusbar->progress_text;
+  gint            seconds;
+  gchar          *text    = NULL;
+
+  seconds = (g_get_monotonic_time () - statusbar->progress_start_time) / G_USEC_PER_SEC;
+
+  if (! message)
+    message = "";
+
+  if (statusbar->progress_value > 0.0)
+    text = g_strdup_printf ("%s  %d%%", message,
+                            (gint) (100.0 * MIN (statusbar->progress_value, 1.0)));
+  else if (seconds >= 2)
+    /*  a message, and for how many seconds it already works  */
+    text = g_strdup_printf (_("%s  %d s"), message, seconds);
+
+  gtk_progress_bar_set_text (bar, text ? text : message);
+  g_free (text);
+}
+
 static GimpProgress *
 gimp_statusbar_progress_start (GimpProgress *progress,
                                gboolean      cancellable,
@@ -702,6 +731,7 @@ gimp_statusbar_progress_start (GimpProgress *progress,
       statusbar->progress_active           = TRUE;
       statusbar->progress_value            = 0.0;
       statusbar->progress_last_update_time = g_get_monotonic_time ();
+      statusbar->progress_start_time       = statusbar->progress_last_update_time;
 
       gimp_statusbar_push (statusbar, "progress", NULL, "%s", message);
       gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (bar), 0.0);
@@ -820,12 +850,13 @@ gimp_statusbar_progress_set_value (GimpProgress *progress,
                        gtk_progress_bar_get_fraction (GTK_PROGRESS_BAR (bar)));
 
           /* only update the progress bar if this causes a visible change */
-          if (allocation.width * diff >= 1.0)
+          if (allocation.width * diff >= 1.0 || diff >= 0.01)
             {
               statusbar->progress_last_update_time = time;
 
               gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (bar),
-                                             percentage);
+                                             CLAMP (percentage, 0.0, 1.0));
+              gimp_statusbar_progress_show_text (statusbar);
 
               gimp_widget_flush_expose ();
             }
@@ -861,6 +892,7 @@ gimp_statusbar_progress_pulse (GimpProgress *progress)
           statusbar->progress_last_update_time = time;
 
           gtk_progress_bar_pulse (GTK_PROGRESS_BAR (bar));
+          gimp_statusbar_progress_show_text (statusbar);
 
           gimp_widget_flush_expose ();
         }
@@ -1174,8 +1206,10 @@ gimp_statusbar_set_text (GimpStatusbar *statusbar,
 {
   if (statusbar->progress_active)
     {
-      gtk_progress_bar_set_text (GTK_PROGRESS_BAR (statusbar->progressbar),
-                                 text);
+      g_free (statusbar->progress_text);
+      statusbar->progress_text = g_strdup (text);
+
+      gimp_statusbar_progress_show_text (statusbar);
     }
   else
     {

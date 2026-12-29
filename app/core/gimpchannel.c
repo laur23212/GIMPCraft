@@ -58,6 +58,7 @@
 #include "gimplayermask.h"
 #include "gimppaintinfo.h"
 #include "gimppickable.h"
+#include "gimpselection.h"
 #include "gimpsavable.h"
 #include "gimpsavable-load.h"
 #include "gimpstrokeoptions.h"
@@ -2103,6 +2104,14 @@ gimp_channel_clear (GimpChannel *channel,
 
   if (! gimp_item_is_attached (GIMP_ITEM (channel)))
     push_undo = FALSE;
+
+  /*  for "Reselect"  */
+  if (push_undo && GIMP_IS_SELECTION (channel) &&
+      ! gimp_channel_is_empty (channel))
+    g_object_set_data_full (G_OBJECT (gimp_item_get_image (GIMP_ITEM (channel))),
+                            "gimp-last-selection",
+                            gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (channel))),
+                            g_object_unref);
 
   GIMP_CHANNEL_GET_CLASS (channel)->clear (channel, undo_desc, push_undo);
 }

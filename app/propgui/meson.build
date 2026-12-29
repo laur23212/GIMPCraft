@@ -14,6 +14,7 @@ libapppropgui_sources = [
   'gimppropgui-focus-blur.c',
   'gimppropgui-generic.c',
   'gimppropgui-hue-saturation.c',
+  'gimppropgui-layer-style.c',
   'gimppropgui-motion-blur-circular.c',
   'gimppropgui-motion-blur-linear.c',
   'gimppropgui-motion-blur-zoom.c',

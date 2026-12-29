@@ -30,6 +30,7 @@
 #include "core/gimp.h"
 #include "core/gimp-filter-history.h"
 #include "core/gimpimage.h"
+#include "core/gimplayer.h"
 #include "core/gimpgrouplayer.h"
 #include "core/gimplayermask.h"
 
@@ -83,7 +84,7 @@ static const GimpStringActionEntry filters_actions[] =
     GIMP_HELP_FILTER_ANTIALIAS },
 
   { "filters-color-enhance", GIMP_ICON_GEGL,
-    NC_("filters-action", "_Color Enhance"), NULL, { NULL }, NULL,
+    NC_("filters-action", "_Color Enhance"), NULL, { "<primary><shift>B", NULL }, NULL,
     "gegl:color-enhance",
     GIMP_HELP_FILTER_COLOR_ENHANCE },
 
@@ -451,7 +452,7 @@ static const GimpStringActionEntry filters_interactive_actions[] =
     GIMP_HELP_FILTER_MEDIAN_BLUR },
 
   { "filters-mono-mixer", GIMP_ICON_GEGL,
-    NC_("filters-action", "_Mono Mixer..."), NULL, { NULL }, NULL,
+    NC_("filters-action", "_Black & White..."), NULL, { "<primary><alt><shift>B", NULL }, NULL,
     "gegl:mono-mixer",
     GIMP_HELP_FILTER_MONO_MIXER },
 
@@ -701,7 +702,7 @@ static const GimpStringActionEntry filters_interactive_actions[] =
     GIMP_HELP_FILTER_SPIRAL },
 
   { "filters-stretch-contrast", GIMP_ICON_GEGL,
-    NC_("filters-action", "_Stretch Contrast..."), NULL, { NULL }, NULL,
+    NC_("filters-action", "_Stretch Contrast..."), NULL, { "<primary><alt><shift>L", NULL }, NULL,
     "gegl:stretch-contrast",
     GIMP_HELP_FILTER_STRETCH_CONTRAST },
 
@@ -903,6 +904,7 @@ filters_actions_update (GimpActionGroup *group,
   gboolean      gray           = FALSE;
   gboolean      alpha          = FALSE;
   gboolean      supports_alpha = FALSE;
+  gboolean      can_alpha      = FALSE;
   gboolean      force_nde      = FALSE;
 
   image = action_data_get_image (data);
@@ -921,6 +923,8 @@ filters_actions_update (GimpActionGroup *group,
           gray           = gimp_drawable_is_gray (drawable);
           alpha          = gimp_drawable_has_alpha (drawable);
           supports_alpha = gimp_drawable_supports_alpha (drawable);
+          /*  is added when it is needed  */
+          can_alpha      = alpha || (supports_alpha && GIMP_IS_LAYER (drawable));
 
           if (GIMP_IS_LAYER_MASK (drawable))
             item = GIMP_ITEM (gimp_layer_mask_get_layer (GIMP_LAYER_MASK (drawable)));
@@ -1010,10 +1014,10 @@ filters_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("filters-mono-mixer",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-noise-hsv",         writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-red-eye-removal",   writable && ! gray, filters_get_grayscale_reason (drawable, gray));
-  SET_SENSITIVE ("filters-blend-if",          writable && alpha,  filters_get_alpha_reason (drawable, alpha));
+  SET_SENSITIVE ("filters-blend-if",          writable && can_alpha, filters_get_alpha_reason (drawable, can_alpha));
   SET_SENSITIVE ("filters-color-lookup",      writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-gradient-map",      writable && ! gray, filters_get_grayscale_reason (drawable, gray));
-  SET_SENSITIVE ("filters-layer-style",       writable && alpha,  filters_get_alpha_reason (drawable, alpha));
+  SET_SENSITIVE ("filters-layer-style",       writable && can_alpha, filters_get_alpha_reason (drawable, can_alpha));
   SET_SENSITIVE ("filters-selective-color",   writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-replace-color",     writable && ! gray, filters_get_grayscale_reason (drawable, gray));
   SET_SENSITIVE ("filters-saturation",        writable && ! gray, filters_get_grayscale_reason (drawable, gray));

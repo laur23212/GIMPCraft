@@ -33,6 +33,10 @@
 
 #include "gegl/gimp-gegl-utils.h"
 
+#include "gegl/gimp-gegl-apply-operation.h"
+#include "text/gimptext.h"
+#include "text/gimptextlayer.h"
+
 #include "gimpchannel.h"
 #include "gimpchannel-select.h"
 #include "gimpcontainer.h"
@@ -246,6 +250,98 @@ gimp_image_add_frame (GimpImage           *image,
   return group;
 }
 
+#define ORIGINAL "gimp-frame-original"
+
+/*  Painting on a layer makes the kept original outdated  */
+static void
+gimp_frame_original_outdated (GeglBuffer          *buffer,
+                              const GeglRectangle *rect)
+{
+  g_object_set_data (G_OBJECT (buffer), ORIGINAL, NULL);
+}
+
+/*  The original belongs to the buffer, so Undo brings both back together  */
+static void
+gimp_frame_keep_original (GimpDrawable *drawable,
+                          GeglBuffer   *original)
+{
+  GeglBuffer *buffer = gimp_drawable_get_buffer (drawable);
+
+  g_object_set_data_full (G_OBJECT (buffer), ORIGINAL,
+                          g_object_ref (original), g_object_unref);
+  gegl_buffer_signal_connect (buffer, "changed",
+                              G_CALLBACK (gimp_frame_original_outdated), NULL);
+}
+
+static gboolean
+gimp_frame_can_keep_original (GimpItem *item)
+{
+  return (GIMP_IS_LAYER (item)                       &&
+          ! GIMP_IS_GROUP_LAYER (item)               &&
+          ! gimp_item_is_text_layer (item)           &&
+          ! gimp_layer_get_mask (GIMP_LAYER (item)));
+}
+
+void
+gimp_frame_scale_photo (GimpLayer *photo,
+                        gint       width,
+                        gint       height,
+                        gint       x,
+                        gint       y)
+{
+  GimpItem     *item     = GIMP_ITEM (photo);
+  GimpDrawable *drawable = GIMP_DRAWABLE (photo);
+  GeglBuffer   *original = NULL;
+  GeglBuffer   *buffer;
+
+  g_return_if_fail (GIMP_IS_LAYER (photo));
+  g_return_if_fail (width > 0 && height > 0);
+
+  if (gimp_frame_can_keep_original (item))
+    original = g_object_get_data (G_OBJECT (gimp_drawable_get_buffer (drawable)),
+                                  ORIGINAL);
+
+  if (! original)
+    {
+      gimp_item_scale (item, width, height, x, y,
+                       GIMP_INTERPOLATION_CUBIC, NULL);
+      return;
+    }
+
+  g_object_ref (original);
+
+  buffer = gimp_gegl_buffer_new (GEGL_RECTANGLE (0, 0, width, height),
+                                 gimp_drawable_get_format (drawable),
+                                 drawable);
+  gimp_gegl_apply_scale (original, NULL, C_("undo-type", "Scale"),
+                         buffer, GIMP_INTERPOLATION_CUBIC,
+                         (gdouble) width  / gegl_buffer_get_width  (original),
+                         (gdouble) height / gegl_buffer_get_height (original));
+  gimp_drawable_set_buffer_full (drawable, gimp_item_is_attached (item), NULL,
+                                 buffer, GEGL_RECTANGLE (x, y, 0, 0), TRUE);
+  g_object_unref (buffer);
+
+  gimp_frame_keep_original (drawable, original);
+  g_object_unref (original);
+}
+
+gboolean
+gimp_layer_is_empty_frame (GimpLayer *layer)
+{
+  GimpLayer   *frame;
+  const gchar *name;
+
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), FALSE);
+
+  frame = gimp_layer_get_parent (layer);
+  name  = gimp_object_get_name (layer);
+
+  /*  the templates were made in English  */
+  return (frame && gimp_layer_is_frame (frame) &&
+          (g_str_has_prefix (name, "Empty Frame") ||
+           g_str_has_prefix (name, _("Empty Frame"))));
+}
+
 void
 gimp_frame_set_contents (GimpLayer *frame,
                          GList     *layers)
@@ -298,9 +394,10 @@ gimp_frame_set_contents (GimpLayer *frame,
 
   for (list = layers; list; list = g_list_next (list))
     {
-      GimpItem *item = list->data;
-      gint      width, height;
-      gint      off_x, off_y;
+      GimpItem   *item = list->data;
+      GeglBuffer *original;
+      gint        width, height;
+      gint        off_x, off_y;
 
       gimp_item_get_offset (item, &off_x, &off_y);
 
@@ -312,6 +409,18 @@ gimp_frame_set_contents (GimpLayer *frame,
       /*  without the 1e-6, what is nearly 0 could become -1, and leave a line of
        *  the frame empty
        */
+      /*  a later, larger size is made from this again, so it stays sharp  */
+      original = NULL;
+
+      if (gimp_frame_can_keep_original (item))
+        {
+          GeglBuffer *buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (item));
+
+          original = g_object_get_data (G_OBJECT (buffer), ORIGINAL);
+          original = original ? g_object_ref (original) :
+                                gegl_buffer_dup (buffer);
+        }
+
       gimp_item_scale (item, width, height,
                        rect.x + floor ((rect.width -
                                         bounds.width * scale) / 2.0 +
@@ -320,6 +429,12 @@ gimp_frame_set_contents (GimpLayer *frame,
                                         bounds.height * scale) / 2.0 +
                                        (off_y - bounds.y) * scale + 1e-6),
                        GIMP_INTERPOLATION_CUBIC, NULL);
+
+      if (original)
+        {
+          gimp_frame_keep_original (GIMP_DRAWABLE (item), original);
+          g_object_unref (original);
+        }
     }
 
   for (list = old; list; list = g_list_next (list))

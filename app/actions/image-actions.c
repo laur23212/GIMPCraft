@@ -135,6 +135,14 @@ static const GimpActionEntry image_actions[] =
     image_scale_cmd_callback,
     GIMP_HELP_IMAGE_SCALE },
 
+  { "image-smart-size", GIMP_ICON_OBJECT_SCALE,
+    NC_("image-action", "Content-_Aware Scale..."), NULL,
+    { "<primary><alt><shift>C", NULL },
+    NC_("image-action", "Change the width or the height without squashing "
+        "people. What is selected is kept too."),
+    image_smart_size_cmd_callback,
+    GIMP_HELP_IMAGE_SMART_SIZE },
+
   { "image-crop-to-selection", GIMP_ICON_TOOL_CROP,
     NC_("image-action", "_Crop to Selection"), NULL, { NULL },
     NC_("image-action", "Crop the image to the extents of the selection"),
@@ -629,6 +637,7 @@ image_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("image-resize-to-selection", image && sel);
   SET_SENSITIVE ("image-print-size",          image);
   SET_SENSITIVE ("image-scale",               image);
+  SET_SENSITIVE ("image-smart-size",          image);
   SET_SENSITIVE ("image-crop-to-selection",   image && sel);
   SET_SENSITIVE ("image-crop-to-content",     image);
   SET_SENSITIVE ("image-merge-layers",        image && !aux && lp);

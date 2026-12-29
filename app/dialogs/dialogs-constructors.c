@@ -88,6 +88,7 @@
 #include "quit-dialog.h"
 #include "template-gallery-dialog.h"
 #include "reimagine-dialog.h"
+#include "steps-dialog.h"
 #include "tips-dialog.h"
 #include "update-dialog.h"
 #include "welcome-dialog.h"
@@ -241,6 +242,15 @@ dialogs_optional_features_get (GimpDialogFactory *factory,
                                gint               view_size)
 {
   return optional_features_dialog_create (context->gimp);
+}
+
+GtkWidget *
+dialogs_steps_get (GimpDialogFactory *factory,
+                   GimpContext       *context,
+                   GimpUIManager     *ui_manager,
+                   gint               view_size)
+{
+  return steps_dialog_create (context->gimp);
 }
 
 GtkWidget *

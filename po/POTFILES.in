@@ -57,6 +57,7 @@ app/actions/image-commands.c
 app/actions/images-actions.c
 app/actions/items-commands.c
 app/actions/layers-actions.c
+app/actions/layers-design-commands.c
 app/actions/layers-commands.c
 app/actions/mypaint-brushes-actions.c
 app/actions/palette-editor-actions.c
@@ -168,6 +169,9 @@ app/core/gimpimage-pixel-check.c
 app/core/gimpimage-best-face.c
 app/core/gimpimage-frames.c
 app/core/gimpimage-faces.c
+app/core/gimpimage-id-photo.c
+app/core/gimpimage-blend.c
+app/core/gimpimage-petals.c
 app/core/gimpimage-photo-jobs.c
 app/core/gimpimage-marks.c
 app/core/gimpimage-pro-jobs.c
@@ -189,6 +193,7 @@ app/core/gimpimage-resize.c
 app/core/gimpimage-sample-points.c
 app/core/gimpimage-savable.c
 app/core/gimpimage-scale.c
+app/core/gimpimage-smart-size.c
 app/core/gimpimage-titles.c
 app/core/gimpimage-transform.c
 app/core/gimpimage-undo-push.c
@@ -221,6 +226,7 @@ app/core/gimpsymmetry.c
 app/core/gimpsymmetry-mandala.c
 app/core/gimpsymmetry-mirror.c
 app/core/gimpsymmetry-tiling.c
+app/core/gimpsteps.c
 app/core/gimptagcache.c
 app/core/gimptemplate.c
 app/core/gimptoolgroup.c
@@ -271,6 +277,7 @@ app/dialogs/scale-dialog.c
 app/dialogs/reimagine-dialog.c
 app/dialogs/remove-object.c
 app/dialogs/select-subject.c
+app/dialogs/steps-dialog.c
 app/dialogs/stroke-dialog.c
 app/dialogs/template-options-dialog.c
 app/dialogs/template-gallery-dialog.c
@@ -287,6 +294,7 @@ app/display/display-enums.c
 app/display/gimpcursorview.c
 app/display/gimpdisplay.c
 app/display/gimpdisplay-handlers.c
+app/display/gimpdisplayshell-popups.c
 app/display/gimpdisplayshell-start.c
 app/display/gimpdisplayshell-tip.c
 app/display/gimpdisplayshell.c
@@ -299,6 +307,7 @@ app/display/gimpdisplayshell-handlers.c
 app/display/gimpdisplayshell-layer-select.c
 app/display/gimpdisplayshell-rotate-dialog.c
 app/display/gimpdisplayshell-scale-dialog.c
+app/display/gimpdisplayshell-momentbar.c
 app/display/gimpdisplayshell-selectionbar.c
 app/display/gimpdisplayshell-title.c
 app/display/gimpdisplayshell-tool-events.c
@@ -311,7 +320,14 @@ app/display/gimpeasyfaces.c
 app/display/gimpeasygaze.c
 app/display/gimpeasylooks.c
 app/display/gimpeasypanel.c
+app/display/gimpeasybestface.c
+app/display/gimpeasyblend.c
+app/display/gimpeasynames.c
+app/display/gimpeasypetals.c
+app/display/gimpeasyphotos.c
+app/display/gimpeasysomeone.c
 app/display/gimpeasyportrait.c
+app/display/gimpeasystickers-craft.h
 app/display/gimpeasystickers-data.h
 app/display/gimpeasystickers.c
 app/display/gimpeasytitles.c
@@ -490,6 +506,7 @@ app/propgui/gimppropgui-diffraction-patterns.c
 app/propgui/gimppropgui-focus-blur.c
 app/propgui/gimppropgui-generic.c
 app/propgui/gimppropgui-hue-saturation.c
+app/propgui/gimppropgui-layer-style.c
 app/propgui/gimppropgui-light-color.c
 app/propgui/gimppropgui-motion-blur-circular.c
 app/propgui/gimppropgui-motion-blur-linear.c

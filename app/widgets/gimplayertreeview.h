@@ -50,3 +50,5 @@ struct _GimpLayerTreeViewClass
 GType   gimp_layer_tree_view_get_type   (void);
 
 void    gimp_layer_tree_view_set_simple (GimpLayerTreeView *view);
+void        gimp_layer_tree_view_set_more   (GimpLayerTreeView *view,
+                                             gboolean           more);

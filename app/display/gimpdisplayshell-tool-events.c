@@ -55,6 +55,9 @@
 #include "widgets/gimpuimanager.h"
 #include "widgets/gimpwidgets-utils.h"
 
+#include "core/gimptoolinfo.h"
+
+#include "tools/gimpbrushtool.h"
 #include "tools/gimpguidetool.h"
 #include "tools/gimpmovetool.h"
 #include "tools/gimppainttool.h"
@@ -70,9 +73,11 @@
 #include "gimpdisplayshell-cursor.h"
 #include "gimpdisplayshell-grab.h"
 #include "gimpdisplayshell-layer-select.h"
+#include "gimpdisplayshell-popups.h"
 #include "gimpdisplayshell-rotate.h"
 #include "gimpdisplayshell-scale.h"
 #include "gimpdisplayshell-scroll.h"
+#include "gimpdisplayshell-text-click.h"
 #include "gimpdisplayshell-tool-events.h"
 #include "gimpdisplayshell-transform.h"
 #include "gimpeasywidgets.h"
@@ -609,6 +614,21 @@ gimp_display_shell_canvas_tool_events (GtkWidget        *canvas,
         gimp_display_shell_update_cursor (shell, &display_coords,
                                           &image_coords, state & ~button_state,
                                           FALSE);
+
+        if (bevent->button == 1)
+          {
+            GType before = G_OBJECT_TYPE (tool_manager_get_active (gimp));
+
+            if (gimp_display_shell_text_click (shell, bevent, &image_coords))
+              return TRUE;
+
+            /*  a click beside a typed text changed the tool, which has to
+             *  learn that it has the focus
+             */
+            if (G_OBJECT_TYPE (tool_manager_get_active (gimp)) != before)
+              gimp_display_shell_update_focus (shell, TRUE,
+                                               &image_coords, state);
+          }
 
         if (bevent->button == 1)
           {
@@ -1999,6 +2019,28 @@ gimp_display_shell_handle_scrolling (GimpDisplayShell *shell,
           const gchar *action;
           gint         size;
 
+          /*  as in Photoshop: to the sides it gets larger or smaller, up and
+           *  down softer or harder, from what it was
+           */
+          if (GIMP_IS_BRUSH_TOOL (active_tool))
+            {
+              GObject *options = G_OBJECT (active_tool->tool_info->tool_options);
+              gdouble  brush_size;
+              gdouble  hardness;
+
+              g_object_get (options,
+                            "brush-size",     &brush_size,
+                            "brush-hardness", &hardness,
+                            NULL);
+              brush_size += 2.0 * (x - shell->scroll_last_x) / shell->scale_x;
+              hardness   += (shell->scroll_last_y - y) / 200.0;
+              g_object_set (options,
+                            "brush-size",     CLAMP (brush_size, 1.0, 5000.0),
+                            "brush-hardness", CLAMP (hardness, 0.0, 1.0),
+                            NULL);
+              break;
+            }
+
           /* Size in image pixels: distance between start and current
            * position.
            */
@@ -2620,6 +2662,10 @@ gimp_display_triggers_context_menu (const GdkEvent   *event,
                                                       bevent->state,
                                                       shell->display,
                                                       &ui_path);
+
+          if (! ui_manager &&
+              gimp_display_shell_tool_popup (shell, event, image_coords))
+            return TRUE;
 
           if (! ui_manager)
             {

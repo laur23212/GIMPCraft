@@ -28,6 +28,7 @@
 #include "psd.h"
 #include "psd-load.h"
 #include "psd-export.h"
+#include "psd-text-export.h"
 #include "psd-thumb-load.h"
 
 #include "libgimp/stdplugins-intl.h"
@@ -515,6 +516,7 @@ psd_export (GimpProcedure        *procedure,
 {
   GimpPDBStatusType  status = GIMP_PDB_SUCCESS;
   GimpExportReturn   export = GIMP_EXPORT_IGNORE;
+  GimpImage         *original;
   GList             *drawables;
   GError            *error  = NULL;
 
@@ -529,7 +531,12 @@ psd_export (GimpProcedure        *procedure,
                                                  NULL);
     }
 
+  /*  before their effects become a part of the pixels  */
+  psd_texts_collect (image);
+
+  original  = image;
   export    = gimp_export_options_get_image (options, &image);
+  psd_texts_match (original, image);
   drawables = gimp_image_list_layers (image);
 
   if (export_image (file, image, procedure, G_OBJECT (config), &error))
@@ -541,6 +548,8 @@ psd_export (GimpProcedure        *procedure,
     {
       status = GIMP_PDB_EXECUTION_ERROR;
     }
+
+  psd_texts_free ();
 
   if (export == GIMP_EXPORT_EXPORT)
     gimp_image_delete (image);

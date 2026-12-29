@@ -27,7 +27,7 @@
 
 #include "display-types.h"
 
-#include "config/gimpdisplayconfig.h"
+#include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
 #include "core/gimpcontainer.h"
@@ -43,6 +43,7 @@
 #include "widgets/gimpwidgets-utils.h"
 
 #include "gimpdisplay.h"
+#include "gimpdisplay-foreach.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-close.h"
 #include "gimpimagewindow.h"
@@ -99,7 +100,7 @@ gimp_display_shell_close (GimpDisplayShell *shell,
   if (! kill_it                                 &&
       image                                     &&
       gimp_image_get_display_count (image) == 1 &&
-      gimp_image_is_dirty (image))
+      gimp_display_image_unsaved (image))
     {
       /*  If there's a save dialog active for this image, then raise it.
        *  (see bug #511965)
@@ -135,10 +136,99 @@ gimp_display_shell_close (GimpDisplayShell *shell,
     }
 }
 
+typedef struct
+{
+  Gimp      *gimp;
+  GWeakRef   shell;
+  GWeakRef   image;
+  gboolean   quit;
+} SavePhoto;
+
+static gboolean
+save_photo_closed_idle (gpointer data)
+{
+  SavePhoto        *save  = data;
+  GimpDisplayShell *shell = g_weak_ref_get (&save->shell);
+  GimpImage        *image = g_weak_ref_get (&save->image);
+
+  /*  it was not canceled  */
+  if (shell && shell->display && image         &&
+      gimp_image_get_exported_file (image)     &&
+      ! gimp_image_is_export_dirty (image))
+    {
+      g_object_set_data (G_OBJECT (image), GIMP_PHOTO_IS_ENOUGH_KEY,
+                         GINT_TO_POINTER (TRUE));
+
+      if (save->quit)
+        gimp_exit (save->gimp, FALSE);
+      else
+        gimp_display_shell_close (shell, FALSE);
+    }
+
+  g_clear_object (&shell);
+  g_clear_object (&image);
+  g_weak_ref_clear (&save->shell);
+  g_weak_ref_clear (&save->image);
+  g_free (save);
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+save_photo_dialog_gone (GtkWidget *dialog,
+                        SavePhoto *save)
+{
+  g_idle_add (save_photo_closed_idle, save);
+}
+
+void
+gimp_display_shell_save_photo_and_close (GimpDisplayShell *shell,
+                                         gboolean          quit)
+{
+  GimpImage       *image;
+  GimpImageWindow *window;
+  GtkWidget       *dialog;
+
+  g_return_if_fail (GIMP_IS_DISPLAY_SHELL (shell));
+
+  image  = gimp_display_get_image (shell->display);
+  window = gimp_display_shell_get_window (shell);
+
+  if (! image || ! window)
+    return;
+
+  gimp_image_window_set_active_shell (window, shell);
+  gimp_ui_manager_activate_action (menus_get_image_manager_singleton (shell->display->gimp),
+                                   "file", "file-export-as");
+
+  dialog = g_object_get_data (G_OBJECT (image), "gimp-file-export-dialog");
+
+  if (dialog)
+    {
+      SavePhoto *save = g_new0 (SavePhoto, 1);
+
+      save->gimp = shell->display->gimp;
+      save->quit = quit;
+      g_weak_ref_init (&save->shell, shell);
+      g_weak_ref_init (&save->image, image);
+
+      g_signal_connect (dialog, "destroy",
+                        G_CALLBACK (save_photo_dialog_gone), save);
+    }
+}
+
 
 /*  private functions  */
 
 #define RESPONSE_SAVE  1
+
+static gboolean
+gimp_display_shell_close_is_easy (GimpDisplayShell *shell)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (shell->display->gimp->config);
+
+  return config->single_window_mode && config->easy_layout;
+}
 
 
 static void
@@ -175,6 +265,8 @@ gimp_display_shell_close_dialog (GimpDisplayShell *shell,
                                       GTK_DIALOG_DESTROY_WITH_PARENT,
                                       gimp_standard_help_func, NULL,
 
+                                      gimp_display_shell_close_is_easy (shell) ?
+                                      _("_Save Photo") :
                                       file ?
                                       _("_Save") :
                                       _("Save _As"),         RESPONSE_SAVE,
@@ -184,7 +276,17 @@ gimp_display_shell_close_dialog (GimpDisplayShell *shell,
 
   g_free (title);
 
-  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CANCEL);
+  if (gimp_display_shell_close_is_easy (shell))
+    {
+      GtkWidget *save = gtk_dialog_get_widget_for_response (GTK_DIALOG (dialog),
+                                                            RESPONSE_SAVE);
+
+      gtk_dialog_set_default_response (GTK_DIALOG (dialog), RESPONSE_SAVE);
+      gtk_style_context_add_class (gtk_widget_get_style_context (save),
+                                   "suggested-action");
+    }
+  else
+    gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CANCEL);
   gimp_dialog_set_alternative_button_order (GTK_DIALOG (dialog),
                                            RESPONSE_SAVE,
                                            GTK_RESPONSE_CLOSE,
@@ -381,7 +483,11 @@ gimp_display_shell_close_response (GtkWidget        *widget,
       {
         GimpImageWindow *window = gimp_display_shell_get_window (shell);
 
-        if (window)
+        if (gimp_display_shell_close_is_easy (shell))
+          {
+            gimp_display_shell_save_photo_and_close (shell, FALSE);
+          }
+        else if (window)
           {
             GimpUIManager *manager = menus_get_image_manager_singleton (shell->display->gimp);
 

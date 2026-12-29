@@ -69,6 +69,9 @@ typedef struct
   gint            lower_y;
 
   gdouble         percentage;
+  gdouble         overall;
+  gint            stage;
+  gchar          *title;
   gchar          *text1;
   gchar          *text2;
 
@@ -83,6 +86,25 @@ typedef struct
   gint32          alt_x;
   gint32          alt_y;
 } GimpSplash;
+
+/*  The parts of a start, and where they end in all of it. Each of them counts
+ *  from 0 to 1. The one that asks new plug-ins is only long the first time.
+ */
+static const struct
+{
+  const gchar *title;
+  gdouble      end;
+} stages[] =
+{
+  { N_("Initialization"),             0.10 },
+  { N_("Looking for data files"),     0.30 },
+  { N_("Loading extension plug-ins"), 0.32 },
+  { N_("Searching plug-ins"),         0.36 },
+  { N_("Resource configuration"),     0.38 },
+  { N_("Querying new Plug-ins"),      0.75 },
+  { N_("Initializing Plug-ins"),      0.80 },
+  { N_("Starting Extensions"),        0.99 }
+};
 
 static GimpSplash *splash = NULL;
 
@@ -351,6 +373,7 @@ splash_destroy (void)
   g_object_unref (splash->upper);
   g_object_unref (splash->lower);
 
+  g_free (splash->title);
   g_free (splash->text1);
   g_free (splash->text2);
 
@@ -368,11 +391,34 @@ splash_update (const gchar *text1,
 {
   static GdkRectangle prev_expose = { 0, 0, 0, 0 };
   GdkRectangle        expose      = { 0, 0, 0, 0 };
+  gchar              *title;
+  gdouble             begin;
+  gint                i;
 
   g_return_if_fail (percentage >= 0.0 && percentage <= 1.0);
 
   if (! splash)
     return;
+
+  if (text1)
+    {
+      g_free (splash->title);
+      splash->title = g_strdup (text1);
+
+      for (i = 0; i < G_N_ELEMENTS (stages); i++)
+        if (! strcmp (text1, gettext (stages[i].title)))
+          splash->stage = i;
+    }
+
+  /*  a number that only grows shows that it is not stuck  */
+  begin = splash->stage > 0 ? stages[splash->stage - 1].end : 0.0;
+  splash->overall = MAX (splash->overall,
+                         begin + percentage * (stages[splash->stage].end - begin));
+
+  title = g_strdup_printf ("%s  %d%%",
+                           splash->title ? splash->title : _("Loading"),
+                           (gint) (100.0 * splash->overall));
+  text1 = title;
 
   if (! gimp_widget_animation_enabled ())
     {
@@ -380,7 +426,7 @@ splash_update (const gchar *text1,
        * bigger sections of loading as secondary text, so that we get a
        * lot less text quickly changing.
        */
-      text2 = text1;
+      text2 = title;
       text1 = _("Loading");
     }
 
@@ -415,10 +461,11 @@ splash_update (const gchar *text1,
   else
     {
       gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (splash->progress),
-                                     percentage);
+                                     splash->overall);
     }
 
   splash->percentage = percentage;
+  g_free (title);
 
   if (splash->timer)
     splash_timer_elapsed ();

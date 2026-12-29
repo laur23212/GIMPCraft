@@ -144,12 +144,13 @@ gimp_layer_is_decoration (GimpLayer *layer)
   return (gimp_item_is_text_layer (GIMP_ITEM (layer))   ||
           gimp_item_is_vector_layer (GIMP_ITEM (layer)) ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_DRAWING) ||
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_PETALS)  ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_STICKER));
 }
 
 /*  Below the texts and the border, which keep their colors  */
-static gint
-get_index_above_photos (GimpImage *image)
+gint
+gimp_image_get_index_above_photos (GimpImage *image)
 {
   GList *list;
   gint   index = 0;
@@ -172,7 +173,7 @@ gimp_image_get_portrait_index (GimpImage *image)
 {
   GimpLayer *look = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_LOOK);
 
-  return look ? get_index (look) + 1 : get_index_above_photos (image);
+  return look ? get_index (look) + 1 : gimp_image_get_index_above_photos (image);
 }
 
 /*  Texts and shapes keep their colors when they are above the effects. It also
@@ -532,6 +533,20 @@ gimp_portrait_layer_set_color (GimpLayer *layer,
   settings_changed (layer);
 }
 
+/*  Returns NULL if it is another kind of layer, or a new color  */
+GeglColor *
+gimp_portrait_layer_get_color (GimpLayer *layer)
+{
+  GeglColor *color = NULL;
+
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), NULL);
+
+  if (get_node (layer))
+    gegl_node_get (get_node (layer), "color", &color, NULL);
+
+  return color;
+}
+
 void
 gimp_portrait_layer_adjust_area (GimpLayer  *layer,
                                  GeglBuffer *base,
@@ -711,7 +726,7 @@ gimp_image_set_photo_look (GimpImage   *image,
   layer = new_job_layer (image, name, "gimp:photo-look", "gimp-effects",
                          GIMP_PHOTO_JOB_LOOK);
   gegl_node_set (get_node (layer), "look", look, NULL);
-  gimp_image_add_layer (image, layer, NULL, get_index_above_photos (image),
+  gimp_image_add_layer (image, layer, NULL, gimp_image_get_index_above_photos (image),
                         TRUE);
 
   gimp_image_undo_group_end (image);
@@ -1366,7 +1381,7 @@ gimp_image_add_border (GimpImage   *image,
   gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_BORDER);
 
   /*  a text stays above it  */
-  gimp_image_add_layer (image, layer, NULL, get_index_above_photos (image),
+  gimp_image_add_layer (image, layer, NULL, gimp_image_get_index_above_photos (image),
                         TRUE);
 
   gimp_image_undo_group_end (image);

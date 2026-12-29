@@ -32,6 +32,8 @@
 #include "core/gimp.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-frames.h"
+#include "core/gimplayer.h"
 #include "core/gimpimagefile.h"
 #include "core/gimpprogress.h"
 #include "core/gimptemplate.h"
@@ -56,6 +58,8 @@
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplay-foreach.h"
+#include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-text-click.h"
 
 #include "dialogs/dialogs.h"
 #include "dialogs/file-save-dialog.h"
@@ -241,6 +245,57 @@ file_open_recent_cmd_callback (GimpAction *action,
     }
 }
 
+/*  In Easy Mode: a place for a photo that still has the drawing in it. TRUE if
+ *  a photo is chosen for it now, in place of saving
+ */
+static gboolean
+file_export_fills_frame (GimpImage   *image,
+                         GimpDisplay *display)
+{
+  GimpGuiConfig *config = GIMP_GUI_CONFIG (image->gimp->config);
+  GimpLayer     *empty  = NULL;
+  GList         *layers;
+  GList         *list;
+  GtkWidget     *dialog;
+  gint           response;
+
+  if (! config->single_window_mode || ! config->easy_layout)
+    return FALSE;
+
+  layers = gimp_image_get_layer_list (image);
+  for (list = layers; list && ! empty; list = g_list_next (list))
+    if (gimp_layer_is_empty_frame (list->data) &&
+        gimp_item_is_visible (list->data))
+      empty = list->data;
+  g_list_free (layers);
+
+  if (! empty)
+    return FALSE;
+
+  dialog = gimp_message_dialog_new (_("Save Photo"), GIMP_ICON_IMAGE,
+                                    GTK_WIDGET (gimp_display_get_shell (display)),
+                                    GTK_DIALOG_MODAL, NULL, NULL,
+                                    _("_Save Anyway"),    GTK_RESPONSE_OK,
+                                    _("_Choose a Photo"), GTK_RESPONSE_APPLY,
+                                    NULL);
+  gimp_message_box_set_primary_text (GIMP_MESSAGE_DIALOG (dialog)->box,
+                                     _("There is still a place without a "
+                                       "photo."));
+  gtk_style_context_add_class (gtk_widget_get_style_context (gtk_dialog_get_widget_for_response (GTK_DIALOG (dialog),
+                                                                                                 GTK_RESPONSE_APPLY)),
+                               "suggested-action");
+  gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_APPLY);
+
+  response = gimp_dialog_run (GIMP_DIALOG (dialog));
+  gtk_widget_destroy (dialog);
+
+  if (response == GTK_RESPONSE_APPLY)
+    gimp_display_shell_fill_frame (gimp_display_get_shell (display),
+                                   gimp_layer_get_parent (empty));
+
+  return response != GTK_RESPONSE_OK;
+}
+
 void
 file_save_cmd_callback (GimpAction *action,
                         GVariant   *value,
@@ -260,6 +315,25 @@ file_save_cmd_callback (GimpAction *action,
   image = gimp_display_get_image (display);
 
   save_mode = (GimpSaveMode) g_variant_get_int32 (value);
+
+  /*  Ctrl+S in Easy Mode is for a photo that others can open, the project
+   *  has its own button
+   */
+  if (save_mode == GIMP_SAVE_MODE_SAVE                       &&
+      ! gimp_image_get_file (image)                          &&
+      GIMP_GUI_CONFIG (gimp->config)->single_window_mode     &&
+      GIMP_GUI_CONFIG (gimp->config)->easy_layout)
+    {
+      GdkEvent *event = gtk_get_current_event ();
+      gboolean  key   = (event                                    &&
+                         event->type == GDK_KEY_PRESS             &&
+                         (event->key.state & GDK_CONTROL_MASK));
+
+      g_clear_pointer (&event, gdk_event_free);
+
+      if (key)
+        save_mode = GIMP_SAVE_MODE_EXPORT;
+    }
 
   file = gimp_image_get_file (image);
 
@@ -336,6 +410,9 @@ file_save_cmd_callback (GimpAction *action,
       break;
 
     case GIMP_SAVE_MODE_EXPORT_AS:
+      if (file_export_fills_frame (image, display))
+        break;
+
       file_export_dialog_show (gimp, image, widget, display);
       break;
 

@@ -26,6 +26,9 @@
 
 #include "actions-types.h"
 
+#include "core/gimplayer.h"
+#include "core/gimpimage-undo.h"
+#include "core/gimpimage.h"
 #include "core/gimp.h"
 #include "core/gimpcontainer.h"
 #include "core/gimpcontext.h"
@@ -55,6 +58,8 @@
 
 #include "actions.h"
 #include "tools-commands.h"
+
+#include "gimp-intl.h"
 
 
 /*  local function prototypes  */
@@ -185,6 +190,26 @@ tools_paintbrush_pixel_size_cmd_callback (GimpAction *action,
     }
 }
 
+/*  small brushes change a little, large ones a lot  */
+static gdouble
+tools_brush_size_step (GObject              *options,
+                       GimpActionSelectType  select_type)
+{
+  gdouble size;
+
+  g_object_get (options, "brush-size", &size, NULL);
+
+  /*  the way down has the same steps as the way up  */
+  if (select_type == GIMP_ACTION_SELECT_SKIP_PREVIOUS)
+    size -= 0.01;
+
+  return (size <  10.0 ?   1.0 :
+          size <  50.0 ?   5.0 :
+          size < 100.0 ?  10.0 :
+          size < 200.0 ?  25.0 :
+          size < 300.0 ?  50.0 : 100.0);
+}
+
 void
 tools_paintbrush_size_cmd_callback (GimpAction *action,
                                     GVariant   *value,
@@ -205,7 +230,10 @@ tools_paintbrush_size_cmd_callback (GimpAction *action,
                               action_data_get_display (data),
                               G_OBJECT (tool_info->tool_options),
                               "brush-size",
-                              0.1, 1.0, 10.0, 1.0, FALSE);
+                              0.1, 1.0,
+                              tools_brush_size_step (G_OBJECT (tool_info->tool_options),
+                                                     select_type),
+                              1.0, FALSE);
     }
 }
 
@@ -301,7 +329,7 @@ tools_paintbrush_hardness_cmd_callback (GimpAction *action,
                               action_data_get_display (data),
                               G_OBJECT (tool_info->tool_options),
                               "brush-hardness",
-                              0.001, 0.01, 0.1, 0.1, FALSE);
+                              0.001, 0.01, 0.25, 0.1, FALSE);
     }
 }
 
@@ -709,6 +737,45 @@ tools_opacity_cmd_callback (GimpAction *action,
 
       if (action_desc)
         tools_activate_enum_action (action_desc, value);
+    }
+}
+
+void
+tools_opacity_number_cmd_callback (GimpAction *action,
+                                   GVariant   *value,
+                                   gpointer    data)
+{
+  GimpContext *context;
+  GimpImage   *image;
+  GimpTool    *tool;
+  gint         percent;
+  return_if_no_context (context, data);
+
+  if (sscanf (gimp_action_get_name (action), "tools-opacity-%d", &percent) != 1)
+    return;
+
+  tool  = tool_manager_get_active (context->gimp);
+  image = gimp_context_get_image (context);
+
+  /*  a painting tool: how strong it paints. Else: the chosen layers  */
+  if (tool && gimp_tool_control_get_action_opacity (tool->control))
+    {
+      gimp_context_set_opacity (gimp_get_user_context (context->gimp),
+                                percent / 100.0);
+    }
+  else if (image)
+    {
+      GList *layers = g_list_copy (gimp_image_get_selected_layers (image));
+      GList *list;
+
+      gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_OPACITY,
+                                   _("Set layers opacity"));
+      for (list = layers; list; list = g_list_next (list))
+        gimp_layer_set_opacity (list->data, percent / 100.0, TRUE);
+      gimp_image_undo_group_end (image);
+
+      g_list_free (layers);
+      gimp_image_flush (image);
     }
 }
 

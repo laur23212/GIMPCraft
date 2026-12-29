@@ -321,6 +321,7 @@ push (Point   *p,
   p->y -= dy * w;
 }
 
+#include "gimpfaceemotion.h"
 #include "gimpfacefunny.h"
 
 static Point
@@ -2387,6 +2388,7 @@ typedef struct
   gint          x, y, width, height;
   gint          first_row, last_row;
   const gfloat *skin;       /*  for the cutout  */
+  const Emotion *emotion;   /*  or NULL         */
 } Part;
 
 /*  Every pixel of the result, in some of the rows  */
@@ -2412,7 +2414,8 @@ render_rows (gpointer data)
         gsize    o    = (gsize) row * width + column;
         gfloat  *out  = dest + 4 * o;
         Point    p    = to_face (head, x + column + 0.5, y + row + 0.5);
-        Point    q    = reshape (head, p);
+        Point    r    = reshape (head, p);
+        Point    q    = part->emotion ? emotion_reshape (part->emotion, r) : r;
         gdouble  dx   = (q.x - p.x);
         gdouble  dy   = (q.y - p.y);
         gdouble  mx   = dx * head->frame.right[0] + dy * head->frame.down[0];
@@ -2437,6 +2440,8 @@ render_rows (gpointer data)
 
         memcpy (before, out, sizeof (before));
         shade (head, q, out);
+        if (part->emotion)
+          emotion_paint (part->emotion, head, r, out);
 
         if (amounts[GIMP_FACE_MEWING] > 0.0f)
           mewing_paint (head, p, out);
@@ -2732,6 +2737,8 @@ gimp_face_effects_render (const GimpFace *face,
   gsize            n    = (gsize) width * height;
   gboolean         wear = FALSE;
   gfloat           skin[3] = { 0.0f, };
+  Emotion          emotion;
+  gboolean         feels;
 
   head_init (&head, face, amounts, places);
 
@@ -2801,6 +2808,20 @@ gimp_face_effects_render (const GimpFace *face,
   if (amounts[GIMP_FACE_CUTOUT] > 0.0f)
     cutout_skin (&head, photo, x, y, width, height, skin);
 
+  feels = emotion_init (&emotion, &head, face);
+  if (feels)
+    {
+      /*  the mouth is as red inside as the lips are, but there is no light  */
+      Point   at = { head.mouth.x, head.lower.y + 0.05 };
+      gfloat  lip[4];
+      gdouble fx = head.frame.x + at.x * head.frame.right[0] + at.y * head.frame.down[0];
+      gdouble fy = head.frame.y + at.x * head.frame.right[1] + at.y * head.frame.down[1];
+
+      sample (photo, width, height, fx - x - 0.5, fy - y - 0.5, lip);
+      for (c = 0; c < 3; c++)
+        emotion.lip[c] = lip[c];
+    }
+
   /*  large photos have millions of pixels  */
   n_parts = CLAMP ((gint) g_get_num_processors (), 1, MAX_THREADS);
   if (n < 256 * 256)
@@ -2811,7 +2832,7 @@ gimp_face_effects_render (const GimpFace *face,
       Part part = { &head, photo, src, dest, touched, x, y, width, height,
                     (gint) ((gint64) height * i / n_parts),
                     (gint) ((gint64) height * (i + 1) / n_parts),
-                    skin };
+                    skin, feels ? &emotion : NULL };
 
       parts[i] = part;
 
@@ -2824,6 +2845,7 @@ gimp_face_effects_render (const GimpFace *face,
   for (i = 1; i < n_parts; i++)
     g_thread_join (threads[i]);
 
+  emotion_clear (&emotion);
   g_free (touched);
   g_free (photo);
 }

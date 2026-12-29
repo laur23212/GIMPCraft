@@ -28,6 +28,7 @@
 #include <cairo.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <gegl.h>
+#include <json-glib/json-glib.h>
 
 #include "libgimpbase/gimpbase.h"
 #include "libgimpcolor/gimpcolor.h"
@@ -51,6 +52,7 @@
 #include "gimpdrawablefilter.h"
 #include "gimpdrawablefiltermask.h"
 #include "gimpimage.h"
+#include "gimpimage-faces.h"
 #include "gimpimage-photo-jobs.h"
 #include "gimpimage-titles.h"
 #include "gimpimage-undo.h"
@@ -63,6 +65,51 @@
 
 /*  parts of the height of the image, like "Add a title" in Easy Mode  */
 #define TITLE_SIZE 0.11
+
+/*  a parasite that plug-ins/python/local-ai writes  */
+#define PLACE_PARASITE "gimpcraft-text"
+
+
+/*  The one in the photo knows best what it is about  */
+static const GimpNamesInfo names[GIMP_NAMES_N_KINDS] =
+{
+  { { N_("Ana & Paul"), N_("12 . 06 . 2027") },
+    { "Kaushan Script", "Montserrat Medium" },
+    { 0.125, 0.036 }, { 0.0, 0.16 } },
+  { { N_("Just Married"), N_("ANA & PAUL") },
+    { "Kaushan Script", "Montserrat Medium" },
+    { 0.125, 0.036 }, { 0.0, 0.30 } },
+  { { N_("SAVE THE DATE"), N_("Ana & Paul, 12 June 2027") },
+    { "Noto Serif Display SemiBold", "Kaushan Script" },
+    { 0.095, 0.060 }, { 0.06, 0.0 } },
+  { { N_("Thank you"), N_("for sharing our day with us") },
+    { "Kaushan Script", "EB Garamond Medium" },
+    { 0.135, 0.052 }, { 0.0, 0.02 } },
+  { { N_("BEST FRIENDS"), N_("SINCE 2014") },
+    { "Inter Display Black", "Montserrat Medium" },
+    { 0.098, 0.034 }, { -0.02, 0.36 } },
+  { { N_("My best friend"), N_("MAX, 3 YEARS OLD") },
+    { "Caveat Brush", "Montserrat Medium" },
+    { 0.145, 0.034 }, { 0.0, 0.2 } },
+  { { N_("CATCH OF THE DAY"), N_("12 kg, 14 August 2027") },
+    { "Bebas Neue", "Montserrat Medium" },
+    { 0.125, 0.040 }, { 0.05, 0.06 } },
+  { { N_("Happy birthday"), N_("MARIA, 30") },
+    { "Shrikhand", "Montserrat Medium" },
+    { 0.105, 0.038 }, { 0.0, 0.26 } },
+  { { N_("Our family"), N_("SUMMER 2027") },
+    { "Noto Serif Display Light", "Montserrat Medium" },
+    { 0.145, 0.032 }, { 0.0, 0.34 } },
+  { { N_("Hello, world"), N_("Luca, 3.2 kg, 12 June 2027") },
+    { "Kaushan Script", "EB Garamond Medium" },
+    { 0.130, 0.050 }, { 0.0, 0.03 } },
+  { { N_("Greetings from Lisbon"), N_("MAY 2027") },
+    { "Noto Serif Display SemiBold Italic", "Montserrat Medium" },
+    { 0.080, 0.034 }, { 0.0, 0.34 } },
+  { { N_("WE DID IT!"), N_("CLASS OF 2027") },
+    { "Inter Display Black", "Montserrat Medium" },
+    { 0.118, 0.038 }, { -0.02, 0.3 } }
+};
 
 
 /*  private functions  */
@@ -149,6 +196,7 @@ add_filter (GimpLayer   *layer,
                               "operation", "gimp:title-style",
                               "style",     style,
                               "size",      get_font_size (layer),
+                              "moment",    (gdouble) gimp_title_style_get_info (style)->moment,
                               NULL);
 
   filter = gimp_drawable_filter_new (GIMP_DRAWABLE (layer), name, node,
@@ -249,6 +297,48 @@ gimp_layer_set_title_style (GimpLayer   *layer,
   gimp_image_undo_group_end (image);
 }
 
+gboolean
+gimp_layer_get_title_moment (GimpLayer *layer,
+                             gdouble   *moment)
+{
+  gint style = gimp_layer_get_title_style (layer);
+
+  if (style < 0 || gimp_title_style_get_info (style)->moment <= 0.0f)
+    return FALSE;
+
+  if (moment)
+    gegl_node_get (gimp_drawable_filter_get_operation (get_filter (layer)),
+                   "moment", moment,
+                   NULL);
+
+  return TRUE;
+}
+
+void
+gimp_layer_set_title_moment (GimpLayer *layer,
+                             gdouble    moment,
+                             gboolean   push_undo)
+{
+  GimpDrawableFilter *filter;
+
+  g_return_if_fail (GIMP_IS_LAYER (layer));
+
+  if (! gimp_layer_get_title_moment (layer, NULL))
+    return;
+
+  filter = get_filter (layer);
+
+  if (push_undo)
+    gimp_image_undo_push_filter_modified (gimp_item_get_image (GIMP_ITEM (layer)),
+                                          C_("undo-type", "Choose the Moment"),
+                                          GIMP_DRAWABLE (layer), filter);
+
+  gegl_node_set (gimp_drawable_filter_get_operation (filter),
+                 "moment", CLAMP (moment, 0.0, 1.0),
+                 NULL);
+  gimp_drawable_filter_apply (filter, NULL);
+}
+
 void
 gimp_layer_sync_title_style (GimpLayer *layer)
 {
@@ -272,6 +362,204 @@ gimp_layer_sync_title_style (GimpLayer *layer)
     gegl_node_set (gimp_drawable_filter_get_operation (filter),
                    "size", size,
                    NULL);
+}
+
+gboolean
+gimp_layer_get_text_place (GimpLayer *layer,
+                           gdouble   *max_width,
+                           gdouble   *font_size,
+                           gdouble   *anchor)
+{
+  const GimpParasite *parasite;
+  const gchar        *data;
+  guint32             size;
+  JsonParser         *parser;
+  gboolean            found = FALSE;
+
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), FALSE);
+
+  parasite = gimp_item_parasite_find (GIMP_ITEM (layer), PLACE_PARASITE);
+  if (! parasite)
+    return FALSE;
+
+  data   = gimp_parasite_get_data (parasite, &size);
+  parser = json_parser_new ();
+
+  if (json_parser_load_from_data (parser, data, size, NULL) &&
+      json_parser_get_root (parser)                         &&
+      JSON_NODE_HOLDS_OBJECT (json_parser_get_root (parser)))
+    {
+      JsonObject  *object = json_node_get_object (json_parser_get_root (parser));
+      gdouble      page   = json_object_get_double_member_with_default (object, "page", 0);
+      const gchar *align  = json_object_get_string_member_with_default (object, "align", "left");
+
+      if (page > 0)
+        {
+          /*  somebody may have scaled the image  */
+          gdouble scale = (gimp_image_get_width (gimp_item_get_image (GIMP_ITEM (layer))) /
+                           page);
+
+          *max_width = scale * json_object_get_double_member_with_default (object, "limit", 0);
+          *font_size = scale * json_object_get_double_member_with_default (object, "size", 0);
+          *anchor    = (! g_strcmp0 (align, "center") ? 0.5 :
+                        ! g_strcmp0 (align, "right")  ? 1.0 : 0.0);
+
+          found = *max_width > 0 && *font_size > 0;
+        }
+    }
+
+  g_object_unref (parser);
+
+  return found;
+}
+
+void
+gimp_layer_keep_text_place (GimpLayer *layer,
+                            gint       old_width)
+{
+  gdouble max_width;
+  gdouble font_size;
+  gdouble anchor;
+  gint    new_width;
+
+  g_return_if_fail (GIMP_IS_LAYER (layer));
+
+  new_width = gimp_item_get_width (GIMP_ITEM (layer));
+
+  if (new_width != old_width &&
+      gimp_layer_get_text_place (layer, &max_width, &font_size, &anchor))
+    gimp_item_translate (GIMP_ITEM (layer),
+                         (gint) (old_width * anchor) - (gint) (new_width * anchor),
+                         0, FALSE);
+}
+
+const GimpNamesInfo *
+gimp_names_get_info (GimpNames kind)
+{
+  return &names[CLAMP (kind, 0, GIMP_NAMES_N_KINDS - 1)];
+}
+
+GimpLayer *
+gimp_image_add_names (GimpImage   *image,
+                      GimpContext *context,
+                      GimpNames    kind)
+{
+  GimpLayer *layers[2] = { NULL, NULL };
+  GeglColor *color;
+  GList     *list;
+  gint       heights[2];
+  gint       width, height;
+  gint       box_width;
+  gint       total;
+  gint       margin;
+  gint       top, bottom;       /*  of all faces  */
+  gint       y;
+  gint       n_faces;
+  gint       index = 0;
+  gint       i, j;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+  g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
+  g_return_val_if_fail (kind < GIMP_NAMES_N_KINDS, NULL);
+
+  width     = gimp_image_get_width  (image);
+  height    = gimp_image_get_height (image);
+  box_width = MAX (1, RINT (width * 0.94));
+  margin    = RINT (height * 0.045);
+  top       = height;
+  bottom    = 0;
+  n_faces   = gimp_image_get_n_faces (image);
+
+  for (i = 0; i < n_faces; i++)
+    {
+      const GimpFace *face = gimp_image_get_face (image, i);
+      gint            y1   = height;
+      gint            y2   = 0;
+
+      for (j = 0; j < GIMP_FACE_N_POINTS; j++)
+        {
+          y1 = MIN (y1, (gint) face->points[j][1]);
+          y2 = MAX (y2, (gint) face->points[j][1]);
+        }
+
+      /*  and the hair  */
+      top    = MIN (top, y1 - (y2 - y1) * 4 / 10);
+      bottom = MAX (bottom, y2);
+    }
+
+  for (i = 0; i < 2; i++)
+    heights[i] = RINT (names[kind].size[i] * MIN (width, height) * 1.42);
+
+  total = heights[0] + heights[1];
+  y     = height - margin - total;
+
+  if (y < bottom && top - total > margin)
+    y = margin;
+
+  /*  the other end, if there is a text already  */
+  for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+    if (gimp_item_is_text_layer (list->data) &&
+        gimp_item_get_visible (list->data)   &&
+        gimp_item_get_offset_y (list->data) < y + total &&
+        gimp_item_get_offset_y (list->data) +
+        gimp_item_get_height (list->data) > y)
+      {
+        y = (y == margin) ? height - margin - total : margin;
+        break;
+      }
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_TEXT,
+                               C_("undo-type", "Add Names"));
+
+  gimp_image_make_rgb (image);
+
+  for (list = gimp_image_get_layer_iter (image);
+       list && gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER);
+       list = g_list_next (list))
+    index++;
+
+  color = gegl_color_new ("white");
+
+  /*  the large one last, so that it is the one that is chosen  */
+  for (i = 1; i >= 0; i--)
+    {
+      gdouble   size = CLAMP (RINT (names[kind].size[i] * MIN (width, height)),
+                              6.0, 8192.0);
+      GimpText *text;
+
+      text = g_object_new (GIMP_TYPE_TEXT,
+                           "text",           gettext (names[kind].text[i]),
+                           "font",           get_font (context, names[kind].font[i]),
+                           "font-size",      size,
+                           "font-size-unit", gimp_unit_pixel (),
+                           "color",          color,
+                           "letter-spacing", names[kind].spacing[i] * size,
+                           "justify",        GIMP_TEXT_JUSTIFY_CENTER,
+                           "box-mode",       GIMP_TEXT_BOX_FIXED,
+                           "box-unit",       gimp_unit_pixel (),
+                           "box-width",      (gdouble) box_width,
+                           "box-height",     (gdouble) heights[i],
+                           NULL);
+
+      layers[i] = gimp_text_layer_new (image, text);
+      g_object_unref (text);
+
+      if (layers[i])
+        {
+          gimp_item_set_offset (GIMP_ITEM (layers[i]),
+                                (width - box_width) / 2,
+                                i == 0 ? y : y + heights[0]);
+          gimp_image_add_layer (image, layers[i], NULL, index, TRUE);
+          add_filter (layers[i], GIMP_TITLE_STYLE_CLEAN,
+                      g_dpgettext2 (NULL, "title-style", "Clean"));
+        }
+    }
+
+  g_object_unref (color);
+
+  gimp_image_undo_group_end (image);
+
+  return layers[0];
 }
 
 GimpLayer *

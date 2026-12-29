@@ -51,6 +51,41 @@ static const GimpActionEntry tools_actions[] =
     GIMP_HELP_TOOLBOX_SWAP_TOOLS }
 };
 
+/*  the number keys, as in Photoshop: 1 is 10%, 0 is 100%  */
+static const GimpActionEntry tools_opacity_number_actions[] =
+{
+  { "tools-opacity-10", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 10%"), NULL, { "1", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-20", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 20%"), NULL, { "2", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-30", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 30%"), NULL, { "3", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-40", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 40%"), NULL, { "4", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-50", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 50%"), NULL, { "5", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-60", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 60%"), NULL, { "6", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-70", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 70%"), NULL, { "7", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-80", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 80%"), NULL, { "8", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-90", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 90%"), NULL, { "9", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+  { "tools-opacity-100", GIMP_ICON_DIALOG_TOOL_OPTIONS,
+    NC_("tools-action", "Opacity 100%"), NULL, { "0", NULL }, NULL,
+    tools_opacity_number_cmd_callback, NULL },
+};
+
 static const GimpStringActionEntry tools_alternative_actions[] =
 {
   { "tools-by-color-select-short", GIMP_ICON_TOOL_BY_COLOR_SELECT,
@@ -356,19 +391,19 @@ static const GimpEnumActionEntry tools_size_actions[] =
     GIMP_ACTION_SELECT_LAST, FALSE,
     NULL },
   { "tools-size-decrease", GIMP_ICON_DIALOG_TOOL_OPTIONS,
-    NC_("tools-action", "Tool's Size: Decrease by 1"), NULL, { "bracketleft", NULL }, NULL,
+    NC_("tools-action", "Tool's Size: Decrease by 1"), NULL, { NULL }, NULL,
     GIMP_ACTION_SELECT_PREVIOUS, FALSE,
     NULL },
   { "tools-size-increase", GIMP_ICON_DIALOG_TOOL_OPTIONS,
-    NC_("tools-action", "Tool's Size: Increase by 1"), NULL, { "bracketright", NULL }, NULL,
+    NC_("tools-action", "Tool's Size: Increase by 1"), NULL, { NULL }, NULL,
     GIMP_ACTION_SELECT_NEXT, FALSE,
     NULL },
   { "tools-size-decrease-skip", GIMP_ICON_DIALOG_TOOL_OPTIONS,
-    NC_("tools-action", "Tool's Size: Decrease by 10"), NULL, { "braceleft", NULL }, NULL,
+    NC_("tools-action", "Tool's Size: Smaller"), NULL, { "bracketleft", NULL }, NULL,
     GIMP_ACTION_SELECT_SKIP_PREVIOUS, FALSE,
     NULL },
   { "tools-size-increase-skip", GIMP_ICON_DIALOG_TOOL_OPTIONS,
-    NC_("tools-action", "Tool's Size: Increase by 10"), NULL, { "braceright", NULL }, NULL,
+    NC_("tools-action", "Tool's Size: Larger"), NULL, { "bracketright", NULL }, NULL,
     GIMP_ACTION_SELECT_SKIP_NEXT, FALSE,
     NULL },
   { "tools-size-decrease-percent", GIMP_ICON_DIALOG_TOOL_OPTIONS,
@@ -540,11 +575,11 @@ static const GimpEnumActionEntry tools_hardness_actions[] =
     GIMP_ACTION_SELECT_NEXT, FALSE,
     NULL },
   { "tools-hardness-decrease-skip", GIMP_ICON_DIALOG_TOOL_OPTIONS,
-    NC_("tools-action", "Tool's Hardness: Decrease by 10"), NULL, { NULL }, NULL,
+    NC_("tools-action", "Tool's Hardness: Decrease by 25"), NULL, { "braceleft", NULL }, NULL,
     GIMP_ACTION_SELECT_SKIP_PREVIOUS, FALSE,
     NULL },
   { "tools-hardness-increase-skip", GIMP_ICON_DIALOG_TOOL_OPTIONS,
-    NC_("tools-action", "Tool's Hardness: Increase by 10"), NULL, { NULL }, NULL,
+    NC_("tools-action", "Tool's Hardness: Increase by 25"), NULL, { "braceright", NULL }, NULL,
     GIMP_ACTION_SELECT_SKIP_NEXT, FALSE,
     NULL },
   { "tools-hardness-decrease-percent", GIMP_ICON_DIALOG_TOOL_OPTIONS,
@@ -661,6 +696,10 @@ void
 tools_actions_setup (GimpActionGroup *group)
 {
   GList *list;
+
+  gimp_action_group_add_actions (group, "tools-action",
+                                 tools_opacity_number_actions,
+                                 G_N_ELEMENTS (tools_opacity_number_actions));
 
   gimp_action_group_add_actions (group, "tools-action",
                                  tools_actions,

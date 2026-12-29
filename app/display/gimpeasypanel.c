@@ -48,6 +48,8 @@
 
 #include "config/gimpdisplayconfig.h"
 
+#include "gegl/gimp-gegl-loops.h"
+
 #include "core/gimp.h"
 #include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
@@ -56,11 +58,16 @@
 #include "core/gimpimage-best-face.h"
 #include "core/gimpimage-faces.h"
 #include "core/gimpimage-frames.h"
+#include "core/gimpimage-id-photo.h"
 #include "core/gimpimage-photo-jobs.h"
+#include "core/gimpimage-smart-size.h"
+#include "core/gimpimage-titles.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer.h"
 #include "core/gimplayermask.h"
 #include "core/gimplayer-new.h"
+#include "core/gimpobjectfinder.h"
+#include "core/gimpsteps.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
 #include "core/gimpundostack.h"
@@ -85,12 +92,19 @@
 #include "tools/tools-types.h"
 #include "tools/gimptool.h"
 #include "tools/tool_manager.h"
+#include "gimpeasybestface.h"
+#include "gimpeasyblend.h"
+#include "gimpeasyopen.h"
 #include "gimpeasyauto.h"
 #include "gimpeasyblur.h"
 #include "gimpeasyfaces.h"
 #include "gimpeasylooks.h"
 #include "gimpeasypanel.h"
+#include "gimpeasynames.h"
+#include "gimpeasypetals.h"
 #include "gimpeasyportrait.h"
+#include "gimpeasyphotos.h"
+#include "gimpeasysomeone.h"
 #include "gimpeasystickers.h"
 #include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
@@ -101,6 +115,7 @@
 
 
 #define PANEL_WIDTH  272
+#define LAYERS_WIDTH 256
 #define LAYER_SIZE   48
 #define COLLAGE_SIZE 2400
 
@@ -121,6 +136,9 @@ typedef enum
   JOB_BACKGROUND_COLORS,  /*  a choice of colors                              */
   JOB_FILL_PICTURE,       /*  a picture from a file, where the selection is   */
   JOB_SHAPE,              /*  "value" is SHAPE (width, height)                */
+  JOB_SMART_SHAPE,        /*  the same, but nothing is added                  */
+  JOB_ID_PHOTO,           /*  "value" is a GimpIdPhotoSize                    */
+  JOB_ID_SHEET,           /*  many of them on one paper                       */
   JOB_BORDER,             /*  "value" is TRUE for an instant photo            */
   JOB_COLLAGE,
   JOB_STRAIGHTEN,
@@ -133,8 +151,6 @@ typedef enum
   JOB_WIDGET,             /*  "create" makes it                               */
   JOB_COLORS,             /*  a choice of colors                              */
   JOB_LANGUAGE,           /*  a choice of languages                           */
-  JOB_LAYERS,             /*  the list of layers                              */
-  JOB_LAYER_BUTTONS       /*  what to do with the chosen one, in small        */
 } JobType;
 
 typedef struct
@@ -306,7 +322,29 @@ static const Job size_jobs[] =
     N_("Smaller for the web or for an e-mail") },
   { JOB_ACTION, "image-resize", "gimp-resize",
     N_("Add space around it"), N_("A larger page, the picture stays as it is") },
+  { JOB_HEADING, NULL, NULL, N_("Another shape, nobody is squashed") },
+  { JOB_SMART_SHAPE, NULL, "gimp-tool-rect-select",
+    N_("Square"), N_("The empty places get smaller, not the people"),
+    NULL, NULL, SHAPE (1, 1) },
+  { JOB_SMART_SHAPE, NULL, "gimp-portrait",
+    N_("Portrait post"), N_("4:5, the largest in a feed"), NULL, NULL,
+    SHAPE (4, 5) },
+  { JOB_SMART_SHAPE, NULL, "gimp-share",
+    N_("Story"), N_("9:16, fills the screen of a phone"), NULL, NULL,
+    SHAPE (9, 16) },
+  { JOB_SMART_SHAPE, NULL, "gimp-tool-frame",
+    N_("Wide"), N_("16:9, for videos and screens"), NULL, NULL, SHAPE (16, 9) },
+  { JOB_HEADING, NULL, NULL, N_("For a passport or an ID") },
+  { JOB_ID_PHOTO, NULL, "gimp-portrait",
+    N_("35 × 45 mm"), N_("Most countries. Finds the face and cuts it right"),
+    NULL, NULL, GIMP_ID_PHOTO_35_45 },
+  { JOB_ID_PHOTO, NULL, "gimp-portrait",
+    N_("2 × 2 inches"), N_("For the USA"), NULL, NULL, GIMP_ID_PHOTO_2_INCH },
+  { JOB_ID_SHEET, NULL, "gimp-duplicate",
+    N_("Many on one paper"), N_("To print on 10 × 15 cm and cut out") },
   { JOB_HEADING, NULL, NULL, N_("Only one part of it") },
+  { JOB_ACTION, "layers-align-both", GIMP_ICON_CENTER,
+    N_("Put it in the middle"), N_("The text or picture that is chosen") },
   { JOB_TOOL, "gimp-move-tool", "gimp-tool-move",
     N_("Move"), N_("A text or a picture on top of another"),
     N_("Drag the thing you want to move."), "move-current", FALSE },
@@ -369,8 +407,8 @@ static const Job portrait_jobs[] =
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_portrait_new },
   { JOB_HEADING, NULL, NULL, N_("Closed eyes?") },
   { JOB_BETTER_FACE, NULL, "gimp-portrait",
-    N_("Better face from another shot"),
-    N_("From a second photo of the same moment, for example of a group") },
+    N_("Better faces from other shots"),
+    N_("Click on a face in your group photo and choose its best shot") },
   { JOB_HEADING, NULL, NULL, N_("Small repairs") },
   { JOB_TOOL, "gimp-spot-heal-tool", "gimp-tool-heal",
     N_("Pimples and spots"), N_("One click for each"),
@@ -412,9 +450,15 @@ static const Job share_jobs[] =
     N_("Instant photo"), N_("With space for a few words below"), NULL, NULL,
     TRUE },
   { JOB_HEADING, NULL, NULL, N_("Several photos") },
+  { JOB_ACTION, "dialogs-steps", "media-record",
+    N_("Do the same to other photos"),
+    N_("Record what you do once, repeat it with one click") },
   { JOB_ACTION, "plug-in-process-photos", "gimp-duplicate",
     N_("Many photos at once"),
     N_("Improve, resize and sign a whole folder") },
+  { JOB_ACTION, "plug-in-logo-on-photos", "gimp-tool-clone",
+    N_("My logo on many photos"),
+    N_("For photographers: your logo in the same place on all of them") },
   { JOB_COLLAGE, NULL, "gimp-collage",
     N_("Make a collage"), N_("Two to nine photos in one picture") },
   { JOB_HEADING, NULL, NULL, N_("When you are done") },
@@ -435,8 +479,8 @@ static const Job retouch_jobs[] =
        "mouse button and paint over it. Too much? Hold Ctrl and paint over "
        "that. Then:"), "simple", GIMP_PAINT_SELECT_SIMPLE_PEOPLE },
   { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
-    N_("Put something else there"),
-    N_("Choose a place and say what you want, an AI draws it") },
+    N_("AI Fill"),
+    N_("Say or show with a picture what should be there, an AI draws it") },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
     N_("Remove something small"), N_("Wires, litter, what is left over"),
     N_("Paint over it completely, then let go."),
@@ -521,22 +565,21 @@ static const Job draw_jobs[] =
     N_("Pencil"), N_("Hard lines"),
     N_("Drag to draw. Hold Shift for a straight line.") },
   { JOB_TOOL, "gimp-bucket-fill-tool", "gimp-tool-bucket-fill",
-    N_("Fill an area"), N_("With the chosen color"),
-    N_("Click into the area.") },
-  { JOB_TOOL, "gimp-gradient-tool", "gimp-tool-gradient",
-    N_("Blend of colors"), N_("From one color to another"),
-    N_("Drag in the direction of the blend, then press Enter.") },
+    N_("Fill an area"), N_("A wall, a shirt or a drawn shape"),
+    N_("Click on what should get this color.") },
   { JOB_TOOL, "gimp-color-picker-tool", "gimp-tool-color-picker",
     N_("Take a color from the picture"), N_("To paint with the same one"),
     N_("Click on the color you like.") },
   { JOB_TOOL, "gimp-eraser-tool", "gimp-tool-eraser",
     N_("Erase"), N_("Rubs parts away"),
     N_("Paint over what should go.") },
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_blend_new },
   { JOB_END }
 };
 
 static const Job text_jobs[] =
 {
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_names_new },
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_titles_new },
   { JOB_HEADING, NULL, NULL, N_("Color") },
   { JOB_COLORS },
@@ -571,6 +614,7 @@ static const Job text_jobs[] =
 static const Job effect_jobs[] =
 {
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_looks_new },
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_petals_new },
   { JOB_HEADING, NULL, NULL, N_("More effects") },
   { JOB_COLOR_POP, NULL, "gimp-tool-desaturate",
     N_("Only the subject in color"), N_("Everything around it becomes gray") },
@@ -616,18 +660,19 @@ static const Job reimagine_jobs[] =
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_reimagine_box_new },
   { JOB_HEADING, NULL, NULL, N_("Only a part of it?") },
   { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
-    N_("Put something else there"),
-    N_("Choose a place and say what you want, an AI draws it") },
+    N_("AI Fill"),
+    N_("Say or show with a picture what should be there, an AI draws it") },
   { JOB_END }
 };
 
 static const Job sticker_jobs[] =
 {
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_petals_new },
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_stickers_new },
   { JOB_HEADING, NULL, NULL, N_("Your own") },
   { JOB_SOMEONE, NULL, "gimp-portrait",
     N_("Someone from another photo"),
-    N_("Cuts the person out and puts them into this one") },
+    N_("Choose the photo, then click on who you want") },
   { JOB_ACTION, "file-open-as-layers", GIMP_ICON_IMAGE,
     N_("Add a picture"), N_("All of it, on top of this one") },
   { JOB_ACTION, "python-fu-free-pictures", "edit-find",
@@ -647,14 +692,14 @@ static const Job sticker_jobs[] =
 
 static const Job layer_jobs[] =
 {
-  { JOB_LAYERS },
-  { JOB_LAYER_BUTTONS },
   { JOB_TOOL, "gimp-move-tool", "gimp-tool-move",
-    N_("Move it"), N_("The layer which is chosen above"),
+    N_("Move it"), N_("The layer which is chosen on the right"),
     N_("Drag it to its new place."), "move-current", TRUE },
   { JOB_TOOL, "gimp-unified-transform-tool", "gimp-tool-unified-transform",
-    N_("Resize or turn"), N_("The layer which is chosen above"),
+    N_("Resize or turn"), N_("The layer which is chosen on the right"),
     N_("Drag a corner to resize, drag outside to turn. Enter finishes.") },
+  { JOB_ACTION, "layers-align-both", GIMP_ICON_CENTER,
+    N_("Put it in the middle"), N_("The layer which is chosen on the right") },
   { JOB_ACTION, "image-flatten", "gimp-layer",
     N_("Merge everything onto the photo"),
     N_("Makes one flat picture. Undo brings the layers back.") },
@@ -697,9 +742,9 @@ static const Page pages[] =
     N_("Paint with a color"), draw_jobs },
   { "share",   "gimp-share",       N_("Share"),
     N_("Get it ready for others"), share_jobs },
-  { "layers",  "gimp-layers",      N_("Layers"),
-    N_("Everything you add lies on its own sheet, on top of the others. Click "
-       "on one to work on it, click on the eye to hide it."), layer_jobs }
+  { "layers",  "gimp-layers",      N_("Arrange"),
+    N_("Move, resize and merge the layers. The list is always on the right."),
+    layer_jobs }
 };
 
 static const PageTip page_tips[] =
@@ -718,7 +763,7 @@ static const PageTip page_tips[] =
   { "retouch",
     N_("For small things paint a little over their edge, also over their shadow."),
     N_("\"Remove something small\" continues what is around it and is quick. "
-       "\"Remove a person\" is for large things. \"Put something else there\" is "
+       "\"Remove a person\" is for large things. \"AI Fill\" is "
        "the only one that lets an AI draw something new.") },
   { "cut-out",
     N_("Select the person or thing first, then choose what happens to the rest."),
@@ -732,7 +777,7 @@ static const PageTip page_tips[] =
     NULL },
   { "layers",
     N_("If nothing happens when you paint or move, another layer is chosen. Look "
-       "which one is marked here."), NULL }
+       "which one is marked on the right."), NULL }
 };
 
 static const guint32 background_colors[] =
@@ -1001,14 +1046,12 @@ easy_panel_cut_out_finish (EasyPanel *panel,
 
     case JOB_SOMEONE:
       {
-        GimpToolInfo *tool = gimp_get_tool_info (panel->gimp,
-                                                 "gimp-unified-transform-tool");
-
-        action = easy_find_action (panel->gimp, "layers-mask-from-selection");
+        GimpToolInfo *tool = gimp_get_tool_info (panel->gimp, "gimp-move-tool");
 
         GList        *layers;
         gint          x, y, width, height;
 
+        action = easy_find_action (panel->gimp, "layers-mask-from-selection");
         layers = gimp_image_get_selected_layers (image);
         layer  = layers ? layers->data : NULL;
 
@@ -1036,7 +1079,10 @@ easy_panel_cut_out_finish (EasyPanel *panel,
         gimp_image_flush (image);
 
         if (tool)
-          gimp_context_set_tool (panel->context, tool);
+          {
+            g_object_set (tool->tool_options, "move-current", FALSE, NULL);
+            gimp_context_set_tool (panel->context, tool);
+          }
       }
       return;
 
@@ -1235,6 +1281,139 @@ easy_panel_load_buffer (EasyPanel *panel,
   return buffer;
 }
 
+/*  In the photo where nobody stands, but not half outside of it  */
+static gint
+easy_panel_find_space (GimpImage *image,
+                       gint       width)
+{
+  gint    image_width = gimp_image_get_width (image);
+  gint    n_faces     = gimp_image_get_n_faces (image);
+  gdouble best        = -1.0;
+  gint    place       = (image_width - width) / 2;
+  gint    i, j;
+
+  if (! n_faces || width >= image_width)
+    return place;
+
+  for (i = 0; i <= 20; i++)
+    {
+      gint    x     = (image_width - width) * i / 20;
+      gdouble space = image_width;
+
+      for (j = 0; j < n_faces; j++)
+        {
+          GimpFaceFrame frame;
+
+          gimp_face_get_frame (gimp_image_get_face (image, j), &frame);
+          space = MIN (space, fabs (x + width / 2.0 - frame.x));
+        }
+
+      /*  a little better in the middle  */
+      space -= 0.05 * fabs (x + width / 2.0 - image_width / 2.0);
+
+      if (space > best)
+        {
+          best  = space;
+          place = x;
+        }
+    }
+
+  return place;
+}
+
+/*  Puts them on top of the photo, as large as the people there  */
+static void
+easy_panel_add_someone (const GimpEasySomeone *someone,
+                        gpointer               data)
+{
+  EasyPanel     *panel   = data;
+  GimpImage     *image   = gimp_context_get_image (panel->context);
+  GimpToolInfo  *tool    = gimp_get_tool_info (panel->gimp, "gimp-move-tool");
+  GimpLayer     *layer;
+  GimpLayerMask *mask;
+  GList         *layers;
+  gdouble        face    = 0.0;
+  gdouble        scale;
+  gint           image_width, image_height;
+  gint           width, height;
+  gint           n_faces;
+  gint           i, x, y;
+
+  if (! image)
+    return;
+
+  gimp_set_busy (panel->gimp);
+
+  image_width  = gimp_image_get_width  (image);
+  image_height = gimp_image_get_height (image);
+  width        = gegl_buffer_get_width  (someone->colors);
+  height       = gegl_buffer_get_height (someone->colors);
+  n_faces      = gimp_image_get_n_faces (image);
+
+  for (i = 0; i < n_faces; i++)
+    face += gimp_image_get_face_size (image, i) / n_faces;
+
+  scale = 0.75 * image_height / height;
+
+  if (face > 0.0 && someone->face_size > 0.0)
+    scale = MAX (face / someone->face_size, 0.15 * image_height / height);
+
+  scale  = MIN (scale, 1.02 * image_height / height);
+  scale  = MIN (scale, 0.95 * image_width  / width);
+  width  = MAX (1, (gint) RINT (width  * scale));
+  height = MAX (1, (gint) RINT (height * scale));
+
+  x = easy_panel_find_space (image, width);
+  y = image_height - height;
+
+  /*  who is seen down to the shoes stands in the photo, not on its edge  */
+  if (! someone->is_cut_off && y > 0)
+    y -= MIN (y, image_height * 3 / 100);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
+                               _("Someone from another photo"));
+
+  if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
+    gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
+
+  gimp_image_make_rgb (image);
+
+  layer = gimp_layer_new_from_gegl_buffer (someone->colors, image,
+                                           gimp_image_get_layer_format (image,
+                                                                        TRUE),
+                                           _("Someone from another photo"),
+                                           GIMP_OPACITY_OPAQUE,
+                                           gimp_image_get_default_new_layer_mode (image),
+                                           NULL);
+  gimp_layer_set_photo_job (layer, GIMP_PHOTO_JOB_STICKER);
+  gimp_image_add_layer (image, layer, NULL, 0, TRUE);
+
+  mask = gimp_layer_create_mask (layer, GIMP_ADD_MASK_WHITE, NULL);
+  gimp_gegl_buffer_copy (someone->mask, NULL, GEGL_ABYSS_NONE,
+                         gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)), NULL);
+  gimp_layer_add_mask (layer, mask, FALSE, TRUE, NULL);
+  gimp_layer_set_edit_mask (layer, FALSE);
+
+  gimp_item_scale (GIMP_ITEM (layer), width, height, x, y,
+                   GIMP_INTERPOLATION_LOHALO, NULL);
+
+  gimp_image_undo_group_end (image);
+
+  layers = g_list_prepend (NULL, layer);
+  gimp_image_set_selected_layers (image, layers);
+  g_list_free (layers);
+  gimp_image_flush (image);
+
+  /*  now it can be dragged, or made larger at its corners  */
+  if (tool)
+    {
+      g_object_set (tool->tool_options, "move-current", FALSE, NULL);
+      gimp_context_set_tool (panel->context, tool);
+    }
+
+  gimp_unset_busy (panel->gimp);
+}
+
 /*  Only the person or the thing in this picture, on top of the photo  */
 static void
 easy_panel_someone_chosen (GSList   *files,
@@ -1248,6 +1427,24 @@ easy_panel_someone_chosen (GSList   *files,
   gdouble     scale;
   gint        width, height;
 
+  if (image && gimp_object_finder_is_available ())
+    {
+      GeglBuffer *photo;
+
+      gimp_set_busy (panel->gimp);
+      photo = easy_panel_load_buffer (panel, image, files->data);
+      gimp_unset_busy (panel->gimp);
+
+      if (photo)
+        {
+          gimp_easy_someone_choose (panel->box, photo,
+                                    easy_panel_add_someone, panel);
+          g_object_unref (photo);
+        }
+      return;
+    }
+
+  /*  without the network, the largest person is taken  */
   if (! image || ! action)
     return;
 
@@ -1323,68 +1520,97 @@ easy_panel_match_chosen (GSList   *files,
 }
 
 static void
+easy_panel_better_face_done (EasyPanel *panel)
+{
+  GimpImage *image = gimp_context_get_image (panel->context);
+
+  if (image)
+    {
+      gimp_easy_select_photo (image);
+      gimp_image_flush (image);
+    }
+}
+
+static void
 easy_panel_better_face_chosen (GSList   *files,
                                gpointer  data)
 {
-  EasyPanel   *panel = data;
-  GimpImage   *image = gimp_context_get_image (panel->context);
-  const gchar *text  = NULL;
-  GeglBuffer  *other;
-  gint         face  = GIMP_ALL_FACES;
+  EasyPanel          *panel = data;
+  GimpImage          *image = gimp_context_get_image (panel->context);
+  GimpBestFaces      *faces;
+  GtkWidget          *progress;
+  GSList             *list;
+  const gchar        *text   = NULL;
+  GimpBestFaceResult  result = GIMP_BEST_FACE_NO_FACE;
+  gint                n      = g_slist_length (files);
+  gint                n_good = 0;
+  gint                i      = 0;
 
   if (! image)
     return;
 
+  progress = gimp_easy_progress_new (panel->box, _("Looking for the same faces"));
+  if (n > 3)
+    gimp_easy_progress_add_stop (progress, _("Enough, show me these"));
+  gimp_easy_progress_set (progress, 0.02, _("In your photo"));
   gimp_set_busy (panel->gimp);
 
-  other = easy_panel_load_buffer (panel, image, files->data);
+  faces = gimp_best_faces_new (image);
 
-  if (other)
-    {
-      gint n = gimp_image_get_n_faces (image);
+  if (gimp_best_faces_get_n_faces (faces) > 0)
+    for (list = files; list; list = g_slist_next (list), i++)
+      {
+        GeglBuffer *shot;
+        GFile      *own  = gimp_image_get_any_file (image);
+        gchar      *what = g_strdup_printf (_("Shot %d of %d"), i + 1, n);
 
-      /*  who was chosen. "All" are only those who look better there  */
-      if (n > 1)
-        face = gimp_easy_get_face (image);
-      else if (n == 1)
-        face = 0;
+        gimp_easy_progress_set (progress, (i + 0.5) / n, what);
+        g_free (what);
 
-      switch (gimp_image_take_better_face (image, other, face))
-        {
-        case GIMP_BEST_FACE_DONE:
-          gimp_easy_select_photo (image);
-          gimp_image_flush (image);
+        if (gimp_easy_progress_is_stopped (progress))
           break;
 
-        case GIMP_BEST_FACE_NO_FACE:
-          text = _("No face was found in this photo.");
-          break;
+        /*  a whole folder has the photo itself too  */
+        if (n > 1 && own && g_file_equal (own, list->data))
+          continue;
 
-        case GIMP_BEST_FACE_OTHER_SCENE:
-          text = _("These two photos do not show the same moment. Choose "
-                   "another shot from the same series, taken from the same "
-                   "place.");
-          break;
+        shot = easy_panel_load_buffer (panel, image, list->data);
 
-        case GIMP_BEST_FACE_NOT_THERE:
-          text = _("This person was not found at the same place in the other "
-                   "photo.");
-          break;
+        if (shot)
+          {
+            GimpBestFaceResult r = gimp_best_faces_add_shot (faces, shot,
+                                                             list->data);
 
-        case GIMP_BEST_FACE_NOT_BETTER:
-          text = _("Everyone already looks as good here as in the other photo. "
-                   "To take a face anyway, choose the person above first.");
-          break;
-        }
-
-      g_object_unref (other);
-    }
+            if (r == GIMP_BEST_FACE_DONE)
+              n_good++;
+            result = r;
+            g_object_unref (shot);
+          }
+      }
 
   gimp_unset_busy (panel->gimp);
+  gtk_widget_destroy (progress);
 
-  if (text)
-    gimp_message_literal (panel->gimp, G_OBJECT (panel->box),
-                          GIMP_MESSAGE_WARNING, text);
+  if (n_good)
+    {
+      gimp_easy_best_face_choose (panel->box, faces,
+                                  G_CALLBACK (easy_panel_better_face_done),
+                                  panel);
+      return;
+    }
+
+  if (gimp_best_faces_get_n_faces (faces) == 0)
+    text = _("No face was found in this photo.");
+  else if (result == GIMP_BEST_FACE_OTHER_SCENE)
+    text = _("These photos do not show the same moment. Choose other shots "
+             "from the same series, taken from the same place.");
+  else
+    text = _("Nobody of your photo was found at the same place in the others.");
+
+  gimp_best_faces_free (faces);
+
+  gimp_message_literal (panel->gimp, G_OBJECT (panel->box),
+                        GIMP_MESSAGE_INFO, text);
 }
 
 static void
@@ -1401,6 +1627,7 @@ easy_panel_straighten (EasyPanel *panel,
   if (found && ABS (angle) >= 0.15)
     {
       gimp_image_straighten (image, panel->context, angle);
+      gimp_steps_record (image, GIMP_STEP_STRAIGHTEN, _("Straighten"), "%d", 1);
       gimp_image_flush (image);
       easy_panel_show_all_of_it (panel);
     }
@@ -1430,12 +1657,13 @@ easy_panel_collage_chosen (GSList   *files,
   gint       n      = MIN (g_slist_length (files), GIMP_COLLAGE_MAX_PHOTOS);
   gint       n_done = 0;
   gint       i      = 0;
+  GtkWidget *progress;
 
+  progress = gimp_easy_progress_new (panel->box, _("Making your collage"));
   gimp_set_busy (panel->gimp);
 
   image = gimp_create_image (panel->gimp, COLLAGE_SIZE, COLLAGE_SIZE,
                              GIMP_RGB, GIMP_PRECISION_U8_NON_LINEAR, FALSE);
-  gimp_image_undo_disable (image);
 
   paper = gimp_layer_new (image, COLLAGE_SIZE, COLLAGE_SIZE,
                           gimp_image_get_layer_format (image, TRUE),
@@ -1449,7 +1677,13 @@ easy_panel_collage_chosen (GSList   *files,
 
   for (list = files; list && i < n; list = g_slist_next (list), i++)
     {
-      GimpLayer *layer = easy_panel_load_layer (panel, image, list->data);
+      GimpLayer *layer;
+      gchar     *text = g_strdup_printf (_("Photo %d of %d"), i + 1, n);
+
+      gimp_easy_progress_set (progress, (i + 0.5) / (n + 1), text);
+      g_free (text);
+
+      layer = easy_panel_load_layer (panel, image, list->data);
 
       if (layer)
         {
@@ -1465,12 +1699,18 @@ easy_panel_collage_chosen (GSList   *files,
         }
     }
 
-  gimp_image_undo_enable (image);
-  gimp_unset_busy (panel->gimp);
+  /*  the frames need the undo history while they are made, but it starts here  */
+  gimp_image_undo_free (image);
 
   if (n_done)
-    gimp_create_display (panel->gimp, image, gimp_unit_pixel (), 1.0,
-                         G_OBJECT (gimp_widget_get_monitor (panel->box)));
+    {
+      gimp_easy_progress_set (progress, 1.0, _("Ready"));
+      gimp_create_display (panel->gimp, image, gimp_unit_pixel (), 1.0,
+                           G_OBJECT (gimp_widget_get_monitor (panel->box)));
+    }
+
+  gimp_unset_busy (panel->gimp);
+  gtk_widget_destroy (progress);
 
   g_object_unref (image);
 }
@@ -1519,35 +1759,39 @@ easy_panel_card_clicked (GtkWidget *card,
       return;
 
     case JOB_MATCH_COLORS:
-      gimp_easy_choose_pictures (card, _("Choose a photo with colors you like"),
-                                 FALSE, easy_panel_match_chosen, panel);
+      gimp_easy_choose_picture (card, _("Choose a photo with colors you like"),
+                                easy_panel_match_chosen, panel);
       return;
 
     case JOB_BETTER_FACE:
-      gimp_easy_choose_pictures (card, _("Choose another shot of the same moment"),
-                                 FALSE, easy_panel_better_face_chosen, panel);
+      gimp_easy_photos_choose (card,
+                               _("Choose other shots of the same moment"),
+                               _("Look at these (%d)"), 1, 500,
+                               easy_panel_better_face_chosen, panel);
       return;
 
     case JOB_NEW_BACKGROUND:
       panel->files_job = job;
-      gimp_easy_choose_pictures (card, _("Choose the new background"), FALSE,
-                                 easy_panel_background_chosen, panel);
+      gimp_easy_choose_picture (card, _("Choose the new background"),
+                                easy_panel_background_chosen, panel);
       return;
 
     case JOB_SOMEONE:
       panel->files_job = job;
-      gimp_easy_choose_pictures (card, _("Choose the photo with the person"),
-                                 FALSE, easy_panel_someone_chosen, panel);
+      gimp_easy_choose_picture (card, _("1 of 2: Choose the photo with the person"),
+                                easy_panel_someone_chosen, panel);
       return;
 
     case JOB_FILL_PICTURE:
-      gimp_easy_choose_pictures (card, _("Choose a picture to put in there"),
-                                 FALSE, easy_panel_fill_chosen, panel);
+      gimp_easy_choose_picture (card, _("Choose a picture to put in there"),
+                                easy_panel_fill_chosen, panel);
       return;
 
     case JOB_COLLAGE:
-      gimp_easy_choose_pictures (card, _("Choose two to nine photos"), TRUE,
-                                 easy_panel_collage_chosen, panel);
+      gimp_easy_photos_choose (card, _("Choose two to nine photos"),
+                               _("Make a collage (%d)"),
+                               2, GIMP_COLLAGE_MAX_PHOTOS,
+                               easy_panel_collage_chosen, panel);
       return;
 
     case JOB_SHAPE:
@@ -1555,8 +1799,82 @@ easy_panel_card_clicked (GtkWidget *card,
         {
           gimp_image_fit_shape (image, panel->context,
                                 job->value >> 8, job->value & 0xff);
+          gimp_steps_record (image, GIMP_STEP_SHAPE, gettext (job->title),
+                             "%d %d", job->value >> 8, job->value & 0xff);
+          gimp_easy_select_photo (image);
           gimp_image_flush (image);
           easy_panel_show_all_of_it (panel);
+        }
+      return;
+
+    case JOB_SMART_SHAPE:
+      if (image)
+        {
+          gimp_set_busy (panel->gimp);
+          gimp_image_smart_shape (image, panel->context,
+                                  job->value >> 8, job->value & 0xff);
+          gimp_steps_record (image, GIMP_STEP_SMART_SHAPE, gettext (job->title),
+                             "%d %d", job->value >> 8, job->value & 0xff);
+          gimp_unset_busy (panel->gimp);
+
+          gimp_easy_select_photo (image);
+          gimp_image_flush (image);
+          easy_panel_show_all_of_it (panel);
+        }
+      return;
+
+    case JOB_ID_PHOTO:
+      if (image)
+        {
+          switch (gimp_image_make_id_photo (image, panel->context, job->value))
+            {
+            case GIMP_ID_PHOTO_NO_FACE:
+              gimp_message_literal (panel->gimp, G_OBJECT (panel->box),
+                                    GIMP_MESSAGE_INFO,
+                                    _("No face was found. Use a photo of one "
+                                      "person who looks straight into the "
+                                      "camera."));
+              return;
+
+            case GIMP_ID_PHOTO_TOO_CLOSE:
+              gimp_message_literal (panel->gimp, G_OBJECT (panel->box),
+                                    GIMP_MESSAGE_INFO,
+                                    _("The head is too close to the edge of "
+                                      "this photo, so an office may not "
+                                      "accept it. Better use one with more "
+                                      "space around the head."));
+              break;
+
+            case GIMP_ID_PHOTO_OK:
+              break;
+            }
+
+          gimp_steps_record (image, GIMP_STEP_ID_PHOTO, gettext (job->title),
+                             "%d", job->value);
+
+          gimp_image_flush (image);
+          easy_panel_show_all_of_it (panel);
+        }
+      return;
+
+    case JOB_ID_SHEET:
+      if (image)
+        {
+          GimpImage *sheet = gimp_image_new_id_sheet (image);
+
+          if (sheet)
+            {
+              gimp_create_display (panel->gimp, sheet, gimp_unit_pixel (), 1.0,
+                                   NULL);
+              g_object_unref (sheet);
+            }
+          else
+            {
+              gimp_message_literal (panel->gimp, G_OBJECT (panel->box),
+                                    GIMP_MESSAGE_INFO,
+                                    _("First click on one of the two sizes "
+                                      "above."));
+            }
         }
       return;
 
@@ -1564,6 +1882,8 @@ easy_panel_card_clicked (GtkWidget *card,
       if (image)
         {
           gimp_image_add_border (image, panel->context, job->value);
+          gimp_steps_record (image, GIMP_STEP_BORDER, gettext (job->title),
+                             "%d", job->value);
           gimp_easy_select_photo (image);
           gimp_image_flush (image);
           easy_panel_show_all_of_it (panel);
@@ -1582,7 +1902,7 @@ easy_panel_card_clicked (GtkWidget *card,
   if (strncmp (job->name, "layers-", 7))
     gimp_easy_select_photo (image);
 
-  gimp_action_activate (action);
+  gimp_easy_open (panel->gimp, card, g_object_get_data (G_OBJECT (card), "text"), action);
 }
 
 /*  What a tool does can be seen, like in the toolbox  */
@@ -1760,7 +2080,7 @@ easy_panel_add_layers (EasyPanel *panel)
                                   "<Layers>", "/layers-popup");
   gimp_layer_tree_view_set_simple (GIMP_LAYER_TREE_VIEW (view));
   gimp_container_view_set_context (GIMP_CONTAINER_VIEW (view), panel->context);
-  gtk_widget_set_size_request (view, -1, 300);
+  gtk_widget_set_size_request (view, -1, 200);
   gtk_widget_set_visible (view, TRUE);
 
   /*  gtk_widget_show_all() must not show what was hidden  */
@@ -1985,14 +2305,6 @@ easy_panel_add_page (EasyPanel  *panel,
           widget = easy_panel_add_language (panel);
           break;
 
-        case JOB_LAYERS:
-          widget = easy_panel_add_layers (panel);
-          break;
-
-        case JOB_LAYER_BUTTONS:
-          widget = easy_panel_add_layer_buttons (panel);
-          break;
-
         default:
           widget = easy_panel_add_card (panel, job);
           break;
@@ -2006,6 +2318,8 @@ easy_panel_add_page (EasyPanel  *panel,
 
   return scrolled;
 }
+
+static void easy_panel_click_selects (EasyPanel *panel);
 
 static void
 easy_panel_tab_toggled (GtkToggleButton *tab,
@@ -2052,6 +2366,23 @@ easy_panel_tab_toggled (GtkToggleButton *tab,
     gimp_easy_leave_decoration (gimp_context_get_image (panel->context));
 
   gtk_stack_set_visible_child_name (GTK_STACK (panel->stack), page);
+
+  /*  the tool of the page before would surprise: a drag cut, turned or pushed
+   *  away what is in the picture
+   */
+  if (gtk_widget_get_mapped (panel->box))
+    {
+      GimpToolInfo *brush = gimp_get_tool_info (panel->gimp,
+                                                "gimp-paintbrush-tool");
+
+      panel->current = NULL;
+
+      if (! strcmp (page, "draw") && brush &&
+          gimp_context_get_image (panel->context))
+        gimp_context_set_tool (panel->context, brush);
+      else
+        easy_panel_click_selects (panel);
+    }
 }
 
 static void
@@ -2065,6 +2396,26 @@ easy_panel_show_page (EasyPanel   *panel,
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (list->data), TRUE);
 }
 
+static gboolean
+easy_panel_size_changed_idle (gpointer data)
+{
+  GtkWidget *box   = data;
+  EasyPanel *panel = g_object_get_data (G_OBJECT (box), "gimp-easy-panel");
+
+  if (panel && gtk_widget_get_mapped (box))
+    easy_panel_show_all_of_it (panel);
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+easy_panel_size_changed (GtkWidget *box)
+{
+  /*  after all others know the new size  */
+  g_idle_add_full (G_PRIORITY_LOW, easy_panel_size_changed_idle,
+                   g_object_ref (box), g_object_unref);
+}
+
 /*  The effects of faces follow the photo below them, while Easy Mode is shown  */
 static void
 easy_panel_set_live (EasyPanel *panel,
@@ -2074,12 +2425,23 @@ easy_panel_set_live (EasyPanel *panel,
     return;
 
   if (panel->live)
-    gimp_image_set_faces_live (panel->live, FALSE);
+    {
+      gimp_image_set_faces_live (panel->live, FALSE);
+      g_signal_handlers_disconnect_by_func (panel->live,
+                                            easy_panel_size_changed, panel);
+    }
 
   g_set_weak_pointer (&panel->live, image);
 
   if (image)
-    gimp_image_set_faces_live (image, TRUE);
+    {
+      gimp_image_set_faces_live (image, TRUE);
+
+      /*  what is left after "Crop" is seen as large as it can be  */
+      g_signal_connect_object (image, "size-changed",
+                               G_CALLBACK (easy_panel_size_changed),
+                               panel->box, G_CONNECT_SWAPPED);
+    }
 }
 
 /*  The other layout has the usual keys and sizes, for who knows them  */
@@ -2115,12 +2477,28 @@ easy_panel_set_easy_tools (EasyPanel *panel,
     g_object_set (object->tool_options, "simple", simple, NULL);
 }
 
+/*  In Easy Mode a click chooses what was clicked, until something else is
+ *  picked on a page
+ */
+static void
+easy_panel_click_selects (EasyPanel *panel)
+{
+  GimpToolInfo *move = gimp_get_tool_info (panel->gimp, "gimp-move-tool");
+
+  if (move && gimp_context_get_image (panel->context))
+    {
+      g_object_set (move->tool_options, "move-current", FALSE, NULL);
+      gimp_context_set_tool (panel->context, move);
+    }
+}
+
 static void
 easy_panel_map (GtkWidget *box,
                 EasyPanel *panel)
 {
   easy_panel_set_easy_tools (panel, TRUE);
   easy_panel_set_live (panel, gimp_context_get_image (panel->context));
+  easy_panel_click_selects (panel);
 }
 
 static void
@@ -2144,7 +2522,10 @@ easy_panel_image_changed (GimpContext *context,
   page = gtk_stack_get_visible_child_name (GTK_STACK (panel->stack));
 
   if (gtk_widget_get_mapped (panel->box))
-    easy_panel_set_live (panel, image);
+    {
+      easy_panel_set_live (panel, image);
+      easy_panel_click_selects (panel);
+    }
 
   for (list = panel->tabs; list; list = g_list_next (list))
     {
@@ -2249,6 +2630,7 @@ gimp_easy_panel_new (GimpContext *context)
   panel->context = g_object_ref (context);
   panel->box     = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_name (panel->box, "gimp-easy-panel");
+  g_object_set_data (G_OBJECT (panel->box), "gimp-easy-panel", panel);
   /*  what is inside must not take space from the picture  */
   gtk_widget_set_hexpand (panel->box, FALSE);
 
@@ -2340,6 +2722,74 @@ gimp_easy_panel_new (GimpContext *context)
 }
 
 
+/*  the layers, always there on the right  */
+
+static void
+easy_layers_more_toggled (GtkToggleButton   *button,
+                          GimpLayerTreeView *view)
+{
+  gimp_layer_tree_view_set_more (view, gtk_toggle_button_get_active (button));
+}
+
+GtkWidget *
+gimp_easy_layers_new (GtkWidget *easy_panel)
+{
+  EasyPanel *panel;
+  GtkWidget *column;
+  GtkWidget *vbox;
+  GtkWidget *label;
+  GtkWidget *view;
+  GtkWidget *more;
+
+  panel = g_object_get_data (G_OBJECT (easy_panel), "gimp-easy-panel");
+
+  g_return_val_if_fail (panel != NULL, NULL);
+
+  column = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_name (column, "gimp-easy-panel");
+  gtk_widget_set_hexpand (column, FALSE);
+  gtk_widget_set_size_request (column, LAYERS_WIDTH, -1);
+
+  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "page");
+  gtk_box_pack_start (GTK_BOX (column), vbox, TRUE, TRUE, 0);
+
+  label = gtk_label_new (_("Layers"));
+  gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+  gtk_style_context_add_class (gtk_widget_get_style_context (label),
+                               "page-title");
+  gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+
+  label = gtk_label_new (_("What is higher covers what is lower. Click to "
+                           "choose, click the eye to hide, drag to reorder."));
+  gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+  gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
+  gtk_label_set_max_width_chars (GTK_LABEL (label), 28);
+  gtk_style_context_add_class (gtk_widget_get_style_context (label),
+                               "page-text");
+  gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
+
+  view = easy_panel_add_layers (panel);
+  gtk_box_pack_start (GTK_BOX (vbox), view, TRUE, TRUE, 0);
+
+  gtk_box_pack_start (GTK_BOX (vbox), easy_panel_add_layer_buttons (panel),
+                      FALSE, FALSE, 0);
+
+  /*  blend mode, opacity and locks, for who wants them  */
+  more = gtk_check_button_new_with_label (_("More: blending and locks"));
+  gtk_widget_set_focus_on_click (more, FALSE);
+  g_signal_connect (more, "toggled",
+                    G_CALLBACK (easy_layers_more_toggled),
+                    view);
+  gtk_box_pack_start (GTK_BOX (vbox), more, FALSE, FALSE, 0);
+
+  gtk_widget_show_all (column);
+  gtk_widget_hide (column);
+
+  return column;
+}
+
+
 /*  the file bar  */
 
 typedef struct
@@ -2358,10 +2808,10 @@ static const BarItem bar_items[] =
     N_("Take the last step back. You can go back many steps") },
   { "edit-redo", GIMP_ICON_EDIT_REDO,     N_("Redo"),
     N_("Do again what you took back") },
-  { "file-save", GIMP_ICON_DOCUMENT_SAVE, N_("Save"),
-    N_("Save to continue later. Keeps the layers and texts") },
-  { "file-export-as", GIMP_ICON_IMAGE,    N_("Save as Photo"),
+  { "file-export-as", GIMP_ICON_DOCUMENT_SAVE, N_("Save Photo"),
     N_("Save as JPG or PNG, to share, print or upload") },
+  { "file-save", GIMP_ICON_DOCUMENT_SAVE_AS, N_("Save for Later"),
+    N_("Save to continue later. Keeps the layers and texts") },
   { "dialogs-action-search", GIMP_ICON_EDIT_FIND, N_("Find Anything"),
     N_("Type what you want to do. All tools and effects can be found here") }
 };
@@ -2436,6 +2886,14 @@ gimp_easy_file_bar_new (GimpContext *context)
       gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
       gtk_widget_set_can_focus (button, FALSE);
       gtk_widget_set_tooltip_text (button, gettext (bar_items[i].tooltip));
+
+      /*  who only looks for what stands out gets a file that opens everywhere  */
+      if (! strcmp (bar_items[i].action, "file-export-as"))
+        {
+          gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NORMAL);
+          gtk_style_context_add_class (gtk_widget_get_style_context (button),
+                                       "suggested-action");
+        }
 
       hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 5);
       gtk_container_add (GTK_CONTAINER (button), hbox);

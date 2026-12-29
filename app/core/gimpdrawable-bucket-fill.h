@@ -36,6 +36,7 @@ GeglBuffer * gimp_drawable_get_bucket_fill_buffer   (GimpDrawable         *drawa
                                                      gboolean              show_all,
                                                      gboolean              sample_merged,
                                                      gboolean              diagonal_neighbors,
+                                                     gboolean              whole_things,
                                                      gdouble               seed_x,
                                                      gdouble               seed_y,
                                                      GeglBuffer          **mask_buffer,

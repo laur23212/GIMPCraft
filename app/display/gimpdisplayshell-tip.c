@@ -201,9 +201,9 @@ tip_show (GimpDisplayShell *shell,
   gtk_container_add (GTK_CONTAINER (shell->tip), row);
   gtk_widget_show_all (shell->tip);
 
-  /*  the lower left corner stays free of most work  */
+  /*  not at the bottom, where the bar with the next steps is  */
   gimp_overlay_box_add_child (GIMP_OVERLAY_BOX (shell->canvas), shell->tip,
-                              0.0, 1.0);
+                              0.0, 0.0);
   gimp_overlay_box_set_child_opacity (GIMP_OVERLAY_BOX (shell->canvas),
                                       shell->tip, 0.95);
 }

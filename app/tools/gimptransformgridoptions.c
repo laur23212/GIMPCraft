@@ -118,7 +118,7 @@ gimp_transform_grid_options_class_init (GimpTransformGridOptionsClass *klass)
                             "composited-preview",
                             _("Composited preview"),
                             _("Show preview as part of the image composition"),
-                            FALSE,
+                            TRUE,
                             GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_SYNCHRONOUS_PREVIEW,

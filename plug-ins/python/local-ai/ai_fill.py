@@ -303,17 +303,21 @@ def fill(image, prompt, count, seed, model='', ask=False, references=()):
     model = model or fill_engine.pick_model(own_dir())
     if model not in fill_engine.MODELS:
         raise LocalAiError(_("The model must be one of: %s") % ', '.join(fill_engine.MODELS))
+    if references and ask:
+        # Only for this time, the model that was chosen stays the chosen one.
+        model = fill_engine.model_for_references(own_dir(), model)
     Gimp.progress_init(_("AI Fill"))            # from here on it can be canceled
     names, size = fill_engine.missing(own_dir(), model)
     if names and ask:
-        model = choose_model()
+        model = choose_model(model if references else None)
         if not model:
             raise Cancelled()
     elif names:
         raise LocalAiError(_("The image model is not on this computer yet (%.1f GB). Choose Edit > AI Fill "
                              "in GIMP once to download it.") % size)
     if references and not fill_engine.MODELS[model].edits:
-        raise LocalAiError(_("This model cannot use reference pictures."))
+        raise LocalAiError(_("This model cannot look at reference pictures. Choose %s.")
+                           % fill_engine.MODELS[fill_engine.model_for_references(own_dir(), model)].title)
     job = Job(image, model, removing=not (prompt.strip() or references), references=references)
     try:
         Gimp.progress_init(_("AI Fill"))        # writing the files has moved it
@@ -323,9 +327,9 @@ def fill(image, prompt, count, seed, model='', ask=False, references=()):
         job.close()
 
 
-def choose_model():
+def choose_model(suggested=None):
     """Lets the person choose a model, and downloads it if it is missing. None if they did not."""
-    dialog = Dialog(None)
+    dialog = Dialog(None, suggested)
     dialog.run()
     return dialog.chosen
 
@@ -336,7 +340,7 @@ class Dialog:
     Without an image it is only for choosing the model.
     """
 
-    def __init__(self, image):
+    def __init__(self, image, suggested=None):
         gi.require_version('GimpUi', '3.0')
         gi.require_version('Gtk', '3.0')
         from gi.repository import GimpUi, Gtk
@@ -386,7 +390,7 @@ class Dialog:
         self.bar = Gtk.ProgressBar(no_show_all=True)
         box.add(self.bar)
         self.models.connect('changed', self._look)
-        self._fill_list(fill_engine.pick_model(own_dir()))
+        self._fill_list(suggested or fill_engine.pick_model(own_dir()))
         self.dialog.show_all()
 
     def _fill_list(self, chosen):

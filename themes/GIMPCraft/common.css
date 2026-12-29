@@ -446,6 +446,21 @@ button.guidance-small label {
   background-color: @hover-color;
 }
 
+/* The one that ends well stands out, also for who does not read. */
+#gimp-easy-file-bar button.suggested-action {
+  background-color: @accent-color;
+  margin:           0px 4px;
+}
+
+#gimp-easy-file-bar button.suggested-action label,
+#gimp-easy-file-bar button.suggested-action image {
+  color: white;
+}
+
+#gimp-easy-file-bar button.suggested-action:hover {
+  background-color: shade(@accent-color, 1.12);
+}
+
 #gimp-easy-file-bar button:disabled {
   opacity: 0.4;
 }
@@ -615,6 +630,11 @@ button.default {
   color:            white;
 }
 
+button.suggested-action:hover,
+button.default:hover {
+  background-color: shade(@accent-color, 1.12);
+}
+
 button.suggested-action label,
 button.default label {
   color: white;
@@ -657,4 +677,18 @@ scrollbar slider:hover {
 
 statusbar {
   background-color: @bg-color;
+}
+
+/*  My Steps: which one is chosen must be seen at once  */
+#gimp-steps-list row * {
+  background-color: transparent;
+}
+
+#gimp-steps-list row {
+  border-left: 3px solid transparent;
+}
+
+#gimp-steps-list row:selected {
+  background-color: alpha(@accent-color, 0.35);
+  border-left-color: @accent-color;
 }

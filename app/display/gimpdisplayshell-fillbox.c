@@ -59,6 +59,7 @@
 #include "menus/menus.h"
 
 #include "widgets/gimpaction.h"
+#include "widgets/gimpdnd.h"
 #include "widgets/gimpoverlaybox.h"
 #include "widgets/gimpoverlayframe.h"
 #include "widgets/gimpuimanager.h"
@@ -72,6 +73,7 @@
 #include "gimpdisplayshell-fillbox.h"
 #include "gimpdisplayshell-selectionbar.h"
 #include "gimpdisplayshell-tip.h"
+#include "gimpeasyphotos.h"
 #include "gimpguidance.h"
 
 #include "gimp-intl.h"
@@ -80,9 +82,22 @@
 #define FILL_PROCEDURE  "python-fu-ai-fill"
 #define RESULT_PARASITE "gimpcraft-ai-fill"
 
+/*  as many as in fill_engine.py  */
+#define MAX_REFERENCES  2
+#define REFERENCE_SIZE  40   /* pixels */
+
 #define PULSE_INTERVAL  150  /* ms */
 
 #define TYPICAL_SECONDS 240.0  /*  for one result, until one was timed  */
+
+
+/*  A picture of what to draw  */
+
+typedef struct
+{
+  GFile    *file;
+  gboolean  temporary;   /*  a copy, to be deleted  */
+} Reference;
 
 
 /*  How to choose the area  */
@@ -127,6 +142,9 @@ typedef struct
   GtkWidget        *frame;
   GtkWidget        *area[G_N_ELEMENTS (area_buttons)];
   GtkWidget        *hint;
+  GtkWidget        *looks;       /*  the row with the next two           */
+  GtkWidget        *references;
+  GtkWidget        *add;
   GtkWidget        *ask;         /*  this row or the next one is shown  */
   GtkWidget        *entry;
   GtkWidget        *count;
@@ -145,6 +163,7 @@ typedef struct
   guint             pulse_id;
   gchar            *error;       /*  shown until something is changed  */
   GimpAiCommand     command;     /*  what a tool of GIMPCraft can do   */
+  GList            *shown;       /*  of Reference, what it should look like  */
 
   GimpAiResults    *results;
   GeglBuffer       *area_filled; /*  the selection of the results      */
@@ -153,6 +172,189 @@ typedef struct
 
 static void       fill_box_update    (FillBox *box);
 static gboolean   fill_box_has_model (void);
+static void       fill_box_parse     (FillBox *box);
+
+
+/*  the pictures that show what to draw  */
+
+static void
+reference_free (Reference *reference)
+{
+  if (reference->temporary)
+    g_file_delete (reference->file, NULL, NULL);
+
+  g_object_unref (reference->file);
+  g_free (reference);
+}
+
+static void
+fill_box_reference_clicked (GtkWidget *button,
+                            FillBox   *box)
+{
+  Reference *reference = g_object_get_data (G_OBJECT (button), "reference");
+
+  if (box->run)
+    return;
+
+  box->shown = g_list_remove (box->shown, reference);
+  reference_free (reference);
+
+  fill_box_parse (box);
+}
+
+static void
+fill_box_show_references (FillBox *box)
+{
+  GList *children = gtk_container_get_children (GTK_CONTAINER (box->references));
+  GList *list;
+
+  g_list_free_full (children, (GDestroyNotify) gtk_widget_destroy);
+
+  for (list = box->shown; list; list = g_list_next (list))
+    {
+      Reference *reference = list->data;
+      gchar     *path      = g_file_get_path (reference->file);
+      gchar     *name      = g_path_get_basename (path);
+      gchar     *tooltip   = g_strdup_printf (_("%s\nClick to take it away"), name);
+      gint       scale     = gtk_widget_get_scale_factor (box->frame);
+      GdkPixbuf *pixbuf;
+      GtkWidget *button    = gtk_button_new ();
+      GtkWidget *row       = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+      GtkWidget *image;
+
+      pixbuf = gdk_pixbuf_new_from_file_at_size (path,
+                                                 REFERENCE_SIZE * scale,
+                                                 REFERENCE_SIZE * scale, NULL);
+      if (pixbuf)
+        {
+          GdkPixbuf       *upright = gdk_pixbuf_apply_embedded_orientation (pixbuf);
+          cairo_surface_t *surface = gdk_cairo_surface_create_from_pixbuf (upright, scale,
+                                                                           NULL);
+
+          image = gtk_image_new_from_surface (surface);
+          cairo_surface_destroy (surface);
+          g_object_unref (upright);
+          g_object_unref (pixbuf);
+        }
+      else
+        {
+          /*  only GIMPCraft itself can open some kinds  */
+          image = gtk_label_new (name);
+          gtk_label_set_ellipsize (GTK_LABEL (image), PANGO_ELLIPSIZE_MIDDLE);
+          gtk_label_set_max_width_chars (GTK_LABEL (image), 14);
+        }
+
+      gtk_box_pack_start (GTK_BOX (row), image, FALSE, FALSE, 0);
+      gtk_box_pack_start (GTK_BOX (row),
+                          gtk_image_new_from_icon_name (GIMP_ICON_CLOSE,
+                                                        GTK_ICON_SIZE_MENU),
+                          FALSE, FALSE, 0);
+      gtk_container_add (GTK_CONTAINER (button), row);
+
+      gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+      gtk_widget_set_can_focus (button, FALSE);
+      gimp_help_set_help_data (button, tooltip, NULL);
+      atk_object_set_name (gtk_widget_get_accessible (button), tooltip);
+      g_object_set_data (G_OBJECT (button), "reference", reference);
+      g_signal_connect (button, "clicked",
+                        G_CALLBACK (fill_box_reference_clicked),
+                        box);
+
+      gtk_box_pack_start (GTK_BOX (box->references), button, FALSE, FALSE, 0);
+      gtk_widget_show_all (button);
+
+      g_free (tooltip);
+      g_free (name);
+      g_free (path);
+    }
+}
+
+/*  Takes the pictures that there is room for  */
+static void
+fill_box_add_references (FillBox *box,
+                         GSList  *files)
+{
+  gint left_out = 0;
+
+  if (box->run)
+    return;
+
+  for (; files; files = g_slist_next (files))
+    {
+      GFile     *file = NULL;
+      GError    *error = NULL;
+      Reference *reference;
+
+      if (g_list_length (box->shown) >= MAX_REFERENCES)
+        {
+          left_out++;
+          continue;
+        }
+
+      /*  only a file has a path, for the plug-in  */
+      if (g_file_is_native (files->data))
+        file = gimp_dnd_copy_dropped_file (files->data, &error);
+
+      g_clear_error (&error);
+
+      if (! file)
+        continue;
+
+      reference            = g_new0 (Reference, 1);
+      reference->file      = file;
+      reference->temporary = (file != files->data);
+
+      box->shown = g_list_append (box->shown, reference);
+    }
+
+  fill_box_parse (box);
+
+  if (left_out)
+    {
+      box->error = g_strdup_printf (_("The AI can look at %d pictures at once. "
+                                      "Click on one to take it away."),
+                                    MAX_REFERENCES);
+      fill_box_update (box);
+    }
+}
+
+/*  @data is the shell, the box may be closed by now  */
+static void
+fill_box_references_chosen (GSList   *files,
+                            gpointer  data)
+{
+  GimpDisplayShell *shell = data;
+
+  if (shell->fill_box)
+    fill_box_add_references (shell->fill_box, files);
+}
+
+static void
+fill_box_add_clicked (GtkWidget *button,
+                      FillBox   *box)
+{
+  gimp_easy_photos_choose (GTK_WIDGET (box->shell),
+                           _("Show the AI a picture of it"),
+                           _("Use this picture"), 1, 1,
+                           fill_box_references_chosen, box->shell);
+}
+
+static gchar *
+fill_box_get_references (FillBox *box)
+{
+  GString *paths = g_string_new (NULL);
+  GList   *list;
+
+  for (list = box->shown; list; list = g_list_next (list))
+    {
+      gchar *path = g_file_get_path (((Reference *) list->data)->file);
+
+      g_string_append_printf (paths, "%s\n", path);
+      g_free (path);
+    }
+
+  return g_string_free (paths, FALSE);
+}
 
 
 /*  the fill  */
@@ -209,6 +411,10 @@ fill_box_set_argument (const gchar *name,
                           box->command.type == GIMP_AI_COMMAND_REMOVE ?
                           "" : gtk_entry_get_text (GTK_ENTRY (box->entry)));
     }
+  else if (! strcmp (name, "references"))
+    {
+      g_value_take_string (value, fill_box_get_references (box));
+    }
   else if (! strcmp (name, "variations"))
     {
       /*  one to take something away, "Try again" makes another one  */
@@ -244,7 +450,8 @@ fill_box_work (FillBox *box)
   gint count = (box->command.type == GIMP_AI_COMMAND_REMOVE ?
                 1 : gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (box->count)));
 
-  return 0.6 + 0.4 * count;
+  /*  measured with FLUX: looking at a picture takes a fifth more  */
+  return (0.6 + 0.4 * count) * (1.0 + 0.2 * g_list_length (box->shown));
 }
 
 static gdouble
@@ -292,8 +499,10 @@ fill_box_show_progress (FillBox *box)
                      passed : 0.9 + 0.09 * (1.0 - exp ((0.9 - passed) * 4.0)));
   gchar   *text;
 
-  /*  the steps of drawing are in the second half  */
-  if (box->value > 0.0 && box->value < 1.0)
+  /*  The steps of drawing are in the second half. What comes at the very
+   *  beginning is only from reading and writing the files.
+   */
+  if (passed > 0.1 && box->value > 0.0 && box->value < 1.0)
     shown = MAX (shown, 0.5 + 0.4 * box->value);
 
   shown = MAX (shown, gtk_progress_bar_get_fraction (GTK_PROGRESS_BAR (box->bar)));
@@ -500,13 +709,18 @@ fill_box_generate (GtkWidget *widget,
   fill_box_update (box);
 }
 
+/*  What is to be done, from the words and the pictures  */
 static void
-fill_box_entry_changed (GtkEntry *entry,
-                        FillBox  *box)
+fill_box_parse (FillBox *box)
 {
-  const gchar *text = gtk_entry_get_text (entry);
+  const gchar *text = gtk_entry_get_text (GTK_ENTRY (box->entry));
 
-  if (! gimp_ai_command_parse (text, &box->command))
+  if (box->shown)
+    {
+      /*  only the AI can look at pictures  */
+      box->command.type = GIMP_AI_COMMAND_NONE;
+    }
+  else if (! gimp_ai_command_parse (text, &box->command))
     {
       gchar *stripped = g_strstrip (g_strdup (text));
 
@@ -518,7 +732,15 @@ fill_box_entry_changed (GtkEntry *entry,
     }
 
   g_clear_pointer (&box->error, g_free);
+  fill_box_show_references (box);
   fill_box_update (box);
+}
+
+static void
+fill_box_entry_changed (GtkEntry *entry,
+                        FillBox  *box)
+{
+  fill_box_parse (box);
 }
 
 static void
@@ -654,6 +876,9 @@ fill_box_update (FillBox *box)
     }
   else if (empty)
     hint = _("Click on the person or thing on the picture, or choose another way above.");
+  else if (box->shown)
+    hint = _("The AI draws what your picture shows. Say more if you want, such "
+             "as \"this vase, with flowers\".");
   else
     hint = _("Say what should be there or what to change, or leave it empty to "
              "remove.");
@@ -674,6 +899,11 @@ fill_box_update (FillBox *box)
                           tool_does_it && ! fill_box_draws_removal (box));
   gtk_widget_set_sensitive (box->draw, ! empty);
 
+  gtk_widget_set_visible (box->add, g_list_length (box->shown) < MAX_REFERENCES);
+  gtk_button_set_label (GTK_BUTTON (box->add),
+                        box->shown ?
+                        _("Add another one") : _("Add a reference picture"));
+  gtk_widget_set_visible (box->looks, ! working);
   gtk_widget_set_visible (box->ask, ! working);
   gtk_widget_set_visible (box->working, working);
   gtk_widget_set_sensitive (box->generate,
@@ -800,6 +1030,9 @@ fill_box_create_area (FillBox   *box,
                                        "window\": an AI draws it. All of the place you "
                                        "marked is drawn anew, so mark only what may "
                                        "change.\n"
+                                       "\342\200\242 Add a reference picture to show the AI "
+                                       "what it should look like, or drop one on "
+                                       "this box.\n"
                                        "\342\200\242 To remove something, mark its shadow as "
                                        "well.\n\n"
                                        "The AI makes mistakes with letters, hands and "
@@ -835,6 +1068,22 @@ fill_box_create (FillBox *box)
   gtk_label_set_max_width_chars (GTK_LABEL (box->hint), 56);
   gtk_box_pack_start (GTK_BOX (vbox), box->hint, FALSE, FALSE, 0);
   gtk_widget_show (box->hint);
+
+  /*  what it should look like  */
+  box->looks = row = fill_box_add_row (vbox);
+
+  box->references = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_box_pack_start (GTK_BOX (row), box->references, FALSE, FALSE, 0);
+  gtk_widget_show (box->references);
+
+  box->add = fill_box_add_button (box, row,
+                                  gtk_button_new_with_label (_("Add a reference picture")),
+                                  "gimp-image-open",
+                                  _("Show the AI what to draw, or how it should "
+                                    "look. You can also drop a picture here"),
+                                  G_CALLBACK (fill_box_add_clicked));
+  gtk_button_set_always_show_image (GTK_BUTTON (box->add), TRUE);
+  gtk_button_set_relief (GTK_BUTTON (box->add), GTK_RELIEF_NORMAL);
 
   /*  what should be there  */
   box->ask = row = fill_box_add_row (vbox);
@@ -913,6 +1162,7 @@ fill_box_free (FillBox *box)
 
   g_clear_object (&box->area_filled);
   g_free (box->error);
+  g_list_free_full (box->shown, (GDestroyNotify) reference_free);
 
   g_free (box);
 }
@@ -1050,4 +1300,49 @@ gimp_display_shell_fill_box_place (GimpDisplayShell   *shell,
 
   gimp_overlay_box_set_child_position (GIMP_OVERLAY_BOX (shell->canvas),
                                        box->frame, x, y);
+}
+
+gboolean
+gimp_display_shell_fill_box_is_at (GimpDisplayShell *shell,
+                                   gint              x,
+                                   gint              y)
+{
+  FillBox       *box;
+  GtkRequisition size;
+  gint           box_x, box_y;
+
+  g_return_val_if_fail (GIMP_IS_DISPLAY_SHELL (shell), FALSE);
+
+  box = shell->fill_box;
+
+  if (! box ||
+      ! gtk_widget_translate_coordinates (box->frame, shell->canvas, 0, 0,
+                                          &box_x, &box_y))
+    return FALSE;
+
+  size.width  = gtk_widget_get_allocated_width  (box->frame);
+  size.height = gtk_widget_get_allocated_height (box->frame);
+
+  return (x >= box_x && x < box_x + size.width &&
+          y >= box_y && y < box_y + size.height);
+}
+
+gboolean
+gimp_display_shell_fill_box_drop (GimpDisplayShell *shell,
+                                  gint              x,
+                                  gint              y,
+                                  GList            *uri_list)
+{
+  GSList *files = NULL;
+
+  if (! gimp_display_shell_fill_box_is_at (shell, x, y))
+    return FALSE;
+
+  for (; uri_list; uri_list = g_list_next (uri_list))
+    files = g_slist_append (files, g_file_new_for_uri (uri_list->data));
+
+  fill_box_add_references (shell->fill_box, files);
+  g_slist_free_full (files, g_object_unref);
+
+  return TRUE;
 }

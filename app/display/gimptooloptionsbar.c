@@ -68,6 +68,7 @@ typedef enum
   ITEM_MYBRUSH,
   ITEM_GRADIENT,
   ITEM_FONT,
+  ITEM_ICON_ACTION,     /*  the same as an icon, "extra" is its name  */
   ITEM_ACTION          /*  button, "property" is an action name         */
 } ItemType;
 
@@ -222,6 +223,15 @@ static const OptionItem move_items[] =
   { ITEM_ICONS,          "move-type",    NULL, "gimp" },
   { ITEM_SEPARATOR },
   { ITEM_CHECK_INVERTED, "move-current", N_("Auto-Select") },
+  { ITEM_SEPARATOR },
+  { ITEM_ICON_ACTION,   "layers-align-left", N_("Align the left edges of the selected layers, or one layer to the picture"), GIMP_ICON_GRAVITY_WEST },
+  { ITEM_ICON_ACTION,   "layers-align-center", N_("Center the selected layers from left to right"), GIMP_ICON_CENTER_HORIZONTAL },
+  { ITEM_ICON_ACTION,   "layers-align-right", N_("Align the right edges of the selected layers, or one layer to the picture"), GIMP_ICON_GRAVITY_EAST },
+  { ITEM_ICON_ACTION,   "layers-align-top", N_("Align the top edges of the selected layers, or one layer to the picture"), GIMP_ICON_GRAVITY_NORTH },
+  { ITEM_ICON_ACTION,   "layers-align-middle", N_("Center the selected layers from top to bottom"), GIMP_ICON_CENTER_VERTICAL },
+  { ITEM_ICON_ACTION,   "layers-align-bottom", N_("Align the bottom edges of the selected layers, or one layer to the picture"), GIMP_ICON_GRAVITY_SOUTH },
+  { ITEM_ICON_ACTION,   "layers-distribute-horizontal", N_("The same space between three or more layers, from left to right"), GIMP_ICON_EVEN_HORIZONTAL_GAP },
+  { ITEM_ICON_ACTION,   "layers-distribute-vertical", N_("The same space between three or more layers, from top to bottom"), GIMP_ICON_EVEN_VERTICAL_GAP },
   { ITEM_END }
 };
 
@@ -919,6 +929,7 @@ gimp_tool_options_bar_activate (GtkWidget          *button,
                                      g_str_has_prefix (action, "view-")   ? "view"   :
                                      g_str_has_prefix (action, "image-")  ? "image"  :
                                      g_str_has_prefix (action, "select-") ? "select" :
+                                     g_str_has_prefix (action, "layers-") ? "layers" :
                                                                             "dialogs",
                                      action);
 }
@@ -1060,7 +1071,8 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
   if (item->type == ITEM_CHECK_CONFIG)
     options = G_OBJECT (bar->context->gimp->config);
 
-  if (item->type != ITEM_SEPARATOR && item->type != ITEM_ACTION)
+  if (item->type != ITEM_SEPARATOR && item->type != ITEM_ACTION &&
+      item->type != ITEM_ICON_ACTION)
     {
       pspec = g_object_class_find_property (G_OBJECT_GET_CLASS (options),
                                             item->property);
@@ -1177,6 +1189,18 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
     case ITEM_FONT:
       widget = gimp_prop_font_box_new (NULL, GIMP_CONTEXT (options), NULL, 2,
                                        "font-view-type", "font-view-size");
+      break;
+
+    case ITEM_ICON_ACTION:
+      widget = gtk_button_new_from_icon_name (item->extra, GTK_ICON_SIZE_MENU);
+      gtk_button_set_relief (GTK_BUTTON (widget), GTK_RELIEF_NONE);
+      gtk_widget_set_can_focus (widget, FALSE);
+      gimp_help_set_help_data (widget, gettext (item->label), NULL);
+      g_object_set_data (G_OBJECT (widget), "gimp-action",
+                         (gpointer) item->property);
+      g_signal_connect (widget, "clicked",
+                        G_CALLBACK (gimp_tool_options_bar_activate),
+                        bar);
       break;
 
     case ITEM_ACTION:

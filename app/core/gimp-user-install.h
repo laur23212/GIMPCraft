@@ -29,6 +29,7 @@ GimpUserInstall * gimp_user_install_new  (GObject          *gimp,
                                           gboolean          verbose);
 gboolean          gimp_user_install_run  (GimpUserInstall  *install,
                                           gint              scale_factor);
+gboolean          gimp_user_install_is_migration (GimpUserInstall *install);
 void              gimp_user_install_free (GimpUserInstall  *install);
 
 void   gimp_user_install_set_log_handler (GimpUserInstall        *install,

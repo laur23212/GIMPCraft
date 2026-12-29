@@ -255,6 +255,17 @@ gimp_session_files_add_copy (GFile *copy)
 }
 
 /**
+ * gimp_session_files_is_alone:
+ *
+ * Returns: whether no other GIMP was running when this one was started.
+ **/
+gboolean
+gimp_session_files_is_alone (void)
+{
+  return cache_alone;
+}
+
+/**
  * gimp_session_files_discard_backup:
  * @folder: a backup of an image, see errors_recovered()
  *

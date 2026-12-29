@@ -25,6 +25,8 @@
 
 #include "display-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-quick-mask.h"
@@ -235,6 +237,20 @@ gimp_display_shell_canvas_tick (GtkWidget     *widget,
 
   if (shell->size_allocate_center_image)
     {
+      GimpGuiConfig *config = GIMP_GUI_CONFIG (shell->display->config);
+      gint           sw, sh;
+
+      gimp_display_shell_scale_get_image_size (shell, &sw, &sh);
+
+      /*  the panels take a part of the monitor, all of the image should be seen
+       *  in what is left
+       */
+      if (config->single_window_mode                        &&
+          shell->display->config->initial_zoom_to_fit       &&
+          shell->disp_width > 64 && shell->disp_height > 64 &&
+          (sw > shell->disp_width || sh > shell->disp_height))
+        gimp_display_shell_scale_fit_in (shell);
+
       gimp_display_shell_scroll_center_image (shell, TRUE, TRUE);
 
       shell->size_allocate_center_image = FALSE;

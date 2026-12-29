@@ -40,6 +40,7 @@ struct _GimpOperationTitleStyle
 
   gint                      style;
   gdouble                   size;
+  gdouble                   moment;
 };
 
 struct _GimpOperationTitleStyleClass

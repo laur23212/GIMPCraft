@@ -17,9 +17,9 @@
 
 /* gimpdisplayshell-fillbox.h — The box for AI Fill, on the picture.
  *
- * exports: gimp_display_shell_fill_box_open, …_remove, …_close, …_place
+ * exports: gimp_display_shell_fill_box_open, …_remove, …_close, …_place, …_drop
  * used_by: gimpdisplayshell-selectionbar.c, gimpdisplayshell.c,
- *          app/actions/edit-commands.c
+ *          gimpdisplayshell-dnd.c, app/actions/edit-commands.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-26 | ai fill box | created
  */
 
@@ -42,3 +42,14 @@ void   gimp_display_shell_fill_box_close (GimpDisplayShell   *shell);
  */
 void   gimp_display_shell_fill_box_place (GimpDisplayShell   *shell,
                                           const GdkRectangle *selection);
+
+/*  Pictures that are dropped on the box show the AI what to draw. FALSE if
+ *  the box is not there, @x and @y are in pixels of the view
+ */
+gboolean   gimp_display_shell_fill_box_drop (GimpDisplayShell *shell,
+                                             gint              x,
+                                             gint              y,
+                                             GList            *uri_list);
+gboolean   gimp_display_shell_fill_box_is_at (GimpDisplayShell *shell,
+                                              gint              x,
+                                              gint              y);

@@ -18,6 +18,10 @@
 #pragma once
 
 
+/*  set on an image when its photo is all that has to stay  */
+#define GIMP_PHOTO_IS_ENOUGH_KEY "gimp-photo-is-enough"
+
+gboolean        gimp_display_image_unsaved        (GimpImage *image);
 gboolean        gimp_displays_dirty               (Gimp      *gimp);
 GimpContainer * gimp_displays_get_dirty_images    (Gimp      *gimp);
 void            gimp_displays_delete              (Gimp      *gimp);

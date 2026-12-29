@@ -965,7 +965,7 @@ gimp_display_shell_exported_handler (GimpImage        *image,
 
   gimp_statusbar_push_temp (statusbar, GIMP_MESSAGE_INFO,
                             GIMP_ICON_DOCUMENT_SAVE,
-                            _("Image exported to '%s'"),
+                            _("Saved. The photo is here: %s"),
                             gimp_file_get_utf8_name (file));
 }
 

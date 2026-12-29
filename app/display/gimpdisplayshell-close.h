@@ -18,5 +18,8 @@
 #pragma once
 
 
+/*  "Save Photo", and closes the picture, or the program, once it is saved  */
+void   gimp_display_shell_save_photo_and_close (GimpDisplayShell *shell,
+                                                gboolean          quit);
 void   gimp_display_shell_close (GimpDisplayShell *shell,
                                  gboolean          kill_it);

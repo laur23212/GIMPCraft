@@ -72,6 +72,10 @@ void              gimp_text_layer_set         (GimpTextLayer *layer,
 gboolean          gimp_item_is_text_layer     (GimpItem      *item);
 GimpTextLayout  * gimp_text_layer_get_layout  (GimpTextLayer *layer);
 
+/*  As high as a box of its width has to be for all of its lines  */
+gint              gimp_text_layer_get_lines_height
+                                              (GimpTextLayer *layer);
+
 void        gimp_text_layer_set_style_overlay_position
                                         (GimpTextLayer *layer,
                                          gboolean       positioned,

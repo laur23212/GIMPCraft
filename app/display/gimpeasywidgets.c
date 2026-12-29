@@ -53,6 +53,7 @@
 #include "tools/gimpmybrushtool.h"
 #include "tools/gimppaintbrushtool.h"
 
+#include "gimpeasyphotos.h"
 #include "gimpeasywidgets.h"
 
 #include "gimp-intl.h"
@@ -60,20 +61,17 @@
 
 #define FACE_KEY  "gimpcraft-easy-face"
 #define FACE_SIZE 44
+/*  the guests of a wedding  */
+#define MANY_FACES      12
+#define FACE_SIZE_MANY  28
 
 
 typedef struct
 {
   GimpEasyColorFunc func;
   gpointer          data;
+  GtkWidget        *any_color;  /*  only its own one  */
 } ColorCallback;
-
-typedef struct
-{
-  GimpEasyFilesFunc func;
-  gpointer          data;
-} FilesCallback;
-
 
 /*  public functions  */
 
@@ -184,14 +182,6 @@ gimp_easy_color_new (guint32 rgb)
 }
 
 static void
-easy_color_clicked (GtkWidget     *button,
-                    ColorCallback *callback)
-{
-  callback->func (g_object_get_data (G_OBJECT (button), "color"),
-                  callback->data);
-}
-
-static void
 easy_color_changed (GimpColorButton *button,
                     ColorCallback   *callback)
 {
@@ -199,6 +189,32 @@ easy_color_changed (GimpColorButton *button,
 
   callback->func (color, callback->data);
   g_object_unref (color);
+}
+
+/*  Which color it is now  */
+static void
+easy_color_show (ColorCallback *callback,
+                 GeglColor     *color)
+{
+  if (callback->any_color)
+    {
+      g_signal_handlers_block_by_func (callback->any_color,
+                                       easy_color_changed, callback);
+      gimp_color_button_set_color (GIMP_COLOR_BUTTON (callback->any_color),
+                                   color);
+      g_signal_handlers_unblock_by_func (callback->any_color,
+                                         easy_color_changed, callback);
+    }
+}
+
+static void
+easy_color_clicked (GtkWidget     *button,
+                    ColorCallback *callback)
+{
+  GeglColor *color = g_object_get_data (G_OBJECT (button), "color");
+
+  easy_color_show (callback, color);
+  callback->func (color, callback->data);
 }
 
 static gboolean
@@ -240,6 +256,7 @@ gimp_easy_colors_new (const guint32     *colors,
 
   callback->func = func;
   callback->data = data;
+  callback->any_color = NULL;
 
   vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
   gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "colors");
@@ -288,6 +305,7 @@ gimp_easy_colors_new (const guint32     *colors,
       g_signal_connect (any_color, "color-changed",
                         G_CALLBACK (easy_color_changed),
                         callback);
+      callback->any_color = any_color;
     }
 
   gtk_widget_set_tooltip_text (any_color, _("Choose any color"));
@@ -296,6 +314,13 @@ gimp_easy_colors_new (const guint32     *colors,
   gtk_widget_show_all (vbox);
 
   return vbox;
+}
+
+void
+gimp_easy_colors_set_color (GtkWidget *colors,
+                            GeglColor *color)
+{
+  easy_color_show (g_object_get_data (G_OBJECT (colors), "callback"), color);
 }
 
 
@@ -307,11 +332,20 @@ gimp_easy_get_face (GimpImage *image)
   gint face = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (image), FACE_KEY));
   gint n    = gimp_image_get_n_faces (image);
 
-  /*  1 is everyone, 2 the first face, 0 nothing was chosen  */
-  if (n > 1 && face == 1)
+  /*  1 is everyone, 2 the first face, 0 nothing was chosen. That is everyone
+   *  too: nobody in a photo of two should be forgotten
+   */
+  if (n > 1 && face < 2)
     return GIMP_ALL_FACES;
 
   return face >= 2 && face - 2 < n ? face - 2 : gimp_image_get_largest_face (image);
+}
+
+gboolean
+gimp_easy_is_face_chosen (GimpImage *image)
+{
+  return (g_object_get_data (G_OBJECT (image), FACE_KEY) != NULL ||
+          gimp_image_get_n_faces (image) < 2);
 }
 
 static void
@@ -327,6 +361,17 @@ easy_face_toggled (GtkToggleButton *button,
       g_object_set_data (G_OBJECT (image), FACE_KEY, face);
       changed (g_object_get_data (G_OBJECT (chooser), "changed-data"));
     }
+}
+
+/*  "All" is there from the start, but clicking on it is a choice  */
+static void
+easy_face_clicked (GtkToggleButton *button,
+                   GtkWidget       *chooser)
+{
+  GimpImage *image = g_object_get_data (G_OBJECT (chooser), "image");
+
+  if (image && ! g_object_get_data (G_OBJECT (image), FACE_KEY))
+    easy_face_toggled (button, chooser);
 }
 
 GtkWidget *
@@ -354,6 +399,7 @@ gimp_easy_face_chooser_update (GtkWidget *chooser,
   GtkWidget *first = NULL;
   gint       n     = image ? gimp_image_get_n_faces (image) : 0;
   gint       face;
+  gint       size;
   gint       i;
 
   /*  the buttons must not report anything while they go away  */
@@ -366,6 +412,12 @@ gimp_easy_face_chooser_update (GtkWidget *chooser,
     return;
 
   face = gimp_easy_get_face (image);
+  size = n < MANY_FACES ? FACE_SIZE : FACE_SIZE_MANY;
+
+  gtk_flow_box_set_max_children_per_line (GTK_FLOW_BOX (chooser),
+                                          n < MANY_FACES ? 4 : 6);
+  gtk_flow_box_set_min_children_per_line (GTK_FLOW_BOX (chooser),
+                                          n < MANY_FACES ? 4 : 6);
 
   for (i = GIMP_ALL_FACES; i < n; i++)
     {
@@ -383,13 +435,13 @@ gimp_easy_face_chooser_update (GtkWidget *chooser,
         {
           GdkPixbuf *pixbuf = gimp_image_get_face_preview (image, i,
                                                            GIMP_FACE_N_EFFECTS,
-                                                           0.0, FACE_SIZE);
+                                                           0.0, size);
 
           child = gtk_image_new_from_pixbuf (pixbuf);
           g_object_unref (pixbuf);
         }
 
-      gtk_widget_set_size_request (child, FACE_SIZE, FACE_SIZE);
+      gtk_widget_set_size_request (child, size, size);
       gtk_toggle_button_set_mode (GTK_TOGGLE_BUTTON (button), FALSE);
       gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
       gtk_widget_set_focus_on_click (button, FALSE);
@@ -403,6 +455,9 @@ gimp_easy_face_chooser_update (GtkWidget *chooser,
       g_signal_connect (button, "toggled",
                         G_CALLBACK (easy_face_toggled),
                         chooser);
+      g_signal_connect (button, "clicked",
+                        G_CALLBACK (easy_face_clicked),
+                        chooser);
       gtk_container_add (GTK_CONTAINER (chooser), button);
       gtk_widget_show_all (button);
       gtk_widget_set_can_focus (gtk_widget_get_parent (button), FALSE);
@@ -415,73 +470,13 @@ gimp_easy_face_chooser_update (GtkWidget *chooser,
 
 /*  files  */
 
-static void
-easy_choose_pictures_response (GtkNativeDialog *dialog,
-                               gint             response,
-                               FilesCallback   *callback)
-{
-  if (response == GTK_RESPONSE_ACCEPT)
-    {
-      GSList *files = gtk_file_chooser_get_files (GTK_FILE_CHOOSER (dialog));
-
-      gtk_native_dialog_hide (dialog);
-
-      if (files)
-        callback->func (files, callback->data);
-
-      g_slist_free_full (files, g_object_unref);
-    }
-
-  gtk_native_dialog_destroy (dialog);
-  g_object_unref (dialog);
-}
-
 void
-gimp_easy_choose_pictures (GtkWidget         *widget,
-                           const gchar       *title,
-                           gboolean           several,
-                           GimpEasyFilesFunc  func,
-                           gpointer           data)
+gimp_easy_choose_picture (GtkWidget         *widget,
+                          const gchar       *title,
+                          GimpEasyFilesFunc  func,
+                          gpointer           data)
 {
-  GtkFileChooserNative *dialog;
-  GtkFileFilter        *filter   = gtk_file_filter_new ();
-  FilesCallback        *callback = g_new (FilesCallback, 1);
-
-  callback->func = func;
-  callback->data = data;
-
-  dialog = gtk_file_chooser_native_new (title,
-                                        GTK_WINDOW (gtk_widget_get_toplevel (widget)),
-                                        GTK_FILE_CHOOSER_ACTION_OPEN,
-                                        _("_Open"), _("_Cancel"));
-  gtk_file_chooser_set_select_multiple (GTK_FILE_CHOOSER (dialog), several);
-
-  gtk_file_filter_set_name (filter, _("Pictures"));
-  gtk_file_filter_add_pattern (filter, "*.jpg");
-  gtk_file_filter_add_pattern (filter, "*.jpeg");
-  gtk_file_filter_add_pattern (filter, "*.png");
-  gtk_file_filter_add_pattern (filter, "*.webp");
-  gtk_file_filter_add_pattern (filter, "*.heic");
-  gtk_file_filter_add_pattern (filter, "*.heif");
-  gtk_file_filter_add_pattern (filter, "*.avif");
-  gtk_file_filter_add_pattern (filter, "*.gif");
-  gtk_file_filter_add_pattern (filter, "*.bmp");
-  gtk_file_filter_add_pattern (filter, "*.tif");
-  gtk_file_filter_add_pattern (filter, "*.tiff");
-  gtk_file_filter_add_pattern (filter, "*.xcf");
-  gtk_file_filter_add_pattern (filter, "*.psd");
-  gtk_file_chooser_add_filter (GTK_FILE_CHOOSER (dialog), filter);
-
-  filter = gtk_file_filter_new ();
-  gtk_file_filter_set_name (filter, _("All files"));
-  gtk_file_filter_add_pattern (filter, "*");
-  gtk_file_chooser_add_filter (GTK_FILE_CHOOSER (dialog), filter);
-
-  g_signal_connect_data (dialog, "response",
-                         G_CALLBACK (easy_choose_pictures_response),
-                         callback, (GClosureNotify) g_free, 0);
-
-  gtk_native_dialog_show (GTK_NATIVE_DIALOG (dialog));
+  gimp_easy_photos_choose (widget, title, _("Use this photo"), 1, 1, func, data);
 }
 
 void
@@ -505,6 +500,9 @@ gimp_easy_select_photo (GimpImage *image)
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_COLOR_POP) ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_FRONT)    ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LOOK)     ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BLEND)    ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PETALS)   ||
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_EDGE)     ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER))
       {
         GimpLayer *photo = gimp_image_get_photo (image);
@@ -549,6 +547,19 @@ gimp_easy_leave_decoration (GimpImage *image)
     easy_select_layer (image, photo);
 }
 
+static gboolean
+easy_is_decorated (GimpImage *image)
+{
+  GList *list;
+
+  for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+    if (gimp_layer_is_decoration (list->data) &&
+        gimp_item_is_visible (list->data))
+      return TRUE;
+
+  return FALSE;
+}
+
 /*  A brush paints on its own layer above a text, which can still be changed.
  *  What repairs or erases works on the photo.
  */
@@ -574,9 +585,19 @@ gimp_easy_prepare_layer (GimpImage       *image,
   if (! layer)
     return;
 
+  /*  what is painted goes over the stickers and texts, not behind them  */
+  if (GIMP_IS_PAINTBRUSH_TOOL (tool)               &&
+      layer == gimp_image_get_photo (image)        &&
+      easy_is_decorated (image))
+    {
+      easy_select_layer (image, gimp_image_get_drawing_layer (image));
+      return;
+    }
+
   if (gimp_item_is_text_layer (GIMP_ITEM (layer))   ||
       gimp_item_is_vector_layer (GIMP_ITEM (layer)) ||
       GIMP_IS_ADJUSTMENT_LAYER (layer)              ||
+      gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_STICKER) ||
       gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_FACES))
     {
       if (GIMP_IS_PAINTBRUSH_TOOL (tool) ||

@@ -981,6 +981,7 @@ class Bridge:
         config.set_property("prompt", str(params.get("prompt") or ""))
         config.set_property("variations", max(1, min(4, int(params.get("variations") or 1))))
         config.set_property("model", str(params.get("model") or ""))
+        config.set_property("references", "\n".join(str(path) for path in params.get("references") or []))
         if params.get("seed") is not None:
             config.set_property("seed", int(params["seed"]))
         before = {layer.get_id() for layer in image.get_layers()}

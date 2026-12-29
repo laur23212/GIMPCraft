@@ -79,6 +79,8 @@ struct _GimpStatusbar
   gboolean             progress_shown;
   gdouble              progress_value;
   guint64              progress_last_update_time;
+  gint64               progress_start_time;
+  gchar               *progress_text;
 
   GtkWidget           *soft_proof_button;
   GtkWidget           *soft_proof_container;

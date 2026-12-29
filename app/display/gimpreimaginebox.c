@@ -343,6 +343,9 @@ reimagine_box_set_progress (gdouble  value,
 
   box->value = value;
 
+  gtk_progress_bar_set_show_text (GTK_PROGRESS_BAR (box->bar),
+                                  value > 0.0 && value < 1.0);
+
   if (value > 0.0 && value < 1.0)
     gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), value);
 }
@@ -574,7 +577,7 @@ reimagine_box_update (ReimagineBox *box)
   else if (instead)
     hint = does = gimp_ai_command_describe (&box->command, box->image);
   else if (box->command.type == GIMP_AI_COMMAND_REMOVE && ! working && layer)
-    hint = _("To remove one thing, use \"Put something else there\" and mark it. "
+    hint = _("To remove one thing, use \"AI Fill\" and mark it. "
              "Here all of the layer is drawn anew.");
   else if (working && box->choosing)
     hint = _("Choose a model in the window.");

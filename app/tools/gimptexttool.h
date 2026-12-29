@@ -71,6 +71,9 @@ struct _GimpTextTool
   GimpTextLayout     *layout;
   gint                drawing_blocked;
 
+  gdouble             place_size;      /* of the letters, if they have room  */
+  gdouble             place_size_now;
+
   GimpToolWidget     *widget;
   GimpToolWidget     *grab_widget;
 

@@ -39,6 +39,7 @@
 #include "core/gimpprogress.h"
 #include "core/gimpprojection.h"
 #include "core/gimprasterizable.h"
+#include "core/gimpsteps.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimpturn.h"
 
@@ -1475,6 +1476,8 @@ gimp_crop_tool_commit (GimpCropTool *crop_tool)
             }
           else
             {
+              gimp_steps_record_crop (image, x, y, w, h);
+
               gimp_image_crop (image,
                                GIMP_CONTEXT (options), GIMP_FILL_TRANSPARENT,
                                x, y, w, h, options->delete_pixels);

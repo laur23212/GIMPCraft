@@ -104,7 +104,7 @@ gimp_display_shell_title_get_short (GimpDisplayShell *shell)
   image = gimp_display_get_image (shell->display);
 
   if (! image)
-    return g_strdup (GIMP_NAME);
+    return g_strdup ("GIMPCraft");
 
   switch (gimp_image_get_base_type (image))
     {
@@ -194,7 +194,7 @@ gimp_display_shell_update_title_idle (gpointer data)
   else
     {
       g_object_set (shell,
-                    "title",  GIMP_NAME,
+                    "title",  "GIMPCraft",
                     "status", " ",
                     NULL);
     }

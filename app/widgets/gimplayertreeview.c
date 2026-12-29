@@ -226,7 +226,7 @@ gimp_layer_tree_view_class_init (GimpLayerTreeViewClass *klass)
   item_view_class->new_item           = gimp_layer_tree_view_item_new;
 
   item_view_class->action_group        = "layers";
-  item_view_class->activate_action     = "layers-edit";
+  item_view_class->activate_action     = "layers-activate";
   item_view_class->new_action          = "layers-new";
   item_view_class->new_default_action  = "layers-new-last-values";
   item_view_class->raise_action        = "layers-raise";
@@ -422,8 +422,11 @@ gimp_layer_tree_view_constructed (GObject *object)
                          button, 4);
 
   button = gimp_editor_add_action_button (GIMP_EDITOR (layer_view), "layers",
+                                          "layers-mask-add-quick",
                                           "layers-mask-add-button",
-                                          "layers-mask-add-last-values",
+                                          GDK_MOD1_MASK,
+                                          /*  Alt often moves windows  */
+                                          "layers-mask-add-button",
                                           gimp_get_extend_selection_mask (),
                                           "layers-mask-delete",
                                           gimp_get_modify_selection_mask (),
@@ -644,6 +647,11 @@ gimp_layer_tree_view_set_selected (GimpContainerView *view,
   GimpLayerTreeView *layer_view = GIMP_LAYER_TREE_VIEW (view);
   gboolean           success;
 
+  /*  this is the list of the image, which is replaced when the tree answers
+   *  with another selection, like while layers are grouped
+   */
+  items = g_list_copy_deep (items, (GCopyFunc) g_object_ref, NULL);
+
   success = parent_view_iface->set_selected (view, items);
 
   if (items && success)
@@ -673,6 +681,8 @@ gimp_layer_tree_view_set_selected (GimpContainerView *view,
        */
       gimp_widget_blink (GTK_WIDGET (gimp_editor_get_button_box (editor)));
     }
+
+  g_list_free_full (items, g_object_unref);
 
   return success;
 }
@@ -1810,6 +1820,21 @@ gimp_layer_tree_view_alpha_changed (GimpLayer         *layer,
  *
  * Leaves only the layers, their eyes and the opacity, for Easy Mode.
  **/
+/*  Shows or hides blend mode, opacity and locks of a simple view  */
+void
+gimp_layer_tree_view_set_more (GimpLayerTreeView *view,
+                               gboolean           more)
+{
+  g_return_if_fail (GIMP_IS_LAYER_TREE_VIEW (view));
+
+  gtk_widget_set_visible (view->priv->layer_mode_box, more);
+
+  /*  one below the other, so that the narrow column does not grow  */
+  gtk_orientable_set_orientation
+    (GTK_ORIENTABLE (gtk_widget_get_parent (view->priv->layer_mode_box)),
+     more ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL);
+}
+
 void
 gimp_layer_tree_view_set_simple (GimpLayerTreeView *view)
 {

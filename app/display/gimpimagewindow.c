@@ -147,6 +147,7 @@ struct _GimpImageWindowPrivate
   GtkWidget         *top_stack;        /*  the menubar, or the easy one  */
   GtkWidget         *easy_file_bar;
   GtkWidget         *easy_panel;
+  GtkWidget         *easy_layers;
   GtkWidget         *transition;
   GtkWidget         *tool_options_bar;
   GtkWidget         *hbox;
@@ -728,6 +729,11 @@ gimp_image_window_constructed (GObject *object)
   gtk_box_pack_start (GTK_BOX (private->hbox), private->left_hpane,
                       TRUE, TRUE, 0);
   gtk_widget_set_visible (private->left_hpane, TRUE);
+
+  /* The layers of Easy Mode stay on the right */
+  private->easy_layers = gimp_easy_layers_new (private->easy_panel);
+  gtk_box_pack_end (GTK_BOX (private->hbox), private->easy_layers,
+                    FALSE, FALSE, 0);
 
   /* Create the left dock columns widget */
   private->left_docks =
@@ -2457,6 +2463,7 @@ gimp_image_window_apply_layout (gpointer data)
   private->easy = easy;
 
   gtk_widget_set_visible (private->easy_panel, easy);
+  gtk_widget_set_visible (private->easy_layers, easy);
   gtk_widget_set_visible (private->left_docks, show_docks);
   gtk_widget_set_visible (private->right_docks, show_docks);
 
