@@ -14,6 +14,8 @@
 #include <string.h>
 
 typedef int            gint;
+typedef int8_t         gint8;
+typedef int16_t        gint16;
 typedef int            gboolean;
 typedef unsigned int   guint;
 typedef unsigned char  guchar;
@@ -30,6 +32,7 @@ typedef const void    *gconstpointer;
 #define FALSE 0
 #define G_PI       3.14159265358979323846
 #define G_MAXFLOAT FLT_MAX
+#define G_MAXDOUBLE DBL_MAX
 #define G_MAXINT   INT32_MAX
 #define G_N_ELEMENTS(a) (sizeof (a) / sizeof ((a)[0]))
 #define G_BEGIN_DECLS
@@ -48,6 +51,7 @@ typedef const void    *gconstpointer;
 #define g_new0(type, n)  ((type *) get_empty ((size_t) (n), sizeof (type)))
 #define g_malloc(n)      get (n)
 #define g_free           free
+#define g_clear_pointer(p, destroy) do { if (*(p)) { destroy (*(p)); *(p) = NULL; } } while (0)
 #define g_return_if_fail(x)          do { if (! (x)) return; } while (0)
 #define g_return_val_if_fail(x, y)   do { if (! (x)) return (y); } while (0)
 
