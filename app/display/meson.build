@@ -94,6 +94,7 @@ libappdisplay_sources = [
   'gimpmodifiersmanager.c',
   'gimpairesults.c',
   'gimpairun.c',
+  'gimpaismile.c',
   'gimpeasybestface.c',
   'gimpeasyblend.c',
   'gimpeasyauto.c',

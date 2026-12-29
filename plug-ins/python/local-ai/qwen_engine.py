@@ -26,7 +26,9 @@ Nothing is downloaded unless download_model() or download_engine() is called.
 """
 
 import atexit
+import contextlib
 import ctypes
+import glob
 import hashlib
 import json
 import os
@@ -281,8 +283,12 @@ def find_models(own_dir):
     return models + server_models()
 
 
+# Integrated graphics borrow the memory of the computer and only have a little to begin with.
+SMALLEST_CARD_GB = 1.9
+
+
 def vram_gb():
-    """Memory of the largest graphics card in GB, 0 when it is not known."""
+    """Memory of the largest dedicated graphics card in GB, 0 when there is none or it is not known."""
     try:
         out = subprocess.run(['nvidia-smi', '--query-gpu=memory.total', '--format=csv,noheader,nounits'],
                              capture_output=True, text=True, timeout=5, **_no_window()).stdout
@@ -299,7 +305,31 @@ def vram_gb():
                     best = max(best, winreg.QueryValueEx(key, 'HardwareInformation.qwMemorySize')[0])
             except (OSError, TypeError):
                 continue
-    return best / GIB
+    else:
+        for path in glob.glob('/sys/class/drm/card*/device/mem_info_vram_total'):       # AMD
+            try:
+                with open(path, encoding='ascii') as f:
+                    best = max(best, int(f.read()))
+            except (OSError, ValueError):
+                continue
+    return best / GIB if best / GIB >= SMALLEST_CARD_GB else 0
+
+
+def ram_gb():
+    """Memory of this computer in GB, 0 when it is not known."""
+    try:
+        if not WINDOWS:
+            return os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / GIB
+
+        class Status(ctypes.Structure):
+            _fields_ = [('length', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [
+                (name, ctypes.c_ulonglong) for name in ('total', 'free', 'page', 'page_free', 'virtual',
+                                                        'virtual_free', 'extended')]
+        status = Status()
+        status.length = ctypes.sizeof(status)
+        return status.total / GIB if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)) else 0
+    except (AttributeError, OSError, ValueError):
+        return 0
 
 
 def pick_model(models, saved_key='', vram=0):
@@ -344,6 +374,38 @@ def _no_window():
     if not WINDOWS:
         return {}
     return {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS}
+
+
+def library_env(folder):
+    """Linux: the environment for a program with libraries in folder.
+
+    The AppImage makes every program use its own libraries. The drivers of AMD and Intel graphics, which belong
+    to this computer, can't be loaded with those, and the program would only use the processor.
+    """
+    env = dict(os.environ)
+    paths = env.pop('LD_LIBRARY_PATH', '').split(os.pathsep)
+    package = env.get('APPDIR')
+    if package:
+        env.pop('LD_PRELOAD', None)
+        paths = [path for path in paths if not path.startswith(package)]
+    paths = [path for path in [folder] + paths if path]
+    if paths:
+        env['LD_LIBRARY_PATH'] = os.pathsep.join(paths)
+    return env
+
+
+@contextlib.contextmanager
+def awake():
+    """Windows: the computer does not go to sleep meanwhile. On Linux GIMP does that, see gimpairun.c."""
+    if not WINDOWS:
+        yield
+        return
+    set_state = ctypes.windll.kernel32.SetThreadExecutionState      # it belongs to this thread
+    set_state(0x80000001)                       # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+    try:
+        yield
+    finally:
+        set_state(0x80000000)
 
 
 def _die_with_us(process):
@@ -489,14 +551,13 @@ class Runner:
 
     def _spawn(self, args, folder):
         os.makedirs(self.own_dir, exist_ok=True)
-        env = dict(os.environ)
+        env = dict(os.environ) if WINDOWS or not folder else library_env(folder)
         if self.api_key:
             env['LLAMA_API_KEY'] = self.api_key         # not on the command line, where others can read it
         more = _no_window()
         if not WINDOWS:
             more['preexec_fn'] = _set_pdeathsig
             if folder:
-                env['LD_LIBRARY_PATH'] = os.pathsep.join(filter(None, [folder, env.get('LD_LIBRARY_PATH')]))
                 if not os.access(args[0], os.X_OK):
                     os.chmod(args[0], 0o755)
         with self._lock:

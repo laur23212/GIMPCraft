@@ -30,9 +30,9 @@ msgstr ""
 #: build/windows/installer/lang/setup.isl.xml.in:13
 #: build/windows/installer/lang/setup.isl.xml.in:16
 msgid ""
-"This version of GIMP requires Windows 10, or a newer version of Windows."
+"This version of GIMPCraft requires Windows 10, or a newer version of Windows."
 msgstr ""
-"Αυτή η έκδοση του GIMP απαιτεί Windows 10 ή νεότερη έκδοση των Windows."
+"Αυτή η έκδοση του GIMPCraft απαιτεί Windows 10 ή νεότερη έκδοση των Windows."
 
 #: build/windows/installer/lang/setup.isl.xml.in:23
 msgid "Development version"
@@ -40,20 +40,20 @@ msgstr "Έκδοση ανάπτυξης"
 
 #: build/windows/installer/lang/setup.isl.xml.in:28
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "gitlab.gnome.org/GNOME/gimp/issues%n%nDo you wish to continue with "
 "installation anyway?"
 msgstr ""
-"Αυτή είναι μια έκδοση ανάπτυξης του GIMP, στην οποία ορισμένα χαρακτηριστικά "
-"μπορεί να μην έχουν ολοκληρωθεί ή να είναι ασταθή.%nΑυτή η έκδοση του GIMP "
+"Αυτή είναι μια έκδοση ανάπτυξης του GIMPCraft, στην οποία ορισμένα χαρακτηριστικά "
+"μπορεί να μην έχουν ολοκληρωθεί ή να είναι ασταθή.%nΑυτή η έκδοση του GIMPCraft "
 "δεν προορίζεται για καθημερινή εργασία, καθώς μπορεί να είναι ασταθής και να "
 "χάσετε τη δουλειά σας.%nΕάν αντιμετωπίσετε κάποιο πρόβλημα, πρώτα "
 "βεβαιωθείτε ότι δεν έχει ήδη διορθωθεί στο GIT, πριν επικοινωνήσετε με τους "
-"προγραμματιστές ή το αναφέρετε στο GIMP gitlab:%n_https://gitlab.gnome.org/"
+"προγραμματιστές ή το αναφέρετε στο GIMPCraft gitlab:%n_https://gitlab.gnome.org/"
 "GNOME/gimp/issues%n%n.Θέλετε να συνεχίσετε την εγκατάσταση ούτως ή άλλως;"
 
 #: build/windows/installer/lang/setup.isl.xml.in:31
@@ -67,9 +67,9 @@ msgstr "Έξοδος"
 
 #: build/windows/installer/lang/setup.isl.xml.in:44
 msgid ""
-"This version of GIMP requires a processor that supports SSE instructions."
+"This version of GIMPCraft requires a processor that supports SSE instructions."
 msgstr ""
-"Αυτή η έκδοση του GIMP απαιτεί έναν επεξεργαστή που υποστηρίζει εντολές SSE."
+"Αυτή η έκδοση του GIMPCraft απαιτεί έναν επεξεργαστή που υποστηρίζει εντολές SSE."
 
 #: build/windows/installer/lang/setup.isl.xml.in:48
 msgid "Display settings problem"
@@ -78,13 +78,13 @@ msgstr "Πρόβλημα ρυθμίσεων οθόνης"
 #: build/windows/installer/lang/setup.isl.xml.in:51
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "Η εγκατάσταση εντόπισε ότι τα Windows σας δεν λειτουργούν σε λειτουργία "
 "απεικόνισης 32 bits ανά pixel. Αυτό είναι γνωστό ότι προκαλεί προβλήματα "
-"σταθερότητας με το GIMP, οπότε συνιστάται να αλλάξετε το βάθος χρώματος της "
+"σταθερότητας με το GIMPCraft, οπότε συνιστάται να αλλάξετε το βάθος χρώματος της "
 "οθόνης σε 32BPP πριν συνεχίσετε."
 
 #: build/windows/installer/lang/setup.isl.xml.in:57
@@ -93,11 +93,11 @@ msgstr "Έ&ξοδος"
 
 #: build/windows/installer/lang/setup.isl.xml.in:61
 msgid ""
-"GIMP is now ready to be installed. Click the Install now button to install "
+"GIMPCraft is now ready to be installed. Click the Install now button to install "
 "using the default settings, or click the Customize button if you'd like to "
 "have more control over what gets installed."
 msgstr ""
-"Το GIMP είναι τώρα έτοιμο για εγκατάσταση. Πατήστε στο πλήκτρο Εγκατάσταση "
+"Το GIMPCraft είναι τώρα έτοιμο για εγκατάσταση. Πατήστε στο πλήκτρο Εγκατάσταση "
 "τώρα για εγκατάσταση χρησιμοποιώντας τις προεπιλεγμένες ρυθμίσεις ή πατήστε "
 "στο πλήκτρο Προσαρμογή, εάν θέλετε να έχετε περισσότερο έλεγχο σχετικά με το "
 "τι θα εγκατασταθεί."
@@ -127,21 +127,21 @@ msgid "Description"
 msgstr "Περιγραφή"
 
 #: build/windows/installer/lang/setup.isl.xml.in:89
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:93
-msgid "GIMP and all default plug-ins"
-msgstr "Το GIMP και όλα τα προεπιλεγμένα πρόσθετα"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "Το GIMPCraft και όλα τα προεπιλεγμένα πρόσθετα"
 
 #: build/windows/installer/lang/setup.isl.xml.in:97
 msgid "Run-time libraries"
 msgstr "Βιβλιοθήκες χρόνου εκτέλεσης"
 
 #: build/windows/installer/lang/setup.isl.xml.in:101
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
 msgstr ""
-"Βιβλιοθήκες χρόνου εκτέλεσης που χρησιμοποιούνται από το GIMP, "
+"Βιβλιοθήκες χρόνου εκτέλεσης που χρησιμοποιούνται από το GIMPCraft, "
 "συμπεριλαμβανομένου του περιβάλλοντος χρόνου εκτέλεσης GTK"
 
 #: build/windows/installer/lang/setup.isl.xml.in:105
@@ -149,9 +149,9 @@ msgid "Debug symbols"
 msgstr "Σύμβολα αποσφαλμάτωσης"
 
 #: build/windows/installer/lang/setup.isl.xml.in:109
-msgid "Include information to help with debugging GIMP"
+msgid "Include information to help with debugging GIMPCraft"
 msgstr ""
-"Να συμπεριληφθούν πληροφορίες που θα βοηθήσουν την αποσφαλμάτωση του GIMP"
+"Να συμπεριληφθούν πληροφορίες που θα βοηθήσουν την αποσφαλμάτωση του GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:113
 #: build/windows/installer/lang/setup.isl.xml.in:117
@@ -163,9 +163,9 @@ msgid "Python scripting"
 msgstr "Δέσμη ενεργειών Python"
 
 #: build/windows/installer/lang/setup.isl.xml.in:125
-msgid "Allows you to use GIMP plugins written in Python scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
 msgstr ""
-"Σας επιτρέπει να χρησιμοποιείτε πρόσθετα GIMP γραμμένα σε γλώσσα "
+"Σας επιτρέπει να χρησιμοποιείτε πρόσθετα GIMPCraft γραμμένα σε γλώσσα "
 "προγραμματισμού Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:129
@@ -173,9 +173,9 @@ msgid "Lua scripting"
 msgstr "Προγραμματισμός Lua"
 
 #: build/windows/installer/lang/setup.isl.xml.in:133
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
 msgstr ""
-"Σας επιτρέπει να χρησιμοποιείτε πρόσθετα GIMP γραμμένα σε γλώσσα "
+"Σας επιτρέπει να χρησιμοποιείτε πρόσθετα GIMPCraft γραμμένα σε γλώσσα "
 "προγραμματισμού Lua."
 
 #: build/windows/installer/lang/setup.isl.xml.in:137
@@ -191,8 +191,8 @@ msgid "PostScript support"
 msgstr "Υποστήριξη PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:149
-msgid "Allow GIMP to load PostScript files"
-msgstr "Να επιτρέπεται στο GIMP να φορτώσει αρχεία PostScript"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Να επιτρέπεται στο GIMPCraft να φορτώσει αρχεία PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:153
 msgid "Support for 32-bit plug-ins"
@@ -219,17 +219,17 @@ msgid "Create a &Quick Launch icon"
 msgstr "Δημιουργία εικονιδίου για &γρήγορη εκκίνηση"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
-msgid "Remove previous GIMP version"
-msgstr "Αφαίρεση προηγούμενης έκδοσης GIMP"
+msgid "Remove previous GIMPCraft version"
+msgstr "Αφαίρεση προηγούμενης έκδοσης GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:179
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"Παρουσιάστηκε πρόβλημα κατά την ενημέρωση του περιβάλλοντος του GIMP στο %1. "
+"Παρουσιάστηκε πρόβλημα κατά την ενημέρωση του περιβάλλοντος του GIMPCraft στο %1. "
 "Εάν λάβετε σφάλματα κατά τη φόρτωση των προσθέτων, δοκιμάστε να "
-"απεγκαταστήσετε και να επανεγκαταστήσετε το GIMP."
+"απεγκαταστήσετε και να επανεγκαταστήσετε το GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:183
 msgid "Error extracting temporary data."
@@ -248,13 +248,13 @@ msgid "There was an error updating %1."
 msgstr "Παρουσιάστηκε σφάλμα κατά την ενημέρωση του %1."
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
-msgid "There was an error updating GIMP's configuration file %1."
+msgid "There was an error updating GIMPCraft's configuration file %1."
 msgstr ""
-"Παρουσιάστηκε σφάλμα κατά την ενημέρωση του αρχείου διαμόρφωσης %1 του GIMP."
+"Παρουσιάστηκε σφάλμα κατά την ενημέρωση του αρχείου διαμόρφωσης %1 του GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:204
-msgid "Edit with GIMP"
-msgstr "Επεξεργασία με το GIMP"
+msgid "Edit with GIMPCraft"
+msgstr "Επεξεργασία με το GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:209
 msgid "Select file associations"
@@ -265,15 +265,15 @@ msgid "Extensions:"
 msgstr "Επεκτάσεις:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:217
-msgid "Select the file types you wish to associate with GIMP"
-msgstr "Επιλέξτε τους τύπους αρχείων που θέλετε να συσχετίσετε με το GIMP"
+msgid "Select the file types you wish to associate with GIMPCraft"
+msgstr "Επιλέξτε τους τύπους αρχείων που θέλετε να συσχετίσετε με το GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"This will make selected files open in GIMP when you double-click them in "
+"This will make selected files open in GIMPCraft when you double-click them in "
 "Explorer."
 msgstr ""
-"Αυτό θα κάνει τα επιλεγμένα αρχεία ανοιχτά στο GIMP όταν διπλοπατάτε σε αυτά "
+"Αυτό θα κάνει τα επιλεγμένα αρχεία ανοιχτά στο GIMPCraft όταν διπλοπατάτε σε αυτά "
 "στον Explorer."
 
 #: build/windows/installer/lang/setup.isl.xml.in:225
@@ -289,51 +289,51 @@ msgid "Select &Unused"
 msgstr "Επιλογή α&χρησιμοποίητων"
 
 #: build/windows/installer/lang/setup.isl.xml.in:238
-msgid "File types to associate with GIMP:"
-msgstr "Τύποι αρχείων για συσχέτιση με το GIMP:"
+msgid "File types to associate with GIMPCraft:"
+msgstr "Τύποι αρχείων για συσχέτιση με το GIMPCraft:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:242
-msgid "Removing previous version of GIMP:"
-msgstr "Αφαίρεση της προηγούμενης έκδοσης του GIMP:"
+msgid "Removing previous version of GIMPCraft:"
+msgstr "Αφαίρεση της προηγούμενης έκδοσης του GIMPCraft:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:246
 msgid ""
-"GIMP %1 cannot be installed over your currently installed GIMP version, and "
+"GIMPCraft %1 cannot be installed over your currently installed GIMPCraft version, and "
 "the automatic uninstall of old version has failed.%n%nPlease remove the "
-"previous version of GIMP yourself before installing this version in %2, or "
+"previous version of GIMPCraft yourself before installing this version in %2, or "
 "choose a Custom install, and select a different installation folder.%n%nThe "
 "Setup will now exit."
 msgstr ""
-"Το GIMP %1 δεν μπορεί να εγκατασταθεί μέσω της τρέχουσας εγκατεστημένης "
-"έκδοσης GIMP και η αυτόματη απεγκατάσταση της παλιάς έκδοσης απέτυχε.n"
-"%nΚαταργήστε την προηγούμενη έκδοση του GIMP μόνοι σας πριν εγκαταστήσετε "
+"Το GIMPCraft %1 δεν μπορεί να εγκατασταθεί μέσω της τρέχουσας εγκατεστημένης "
+"έκδοσης GIMPCraft και η αυτόματη απεγκατάσταση της παλιάς έκδοσης απέτυχε.n"
+"%nΚαταργήστε την προηγούμενη έκδοση του GIMPCraft μόνοι σας πριν εγκαταστήσετε "
 "αυτήν την έκδοση στο %2, ή επιλέξτε μια προσαρμοσμένη εγκατάσταση και "
 "επιλέξτε ένα διαφορετικό φάκελο εγκατάστασης.%n%nΗ εγκατάσταση θα "
 "τερματιστεί τώρα."
 
 #: build/windows/installer/lang/setup.isl.xml.in:250
 msgid ""
-"GIMP %1 cannot be installed over your currently installed GIMP version, and "
+"GIMPCraft %1 cannot be installed over your currently installed GIMPCraft version, and "
 "Setup couldn't determine how to remove the old version automatically.%n"
-"%nPlease remove the previous version of GIMP and any add-ons yourself before "
+"%nPlease remove the previous version of GIMPCraft and any add-ons yourself before "
 "installing this version in %2, or choose a Custom install, and select a "
 "different installation folder.%n%nThe Setup will now exit."
 msgstr ""
-"Το GIMP %1 δεν μπορεί να εγκατασταθεί μέσω της τρέχουσας εγκατεστημένης "
-"έκδοσης GIMP και το πρόγραμμα Εγκατάστασης δεν μπόρεσε να προσδιορίσει πώς "
+"Το GIMPCraft %1 δεν μπορεί να εγκατασταθεί μέσω της τρέχουσας εγκατεστημένης "
+"έκδοσης GIMPCraft και το πρόγραμμα Εγκατάστασης δεν μπόρεσε να προσδιορίσει πώς "
 "θα αφαιρεθεί αυτόματα η παλιά έκδοση.%n%nΚαταργήστε την προηγούμενη έκδοση "
-"του GIMP και τυχόν πρόσθετα μόνοι σας πριν εγκαταστήσετε αυτήν την έκδοση "
+"του GIMPCraft και τυχόν πρόσθετα μόνοι σας πριν εγκαταστήσετε αυτήν την έκδοση "
 "στο %2 , ή επιλέξτε μια προσαρμοσμένη εγκατάσταση και επιλέξτε έναν "
 "διαφορετικό φάκελο εγκατάστασης.%n%nΤο πρόγραμμα Εγκατάστασης θα τερματιστεί "
 "τώρα."
 
 #: build/windows/installer/lang/setup.isl.xml.in:254
 msgid ""
-"Previous GIMP version was removed successfully, but Windows has to be "
+"Previous GIMPCraft version was removed successfully, but Windows has to be "
 "restarted before the Setup can continue.%n%nAfter restarting your computer, "
 "Setup will continue next time an administrator logs in."
 msgstr ""
-"Η προηγούμενη έκδοση GIMP καταργήθηκε με επιτυχία, αλλά τα Windows πρέπει να "
+"Η προηγούμενη έκδοση GIMPCraft καταργήθηκε με επιτυχία, αλλά τα Windows πρέπει να "
 "επανεκκινηθούν για να συνεχιστεί η εγκατάσταση.%n%nΜετά την επανεκκίνηση του "
 "υπολογιστή σας, η εγκατάσταση θα συνεχιστεί την επόμενη φορά που θα συνδεθεί "
 "ένας διαχειριστής."
@@ -347,8 +347,8 @@ msgid "Cleaning up old files..."
 msgstr "Καθαρισμός των παλιών αρχείων..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:268
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Θυμηθείτε: Το GIMP είναι Ελεύθερο Λογισμικό.%n%nΕπισκεφτείτε το"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Θυμηθείτε: Το GIMPCraft είναι Ελεύθερο Λογισμικό.%n%nΕπισκεφτείτε το"
 
 #: build/windows/installer/lang/setup.isl.xml.in:272
 msgid "for free updates."
@@ -359,24 +359,24 @@ msgid "Setting up file associations..."
 msgstr "Ρύθμιση συσχετίσεων αρχείων..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:279
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Ρύθμιση περιβάλλοντος για την επέκταση GIMP Python..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Ρύθμιση περιβάλλοντος για την επέκταση GIMPCraft Python..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:282
 msgid "Setting up MyPaint brushes..."
 msgstr "Ρύθμιση για τα πινέλα MyPaint..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:285
-msgid "Setting up GIMP environment..."
-msgstr "Ρύθμιση περιβάλλοντος του GIMP..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "Ρύθμιση περιβάλλοντος του GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:288
-msgid "Setting up GIMP configuration for 32-bit plug-in support..."
-msgstr "Ρύθμιση διαμόρφωσης του GIMP για υποστήριξη προσθέτων 32-bit..."
+msgid "Setting up GIMPCraft configuration for 32-bit plug-in support..."
+msgstr "Ρύθμιση διαμόρφωσης του GIMPCraft για υποστήριξη προσθέτων 32-bit..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:293
-msgid "Launch GIMP"
-msgstr "Εκκίνηση του GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Εκκίνηση του GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:298
 msgid "Removing add-on"
@@ -388,10 +388,10 @@ msgstr "Εσωτερικό σφάλμα (%1)."
 
 #: build/windows/installer/lang/setup.isl.xml.in:307
 msgid ""
-"GIMP does not appear to be installed in the selected directory. Continue "
+"GIMPCraft does not appear to be installed in the selected directory. Continue "
 "anyway?"
 msgstr ""
-"Το GIMP δεν φαίνεται να είναι εγκατεστημένο στον επιλεγμένο κατάλογο. Να "
+"Το GIMPCraft δεν φαίνεται να είναι εγκατεστημένο στον επιλεγμένο κατάλογο. Να "
 "συνεχίσω πάντως;"
 
 #~ msgid "MS-Windows engine for GTK"

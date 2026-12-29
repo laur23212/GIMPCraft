@@ -14,7 +14,9 @@
 """Draws an arranged design as a GIMP image that can be edited.
 
 exports: measure, build, preview, readable_file, colors_of, add_background, svg_pixbuf, background_name, in_language,
-         extent, load_picture, keep_original, paint_gradient, BACKGROUND, GRADIENT, TEXT, ORIGINAL, FRAME
+         extent, load_picture, keep_original, paint_gradient, faces, framing, write_note, vector,
+         Builder,
+         BACKGROUND, GRADIENT, TEXT, ORIGINAL, FRAME, DESIGN, BUILT, PLACE, COLOR
 used_by: create_ai.py, design_jobs.py, background_window.py, templates.py, easy_edit.py
 rules:   the preview and the finished image come from the same code, so what a person chooses is
          what they get. Pictures are frames of the Frame tool: a click on them puts in another one.
@@ -86,9 +88,13 @@ def readable_file(path, cache):
     return copy
 
 
+def _cache():
+    return os.path.join(GLib.get_user_cache_dir(), 'GIMPCraft', 'pictures')
+
+
 def load_picture(path):
     """Upright and in the colors of the page: photographers often use Adobe RGB, which looks dull without this"""
-    whole = GdkPixbuf.Pixbuf.new_from_file(path)
+    whole = GdkPixbuf.Pixbuf.new_from_file(readable_file(path, _cache()))
     profile = whole.get_option('icc-profile')
     whole = whole.apply_embedded_orientation() or whole
     if not profile:
@@ -160,6 +166,51 @@ GRADIENT = 'gimpcraft-gradient'     # its colors, to paint it again
 TEXT = 'gimpcraft-text'             # what easy_edit.py needs to know about a text
 ORIGINAL = 'gimpcraft-original'     # the file of a picture, so that it stays sharp when it gets larger
 MOST_ORIGINAL = 12 * 1024 * 1024
+# How design_again.py arranges the page again when there is one more person
+DESIGN = 'gimpcraft-design'         # on the image: layout, colors, letters and words
+BUILT = 'gimpcraft-built'           # on the layers that belong to it, people add others
+PLACE = 'gimpcraft-place'           # on a frame: {'number', 'person', 'tint'}
+COLOR = 'gimpcraft-color'           # on a shape: the color that the template gave it
+KEEP = Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE
+
+
+def write_note(item, name, value):
+    item.attach_parasite(Gimp.Parasite.new(name, KEEP, json.dumps(value).encode()))
+
+
+# ---- Faces --------------------------------------------------------------------
+
+def faces(layer):
+    """[(x, y, width, height)] in parts of the layer. The core finds them; without that there are none."""
+    procedure = Gimp.get_pdb().lookup_procedure('gimp-drawable-find-faces')
+    if not procedure:
+        return []
+    config = procedure.create_config()
+    config.set_property('drawable', layer)
+    result = procedure.run(config)
+    if result.index(0) != Gimp.PDBStatusType.SUCCESS:
+        return []
+    numbers, wide, tall = [int(number) for number in (result.index(1) or '').split()], layer.get_width(), layer.get_height()
+    return [(numbers[i] / wide, numbers[i + 1] / tall, numbers[i + 2] / wide, numbers[i + 3] / tall)
+            for i in range(0, len(numbers) - 3, 4)]
+
+
+def framing(found, wide, tall, w, h, portrait, most=2.6):
+    """(zoom, across, down) as in easy_edit.Picture.place(), so that the faces are where one looks.
+
+    found: from faces(), wide and tall: the picture when it just covers the frame, w and h: the frame
+    portrait: it is about one person, whose head should be as large as those next to it
+    """
+    if not found:
+        return 1.0, 0.5, 0.4
+    found = sorted(found, key=lambda box: -box[2] * box[3])
+    main = [box for box in found if box[2] * box[3] > 0.25 * found[0][2] * found[0][3]]
+    if portrait:
+        main = main[:1]
+    left, top = min(box[0] for box in main), min(box[1] for box in main)
+    right, foot = max(box[0] + box[2] for box in main), max(box[1] + box[3] for box in main)
+    zoom = min(most, max(1.0, 0.42 * min(h, 1.2 * w) / ((foot - top) * tall))) if portrait else 1.0
+    return zoom, (left + right) / 2, (top + foot) / 2 + (0.02 if portrait else 0.08) * h / (tall * zoom)
 
 
 def svg_pixbuf(marks, width, height, scale=1.0):
@@ -218,7 +269,7 @@ def add_background(image, data, settings, parent, position):
                     target = inner[mark['part']] = Gimp.GroupLayer.new(image, name)
                     image.insert_layer(target, within, 0)
                     target.set_expanded(False)
-            _vector(image, target, name, mark, path)
+            vector(image, target, name, mark, path)
     whole.set_expanded(False)
     whole.attach_parasite(Gimp.Parasite.new(BACKGROUND, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
                                             json.dumps({'data': data, 'settings': settings}).encode()))
@@ -227,6 +278,7 @@ def add_background(image, data, settings, parent, position):
 
 def keep_original(layer, path):
     """Like a smart object: the picture itself goes along, not the place where it was on this computer"""
+    path = readable_file(path, _cache())
     if os.path.getsize(path) <= MOST_ORIGINAL:
         with open(path, 'rb') as file:
             layer.attach_parasite(Gimp.Parasite.new(ORIGINAL, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
@@ -271,7 +323,7 @@ def paint_gradient(layer, colors):
                                             json.dumps(colors).encode()))
 
 
-def _vector(image, parent, name, mark, path):
+def vector(image, parent, name, mark, path):
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><path d="%s"/></svg>'
            % ((image.get_width(), image.get_height()) * 2 + (background_art.path_data(path),)))
     _found, paths = image.import_paths_from_string(svg, -1, True, False)
@@ -287,6 +339,9 @@ def _vector(image, parent, name, mark, path):
         layer.set_stroke_cap_style(Gimp.CapStyle.ROUND)
         layer.set_stroke_join_style(Gimp.JoinStyle.ROUND)
         layer.set_stroke_color(color)
+    elif 'first' in mark:
+        write_note(layer, COLOR, {'first': mark['first'], 'name': mark['name']})
+        layer.set_fill_color(color)
     else:
         layer.set_fill_color(color)
     layer.set_opacity(mark['opacity'])
@@ -295,11 +350,24 @@ def _vector(image, parent, name, mark, path):
     return layer
 
 
-class _Builder:
-    def __init__(self, width, height, files, quick=False):
+class Builder:
+    """image: one that is open already, which gets the layers above its own ones"""
+
+    def __init__(self, width, height, files, quick=False, image=None):
         self.files, self.quick, self.frame, self.parent = files, quick, None, None
-        self.image = Gimp.Image.new(width, height, Gimp.ImageBaseType.RGB)
-        self.image.undo_disable()
+        self.image = image or Gimp.Image.new(width, height, Gimp.ImageBaseType.RGB)
+        if not image:
+            self.image.undo_disable()
+
+    def draw(self, items):
+        before = {layer.get_id() for layer in self.image.get_layers()}
+        for number, item in enumerate(items):
+            self.gather(items, number)
+            getattr(self, item['type'])(item)
+        if not self.quick:
+            for layer in self.image.get_layers():
+                if layer.get_id() not in before:
+                    layer.attach_parasite(Gimp.Parasite.new(BUILT, KEEP, b'1'))
 
     def gather(self, items, number):
         """Three or more shapes of the same kind in a row, like the grooves of a record, get into a group"""
@@ -335,7 +403,7 @@ class _Builder:
 
     def _shape(self, item, path):
         """A vector layer. Small previews get pixels, which are drawn faster."""
-        mark = {'color': item['color'], 'width': 0, 'opacity': item.get('opacity', 100), 'holes': False, 'path': path}
+        mark = {'color': item['color'], 'first': item.get('first', item['color']), 'name': item['name'], 'width': 0, 'opacity': item.get('opacity', 100), 'holes': False, 'path': path}
         pieces, parent = background_art.apart(mark), self.parent
         if len(pieces) > 1:                         # where they overlap, one path would have a hole
             parent = Gimp.GroupLayer.new(self.image, _(item['name']))
@@ -344,11 +412,14 @@ class _Builder:
             parent.set_opacity(mark['opacity'])     # as one thing, or it would be darker where they overlap
             mark['opacity'] = 100
         for piece in pieces:
-            layer = _vector(self.image, parent, _(item['name']), mark, piece)
+            layer = vector(self.image, parent, _(item['name']), mark, piece)
             if 'opacity' in item:
                 layer.set_mode(self.NORMAL)
         if len(pieces) > 1 and 'opacity' in item:
             parent.set_mode(self.NORMAL)
+
+    def space(self, _item):
+        """design_again.py puts something there"""
 
     def rect(self, item):
         box = self._box(item)
@@ -403,8 +474,13 @@ class _Builder:
             layer = Gimp.Layer.new_from_pixbuf(self.image, _(item['name']), pixbuf, 100,
                                                Gimp.LayerMode.NORMAL, 0, 0)
             self.image.insert_layer(layer, group, 0)
-            layer.set_offsets(x - round((pixbuf.get_width() - w) / 2),
-                              y - round((pixbuf.get_height() - h) * FOCUS))
+            wide, tall = pixbuf.get_width(), pixbuf.get_height()
+            across, down = (wide - w) / 2, (tall - h) * FOCUS
+            found = [] if self.quick else faces(layer)
+            if found:
+                _zoom, a, b = framing(found, wide, tall, w, h, False)
+                across, down = min(wide - w, max(0, a * wide - w / 2)), min(tall - h, max(0, b * tall - h / 2))
+            layer.set_offsets(x - round(across), y - round(down))
             if not self.quick:
                 keep_original(layer, path)
         else:
@@ -435,6 +511,9 @@ class _Builder:
         self.frame = group
         group.attach_parasite(Gimp.Parasite.new(
             FRAME, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE, b'1'))
+        self.place = {'number': item['number'], 'person': item.get('person')}
+        if not self.quick:
+            write_note(group, PLACE, self.place)
 
     def _empty(self, group, item, box):
         """The sign for a picture, as in the templates: a click puts one in"""
@@ -462,6 +541,8 @@ class _Builder:
         config.set_property('keep-light', False)
         tint.update()
         self.frame.append_filter(tint)
+        if not self.quick:
+            write_note(self.frame, PLACE, dict(self.place, tint=[item.get('first_dark', item['dark']), item.get('first_light', item['light'])]))
 
     def background(self, item):
         data, settings = item['data'], item['settings']
@@ -490,10 +571,13 @@ class _Builder:
         shift = {'left': 0, 'center': 0.5, 'right': 1}[item['align']] * layer.get_width()
         layer.set_offsets(round(item['x'] - shift), round(item['y'] + item['cap'] - ascent * size))
         if not self.quick:                          # easy_edit.py lays it out again when the words change
-            layer.attach_parasite(Gimp.Parasite.new(
-                TEXT, Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE,
-                json.dumps({'name': item['name'], 'limit': item['limit'], 'spacing': item['spacing'], 'size': size,
-                            'align': item['align'], 'page': self.image.get_width()}).encode()))
+            note = {'name': item['name'], 'lines': len(item['text'].splitlines()), 'limit': item['limit'],
+                    'spacing': item['spacing'], 'size': size, 'align': item['align'], 'page': self.image.get_width(), 'written': '' if item['hidden'] else item['written'],
+                    'color': item.get('first', item['color']), 'font': item.get('first_font', item['font'])}
+            note.update({name: item[name] for name in ('person', 'room') if item[name] is not None})
+            write_note(layer, TEXT, note)
+        if item['hidden']:
+            layer.set_visible(False)
 
 
 def build(design, scale=1.0, quick=False):
@@ -511,13 +595,16 @@ def build(design, scale=1.0, quick=False):
     Gimp.context_push()
     try:
         Gimp.context_set_defaults()
-        items = dl.arrange(design.get('layout'), width, height, design.get('words') or {}, max(len(files), design.get('frames', 0)), palette,
-                           dl.find(dl.LETTERINGS, design.get('lettering')), measure)
-        builder = _Builder(width, height, files, quick)
-        for number, item in enumerate(items):
-            builder.gather(items, number)
-            getattr(builder, item['type'])(item)
+        pictures = max(len(files), design.get('frames', 0))
+        lettering = dl.find(dl.LETTERINGS, design.get('lettering'))
+        items = dl.arrange(design.get('layout'), width, height, design.get('words') or {}, pictures, palette, lettering, measure)
+        builder = Builder(width, height, files, quick)
+        builder.draw(items)
         image = builder.image
+        if not quick:
+            write_note(image, DESIGN, {'layout': dl.find(dl.LAYOUTS, design.get('layout'))[0], 'palette': list(palette),
+                                       'lettering': lettering[0], 'pictures': pictures, 'words': design.get('words') or {},
+                                       'drawn': sorted({item['name'] for item in items if item['type'] == 'text'})})
         image.set_resolution(resolution, resolution)
         for layer in image.get_layers():
             if layer.is_text_layer():

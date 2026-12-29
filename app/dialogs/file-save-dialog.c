@@ -888,7 +888,7 @@ file_save_dialog_is_simple (Gimp                *gimp,
                             GimpPlugInProcedure *save_proc)
 {
   const gchar   *names[] = { "file-png-export", "file-jpeg-export",
-                             "file-webp-export" };
+                             "file-webp-export", "file-pdf-export" };
   GimpGuiConfig *config  = GIMP_GUI_CONFIG (gimp->config);
   gint           i;
 

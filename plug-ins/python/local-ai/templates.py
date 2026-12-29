@@ -25,6 +25,7 @@ import gi
 gi.require_version('Gimp', '3.0')
 from gi.repository import Gimp, GLib, GObject
 
+import design_again
 import design_builder
 import design_jobs
 import design_layouts as dl
@@ -43,6 +44,8 @@ SAMPLES = {
              N_("City library, reading room"), N_("Guest: name of the guest\nFree entry")),
     'conference': (N_("Conference"), N_("Cities for people"), N_("Architecture, transport and green places"),
                    N_("October 14 – 16"), N_("Palace of Culture"), N_("Register until September 1\nFree entry for students")),
+    'university': (N_("Conference"), N_("Faith and science in dialogue"), N_("Theology and physics at the same table"),
+                   N_("May 20 – 22"), N_("Faculty of Physics, main building"), N_("Free entry\nSign up until May 10")),
     'concert': (N_("Concert"), N_("Summer night"), N_("Name of the band and guests"), N_("Saturday, July 10, 8 pm"),
                 N_("Open-air theatre"), N_("Tickets: 40\nChildren enter for free")),
     'exhibition': (N_("Exhibition"), N_("Evening light"), N_("Paintings and photographs"), N_("May 7 – June 20"),
@@ -60,9 +63,11 @@ SAMPLES = {
 PREVIEW = 760
 
 
-def sample(layout, lucky=''):
-    """The words that show what goes where. lucky: the occasion that was chosen"""
+def sample(layout, lucky='', people=0, parts=0):
+    """The words that show what goes where. lucky: the occasion that was chosen.
+    people, parts: how many persons, and days or places, the design begins with"""
     fits = [entry[0] for entry in occasions.OCCASIONS if layout in entry[2]]
+    fits.sort(key=lambda name: name != 'university')            # its words fit what was made for it best
     name = lucky if lucky in fits else fits[0] if fits else 'conference'
     words = {field: _(text) if text else '' for field, text in zip(FIELDS, SAMPLES[name])}
     own = {'willow': (N_("Palm Sunday"), N_("Blessed is He who comes")), 'blossom': (N_("Christ is risen!"), None),
@@ -75,6 +80,10 @@ def sample(layout, lucky=''):
             words['subtitle'] = _(own[1])
     if layout == 'willow':
         words['kicker'] = ''
+    if people:
+        words['people'] = [design_again.person() for _number in range(people)]
+    if parts:
+        words['plan'] = [design_again.part(number) for number in range(parts)]
     return words
 
 
@@ -94,14 +103,15 @@ class Window(window_parts.Parts):
         self.window.add(whole)
         kinds = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=10)
         self.search = Gtk.SearchEntry(placeholder_text=_("Search, for example: birthday, poster, menu"))
-        self.search.connect('search-changed', lambda _entry: self._fill_cards())
+        self.search.connect('search-changed', lambda _entry: self._searched())
         self.search.connect('stop-search', lambda entry: entry.set_text('') if entry.get_text() else self.window.close())
         whole.pack_start(self.search, False, False, 0)
         # typing searches, wherever the keyboard is; Space and Enter stay with the buttons
         self.window.connect('key-press-event', lambda _window, event:
                             not self.search.has_focus() and event.keyval != self.Gdk.KEY_space
-                            and self.search.handle_event(event))
-        self._choices(kinds_of, lambda entry: self._label(_(entry[1]), wrap=False), '', self._choose_occasion, kinds)
+                            and self._typed(event))
+        _box, self.kinds = self._choices(kinds_of, lambda entry: self._label(_(entry[1]), wrap=False), '',
+                                         self._choose_occasion, kinds)
         whole.pack_start(kinds, False, False, 0)
         self.own_line = self._own_line()
         whole.pack_start(self.own_line, False, False, 0)
@@ -132,6 +142,17 @@ class Window(window_parts.Parts):
         sizes.connect('changed', lambda combo: self._set('format', combo.get_active_id()))
         line.pack_start(sizes, True, True, 0)
         self.looks.pack_start(line, False, False, 0)
+        self.numbers = {}                               # how many people and days: more can be added later
+        line = self._box(False, 16)
+        for name in ('pictures', 'parts'):
+            both, label = self._box(False, 6), self._label('', wrap=False)
+            spin = Gtk.SpinButton.new_with_range(0, 9, 1)
+            spin.connect('value-changed', lambda _spin: None if self.filling else self._changed())
+            both.pack_start(label, False, False, 0)
+            both.pack_start(spin, False, False, 0)
+            line.pack_start(both, False, False, 0)
+            self.numbers[name] = both, label, spin
+        self.looks.pack_start(line, False, False, 0)
         self.looks.pack_start(self._label(_("Colors"), wrap=False), False, False, 0)
         self.swatches = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=10)
         self.looks.pack_start(self.swatches, False, False, 0)
@@ -147,6 +168,7 @@ class Window(window_parts.Parts):
         whole.show_all()
         self.nothing.hide()
         self._show_parts()
+        self._set_numbers()
         self.main.grab_focus()                          # else the search does not say what it is for
         self.window.show()
         self._changed()
@@ -155,6 +177,21 @@ class Window(window_parts.Parts):
         self.occasion = name
         if self.search.get_text():
             self.search.set_text('')                    # this also fills the cards, a little later
+        self._fill_cards()
+
+    def _typed(self, event):
+        """The first letter goes on in the search, or a space would press the button that has the keyboard"""
+        taken = self.search.handle_event(event)
+        if taken and self.search.get_text():
+            self.search.grab_focus_without_selecting()
+        return taken
+
+    def _searched(self):
+        """It looks everywhere, so no occasion is chosen any more"""
+        if self.search.get_text() and self.occasion:
+            self.occasion, self.filling = '', True
+            self.kinds[''].set_active(True)
+            self.filling = False
         self._fill_cards()
 
     # ---- The own ones -------------------------------------------------------
@@ -232,18 +269,24 @@ class Window(window_parts.Parts):
     def _entries(self):
         """What fits the occasion, or what was typed: this looks everywhere"""
         ready, layouts = list(self.ready.values()), list(dl.LAYOUTS)
-        words = self.search.get_text().casefold().split()
+        words = occasions.plain(self.search.get_text()).casefold().split()
         if words:
-            names = {entry[0]: _(entry[1]) for entry in occasions.OCCASIONS + ready_designs.KINDS}
-
-            def fits(*texts):
-                whole = ' '.join(texts).casefold()
-                return all(word in whole for word in words)
-
+            names = {entry[0]: _(entry[1]) + ' ' + occasions.ALSO.get(entry[0], '')
+                     for entry in occasions.OCCASIONS + ready_designs.KINDS}
             sizes = ' '.join(_(entry[1]) for entry in dl.FORMATS)
-            return ([entry for entry in ready if fits(_(entry[1]), _(entry[2]), names.get(entry[3], ''))] +
-                    [entry for entry in layouts if fits(_(entry[1]), sizes, *[
-                        _(kind[1]) for kind in occasions.OCCASIONS if entry[0] in kind[2]])])
+            about = [(entry, ' '.join((_(entry[1]), _(entry[2]), names.get(entry[3], '')))) for entry in ready]
+            about += [(entry, ' '.join([_(entry[1]), entry[1], sizes] + [
+                names[kind[0]] for kind in occasions.OCCASIONS if entry[0] in kind[2]])) for entry in layouts]
+            # Those with all the words. If there are none, those with the most: "microbiology workshop poster 2027"
+            count = [(sum((' ' + word) in ' ' + occasions.plain(text).casefold() for word in words), entry)
+                     for entry, text in about]
+            best = max(number for number, _entry in count)
+
+            def place(entry):
+                """Those that were made for the occasion that was asked for come first"""
+                return min([kind[2].index(entry[0]) for kind in occasions.OCCASIONS if entry[0] in kind[2] and any(
+                    (' ' + word) in ' ' + occasions.plain(names[kind[0]]).casefold() for word in words)], default=99)
+            return sorted((entry for number, entry in count if number == best), key=place) if best else []
         if self.occasion:
             ready = [entry for entry in ready if entry[3] == self.occasion]
             names = next((entry[2] for entry in occasions.OCCASIONS if entry[0] == self.occasion), ())
@@ -289,6 +332,7 @@ class Window(window_parts.Parts):
         self.nothing.set_visible(not entries)
         if self.layout not in [entry[0] for entry in entries]:
             self.layout, self.palette = entries[0][0] if entries else '', None
+            self._set_numbers()
             self._fill_swatches()
         self.filling = True
         _box, buttons = self._choices(entries, self._card, self.layout, self._choose, self.cards)
@@ -300,8 +344,24 @@ class Window(window_parts.Parts):
         self._show_parts()
         self._changed()
 
+    def _set_numbers(self):
+        """How many people and days the chosen template can begin with"""
+        _fewest, most, first, parts = dl.holds(self.layout) if self.layout and self.layout not in self.ready else (0, 0, None, 0)
+        self.filling = True
+        for name, title, least, largest, value in (
+                ('pictures', _("People") if first is not None else _("Pictures"), 0 if first else 1, most - (first or 0), 3),
+                ('parts', _("Days or places"), 0, parts, 3 if self.layout == 'schedule' else 0)):
+            both, label, spin = self.numbers[name]
+            label.set_text(title)
+            spin.get_accessible().set_name(title)
+            spin.set_range(min(least, largest), largest)
+            spin.set_value(value if largest > 1 else largest)
+            both.set_visible(largest > 1)
+        self.filling = False
+
     def _choose(self, name):
         self.layout, self.palette = name, None
+        self._set_numbers()
         self._fill_swatches()
         self._show_parts()
         self._changed()
@@ -324,9 +384,11 @@ class Window(window_parts.Parts):
 
     def _design(self):
         palette, lettering = self._style()
-        most = dl.find(dl.LAYOUTS, self.layout)[3]
+        first = dl.holds(self.layout)[2]
+        pictures, parts = (self.numbers[name][2].get_value_as_int() for name in ('pictures', 'parts'))
+        people = pictures if first is not None else 0
         return {'format': self.format, 'layout': self.layout, 'palette': palette, 'lettering': lettering,
-                'words': sample(self.layout, self.occasion), 'files': [], 'frames': min(most, 4)}
+                'words': sample(self.layout, self.occasion, people, parts), 'files': [], 'frames': pictures + (first or 0)}
 
     def _changed(self):
         if not self.redraw_id:

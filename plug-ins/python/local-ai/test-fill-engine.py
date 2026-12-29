@@ -18,15 +18,22 @@ FAKE = '''\
 #!%s
 import json, os, sys
 a = sys.argv
+if '--list-devices' in a:
+    print(open(os.path.join(os.path.dirname(a[0]), 'devices')).read()); sys.exit()
 json.dump(a, open(os.path.join(os.path.dirname(a[0]), 'args.json'), 'w'))
 if 'fail' in a[a.index('-p') + 1]:
     print('[ERROR] out of memory'); sys.exit(1)
+if 'weak' in a[a.index('-p') + 1] and 'vulkan' in ' '.join(a).lower():
+    print('[ERROR] device lost'); sys.exit(1)
 steps = int(a[a.index('--steps') + 1])
 strength = float(a[a.index('--strength') + 1]) if '--strength' in a else 1
 if strength < 1:                # as in sd-cli's image.cpp
     steps = min(steps - 1, int(steps * strength)) + 1
 print('|==| 10/10 - loading')
+print('\\r|##| %%d/%%d - 1.26GB/s' %% (steps, steps))
+print('|==| %%d/%%d - 2.05it/s' %% (steps, steps))
 for i in range(int(a[a.index('-b') + 1])):
+    print('[INFO] image.cpp:861 - generating image: %%d/%%s - seed 7' %% (i + 1, a[a.index('-b') + 1]), flush=True)
     for step in range(1, steps + 1):
         print('\\r|==> | %%d/%%d - 1.0s/it' %% (step, steps), end='', flush=True)
     open(a[a.index('-o') + 1] %% i, 'w').close()
@@ -64,7 +71,49 @@ class Geometry(unittest.TestCase):
         self.assertEqual(fe.whole_size(6000, 4000, 1024 * 1024), (1248, 832))
 
 
+    def test_a_square_around_a_face(self):
+        self.assertEqual(fe.face_crop((1000, 1000, 200, 300), 6000, 4000), (838, 888, 525, 525, 528, 528))
+        self.assertEqual(fe.face_crop((1000, 1000, 2000, 3000), 6000, 4000, slow=True)[4:], (592, 448))
+        for face in ((0, 0, 30, 30), (-20, -10, 300, 200), (5900, 3900, 200, 200), (0, 0, 6000, 4000)):
+            x, y, w, h, model_w, model_h = fe.face_crop(face, 6000, 4000)
+            self.assertTrue(0 <= x and 0 <= y and x + w <= 6000 and y + h <= 4000)
+            self.assertEqual((model_w % 16, model_h % 16), (0, 0))
+            self.assertTrue(256 <= model_w <= 1100 and 256 <= model_h <= 1100)
+
+
+# As sd-cli prints them.
+INTEGRATED = ('ggml_vulkan: Found 1 Vulkan devices:\n'
+              'ggml_vulkan: 0 = Intel(R) UHD Graphics (Intel) | uma: 1 | fp16: 1 | bf16: 0\n'
+              'Vulkan0\tIntel(R) UHD Graphics\nCPU\tIntel(R) Core(TM) i5\n')
+BOTH = ('ggml_vulkan: 0 = AMD Radeon Graphics (RADV RENOIR) (radv) | uma: 1 | fp16: 1\n'
+        'ggml_vulkan: 1 = NVIDIA GeForce RTX 3050 Laptop GPU (NVIDIA) | uma: 0 | fp16: 1\n'
+        'Vulkan0\tAMD Radeon Graphics (RADV RENOIR)\nVulkan1\tNVIDIA GeForce RTX 3050 Laptop GPU\nCPU\tAMD\n')
+CARD = 'ggml_vulkan: 0 = NVIDIA (NVIDIA) | uma: 0 | fp16: 1\nVulkan0\tNVIDIA\nCPU\tAMD\n'
+NOTHING = 'CPU\tIntel(R) Core(TM) i5\n'
+
+
+class Devices(unittest.TestCase):
+    def test_what_there_is(self):
+        self.assertEqual(fe.read_devices(INTEGRATED), ('integrated', 'Vulkan0'))
+        self.assertEqual(fe.read_devices(BOTH), ('card', 'Vulkan1'))        # never the one of the processor
+        self.assertEqual(fe.read_devices(CARD), ('card', ''))
+        self.assertEqual(fe.read_devices(NOTHING), ('processor', 'cpu'))
+
+    def test_the_processor_is_the_last_resort(self):
+        self.assertEqual([options[1] for options in fe.device_options(fe.read_devices(INTEGRATED))],
+                         ['te=cpu,vae=cpu,diffusion=Vulkan0', 'cpu'])
+        self.assertEqual(len(fe.device_options(fe.read_devices(BOTH))), 1)
+        self.assertNotIn('--offload-to-cpu', sum(fe.device_options(fe.read_devices(INTEGRATED)), []))
+
+
 class Prompts(unittest.TestCase):
+    def test_the_panel_has_the_same_smiles(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..',
+                            'app', 'display', 'gimpaismile.c')
+        with open(path, encoding='utf-8') as f:
+            panel = re.findall(r'^  \{ "(\w+)", +"(\w+)", +N_', f.read(), re.M)
+        self.assertEqual(panel, [(who, how) for who, smiles in fe.SMILES.items() for how in smiles])
+
     def test_all_styles_and_amounts(self):
         for model in fe.MODELS:
             self.assertEqual(list(fe.MODELS[model].amounts), ['little', 'medium', 'lot'])
@@ -115,6 +164,51 @@ class Engine(unittest.TestCase):
         os.makedirs(os.path.dirname(exe), exist_ok=True)
         with open(exe, 'w') as f:
             f.write(FAKE)
+
+    def devices(self, text):
+        with open(os.path.join(self.own, 'fill-engine', 'bin', 'devices'), 'w') as f:
+            f.write(text)
+        fe._computer.clear()
+
+    def args(self):
+        with open(os.path.join(self.own, 'fill-engine', 'bin', 'args.json')) as f:
+            return json.load(f)
+
+    @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
+    def test_without_a_card(self):
+        self.install('flux')
+        slow = os.path.join(self.own, fe.SLOW_FILE)
+        for text, backend, is_slow in ((INTEGRATED, 'te=cpu,vae=cpu,diffusion=Vulkan0', True),
+                                       (NOTHING, 'cpu', True), (BOTH, 'Vulkan1', False)):
+            self.devices(text)
+            seen = []
+            fe.Filler(self.own).smile('p.png', (512, 512), 'animal', 'big', 7, self.own, seen.append)
+            args = self.args()
+            self.assertEqual(args[args.index('--backend') + 1], backend)
+            self.assertEqual((fe.is_slow(self.own), os.path.exists(slow)), (is_slow, is_slow))
+            self.assertEqual(seen[-4:], [0.25, 0.5, 0.75, 1.0])
+        self.assertEqual(fe.area_for('flux', (), True), fe.SLOW_AREA)
+
+    def test_no_libraries_of_the_package(self):
+        package = {'APPDIR': '/tmp/.mount_x', 'LD_PRELOAD': '/tmp/.mount_x/usr/lib/libwayland-client.so.0',
+                   'LD_LIBRARY_PATH': '/tmp/.mount_x/usr/lib' + os.pathsep + '/opt/own'}
+        with mock.patch.dict(os.environ, package):
+            env = qe.library_env('/engine')
+        self.assertNotIn('LD_PRELOAD', env)
+        self.assertEqual(env['LD_LIBRARY_PATH'], '/engine' + os.pathsep + '/opt/own')
+        with mock.patch.dict(os.environ, {'LD_PRELOAD': 'mine.so', 'LD_LIBRARY_PATH': ''}):
+            os.environ.pop('APPDIR', None)
+            env = qe.library_env('/engine')
+        self.assertEqual((env['LD_PRELOAD'], env['LD_LIBRARY_PATH']), ('mine.so', '/engine'))
+
+    @unittest.skipIf(qe.WINDOWS, 'the stand-in is a script')
+    def test_too_weak_graphics_go_on_with_the_processor(self):
+        self.install('flux')
+        self.devices(INTEGRATED)
+        results = fe.Filler(self.own).run('flux', 'p.png', 'm.png', (512, 512), 'weak', 2, 7, self.own)
+        self.assertEqual(len(results), 2)
+        args = self.args()
+        self.assertEqual(args[args.index('--backend') + 1], 'cpu')
 
     def test_missing_then_installed(self):
         for model in fe.MODELS:

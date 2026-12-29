@@ -30,8 +30,8 @@ msgstr ""
 #: build/windows/installer/lang/setup.isl.xml.in:13
 #: build/windows/installer/lang/setup.isl.xml.in:16
 msgid ""
-"This version of GIMP requires Windows 10, or a newer version of Windows."
-msgstr "Aquesta versió del GIMP requereix Windows 10 o superior."
+"This version of GIMPCraft requires Windows 10, or a newer version of Windows."
+msgstr "Aquesta versió del GIMPCraft requereix Windows 10 o superior."
 
 #: build/windows/installer/lang/setup.isl.xml.in:23
 msgid "Development version"
@@ -39,21 +39,21 @@ msgstr "Versió de desenvolupament"
 
 #: build/windows/installer/lang/setup.isl.xml.in:28
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you"
 " encounter any problems, first verify that they haven't already been fixed "
-"in GIT before you contact the developers or report it in GIMP "
+"in GIT before you contact the developers or report it in GIMPCraft "
 "gitlab:%n_https://gitlab.gnome.org/GNOME/gimp/issues%n%nDo you wish to "
 "continue with installation anyway?"
 msgstr ""
-"Aquesta és una versió de desenvolupament del GIMP, podria ser que algunes "
+"Aquesta és una versió de desenvolupament del GIMPCraft, podria ser que algunes "
 "funcions no estiguin finalitzades o siguin inestables. %n Aquesta versió del"
-" GIMP no està pensada per al treball diari, ja que pot ser inestable i "
+" GIMPCraft no està pensada per al treball diari, ja que pot ser inestable i "
 "podríeu perdre el vostre projecte.%n Si teniu cap problema, comproveu primer"
 " que no s'hagi arreglat al GIT abans de contactar amb els desenvolupadors o "
 "informar en el gitlab:%n_https://gitlab.gnome.org/GNOME/gimp/issues%n%n del "
-"GIMP. Tot i això, voleu continuar amb la instal·lació?"
+"GIMPCraft. Tot i això, voleu continuar amb la instal·lació?"
 
 #: build/windows/installer/lang/setup.isl.xml.in:31
 #: build/windows/installer/lang/setup.isl.xml.in:54
@@ -66,9 +66,9 @@ msgstr "Surt"
 
 #: build/windows/installer/lang/setup.isl.xml.in:44
 msgid ""
-"This version of GIMP requires a processor that supports SSE instructions."
+"This version of GIMPCraft requires a processor that supports SSE instructions."
 msgstr ""
-"Aquesta versió del GIMP requereix un processador que suporti instruccions "
+"Aquesta versió del GIMPCraft requereix un processador que suporti instruccions "
 "SSE."
 
 #: build/windows/installer/lang/setup.isl.xml.in:48
@@ -78,13 +78,13 @@ msgstr "Hi ha un problema en la configuració de pantalla"
 #: build/windows/installer/lang/setup.isl.xml.in:51
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "L'instal·lador ha detectat que el Windows no s'està executant en mode de "
 "visualització de 32 bits per píxel. Això pot causar problemes d'estabilitat "
-"amb el GIMP, per la qual cosa es recomana canviar la profunditat de color de"
+"amb el GIMPCraft, per la qual cosa es recomana canviar la profunditat de color de"
 " pantalla a 32 BPP abans de continuar."
 
 #: build/windows/installer/lang/setup.isl.xml.in:57
@@ -93,11 +93,11 @@ msgstr "S&urt"
 
 #: build/windows/installer/lang/setup.isl.xml.in:61
 msgid ""
-"GIMP is now ready to be installed. Click the Install now button to install "
+"GIMPCraft is now ready to be installed. Click the Install now button to install "
 "using the default settings, or click the Customize button if you'd like to "
 "have more control over what gets installed."
 msgstr ""
-"El GIMP ja està llest per a ser instal·lat. Cliqueu en el botó Instal·la per"
+"El GIMPCraft ja està llest per a ser instal·lat. Cliqueu en el botó Instal·la per"
 " a instal·lar usant els paràmetres per defecte o cliqueu el botó "
 "Personalitza si us agrada un major control sobre què voleu instal·lar."
 
@@ -126,29 +126,29 @@ msgid "Description"
 msgstr "Descripció"
 
 #: build/windows/installer/lang/setup.isl.xml.in:89
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:93
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP i tots els connectors per defecte"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft i tots els connectors per defecte"
 
 #: build/windows/installer/lang/setup.isl.xml.in:97
 msgid "Run-time libraries"
 msgstr "Biblioteques d'execució"
 
 #: build/windows/installer/lang/setup.isl.xml.in:101
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
 msgstr ""
-"Biblioteques d'execució usades pel GIMP, inclòs l'entorn d'execució GTK+"
+"Biblioteques d'execució usades pel GIMPCraft, inclòs l'entorn d'execució GTK+"
 
 #: build/windows/installer/lang/setup.isl.xml.in:105
 msgid "Debug symbols"
 msgstr "Símbols de depuració"
 
 #: build/windows/installer/lang/setup.isl.xml.in:109
-msgid "Include information to help with debugging GIMP"
-msgstr "Inclou informació per a ajudar a depurar el GIMP"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Inclou informació per a ajudar a depurar el GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:113
 #: build/windows/installer/lang/setup.isl.xml.in:117
@@ -160,9 +160,9 @@ msgid "Python scripting"
 msgstr "Python scripting"
 
 #: build/windows/installer/lang/setup.isl.xml.in:125
-msgid "Allows you to use GIMP plugins written in Python scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
 msgstr ""
-"Us permet usar els connectors del GIMP escrits en llenguatge script de "
+"Us permet usar els connectors del GIMPCraft escrits en llenguatge script de "
 "Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:129
@@ -170,9 +170,9 @@ msgid "Lua scripting"
 msgstr "Script de Lua"
 
 #: build/windows/installer/lang/setup.isl.xml.in:133
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
 msgstr ""
-"Us permet usar els connectors del GIMP escrits en llenguatge script de Lua."
+"Us permet usar els connectors del GIMPCraft escrits en llenguatge script de Lua."
 
 #: build/windows/installer/lang/setup.isl.xml.in:137
 msgid "MyPaint brushes"
@@ -187,8 +187,8 @@ msgid "PostScript support"
 msgstr "Suport PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:149
-msgid "Allow GIMP to load PostScript files"
-msgstr " Permet al GIMP carregar fitxers PostScript"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr " Permet al GIMPCraft carregar fitxers PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:153
 msgid "Support for 32-bit plug-ins"
@@ -215,17 +215,17 @@ msgid "Create a &Quick Launch icon"
 msgstr "Crea una icona d'accés &ràpid"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
-msgid "Remove previous GIMP version"
-msgstr "Elimina la versió prèvia del GIMP"
+msgid "Remove previous GIMPCraft version"
+msgstr "Elimina la versió prèvia del GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:179
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors"
-" loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors"
+" loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"S'ha produït un error en actualitzar l'entorn del GIMP en %1. Si teniu "
+"S'ha produït un error en actualitzar l'entorn del GIMPCraft en %1. Si teniu "
 "qualsevol en carregar els connectors, proveu de desinstal·lar i tornar a "
-"instal·lar el GIMP."
+"instal·lar el GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:183
 msgid "Error extracting temporary data."
@@ -247,13 +247,13 @@ msgid "There was an error updating %1."
 msgstr "S'ha produït un error en actualitzar %1."
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
-msgid "There was an error updating GIMP's configuration file %1."
+msgid "There was an error updating GIMPCraft's configuration file %1."
 msgstr ""
-"S'ha produït un error en actualitzar el fitxer %1 de configuració del GIMP."
+"S'ha produït un error en actualitzar el fitxer %1 de configuració del GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:204
-msgid "Edit with GIMP"
-msgstr "Edita amb el GIMP"
+msgid "Edit with GIMPCraft"
+msgstr "Edita amb el GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:209
 msgid "Select file associations"
@@ -264,15 +264,15 @@ msgid "Extensions:"
 msgstr "Extensions:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:217
-msgid "Select the file types you wish to associate with GIMP"
-msgstr "Seleccioneu els tipus de fitxers que voleu associar amb el GIMP"
+msgid "Select the file types you wish to associate with GIMPCraft"
+msgstr "Seleccioneu els tipus de fitxers que voleu associar amb el GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"This will make selected files open in GIMP when you double-click them in "
+"This will make selected files open in GIMPCraft when you double-click them in "
 "Explorer."
 msgstr ""
-"Això farà que els tipus de fitxers seleccionats s'obrin amb el GIMP quan feu"
+"Això farà que els tipus de fitxers seleccionats s'obrin amb el GIMPCraft quan feu"
 " doble clic sobre ells en l'explorador."
 
 #: build/windows/installer/lang/setup.isl.xml.in:225
@@ -288,49 +288,49 @@ msgid "Select &Unused"
 msgstr "Selecciona els no &usats"
 
 #: build/windows/installer/lang/setup.isl.xml.in:238
-msgid "File types to associate with GIMP:"
-msgstr "Tipus de fitxer a associar amb el GIMP:"
+msgid "File types to associate with GIMPCraft:"
+msgstr "Tipus de fitxer a associar amb el GIMPCraft:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:242
-msgid "Removing previous version of GIMP:"
-msgstr "S'està eliminant la versió anterior del GIMP:"
+msgid "Removing previous version of GIMPCraft:"
+msgstr "S'està eliminant la versió anterior del GIMPCraft:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:246
 msgid ""
-"GIMP %1 cannot be installed over your currently installed GIMP version, and "
+"GIMPCraft %1 cannot be installed over your currently installed GIMPCraft version, and "
 "the automatic uninstall of old version has failed.%n%nPlease remove the "
-"previous version of GIMP yourself before installing this version in %2, or "
+"previous version of GIMPCraft yourself before installing this version in %2, or "
 "choose a Custom install, and select a different installation folder.%n%nThe "
 "Setup will now exit."
 msgstr ""
-" El GIMP %1 no es pot instal·lar sobre la versió del GIMP instal·lada "
+" El GIMPCraft %1 no es pot instal·lar sobre la versió del GIMPCraft instal·lada "
 "actualment, i la desinstal·lació automàtica de la versió antiga ha "
-"fallat.%n%nElimineu la versió prèvia del GIMP abans d'instal·lar aquesta "
+"fallat.%n%nElimineu la versió prèvia del GIMPCraft abans d'instal·lar aquesta "
 "versió en %2, o escolliu Instal·lació personalitzada, i seleccioneu una "
 "carpeta d'instal·lació diferent.%n%nL'instal·lador es tancarà ara."
 
 #: build/windows/installer/lang/setup.isl.xml.in:250
 msgid ""
-"GIMP %1 cannot be installed over your currently installed GIMP version, and "
+"GIMPCraft %1 cannot be installed over your currently installed GIMPCraft version, and "
 "Setup couldn't determine how to remove the old version "
-"automatically.%n%nPlease remove the previous version of GIMP and any add-ons"
+"automatically.%n%nPlease remove the previous version of GIMPCraft and any add-ons"
 " yourself before installing this version in %2, or choose a Custom install, "
 "and select a different installation folder.%n%nThe Setup will now exit."
 msgstr ""
-"El GIMP %1 no es pot instal·lar sobre la versió del GIMP instal·lada "
+"El GIMPCraft %1 no es pot instal·lar sobre la versió del GIMPCraft instal·lada "
 "actualment, i l'instal·lador no pot determinar com eliminar "
-"automàticament.%n%nElimineu la versió prèvia del GIMP i qualsevol connector "
+"automàticament.%n%nElimineu la versió prèvia del GIMPCraft i qualsevol connector "
 "abans d'instal·lar aquesta versió en %2, o escolliu Instal·lació "
 "personalitzada, i seleccioneu una carpeta d'instal·lació "
 "diferent.%n%nL'instal·lador es tancarà ara."
 
 #: build/windows/installer/lang/setup.isl.xml.in:254
 msgid ""
-"Previous GIMP version was removed successfully, but Windows has to be "
+"Previous GIMPCraft version was removed successfully, but Windows has to be "
 "restarted before the Setup can continue.%n%nAfter restarting your computer, "
 "Setup will continue next time an administrator logs in."
 msgstr ""
-"La versió prèvia del GIMP s'ha eliminat satisfactòriament, però cal "
+"La versió prèvia del GIMPCraft s'ha eliminat satisfactòriament, però cal "
 "reiniciar Windows abans que l'instal·lador pugui continuar.%n%nDesprés de "
 "reiniciar l'ordinador, l'instal·lador continuarà un cop un administrador "
 "obri sessió."
@@ -344,8 +344,8 @@ msgid "Cleaning up old files..."
 msgstr "S'estan netejant els fitxers antics..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:268
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Recordeu: El GIMP és programari lliure.%n%nVisiteu"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Recordeu: El GIMPCraft és programari lliure.%n%nVisiteu"
 
 #: build/windows/installer/lang/setup.isl.xml.in:272
 msgid "for free updates."
@@ -356,24 +356,24 @@ msgid "Setting up file associations..."
 msgstr "S'estan configurant les associacions de fitxer..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:279
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "S'està configurant l'entorn per l'extensió Python del GIMP..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "S'està configurant l'entorn per l'extensió Python del GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:282
 msgid "Setting up MyPaint brushes..."
 msgstr "S'estan configurant els pinzells del MyPaint..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:285
-msgid "Setting up GIMP environment..."
-msgstr "S'està configurant l'entorn del GIMP..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "S'està configurant l'entorn del GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:288
-msgid "Setting up GIMP configuration for 32-bit plug-in support..."
-msgstr "S'està configurant el GIMP pel suport de connectors de 32-bits..."
+msgid "Setting up GIMPCraft configuration for 32-bit plug-in support..."
+msgstr "S'està configurant el GIMPCraft pel suport de connectors de 32-bits..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:293
-msgid "Launch GIMP"
-msgstr "Inicia el GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Inicia el GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:298
 msgid "Removing add-on"
@@ -385,9 +385,9 @@ msgstr "S'ha produït un error intern (%1)."
 
 #: build/windows/installer/lang/setup.isl.xml.in:307
 msgid ""
-"GIMP does not appear to be installed in the selected directory. Continue "
+"GIMPCraft does not appear to be installed in the selected directory. Continue "
 "anyway?"
 msgstr ""
-"El GIMP no sembla instal·lar-se en el directori seleccionat. Voleu continuar"
+"El GIMPCraft no sembla instal·lar-se en el directori seleccionat. Voleu continuar"
 " de totes maneres?"
 

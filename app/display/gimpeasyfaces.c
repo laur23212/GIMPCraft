@@ -47,6 +47,7 @@
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
 
+#include "gimpaismile.h"
 #include "gimpeasyfaces.h"
 #include "gimpeasywidgets.h"
 
@@ -92,6 +93,7 @@ typedef struct
   GtkWidget     *box;
   GtkWidget     *status;
   GtkWidget     *content;
+  GtkWidget     *smile;       /*  drawn by the AI, also for animals      */
   GtkWidget     *chooser;
   GList         *buttons;
   GtkWidget     *controls;    /*  moves below the effect that is changed */
@@ -707,12 +709,15 @@ easy_faces_load (gpointer data)
 
   gtk_widget_set_visible (faces->content, n > 0);
   gtk_widget_set_visible (faces->status, n == 0);
+  gimp_ai_smile_set_faces (faces->smile, n > 0);
+  gtk_widget_show (faces->smile);
 
   if (n == 0)
     gtk_label_set_text (GTK_LABEL (faces->status),
                         gimp_face_finder_is_available () ?
-                        _("No face was found in this photo. It works best with "
-                          "faces that look at the camera and are not too small.") :
+                        _("No face of a person was found in this photo. It works "
+                          "best with people who look at the camera and are not "
+                          "too small.") :
                         _("Faces can not be found on this computer, a part of "
                           "GIMPCraft is missing."));
 
@@ -778,6 +783,7 @@ easy_faces_set_image (EasyFaces *faces,
       gtk_label_set_text (GTK_LABEL (faces->status), _("Looking for faces…"));
       gtk_widget_show (faces->status);
       gtk_widget_hide (faces->content);
+      gtk_widget_hide (faces->smile);
     }
 }
 
@@ -1036,6 +1042,10 @@ gimp_easy_faces_new (GimpContext *context)
   g_signal_connect (faces->strength_adj, "value-changed",
                     G_CALLBACK (easy_faces_strength_changed),
                     faces);
+
+  faces->smile = gimp_ai_smile_new (context);
+  gtk_box_pack_start (GTK_BOX (faces->box), faces->smile, FALSE, FALSE, 6);
+  gtk_widget_hide (faces->smile);
 
   gtk_widget_show_all (faces->content);
   gtk_widget_hide (faces->content);

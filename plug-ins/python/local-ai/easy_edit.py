@@ -13,16 +13,17 @@
 
 """Easy edit: the words, pictures and colors of an open design, without having to know what a layer is.
 
-exports: PROC_NAME, HUE_PROC_NAME, create_procedure, Window, run_after, texts, frames, Picture, Colors, set_text
+exports: written, put_several, PROC_NAME, HUE_PROC_NAME, create_procedure, Window, run_after, texts, frames, Picture, Colors, set_text
 used_by: local-ai.py, create_ai.py, templates.py, test-easy-edit.py
-rules:   it changes the layers that are there and never builds the design again, so what a professional did to
-         them in the meantime stays. Every change is one step for Undo. No step may lose words.
+rules:   it changes the layers that are there, so what a professional did to them in the meantime stays. Only
+         design_again.py builds the design again, when somebody adds or removes a part of it. Every change is one step for Undo. No step may lose words.
 agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
 """
 
 import base64
 import json
 import os
+import re
 
 import gi
 gi.require_version('Gimp', '3.0')
@@ -30,7 +31,9 @@ gi.require_version('Gegl', '0.4')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Babl, GdkPixbuf, Gegl, Gimp, GLib, GObject
 
+import design_again
 import design_builder
+import design_extras
 import design_page
 import picture_window
 from design_page import strongest, turned
@@ -44,7 +47,7 @@ HUE_PROC_NAME = 'python-fu-hue'
 KEEP = Gimp.PARASITE_PERSISTENT | Gimp.PARASITE_UNDOABLE
 HUE = 'gegl:hue-chroma'
 TINT = 'gimp:gradient-map'
-PAD = 216               # the picture that can be moved
+PAD = 176               # the picture that can be moved
 
 
 def _all(layers):
@@ -98,6 +101,19 @@ def text_of(layer):
     return text
 
 
+def written(layer):
+    """What somebody wrote. Where the lines end in the picture is up to the design."""
+    text = text_of(layer) or ''
+    note = _note(layer, design_builder.TEXT)
+    if not note:
+        return text
+    if not layer.get_visible():
+        return ''
+    if ' '.join((note.get('written') or '').split()) == ' '.join(text.split()):
+        return note['written']
+    return text if note.get('name') in ('Details', 'Programme') else ' '.join(text.split())
+
+
 class _Measure:
     measure = staticmethod(design_builder.measure)
 
@@ -115,8 +131,12 @@ def set_text(layer, text):
     """Other words, in the place of the old ones: smaller when they are longer, but never cut off"""
     image, note = layer.get_image(), _note(layer, design_builder.TEXT)
     with _Step(image):
+        if note:
+            note['written'] = text
         if not text.strip():
             layer.set_visible(False)                # an empty text layer would have no place
+            if note:
+                design_builder.write_note(layer, design_builder.TEXT, note)
             return
         layer.set_visible(True)
         if not note:                                # not from a template
@@ -139,14 +159,31 @@ def set_text(layer, text):
         if 'room' in note:                          # a card or a picture can be next, too
             foot = min(foot, top + note['room'] * scale - 0.27 * size)
         most = max(foot - top, old)
-        made = design_page.Text(_Measure, text, font, note['size'] * scale, limit, most, note['spacing'],
-                                0.3 if 'room' in note else 0.55, note['name'])
-        if ' '.join(' '.join(made.lines).split()) != ' '.join(text.split()):
-            made = design_page.Text(_Measure, text, font, note['size'] * scale, limit, 1e9, note['spacing'], 0.55, note['name'])
+        # Much smaller before it runs over what is below, wants_room() offers to arrange the page again then
+        for least in (0.3 if 'room' in note else 0.55, 0.3, 0.15):
+            made = design_page.Text(_Measure, text, font, note['size'] * scale, limit, most, note['spacing'], least, note['name'])
+            if ' '.join(' '.join(made.lines).split()) == ' '.join(text.split()):
+                break
+        else:                                       # never cut off
+            made = design_page.Text(_Measure, text, font, note['size'] * scale * 0.3, limit, 1e9, note['spacing'], 0.55, note['name'])
         _place(layer, '\n'.join(made.lines), font, made.size, made.spacing, note['align'],
                {'left': left, 'center': (left + right) / 2, 'right': right}[note['align']], top)
         note['now'] = made.size / scale
         layer.attach_parasite(Gimp.Parasite.new(design_builder.TEXT, KEEP, json.dumps(note).encode()))
+
+
+def wants_room(layer):
+    """Whether its words had to become small to fit, or left a gap: then the page is better arranged again"""
+    note = _note(layer, design_builder.TEXT) or {}
+    if 'size' not in note:
+        return None
+    if not layer.get_visible():
+        return 'gap' if note.get('written') == '' else None
+    lines, most = len(text_of(layer).splitlines()), note.get('lines', 0)
+    if note.get('now', note['size']) < 0.88 * note['size'] or (
+            note['name'] == 'Programme' and lines > max(most, len(note.get('written', '').splitlines()))):
+        return 'small'
+    return 'gap' if lines < most else None
 
 
 def _place(layer, text, font, size, spacing, align, x, top):
@@ -172,9 +209,18 @@ def grow_text(layer, factor):
 # ---- Pictures ---------------------------------------------------------------
 
 def frames(image):
-    """The frames of the Frame tool, from the top"""
+    """The frames of the Frame tool, as one reads them: line by line, from the left"""
     found = [layer for layer in _all(image.get_layers()) if layer.is_group() and layer.get_parasite(design_builder.FRAME)]
-    return sorted(found, key=lambda layer: layer.get_offsets()[2])
+    boxes = {layer.get_id(): Picture(layer).box for layer in found}
+    order = []
+    for layer in sorted(found, key=lambda layer: boxes[layer.get_id()][1]):
+        _x, y, _w, h = boxes[layer.get_id()]
+        # In the same line if its middle is beside the first one of that line
+        if order and y + h / 2 < boxes[order[-1][0].get_id()][1] + boxes[order[-1][0].get_id()][3]:
+            order[-1].append(layer)
+        else:
+            order.append([layer])
+    return [layer for line in order for layer in sorted(line, key=lambda layer: boxes[layer.get_id()][0])]
 
 
 class Picture:
@@ -206,8 +252,9 @@ class Picture:
 
     @property
     def layer(self):
-        """None if it is empty"""
-        return next((layer for layer in self.frame.get_children() if layer.get_name() != _("Empty Frame")), None)
+        """None if it is empty. The second empty one is called "Empty Frame #1", and the templates were made in English"""
+        return next((layer for layer in self.frame.get_children()
+                     if not layer.get_name().startswith((_("Empty Frame"), "Empty Frame"))), None)
 
     def place(self):
         """(how much larger than needed, the point in the middle of the frame as parts of the picture)"""
@@ -227,15 +274,40 @@ class Picture:
             layer.set_offsets(*self._spot(layer.get_width(), layer.get_height(), across, down))
 
     def put(self, path, name=None):
-        """Another picture"""
+        """Another picture. If there are faces in it they are in the middle, and those of portraits are equally large"""
         self._keep_nothing()
         self.source = design_builder.load_picture(path)
-        self._fill(1.0, 0.5, 0.4, path, name)
+        with _Step(self.image):
+            self._fill(1.0, 0.5, 0.4, path, name)
+            found = design_builder.faces(self.layer)
+            if found:
+                _x, _y, w, h = self.box
+                width, height = self.layer.get_width(), self.layer.get_height()
+                person = (_note(self.frame, design_builder.PLACE) or {}).get('person') is not None
+                portrait = person or w * h < self.image.get_width() * self.image.get_height() / 6
+                sharp = max(1.0, 1.8 * self.source.get_width() / width)     # not larger than the photo allows
+                zoom, across, down = design_builder.framing(found, width, height, w, h, portrait, min(2.6, sharp))
+                if zoom > 1.02:
+                    self._fill(zoom, across, down, path, name)
+                else:
+                    self.move(across, down)
+
+    def adopt(self, layer, zoom, across, down):
+        """The picture of another frame, as it was in there"""
+        # The empty one stays until _fill() is ready: without it the mask would be cut to where the picture was before
+        self.image.insert_layer(layer, self.frame, 0)
+        self._load(layer)
+        self._fill(zoom, across, down)
 
     def zoom(self, zoom):
         """1 just covers the frame"""
         layer = self.layer
         _old, across, down = self.place()
+        self._load(layer)
+        self._fill(max(1.0, zoom), across, down)
+
+    def _load(self, layer):
+        """The file of the picture, or its pixels if the file is not known"""
         if self.source is None and self.kept is None:
             original = layer.get_parasite(design_builder.ORIGINAL)
             if original:
@@ -253,7 +325,6 @@ class Picture:
                 self.kept = Gimp.Image.new(layer.get_width(), layer.get_height(), self.image.get_base_type())
                 self.kept.undo_disable()
                 self.kept.insert_layer(Gimp.Layer.new_from_drawable(layer, self.kept), None, 0)
-        self._fill(max(1.0, zoom), across, down)
 
     def _fill(self, zoom, across, down, path=None, name=None):
         _x, _y, w, h = self.box
@@ -289,6 +360,25 @@ class Picture:
         self.source = self.kept = None
 
     close = _keep_nothing
+
+
+def put_several(image, paths):
+    """The empty places first, then the others from the beginning"""
+    places = [Picture(frame) for frame in frames(image)]
+    places.sort(key=lambda picture: picture.layer is not None)
+    broken = []
+    with _Step(image):
+        for picture, path in zip(places, paths):
+            try:
+                picture.put(path)
+            except (GLib.Error, OSError):           # the others can still be used
+                broken.append(os.path.basename(path))
+            finally:
+                picture.close()
+    if broken:
+        raise RuntimeError(_("“%s” cannot be opened as a picture.") % ', '.join(broken))
+    if len(paths) > len(places):
+        raise RuntimeError(_("There are only %d places. Add a place first, then the other pictures.") % len(places))
 
 
 # ---- Colors -----------------------------------------------------------------
@@ -336,8 +426,8 @@ class _Shape:
             new.set_fill_color(Gegl.Color.new(colors['fill']))
         if 'stroke' in colors:
             new.set_stroke_color(Gegl.Color.new(colors['stroke']))
-        new.refresh()                               # without it the old color stays on the page
         self.image.insert_layer(new, old.get_parent(), self.image.get_item_position(old))
+        new.refresh()                               # without it the old color stays on the page
         self.image.remove_layer(old)
         new.set_name(name)                          # it was taken until now
         self.image.set_selected_layers([new if layer.get_id() == old.get_id() else layer for layer in selected])
@@ -371,6 +461,8 @@ class Colors:
     def __init__(self, image):
         self.image, self.places, self.pictures = image, [], []
         inside = set()
+        for layer in design_extras.codes(image) + design_extras.logos(image):       # a phone could not read it in other colors
+            inside |= {child.get_id() for child in _all([layer])}
         for frame in frames(image):
             inside |= {layer.get_id() for layer in _all(frame.get_children())}
             tint = next((item for item in frame.get_filters() if item.get_operation_name() == TINT), None)
@@ -495,17 +587,27 @@ def wanted():
 
 
 class Window(window_parts.Parts):
+    stays_above = True                              # one looks at the picture while changing it
+
     def __init__(self, image, only_hue=False):
         super().__init__(HUE_PROC_NAME if only_hue else PROC_NAME)
         Gtk = self.Gtk
         self.image, self.only_hue = image, only_hue
         self.pictures, self.seen, self.waiting = [], None, {}
-        self.rows, self.chosen = {}, []             # {number of a layer: where it is in this window}
-        self.window = self._new_window(_("Hue") if only_hue else _("Easy Edit"), PROC_NAME, 380, 150 if only_hue else 720)
-        self.window.set_keep_above(True)            # one looks at the picture while changing it
+        self.rows, self.added, self.design = {}, {}, None   # rows: {number of a layer: where it is in this window}
+        self.chosen = [layer.get_id() for layer in image.get_selected_layers()]     # so that it begins at the top
+        self.window = self._new_window(_("Hue") if only_hue else _("Easy Edit"), PROC_NAME, 380, 150 if only_hue else 880)
+        self.window.set_keep_above(self.stays_above)
         self.window.connect('destroy', self._closed)
         page = self._box(spacing=8, margin=12)
         self.window.add(page)
+        if not only_hue:
+            more = self._label('', 'create-dim')
+            more.set_markup(_("Need another picture? %s") % '<a href="pictures">%s</a>' %
+                            GLib.markup_escape_text(_("Search free stock photos")))
+            more.set_track_visited_links(False)
+            more.connect('activate-link', lambda *_args: self._more_pictures() or True)
+            page.pack_start(more, False, False, 0)
         self.body = self._box(spacing=8)
         self.body.set_margin_end(14)                # the place of the scrollbar
         if only_hue:
@@ -533,8 +635,7 @@ class Window(window_parts.Parts):
 
     def _closed(self, _window):
         GLib.source_remove(self.watch)
-        for number in self.waiting.values():
-            GLib.source_remove(number)
+        self._finish_typing()
         for picture in self.pictures:
             picture.close()
 
@@ -554,15 +655,22 @@ class Window(window_parts.Parts):
             self.chosen = chosen
             row = next((self.rows[number] for number in chosen if number in self.rows), None)
             if row:
-                self._show_row(row)
+                self._show_row(row, not self.window.is_active())        # not under the hands of who works here
         return True
 
-    def _show_row(self, row):
+    def _settle(self, widget):
+        widget.queue_resize()
+        if isinstance(widget, self.Gtk.Container):
+            for child in widget.get_children():
+                self._settle(child)
+        return False
+
+    def _show_row(self, row, scroll=True):
         for other in self.rows.values():
             other.get_style_context().remove_class('create-here')
         row.get_style_context().add_class('create-here')
         found = row.translate_coordinates(self.body, 0, 0)
-        if found:
+        if found and scroll:
             self.scrolled.get_vadjustment().clamp_page(found[1], found[1] + row.get_allocated_height())
 
     def _select(self, layer):
@@ -570,7 +678,9 @@ class Window(window_parts.Parts):
         if self.image.is_valid() and layer.is_valid() and self.chosen != [layer.get_id()]:
             self.image.set_selected_layers([layer])
             self.chosen = [layer.get_id()]
-            self._show_row(self.rows[layer.get_id()])
+            # With the mouse one is there already: nothing may move under it, the next click would hit something else
+            event = self.Gtk.get_current_event()
+            self._show_row(self.rows[layer.get_id()], not event or event.type != self.Gdk.EventType.BUTTON_PRESS)
             Gimp.displays_flush()
         return False
 
@@ -587,15 +697,20 @@ class Window(window_parts.Parts):
         return False
 
     def _fill(self):
+        where = 0 if self.only_hue else self.scrolled.get_vadjustment().get_value()
         for child in self.body.get_children() + self.foot.get_children():
             child.destroy()
         for picture in self.pictures:
             picture.close()
-        self.pictures, self.rows = [], {}
+        self.pictures, self.rows, self.added = [], {}, {}
         self.colors = Colors(self.image)
         if not self.only_hue:
+            self.design = design_again.Design.of(self.image)
             self._fill_texts()
             self._fill_pictures()
+            self._fill_extras()
+            if self.design:
+                self._fill_page()
         self._fill_colors()
         import background_window                          # which needs this file too
         if not self.only_hue and background_window.find(self.image):
@@ -603,6 +718,11 @@ class Window(window_parts.Parts):
         self.body.show_all()
         self.foot.show_all()
         self.seen = self._state()
+        # A field asks for another height until its lines are known. If that were corrected at the first key,
+        # everything below would move under the mouse
+        GLib.timeout_add(30, self._settle, self.body)
+        if where:                                   # one goes on where one was, once the parts have their size
+            GLib.timeout_add(90, lambda: self.scrolled.get_vadjustment().set_value(where))
 
     def _heading(self, text, place=None):
         (place or self.body).pack_start(self._label(text, 'create-heading', margin_top=6), False, False, 0)
@@ -617,8 +737,10 @@ class Window(window_parts.Parts):
             action(*values)
         except (GLib.Error, OSError, RuntimeError) as error:
             Gimp.message(str(error))
-        if page:
-            page.set_cursor(None)
+        finally:
+            Gimp.progress_end()                     # some files are converted first, which leaves its bar there
+            if page:
+                page.set_cursor(None)
         self.seen = self._state()
 
     def _background(self):
@@ -630,73 +752,217 @@ class Window(window_parts.Parts):
         if self.image.is_valid():
             self._fill()
 
+    def _more_pictures(self):
+        """It asks where the picture should go"""
+        window = picture_window.Window(self.image, self.window)
+        window.Gtk.main()                           # until that one is closed
+        if self.image.is_valid():
+            self._fill()
+
     # Words
 
+    def _name_of(self, name):
+        return {'Kicker': _("Line above the title"), 'Subtitle': _("Line below the title")}.get(name) or _(name)
+
     def _fill_texts(self):
-        found = texts(self.image)
-        if not found:
+        found = [layer for layer in texts(self.image) if (_note(layer, design_builder.TEXT) or {}).get('person') is None]
+        if not found and not self.design:
             return
+        if self.design:                             # in the order of a form: when, where, details
+            order = [field[0] for field in design_page.FIELDS]
+            names = {layer.get_id(): (_note(layer, design_builder.TEXT) or {}).get('name', '').lower() for layer in found}
+            found.sort(key=lambda layer: order.index(names[layer.get_id()]) if names[layer.get_id()] in order else len(order))
         self._heading(_("Words"))
         for layer in found:
             row = self.rows[layer.get_id()] = self._text_row(layer)
             self.body.pack_start(row, False, False, 0)
+        if self.design:
+            there = {(_note(layer, design_builder.TEXT) or {}).get('name') for layer in found}
+            missing = [field for field in self.design.missing if field.capitalize() not in there]
+            if missing:
+                more = self.Gtk.MenuButton(label=_("+ Add a text"), halign=self.Gtk.Align.START)
+                popover, inside = self.Gtk.Popover.new(more), self._box(spacing=2, margin=8)
+                for field in missing:
+                    inside.pack_start(self._button(self._name_of(field.capitalize()), lambda field=field: self._again(
+                        self.design.add_field, field, _("Write here"))), False, False, 0)
+                inside.show_all()
+                popover.add(inside)
+                more.set_popover(popover)
+                self.body.pack_start(more, False, False, 0)
 
-    def _text_row(self, layer):
+    def _text_row(self, layer, small=False):
+        """small: one of many, without the buttons for its size"""
         Gtk = self.Gtk
         note = _note(layer, design_builder.TEXT) or {}
         row = self._box(spacing=2)
         line = self._box(False, 4)
-        name = {'Kicker': _("Line above the title"), 'Subtitle': _("Line below the title")}.get(
-            note.get('name')) or (_(note['name']) if note.get('name') else layer.get_name())
+        name = self._name_of(note['name']) if note.get('name') else layer.get_name()
         line.pack_start(self._label(name, 'create-dim', False, ellipsize=3), True, True, 0)
-        for sign, tip, factor in (('A−', _("Smaller"), 1 / 1.08), ('A+', _("Larger"), 1.08)):
+        room = self._button('', lambda: self._again(self.design.arrange), no_show_all=True)
+        line.pack_start(room, False, False, 0)
+
+        def offer():
+            wish = wants_room(layer) if self.design and layer.is_valid() else None
+            room.set_visible(bool(wish))
+            (room.get_style_context().add_class if wish == 'small' else
+             room.get_style_context().remove_class)('suggested-action')
+            room.set_label(_("Close the gap") if wish == 'gap' else _("Make room"))
+            room.set_tooltip_text(_("The page is arranged again, now that there are fewer words.") if wish == 'gap' else
+                                  _("The words became small to fit. The page is arranged again, so that they are larger."))
+        for sign, tip, factor in (('A−', _("Smaller"), 1 / 1.08), ('A+', _("Larger"), 1.08)) if not small else ():
             button = Gtk.Button(label=sign, relief=Gtk.ReliefStyle.NONE, tooltip_text=tip)
             button.connect('clicked', lambda _button, factor=factor: self._do(grow_text, layer, factor))
             line.pack_start(button, False, False, 0)
         row.pack_start(line, False, False, 0)
-        shown = text_of(layer) if layer.get_visible() else ''
-        lines = note.get('name') == 'Details' or not note
-        if not lines:
-            shown = ' '.join(shown.split())         # where the lines end is up to the design
         view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, left_margin=6, right_margin=6,
                             top_margin=5, bottom_margin=5)
         view.get_accessible().set_name(name)
         buffer = view.get_buffer()
-        buffer.set_text(shown)
+        buffer.set_text(written(layer))
         frame = Gtk.Frame()
         frame.add(view)
         row.pack_start(frame, False, False, 0)
 
         def later():
             self.waiting.pop(layer.get_id(), None)
-            self._do(set_text, layer, buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False))
+            if layer.is_valid():
+                self._do(set_text, layer, buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False))
+                offer()
             return False
 
         def typed(_buffer):
             if layer.get_id() in self.waiting:
-                GLib.source_remove(self.waiting[layer.get_id()])
-            self.waiting[layer.get_id()] = GLib.timeout_add(250, later)
+                GLib.source_remove(self.waiting[layer.get_id()][0])
+            self.waiting[layer.get_id()] = GLib.timeout_add(250, later), later
         buffer.connect('changed', typed)
+        offer()
         view.connect('focus-in-event', lambda *_args: self._select(layer))
         return row
 
-    # Pictures
+    def _finish_typing(self):
+        for number, later in list(self.waiting.values()):
+            GLib.source_remove(number)
+            later()
+
+    # More and less
+
+    def _again(self, action, *values, show=None):
+        """The page is arranged again. show: what was added, a key of self.added"""
+        self._finish_typing()
+        if self.image.is_valid():
+            # It is read again, because words may have changed since the window did
+            self.design = design_again.Design.of(self.image) or self.design
+            self._do(getattr(self.design, action.__name__), *values)
+            self._fill()
+            if show in self.added:
+                GLib.timeout_add(150, lambda: self._show_row(self.added[show]) if show in self.added else None)
+
+    def _small_button(self, sign, tip, action):
+        button = self.Gtk.Button(label=sign, relief=self.Gtk.ReliefStyle.NONE, tooltip_text=tip)
+        button.get_accessible().set_name(tip)
+        button.connect('clicked', lambda _button: action())
+        return button
+
+    def _group_line(self, title, remove=None, up=None):
+        """The name of a person or a day, with what can be done with all of it"""
+        line = self._box(False, 2, margin_top=6)
+        line.pack_start(self._label(title, 'create-heading', False), True, True, 0)
+        if up:
+            line.pack_start(self._small_button('↑', _("Move one place forward"), up), False, False, 0)
+        if remove:
+            line.pack_start(self._small_button('✕', _("Remove"), remove), False, False, 0)
+        return line
+
+    # Pictures and people
 
     def _fill_pictures(self):
-        found = frames(self.image)
-        if not found:
+        found, design = frames(self.image), self.design
+        if not found and not (design and design.more_pictures):
             return
-        self._heading(_("Pictures") if len(found) > 1 else _("Picture"))
-        for frame in found:
+        first = design.first if design else None
+        numbers = {frame.get_id(): (_note(frame, design_builder.PLACE) or {}).get('number') for frame in found}
+        said = {}
+        for layer in texts(self.image):
+            note = _note(layer, design_builder.TEXT) or {}
+            if note.get('person') is not None:
+                said[note['name'], note['person']] = layer
+        if found and first != 0:
+            self._heading(_("Pictures") if len(found) > 1 and not first else _("Picture"))
+        several = self._button(_("Add several pictures at once…"), self._several)
+        if len(found) > 1:
+            if first == 0:
+                self._heading(_("People"))
+            self.body.pack_start(several, False, False, 0)
+        for place, frame in enumerate(found):
             picture = Picture(frame)
             self.pictures.append(picture)
-            holder = self.rows[frame.get_id()] = self._box()
-            self._show_picture(holder, picture)
+            number = numbers[frame.get_id()]
+            person = number - first if design and first is not None and number is not None and number >= first else None
+            whole = self.rows[frame.get_id()] = self._box(spacing=4)
+            if person == 0 and first:
+                self._heading(_("People"))
+            if person is not None or (design and design.most > 1 and number is not None):
+                whole.pack_start(self._group_line(
+                    _("Person %d") % (person + 1) if person is not None else _("Picture %d") % (place + 1),
+                    (lambda number=number: self._again(self.design.remove_picture, number)) if design.less_pictures else None,
+                    (lambda number=number: self._again(self.design.swap, number, number - 1))
+                    if number > (first or 0) else None), False, False, 0)
+            holder = self._box()
+            self._show_picture(holder, picture, len(found) > 1)
+            whole.pack_start(holder, False, False, 0)
+            for name in ('Name', 'Role') if person is not None else ():
+                layer = said.get((name, person))
+                if layer:
+                    whole.pack_start(self._text_row(layer, True), False, False, 0)
+                    self.rows[layer.get_id()] = whole
+            if person is not None:
+                self.added['person', person] = whole
+            else:
+                self.added['picture', number] = whole
             if picture.layer:
-                self.rows[picture.layer.get_id()] = holder
-            self.body.pack_start(holder, False, False, 0)
+                self.rows[picture.layer.get_id()] = whole
+            self.body.pack_start(whole, False, False, 0)
+        if design and design.most > 1:
+            key = ('person', design.count - first) if first is not None else ('picture', design.count)
+            more = self._button(_("+ Add a person") if first is not None else _("+ Add a picture place"),
+                                lambda: self._again(self.design.add_picture, show=key))
+            more.set_sensitive(design.more_pictures)
+            more.set_tooltip_text(_("The page makes room for it.") if design.more_pictures else
+                                  _("This template has room for %d.") % (design.most - (first or 0)))
+            self.body.pack_start(more, False, False, 4)
+        if design and design.most_parts:
+            self._fill_plan(said)
 
-    def _show_picture(self, holder, picture):
+    def _fill_plan(self, said):
+        """What happens on each day or in each place"""
+        self._heading(_("Programme"))
+        for number in range(len(self.design.plan)):
+            whole = self.added['part', number] = self._box(spacing=4)
+            whole.pack_start(self._group_line(_("Day or place %d") % (number + 1), lambda number=number: self._again(
+                self.design.remove_part, number)), False, False, 0)
+            for name in design_again.PLAN:
+                layer = said.get((name, number))
+                if layer:
+                    whole.pack_start(self._text_row(layer, True), False, False, 0)
+                    self.rows[layer.get_id()] = whole
+            self.body.pack_start(whole, False, False, 0)
+        more = self._button(_("+ Add a day or a place"), lambda: self._again(
+            self.design.add_part, show=('part', len(self.design.plan) - 1)))
+        more.set_sensitive(self.design.more_parts)
+        more.set_tooltip_text(_("The page makes room for it.") if self.design.more_parts else
+                              _("This template has room for %d.") % self.design.most_parts)
+        self.body.pack_start(more, False, False, 4)
+
+    def _several(self):
+        """They fill the empty places first, in the order in which one reads"""
+        paths = self._choose_picture(_("Choose the pictures"), self.window, True)
+        if paths:
+            paths.sort(key=lambda path: [int(part) if part.isdigit() else part.casefold()
+                                         for part in re.split(r'(\d+)', os.path.basename(path))])
+            self._do(put_several, self.image, paths)
+            self._fill()
+
+    def _show_picture(self, holder, picture, many=False):
         for child in holder.get_children():
             child.destroy()
         line = self._box(False, 10)
@@ -706,13 +972,13 @@ class Window(window_parts.Parts):
             path = self._choose_picture(_("Choose a picture"), self.window)
             if path:
                 self._do(picture.put, path)
-                self._show_picture(holder, picture)
+                self._show_picture(holder, picture, many)
 
         def look():
             found = picture_window.choose(self.window)
             if found:
                 self._do(picture.put, *found)
-                self._show_picture(holder, picture)
+                self._show_picture(holder, picture, many)
         free = self._button(_("Free pictures…"), look)
         free.set_tooltip_text(_("Search for photos and museum art on the internet"))
         if picture.layer:
@@ -726,13 +992,78 @@ class Window(window_parts.Parts):
                 pad.refresh()
             box, _scale = self._slider(_("Zoom"), 1, 4, min(4, picture.place()[0]), zoomed)
             side.pack_start(box, False, False, 0)
-            side.pack_start(self._label(_("Drag the picture to move it."), 'create-dim', max_width_chars=16), False, False, 0)
         else:
+            if many:                                # which one it is
+                where = self.Gtk.Image.new_from_pixbuf(picture_window.spot(self.image, 'frame', picture.frame))
+                where.set_tooltip_text(_("The blue place on the page"))
+                line.pack_start(where, False, False, 0)
             side.pack_start(self._button(_("Add a picture…"), choose, True), False, False, 0)
             side.pack_start(free, False, False, 0)
         line.pack_start(side, True, True, 0)
         holder.pack_start(line, False, False, 0)
+        if picture.layer:                           # in one line, next to the picture it would have to wrap
+            holder.pack_start(self._label(_("Drag the picture to move it."), 'create-dim', False), False, False, 0)
         holder.show_all()
+
+    # QR code and logo
+
+    def _fill_extras(self):
+        self._heading(_("QR code and logo"))
+        problem = self._label('', 'create-dim')
+
+        def changed(action, *values):
+            try:
+                self._do(action, *values)
+            except ValueError:
+                problem.set_text(design_extras.too_long())
+                return
+            self._fill()
+        for layer in design_extras.codes(self.image) + design_extras.logos(self.image):
+            code = bool(layer.get_parasite(design_extras.CODE))
+            whole, line = self._box(spacing=2), self._box(False, 4)
+            line.pack_start(self._label(_("QR code") if code else _("Logo"), 'create-dim', False), True, True, 0)
+            for sign, tip, factor in (('−', _("Smaller"), 1 / 1.12), ('+', _("Larger"), 1.12)):
+                line.pack_start(self._small_button(sign, tip, lambda layer=layer, factor=factor: changed(
+                    design_extras.resize, layer, factor)), False, False, 0)
+            line.pack_start(self._small_button('✕', _("Remove"), lambda layer=layer: changed(self._remove, layer)), False, False, 0)
+            whole.pack_start(line, False, False, 0)
+            if code:
+                line = self._box(False, 4)
+                entry = self.Gtk.Entry(text=design_extras.link_of(layer))
+                entry.connect('activate', lambda entry, layer=layer: changed(design_extras.change_code, layer, entry.get_text()))
+                line.pack_start(entry, True, True, 0)
+                line.pack_start(self._button(_("Change"), lambda layer=layer, entry=entry: changed(
+                    design_extras.change_code, layer, entry.get_text())), False, False, 0)
+                whole.pack_start(line, False, False, 0)
+            self.rows[layer.get_id()] = whole
+            self.body.pack_start(whole, False, False, 0)
+        line = self._box(False, 6)
+        if not design_extras.codes(self.image):
+            entry = self.Gtk.Entry(placeholder_text=_("Paste a link here for a QR code"))
+            add = self._button(_("Add a QR code"), lambda: changed(design_extras.add_code, self.image, entry.get_text())
+                               if entry.get_text().strip() else entry.grab_focus())
+            entry.connect('activate', lambda _entry: add.clicked())
+            self.body.pack_start(entry, False, False, 0)
+            line.pack_start(add, False, False, 0)
+
+        def logo():
+            path = self._choose_picture(_("Choose the logo"), self.window, kind='logo')
+            if path:
+                changed(design_extras.add_logo, self.image, path)
+        line.pack_start(self._button(_("Add a logo…"), logo), False, False, 0)
+        self.body.pack_start(line, False, False, 0)
+        self.body.pack_start(problem, False, False, 0)
+
+    def _remove(self, layer):
+        with _Step(self.image):
+            self.image.remove_layer(layer)
+
+    def _fill_page(self):
+        self._heading(_("Page"))
+        button = self._button(_("Arrange the page again"), lambda: self._again(self.design.arrange))
+        self.body.pack_start(button, False, False, 0)
+        self.body.pack_start(self._label(_("Closes gaps and makes room after you change the words. "
+                                           "What you moved by hand goes back to its place."), 'create-dim'), False, False, 0)
 
     # Colors
 

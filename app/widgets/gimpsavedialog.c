@@ -35,6 +35,7 @@
 
 #include "file/gimp-file.h"
 
+#include "gimpdesignname.h"
 #include "gimphelp-ids.h"
 #include "gimpsavedialog.h"
 
@@ -234,7 +235,7 @@ gimp_save_dialog_set_image (GimpSaveDialog *dialog,
     name_file = gimp_image_get_imported_file (image);
 
   if (! name_file)
-    name_file = gimp_image_get_untitled_file (image);
+    name_file = gimp_design_get_name_file (image);
 
 
   /* Priority of default type/extension for Save:

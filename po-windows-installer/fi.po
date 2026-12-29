@@ -23,15 +23,15 @@ msgid "License Agreement"
 msgstr "Lisenssisopimus"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "Asennuksen on toteuttanut GIMP-tiimi, gimp.org"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "Asennuksen on toteuttanut GIMPCraft-tiimi, gimp.org"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
 msgstr ""
-"Yrität suoraan varhentaa GIMP:in version %1 versioon %2.%n%nPoista GIMP itse "
+"Yrität suoraan varhentaa GIMPCraft:in version %1 versioon %2.%n%nPoista GIMPCraft itse "
 "ennen tämän version asentamista."
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
@@ -40,20 +40,20 @@ msgstr "Kehitysversio"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "gitlab.gnome.org/GNOME/gimp/issues%n%nDo you wish to continue with "
 "installation anyway?"
 msgstr ""
-"Tämä on GIMPin kehitysversio, ja kaikki ominaisuudet eivät välttämättä ole "
-"viimeisteltyjä, ja ohjelma saattaa olla epävakaa.%nTämä GIMPin versio ei ole "
+"Tämä on GIMPCraftin kehitysversio, ja kaikki ominaisuudet eivät välttämättä ole "
+"viimeisteltyjä, ja ohjelma saattaa olla epävakaa.%nTämä GIMPCraftin versio ei ole "
 "tarkoitettu päivittäiseen työkäyttöön mahdollisen epävakauden vuoksi, ja "
 "tämä versio saattaa hukata tekemäsi työn.%nJos kohtaat ongelmia, varmista "
 "ensin, ettei niitä ole korjattu Gitissä olevassa versiossa, ennen kuin otat "
-"yhteyden kehittäjiin tai ilmoitat ongelmasta GIMPin GitLabiin:%n_https://"
+"yhteyden kehittäjiin tai ilmoitat ongelmasta GIMPCraftin GitLabiin:%n_https://"
 "gitlab.gnome.org/GNOME/gimp/issues%n%nHaluatko kaikesta huolimatta jatkaa "
 "asennusta?"
 
@@ -73,7 +73,7 @@ msgstr "Ongelma näytön asetuksissa"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
@@ -119,21 +119,21 @@ msgid "Description"
 msgstr "Kuvaus"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP ja kaikki oletusliitännäiset"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft ja kaikki oletusliitännäiset"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "Suoritusaikaiset kirjastot"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
 msgstr ""
-"GIMPin käyttämät suoritusaikaiset kirjastot, mukaan lukien GTK-"
+"GIMPCraftin käyttämät suoritusaikaiset kirjastot, mukaan lukien GTK-"
 "suoritusympäristö"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
@@ -141,8 +141,8 @@ msgid "Debug symbols"
 msgstr "Vianjäljityssymbolit"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
-msgstr "Sisällytä tiedot, jotka auttavat GIMPin vianjäljityksessä"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Sisällytä tiedot, jotka auttavat GIMPCraftin vianjäljityksessä"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
 msgid "Resource development files"
@@ -150,7 +150,7 @@ msgstr ""
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
 msgstr ""
 
@@ -164,9 +164,9 @@ msgid "Python scripting"
 msgstr "Python-skriptaus"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
 msgstr ""
-"Mahdollistaa sinun käyttävän Python-skriptauskielellä kirjoitettuja GIMP-"
+"Mahdollistaa sinun käyttävän Python-skriptauskielellä kirjoitettuja GIMPCraft-"
 "liitännäisiä."
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
@@ -174,9 +174,9 @@ msgid "Lua scripting"
 msgstr "Lua-skriptaus"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
 msgstr ""
-"Mahdollistaa sinun käyttävän LUA-skriptauskielellä kirjoitettuja GIMP-"
+"Mahdollistaa sinun käyttävän LUA-skriptauskielellä kirjoitettuja GIMPCraft-"
 "liitännäisiä."
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
@@ -192,8 +192,8 @@ msgid "PostScript support"
 msgstr "PostScript-tuki"
 
 #: build/windows/installer/lang/setup.isl.xml.in:152
-msgid "Allow GIMP to load PostScript files"
-msgstr "Salli GIMPin ladata PostScript-tiedostoja"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Salli GIMPCraftin ladata PostScript-tiedostoja"
 
 #: build/windows/installer/lang/setup.isl.xml.in:157
 msgid "Additional icons:"
@@ -205,8 +205,8 @@ msgstr "Luo kuvake &työpöydälle"
 
 #: build/windows/installer/lang/setup.isl.xml.in:166
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
 
 #: build/windows/installer/lang/setup.isl.xml.in:170
@@ -226,24 +226,24 @@ msgid "Cleaning up old files..."
 msgstr "Siivotaan vanhoja tiedostoja..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:187
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Muistathan: GIMP on vapaa ohjelmisto.%n%nVieraile"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Muistathan: GIMPCraft on vapaa ohjelmisto.%n%nVieraile"
 
 #: build/windows/installer/lang/setup.isl.xml.in:191
 msgid "for free updates."
 msgstr "saadaksesi ilmaisia päivityksiä."
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Asetetaan ympäristöä GIMPin Python-laajennukselle..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Asetetaan ympäristöä GIMPCraftin Python-laajennukselle..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:198
-msgid "Setting up GIMP environment..."
-msgstr "Asetetaan GIMP-ympäristöä..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "Asetetaan GIMPCraft-ympäristöä..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Launch GIMP"
-msgstr "Käynnistä GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Käynnistä GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:208
 msgid "Removing add-on"
@@ -251,10 +251,10 @@ msgstr "Poistetaan lisäosa"
 
 #: build/windows/installer/lang/setup.isl.xml.in:213
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"Haluatko poistaa henkilökohtaiset GIMP-tiedostot (esim. asetukset, "
+"Haluatko poistaa henkilökohtaiset GIMPCraft-tiedostot (esim. asetukset, "
 "työkalujen esiasetukset, mukautetut siveltimet)?%n%nKopio luodaan "
 "työpöydälle."
 

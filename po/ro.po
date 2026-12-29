@@ -36683,9 +36683,9 @@ msgid ""
 "• Say what you see, not only a mood: \"a castle in the snow, evening "
 "light\".\n"
 "• Make two or three results and compare them with the original.\n"
-"• It needs a graphics card with 8 GB, or the smaller model. The first time "
-"takes longer."
-msgstr "• Ca să schimbi un singur lucru, folosește celelalte pagini sau Umplerea cu AI.\n• Începe cu „Puțin” la fotografiile tale și cu „Mult” pentru ceva nou.\n• Spune ce se vede, nu doar o stare: „un castel în zăpadă, lumină de seară”.\n• Fă două sau trei rezultate și compară-le cu originalul.\n• Are nevoie de o placă video cu 8 GB sau de modelul mai mic. Prima dată durează mai mult."
+"• It is fast with a graphics card. Without one it can take an hour. You can "
+"go on working meanwhile."
+msgstr "• Ca să schimbi un singur lucru, folosește celelalte pagini sau Umplerea cu AI.\n• Începe cu „Puțin” la fotografiile tale și cu „Mult” pentru ceva nou.\n• Spune ce se vede, nu doar o stare: „un castel în zăpadă, lumină de seară”.\n• Fă două sau trei rezultate și compară-le cu originalul.\n• Este rapid cu o placă video. Fără ea poate dura o oră. Între timp poți lucra mai departe."
 
 #: app/display/gimpreimaginebox.c
 msgid "Change Only This"
@@ -36871,3 +36871,105 @@ msgstr "Poze gratuite"
 #: app/display/gimpeasypanel.c
 msgid "Search photos, museum art, textures and icons"
 msgstr "Caută fotografii, artă din muzee, texturi și pictograme"
+
+#: app/display/gimpeasyfaces.c
+msgid "Big smile"
+msgstr "Zâmbet larg"
+
+#: app/widgets/gimppictureslink.c
+msgid "Search free stock photos"
+msgstr "Caută fotografii gratuite"
+
+#: app/widgets/gimppictureslink.c
+#, c-format
+msgid "Need another picture? %s"
+msgstr "Ai nevoie de altă imagine? %s"
+
+#: app/widgets/gimppictureslink.c
+msgid "Photos, museum art, textures and icons that everybody may use"
+msgstr "Fotografii, artă din muzee, texturi și pictograme pe care le poate folosi oricine"
+
+#: app/display/gimpaismile.c
+msgid "Gentle smile"
+msgstr "Zâmbet blând"
+
+#: app/display/gimpaismile.c
+msgid "Smug grin"
+msgstr "Rânjet mulțumit"
+
+#: app/display/gimpaismile.c
+msgid "Big grin"
+msgstr "Rânjet larg"
+
+#: app/display/gimpaismile.c
+msgid "Smile with teeth"
+msgstr "Zâmbet cu dinți"
+
+#: app/display/gimpaismile.c
+msgid "Animal with human teeth"
+msgstr "Animal cu dinți de om"
+
+#: app/display/gimpaismile.c
+msgid "Drawn by the AI on this computer, as a new layer. For an animal that is small in the photo, choose its face above, or select its head first."
+msgstr "Desenat de AI pe acest calculator, ca strat nou. Dacă animalul e mic în fotografie, alege-i fața de mai sus sau selectează-i mai întâi capul."
+
+#: app/display/gimpeasyfaces.c
+msgid "No face of a person was found in this photo. It works best with people who look at the camera and are not too small."
+msgstr "Nu s-a găsit nicio față de om în această fotografie. Merge cel mai bine cu persoane care privesc spre cameră și nu sunt prea mici."
+
+#: app/display/gimpairun.c
+msgid "The AI is working on a picture"
+msgstr "AI-ul lucrează la o imagine"
+
+#: app/display/gimpairun.c
+#, c-format
+msgid "About %d minute left."
+msgid_plural "About %d minutes left."
+msgstr[0] "Mai durează aproximativ %d minut."
+msgstr[1] "Mai durează aproximativ %d minute."
+msgstr[2] "Mai durează aproximativ %d de minute."
+
+#: app/display/gimpairun.c
+msgid "It can take an hour or more. The time that is left is shown after the first step."
+msgstr "Poate dura o oră sau mai mult. Timpul rămas apare după primul pas."
+
+#: app/display/gimpairun.c
+msgid "The AI is slow here because this computer has no dedicated NVIDIA or AMD graphics card. You can go on working."
+msgstr "AI-ul este lent aici pentru că acest calculator nu are o placă video dedicată NVIDIA sau AMD. Poți lucra mai departe."
+
+#: app/display/gimpairun.c
+msgid "You can go on working."
+msgstr "Poți lucra mai departe."
+
+msgid "JPG, PNG or PDF, to share, print or upload"
+msgstr "JPG, PNG sau PDF, de trimis, tipărit sau încărcat"
+
+msgid "Also add or remove people and days, a logo or a QR code"
+msgstr "Adaugă sau scoate și persoane, zile, un logo sau un cod QR"
+
+msgid "Save as JPG, PNG or PDF, to share, print or upload"
+msgstr "Salvează ca JPG, PNG sau PDF, de trimis, tipărit sau încărcat"
+
+msgid "JPG, to share"
+msgstr "JPG, de trimis"
+
+msgid "Small files that open everywhere"
+msgstr "Fișiere mici, care se deschid peste tot"
+
+msgid "PNG, sharp"
+msgstr "PNG, clar"
+
+msgid "For drawings, words and what is transparent"
+msgstr "Pentru desene, texte și ce este transparent"
+
+msgid "PDF, for printing"
+msgstr "PDF, pentru tipar"
+
+msgid "What a print shop asks for, words stay sharp at every size"
+msgstr "Ce cere o tipografie, literele rămân clare la orice mărime"
+
+msgid "QR code"
+msgstr "Cod QR"
+
+msgid "Paste a link, the code is drawn for you"
+msgstr "Lipești un link, iar codul se desenează singur"

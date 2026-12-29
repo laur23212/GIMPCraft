@@ -355,6 +355,16 @@ reimagine_box_pulse (gpointer data)
 {
   ReimagineBox *box = data;
 
+  if (! box->choosing)
+    {
+      gchar *hint = gimp_ai_run_get_hint (box->run);
+
+      if (strcmp (hint, gtk_label_get_text (GTK_LABEL (box->hint))))
+        gtk_label_set_text (GTK_LABEL (box->hint), hint);
+
+      g_free (hint);
+    }
+
   /*  nobody knows how long it takes to load the model  */
   if (box->value <= 0.0 || box->value >= 1.0)
     gtk_progress_bar_pulse (GTK_PROGRESS_BAR (box->bar));
@@ -582,8 +592,7 @@ reimagine_box_update (ReimagineBox *box)
   else if (working && box->choosing)
     hint = _("Choose a model in the window.");
   else if (working)
-    hint = _("This takes from some seconds to some minutes. You can go on "
-             "working.");
+    hint = does = gimp_ai_run_get_hint (box->run);
   else if (! box->image)
     hint = _("Open a picture first.");
   else if (! layer)
@@ -801,9 +810,9 @@ gimp_reimagine_box_new (GimpContext *context)
                                            "\"a castle in the snow, evening light\".\n"
                                            "\342\200\242 Make two or three results and compare "
                                            "them with the original.\n"
-                                           "\342\200\242 It needs a graphics card with 8 GB, or "
-                                           "the smaller model. The first time takes "
-                                           "longer.")),
+                                           "\342\200\242 It is fast with a graphics card. Without "
+                                           "one it can take an hour. You can go on "
+                                           "working meanwhile.")),
                       FALSE, FALSE, 0);
 
   box->controls = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);

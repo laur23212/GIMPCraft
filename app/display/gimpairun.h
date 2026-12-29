@@ -18,6 +18,7 @@
  *
  * exports: see below
  * used_by: app/display/gimpdisplayshell-fillbox.c, gimpreimaginebox.c,
+ *          gimpaismile.c,
  *          app/dialogs/optional-features.c
  * rules:   the one who started a run frees it, also after it has finished
  * agent:   claude-opus-5-6 | anthropic | 2026-12-26 | ai reimagine | created
@@ -49,5 +50,11 @@ GimpAiRun * gimp_ai_run_new    (Gimp              *gimp,
                                 GimpAiRunFinished  finished,
                                 gpointer           data);
 void        gimp_ai_run_cancel (GimpAiRun         *run);
+/*  What to say while it runs, with the time that is left if it takes long  */
+gchar     * gimp_ai_run_get_hint    (GimpAiRun    *run);
+/*  0 if nobody knows, or if it is a matter of seconds  */
+gint        gimp_ai_run_get_minutes (GimpAiRun    *run);
+/*  Whether this computer has no graphics card for the AI, as far as known  */
+gboolean    gimp_ai_run_is_slow     (GimpAiRun    *run);
 /*  Cancels it, @finished is not called then  */
 void        gimp_ai_run_free   (GimpAiRun         *run);

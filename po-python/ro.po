@@ -3357,3 +3357,429 @@ msgstr "_Referințe"
 #, python-format
 msgid "Picture files to take looks from, one in each line; only for %s"
 msgstr "Fișiere cu poze de referință, câte unul pe rând; doar pentru %s"
+
+#: plug-ins/python/local-ai/picture_window.py
+#, python-format
+msgid "Inside “%s”"
+msgstr "În „%s”"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Inside the picture area"
+msgstr "În zona pentru imagine"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Fills this part of the design. You can move and zoom it later."
+msgstr "Umple această parte a designului. O poți muta și mări mai târziu."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The picture is only seen where this layer is."
+msgstr "Imaginea se vede doar acolo unde este acest strat."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Behind the words, under the effects"
+msgstr "În spatele textului, sub efecte"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Behind the words"
+msgstr "În spatele textului"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Under the effects"
+msgstr "Sub efecte"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The words stay readable, and the effects change this picture too."
+msgstr "Textul rămâne lizibil, iar efectele schimbă și această imagine."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The words stay readable on top of it."
+msgstr "Textul rămâne lizibil deasupra ei."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The effects change this picture too."
+msgstr "Efectele schimbă și această imagine."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "On top of everything"
+msgstr "Deasupra tuturor"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Covers what is below it. Drag it to where you want it."
+msgstr "Acoperă ce este sub ea. Trage-o unde vrei."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "What is open now stays as it is."
+msgstr "Ce este deschis acum rămâne neschimbat."
+
+#: plug-ins/python/local-ai/picture_window.py
+#, python-format
+msgid "Clipped to %s"
+msgstr "Decupat după %s"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Many more photos are there when you connect Pixabay. It is free."
+msgstr "Ai mult mai multe fotografii dacă conectezi Pixabay. Este gratuit."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Connect Pixabay"
+msgstr "Conectează Pixabay"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Show More Pictures"
+msgstr "Arată mai multe imagini"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Click a topic on the left, or type what you are looking for."
+msgstr "Alege un subiect din stânga sau scrie ce cauți."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Add to Layers"
+msgstr "_Adaugă la straturi"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "_Open This Picture"
+msgstr "_Deschide această imagine"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "That image is closed. The picture can be opened as a new image."
+msgstr "Acea imagine este închisă. Fotografia poate fi deschisă ca imagine nouă."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Where should the picture go?"
+msgstr "Unde să fie pusă imaginea?"
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "The image has changed in the meantime. Try again."
+msgstr "Imaginea s-a schimbat între timp. Încearcă din nou."
+
+#: plug-ins/python/local-ai/picture_window.py
+msgid "Added to the layers."
+msgstr "Adăugată la straturi."
+
+#: plug-ins/python/local-ai/easy_edit.py
+#, python-format
+msgid "Need another picture? %s"
+msgstr "Ai nevoie de altă imagine? %s"
+
+#: plug-ins/python/local-ai/easy_edit.py
+msgid "Search free stock photos"
+msgstr "Caută fotografii gratuite"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "This computer has only integrated graphics, not a dedicated NVIDIA or AMD graphics card."
+msgstr "Acest calculator are doar grafică integrată, nu o placă video dedicată NVIDIA sau AMD."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "No graphics card that the AI can use was found, so the processor does all the work."
+msgstr "Nu s-a găsit nicio placă video pe care AI-ul o poate folosi, așa că procesorul face toată munca."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "The AI works here too, but it takes much longer: from some minutes to an hour or more, instead of seconds."
+msgstr "AI-ul funcționează și aici, dar durează mult mai mult: de la câteva minute la o oră sau mai mult, în loc de secunde."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "You can start it now and go on working, or leave the computer alone. It stays awake until the picture is ready. Keep a laptop plugged in."
+msgstr "Îl poți porni acum și poți lucra mai departe sau poți lăsa calculatorul singur. Rămâne treaz până când imaginea e gata. Ține laptopul la priză."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "Close other large programs first. This computer has %d GB of memory, and the AI needs most of it."
+msgstr "Închide mai întâi alte programe mari. Acest calculator are %d GB de memorie, iar AI-ul are nevoie de cea mai mare parte."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "You asked for %d results. Each one takes this long."
+msgstr "Ai cerut %d rezultate. Fiecare durează atât."
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "There are %d faces, and each one takes this long. You can choose one of them above the buttons."
+msgstr "Sunt %d fețe și fiecare durează atât. Poți alege una dintre ele deasupra butoanelor."
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "This Takes a While"
+msgstr "Durează ceva timp"
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "Make _All %d"
+msgstr "Fă-le pe _toate %d"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "Make _One"
+msgstr "Fă _unul"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Start"
+msgstr "_Pornește"
+
+#: plug-ins/python/local-ai/ai_fill.py
+msgid "_Don't show this again for one result"
+msgstr "_Nu mai arăta asta pentru un singur rezultat"
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "Best results. Fast with 8 GB of graphics memory, slow without a graphics card."
+msgstr "Cele mai bune rezultate. Rapid cu 8 GB de memorie video, lent fără placă video."
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "An older model made for filling. Best with 8 GB of graphics memory."
+msgstr "Un model mai vechi, făcut pentru umplere. Cel mai bine cu 8 GB de memorie video."
+
+#: plug-ins/python/local-ai/fill_engine.py
+msgid "The smallest and fastest, but it draws worse. Enough for 4 GB of graphics memory."
+msgstr "Cel mai mic și mai rapid, dar desenează mai slab. Ajung 4 GB de memorie video."
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "AI Smile"
+msgstr "Zâmbet AI"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "Smile"
+msgstr "Zâmbet"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "The AI did not change anything. Try again."
+msgstr "AI-ul nu a schimbat nimic. Încearcă din nou."
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "Where the faces are must be given as \"x,y,width,height;...\"."
+msgstr "Locul fețelor trebuie dat ca \"x,y,lățime,înălțime;...\"."
+
+#: plug-ins/python/local-ai/ai_smile.py
+#, python-format
+msgid "Who smiles must be one of: %s"
+msgstr "Cine zâmbește trebuie să fie unul dintre: %s"
+
+#: plug-ins/python/local-ai/ai_smile.py
+#, python-format
+msgid "The smile must be one of: %s"
+msgstr "Zâmbetul trebuie să fie unul dintre: %s"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "_Who"
+msgstr "_Cine"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "_How"
+msgstr "C_um"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "_Areas"
+msgstr "_Zone"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "Make a person smile, or an animal with the teeth of a human"
+msgstr "Fă o persoană să zâmbească sau un animal cu dinți de om"
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "Runs an image model on this computer. The result is a new layer that covers only the face; the other layers do not change."
+msgstr "Rulează un model de imagini pe acest calculator. Rezultatul este un strat nou care acoperă doar fața; celelalte straturi nu se schimbă."
+
+#: plug-ins/python/local-ai/ai_smile.py
+msgid "Where the faces are: \"x,y,width,height;...\" in pixels; empty is the selection, or the whole picture"
+msgstr "Unde sunt fețele: \"x,y,lățime,înălțime;...\" în pixeli; gol înseamnă selecția sau toată imaginea"
+
+#: plug-ins/python/local-ai/ai_fill.py
+#, python-format
+msgid "This needs the model %s."
+msgstr "Pentru asta este nevoie de modelul %s."
+
+#, python-format
+msgid "There are only %d places. Add a place first, then the other pictures."
+msgstr "Sunt doar %d locuri. Adaugă întâi un loc, apoi celelalte imagini."
+
+msgid "+ Add a text"
+msgstr "+ Adaugă un text"
+
+msgid "Write here"
+msgstr "Scrie aici"
+
+msgid "Close the gap"
+msgstr "Închide golul"
+
+msgid "Make room"
+msgstr "Fă loc"
+
+msgid "The page is arranged again, now that there are fewer words."
+msgstr "Pagina se așază din nou, acum că sunt mai puține cuvinte."
+
+msgid "The words became small to fit. The page is arranged again, so that they are larger."
+msgstr "Literele s-au micșorat ca să încapă. Pagina se așază din nou, ca să fie mai mari."
+
+msgid "Move one place forward"
+msgstr "Mută cu un loc mai în față"
+
+msgid "Add several pictures at once…"
+msgstr "Adaugă mai multe imagini deodată…"
+
+#, python-format
+msgid "Person %d"
+msgstr "Persoana %d"
+
+#, python-format
+msgid "Picture %d"
+msgstr "Imaginea %d"
+
+msgid "+ Add a person"
+msgstr "+ Adaugă o persoană"
+
+msgid "+ Add a picture place"
+msgstr "+ Adaugă un loc de imagine"
+
+msgid "The page makes room for it."
+msgstr "Pagina îi face loc."
+
+#, python-format
+msgid "This template has room for %d."
+msgstr "Acest șablon are loc pentru %d."
+
+#, python-format
+msgid "Day or place %d"
+msgstr "Ziua sau locul %d"
+
+msgid "+ Add a day or a place"
+msgstr "+ Adaugă o zi sau un loc"
+
+msgid "Choose the pictures"
+msgstr "Alege imaginile"
+
+msgid "The blue place on the page"
+msgstr "Locul albastru de pe pagină"
+
+msgid "QR code and logo"
+msgstr "Cod QR și logo"
+
+msgid "QR code"
+msgstr "Cod QR"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Change"
+msgstr "Schimbă"
+
+msgid "Link, for example: university.edu/register"
+msgstr "Link, de exemplu: universitate.ro/inscriere"
+
+msgid "Add a QR code"
+msgstr "Adaugă un cod QR"
+
+msgid "Choose the logo"
+msgstr "Alege logoul"
+
+msgid "Add a logo…"
+msgstr "Adaugă un logo…"
+
+msgid "Page"
+msgstr "Pagina"
+
+msgid "Arrange the page again"
+msgstr "Așază pagina din nou"
+
+msgid "Closes gaps and makes room after you change the words. What you moved by hand goes back to its place."
+msgstr "Închide golurile și face loc după ce schimbi cuvintele. Ce ai mutat cu mâna revine la locul lui."
+
+msgid "Speakers with names"
+msgstr "Vorbitori cu nume"
+
+msgid "Programme by day"
+msgstr "Program pe zile"
+
+msgid "Guest speaker"
+msgstr "Invitat special"
+
+msgid "Honeycomb"
+msgstr "Fagure"
+
+msgid "Row of portraits"
+msgstr "Șir de portrete"
+
+msgid "University"
+msgstr "Universitate"
+
+msgid "White"
+msgstr "Alb"
+
+msgid "Squares"
+msgstr "Pătrate"
+
+#, python-format
+msgid "Write a link or a text of up to %d letters."
+msgstr "Scrie un link sau un text de cel mult %d litere."
+
+msgid "QR Code"
+msgstr "Cod QR"
+
+msgid "_Change the QR code"
+msgstr "S_chimbă codul QR"
+
+msgid "_Add the QR code"
+msgstr "_Adaugă codul QR"
+
+msgid "Add a QR code that opens a link, or change the one that is there"
+msgstr "Adaugă un cod QR care deschide un link sau schimbă-l pe cel existent"
+
+msgid "It is made on this computer and works forever, no website is needed for it."
+msgstr "Se face pe acest calculator și merge pentru totdeauna, fără vreun site."
+
+msgid "_QR Code..."
+msgstr "Cod _QR..."
+
+msgid "Faith and science in dialogue"
+msgstr "Credință și știință în dialog"
+
+msgid "Theology and physics at the same table"
+msgstr "Teologia și fizica la aceeași masă"
+
+msgid "May 20 – 22"
+msgstr "20 – 22 mai"
+
+msgid "Faculty of Physics, main building"
+msgstr "Facultatea de Fizică, corpul principal"
+
+msgid "Free entry\nSign up until May 10"
+msgstr "Intrare liberă\nÎnscrieri până pe 10 mai"
+
+msgid "Days or places"
+msgstr "Zile sau locuri"
+
+msgid "Science"
+msgstr "Știință"
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Day"
+msgstr "Ziua"
+
+msgid "Speaker name"
+msgstr "Nume vorbitor"
+
+msgid "Subject, university"
+msgstr "Domeniu, universitate"
+
+#, python-format
+msgid "Day %d"
+msgstr "Ziua %d"
+
+msgid "Room or address"
+msgstr "Sala sau adresa"
+
+msgid "10:00 Opening\n11:00 First talk\n13:00 Lunch"
+msgstr "10:00 Deschidere\n11:00 Prima prelegere\n13:00 Prânz"
+
+msgid "Paste a link here. The code is drawn for you, people scan it with the camera of their phone."
+msgstr "Lipește aici un link. Codul se desenează singur, iar oamenii îl scanează cu camera telefonului."
+
+msgid "_Paste"
+msgstr "_Lipește"
+
+msgid "Add _another one"
+msgstr "Adaugă încă _unul"
+
+#, python-format
+msgid "Opens %s"
+msgstr "Deschide %s"
+
+msgid "Paste a link here for a QR code"
+msgstr "Lipește aici un link pentru un cod QR"

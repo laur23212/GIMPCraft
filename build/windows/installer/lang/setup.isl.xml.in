@@ -7,37 +7,21 @@
       <value>License Agreement</value>
     </config>
     <config name="AboutSetupNote">
-      <value>Setup built by GIMP team, gimp.org</value>
+      <value>GIMPCraft is free software. It is made from GIMP.</value>
     </config>
   </section>
 
   <section name="CustomMessages">
-    <!-- Shown when the user tries to downgrade without unninstalling GIMP -->
+    <!-- Shown when the user tries to downgrade without unninstalling GIMPCraft -->
     <config name="DowngradeError">
-      <value>You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove GIMP yourself before installing this version.</value>
-    </config>
-
-    <!-- Shown before the wizard starts on development versions of GIMP -->
-    <config name="DevelopmentWarningTitle">
-      <value>Development version</value>
-    </config>
-
-    <!-- Shown before the wizard starts on development versions of GIMP -->
-    <config name="DevelopmentWarning">
-      <value>This is a development version of GIMP where some features may not be finished, or it may be unstable.%nThis version of GIMP is not intended for day-to-day work as it may be unstable, and you could lose your work.%nIf you encounter any problems, first verify that they haven't already been fixed in GIT before you contact the developers or report it in GIMP gitlab:%n_https://www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?</value>
-    </config>
-    <config name="DevelopmentButtonContinue">
-      <value>&amp;Continue</value>
-    </config>
-    <config name="DevelopmentButtonExit">
-      <value>Exit</value>
+      <value>You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove GIMPCraft yourself before installing this version.</value>
     </config>
 
     <config name="Require32BPPTitle">
       <value>Display settings problem</value>
     </config>
     <config name="Require32BPP">
-      <value>Setup has detected that your Windows is not running in 32 bits-per-pixel display mode. This has been known to cause stability problems with GIMP, so it's recommended to change the display colour depth to 32BPP before continuing.</value>
+      <value>Setup has detected that your Windows is not running in 32 bits-per-pixel display mode. This has been known to cause stability problems with GIMPCraft, so it's recommended to change the display colour depth to 32BPP before continuing.</value>
     </config>
     <config name="Require32BPPContinue">
       <value>&amp;Continue</value>
@@ -81,11 +65,11 @@
     </config>
     <!-- Components -->
     <config name="ComponentsGimp">
-      <value>GIMP</value>
+      <value>GIMPCraft</value>
     </config>
     <!-- Components -->
     <config name="ComponentsGimpDescription">
-      <value>GIMP and all default plug-ins</value>
+      <value>GIMPCraft and all default plug-ins</value>
     </config>
     <!-- Components -->
     <config name="ComponentsDeps">
@@ -93,7 +77,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsDepsDescription">
-      <value>Run-time libraries used by GIMP, including GTK Run-time Environment</value>
+      <value>Run-time libraries used by GIMPCraft, including GTK Run-time Environment</value>
     </config>
     <!-- Components -->
     <config name="ComponentsDebug">
@@ -101,7 +85,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsDebugDescription">
-      <value>Include information to help with debugging GIMP</value>
+      <value>Include information to help with debugging GIMPCraft</value>
     </config>
     <!-- Components -->
     <config name="ComponentsDev">
@@ -109,7 +93,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsDevDescription">
-      <value>Include some files to help with building GEGL filters and GIMP plug-ins in MSYS2</value>
+      <value>Include some files to help with building GEGL filters and GIMPCraft plug-ins in MSYS2</value>
     </config>
     <!-- Components -->
     <config name="ComponentsTranslations">
@@ -125,7 +109,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsPythonDescription">
-      <value>Allows you to use GIMP plugins written in Python scripting language.</value>
+      <value>Allows you to use GIMPCraft plugins written in Python scripting language.</value>
     </config>
     <!-- Components -->
     <config name="ComponentsLua">
@@ -133,7 +117,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsLuaDescription">
-      <value>Allows you to use GIMP plugins written in Lua scripting language.</value>
+      <value>Allows you to use GIMPCraft plugins written in Lua scripting language.</value>
     </config>
     <!-- Components -->
     <config name="ComponentsJavaScript">
@@ -141,7 +125,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsJavaScriptDescription">
-      <value>Allows you to use GIMP plugins written in JavaScript scripting language.</value>
+      <value>Allows you to use GIMPCraft plugins written in JavaScript scripting language.</value>
     </config>
     <!-- Components -->
     <config name="ComponentsMyPaint">
@@ -157,7 +141,7 @@
     </config>
     <!-- Components -->
     <config name="ComponentsGhostscriptDescription">
-      <value>Allow GIMP to load PostScript files</value>
+      <value>Allow GIMPCraft to load PostScript files</value>
     </config>
 
     <!-- Additional installation tasks -->
@@ -171,7 +155,7 @@
 
     <!-- %1 is replaced by file name; this message should never appear (unless user runs out of disk space at the exact right moment) -->
     <config name="ErrorChangingEnviron">
-      <value>There was a problem updating GIMP's environment in %1. If you get any errors loading the plug-ins, try uninstalling and re-installing GIMP.</value>
+      <value>There was a problem updating GIMPCraft's environment in %1. If you get any errors loading the plug-ins, try uninstalling and re-installing GIMPCraft.</value>
     </config>
     <!-- This message should never appear (unless user runs out of disk space at the exact right moment) -->
     <config name="ErrorExtractingTemp">
@@ -180,6 +164,10 @@
     <!-- This message should never appear (unless user runs out of disk space at the exact right moment) -->
     <config name="ErrorUpdatingPython">
       <value>Error updating Python interpreter info.</value>
+    </config>
+    <!-- This message should never appear (unless user runs out of disk space at the exact right moment) -->
+    <config name="ErrorUpdatingScriptFu">
+      <value>Error updating Script-Fu interpreter info.</value>
     </config>
 
     <config name="CreatingRestorePoint">
@@ -190,25 +178,29 @@
       <value>Cleaning up old files...</value>
     </config>
 
-    <!-- Displayed while the files are being extracted; note the capitalisation! -->
-    <config name="Billboard1">
-      <value>Remember: GIMP is Free Software.%n%nPlease visit</value>
+    <!-- Shown on the first page, below the name and the version -->
+    <config name="WelcomeText">
+      <value>Edit photos, draw, and make cards and posters. Free for everybody.</value>
     </config>
-    <!-- www.gimp.org (displayed between Billboard1 and Billboard2) -->
-    <config name="Billboard2">
-      <value>for free updates.</value>
+    <!-- Shown below the picture while the files are copied; %1 is GIMPCraft -->
+    <config name="InstallingTitle">
+      <value>Installing %1</value>
+    </config>
+    <!-- Shown at the end; %1 is GIMPCraft -->
+    <config name="FinishedTitle">
+      <value>%1 is ready</value>
     </config>
 
     <config name="SettingUpPyGimp">
-      <value>Setting up environment for GIMP Python extension...</value>
+      <value>Setting up environment for GIMPCraft Python extension...</value>
     </config>
     <config name="SettingUpEnvironment">
-      <value>Setting up GIMP environment...</value>
+      <value>Setting up GIMPCraft environment...</value>
     </config>
 
     <!-- Displayed on last page -->
     <config name="LaunchGimp">
-      <value>Launch GIMP</value>
+      <value>Launch GIMPCraft</value>
     </config>
 
     <!-- Shown during uninstall when removing add-ons -->
@@ -218,7 +210,7 @@
 
     <!-- Shown after uninstall -->
     <config name="UninstallConfig">
-      <value>Do you want to delete your personal GIMP files (e.g. settings, tool presets, custom brushes)?%n%nA copy will be made on Desktop.</value>
+      <value>Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, custom brushes)?%n%nA copy will be made on Desktop.</value>
     </config>
 
     <config name="InternalError">

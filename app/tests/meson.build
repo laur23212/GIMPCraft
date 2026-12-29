@@ -59,6 +59,7 @@ app_tests = [
   'tool-demo',
   'selection-bar',
   'session-files',
+  'shape-layer',
   'sheer',
   'subject-finder',
   'turn',

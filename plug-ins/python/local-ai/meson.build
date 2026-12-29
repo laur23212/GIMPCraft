@@ -5,13 +5,16 @@ python_plugins += {
     'local-ai/qwen_engine.py',
     'local-ai/ai_fill.py',
     'local-ai/ai_reimagine.py',
+    'local-ai/ai_smile.py',
     'local-ai/background_art.py',
     'local-ai/background_window.py',
     'local-ai/create_ai.py',
+    'local-ai/design_again.py',
     'local-ai/design_ai.py',
     'local-ai/design_builder.py',
     'local-ai/design_church.py',
     'local-ai/design_culture.py',
+    'local-ai/design_extras.py',
     'local-ai/design_family.py',
     'local-ai/design_jobs.py',
     'local-ai/design_layouts.py',
@@ -20,6 +23,7 @@ python_plugins += {
     'local-ai/design_scenes.py',
     'local-ai/design_shapes.py',
     'local-ai/design_trade.py',
+    'local-ai/design_university.py',
     'local-ai/easy_edit.py',
     'local-ai/fill_engine.py',
     'local-ai/gimp_ops.py',
@@ -27,6 +31,7 @@ python_plugins += {
     'local-ai/match_light.py',
     'local-ai/photo_sources.py',
     'local-ai/picture_window.py',
+    'local-ai/qr_code.py',
     'local-ai/ready_designs.py',
     'local-ai/templates.py',
     'local-ai/window_parts.py',
@@ -55,11 +60,16 @@ if not meson.is_cross_build() and python.found()
   test('local-ai-design-ai', python,
        args: files('test-design-ai.py'),
        suite: 'plug-ins', timeout: 120)
-  test('local-ai-design-layouts', python,
-       args: files('test-design-layouts.py'),
-       suite: 'plug-ins', timeout: 120)
+  foreach part : ['Layouts', 'People', 'Colors', 'Contrast', 'Accents']
+    test('local-ai-design-layouts-' + part.to_lower(), python,
+         args: [files('test-design-layouts.py'), part],
+         suite: 'plug-ins', timeout: 400)
+  endforeach
   test('local-ai-background-art', python,
        args: files('test-background-art.py'),
+       suite: 'plug-ins', timeout: 120)
+  test('local-ai-qr-code', python,
+       args: files('test-qr-code.py'),
        suite: 'plug-ins', timeout: 120)
   test('local-ai-photo-sources', python,
        args: files('test-photo-sources.py'),

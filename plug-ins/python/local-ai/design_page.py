@@ -45,7 +45,7 @@ LAYER_NAMES = (N_("Background"), N_("Shape"), N_("Shade"), N_("Picture"), N_("Bl
                N_("Curtain"), N_("House"), N_("Flags"), N_("Paper"), N_("Pin"), N_("Embroidery"), N_("Candles"),
                N_("Ornament"), N_("Rays"), N_("Awning"), N_("Star"), N_("Cloth"), N_("Plate"), N_("Shelf"), N_("Leaves"),
                N_("Crowns"), N_("Confetti"), N_("Balloon"), N_("Shine"), N_("Envelope"), N_("Eggs"), N_("Snow"),
-               N_("Petals"), N_("Postmark"), N_("Tape"), N_("Flowers"))
+               N_("Petals"), N_("Postmark"), N_("Tape"), N_("Flowers"), N_("Name"), N_("Role"), N_("Day"), N_("Place"), N_("Programme"))
 
 # (id, name, page, words on it, second color on it, block, words on the block)
 PALETTES = (
@@ -153,6 +153,9 @@ def palette_from_colors(colors):
 class Text:
     """Words with a size at which they fit. height is from the top of the capitals to the last line."""
 
+    person = room = None                        # of which person or day it is, 0 is the first one, and how tall it may get
+    hidden = False                              # nothing was written, but there is a place for it
+
     def __init__(self, page, text, font, size, width, most, spacing, smallest=0.5, name='Text'):
         self.page, self.font, self.name, self.text = page, font, name, text
         self.spacing, self.size, self.limit = spacing, size, width
@@ -174,10 +177,23 @@ class Text:
                 self.lines, fits = self._wrap(width)
             if self._alone(self.lines) or not fits or self.height > most:
                 self.size, self.lines = size, lines
+        if name != 'Title' and self._forlorn():
+            # The same with "1" of "Register until September 1"
+            size, lines = self.size, self.lines
+            while self.size > max(smallest, size * 0.86) and self._forlorn():
+                self.size *= 0.985
+                self.lines, fits = self._wrap(width)
+            if self._forlorn():
+                self.size, self.lines = size, lines
         while self.height > most and len(self.lines) > 1:
             self.lines = self.lines[:-1]
             self.lines[-1] = self.lines[-1].rstrip(' ,.;:') + '…'
         self.width = max(map(self._length, self.lines), default=0)
+
+    def _forlorn(self):
+        """One or two letters on a line, which were not written like that"""
+        written = {' '.join(line.split()) for line in self.text.split('\n')}
+        return any(0 < len(line) < 3 and line not in written for line in self.lines)
 
     @staticmethod
     def _alone(lines):
@@ -248,7 +264,8 @@ class Text:
             'type': 'text', 'name': self.name, 'text': '\n'.join(self.lines), 'font': self.font,
             'size': round(self.size, 2), 'line': self.spacing * self.size, 'cap': self.cap,
             'x': x, 'y': y, 'width': self.width, 'height': self.height - self.rise, 'color': color, 'align': align,
-            'limit': self.limit, 'spacing': self.spacing})
+            'limit': self.limit, 'spacing': self.spacing, 'written': self.text, 'person': self.person, 'room': self.room,
+            'hidden': self.hidden})
         return y - self.rise + self.height + self.tail
 
 
@@ -261,6 +278,9 @@ class Page:
         self.words = {field[0]: (words.get(field[0]) or '').strip() for field in FIELDS}
         self.words['title'] = self.words['title'] or ' '
         self.credit = (words.get('credit') or '').strip()
+        self.people = [tuple(person) for person in words.get('people') or ()]       # (name, role) for each picture
+        self.plan = [tuple(part) for part in words.get('plan') or ()]               # (day, place, lines) for each day or place
+        self.code = words.get('code')               # whether there is a QR code, some layouts keep a place for it
         self.pictures = pictures
         _id, _name, self.page, self.ink, self.accent, self.block, self.on_block = palette
         self.on_block_soft = mix(self.on_block, self.block, 0.12)
@@ -277,6 +297,10 @@ class Page:
         self.items.append({'type': 'picture', 'name': 'Picture', 'number': number, 'x': x, 'y': y,
                            'width': w, 'height': h, 'shape': shape, 'color': mix(self.page, self.ink, 0.22),
                            'line': mix(self.page, self.ink, 0.45)})
+
+    def space(self, x, y, size):
+        """Nothing is drawn here, a QR code comes to this place"""
+        self.items.append({'type': 'space', 'name': 'QR code', 'x': x, 'y': y, 'width': size, 'height': size})
 
     def ellipse(self, x, y, w, h, color, name='Shape'):
         self.items.append({'type': 'ellipse', 'name': name, 'x': x, 'y': y, 'width': w, 'height': h, 'color': color})

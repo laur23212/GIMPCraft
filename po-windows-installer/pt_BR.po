@@ -30,16 +30,16 @@ msgid "License Agreement"
 msgstr "Acordo de Licenciamento"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "Instalador criado pela equipe GIMP, gimp.org"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "Instalador criado pela equipe GIMPCraft, gimp.org"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
 msgstr ""
-"Você está tentando fazer um downgrade direto do GIMP %1 para o %2.%n%nRemova "
-"o GIMP manualmente antes de instalar esta versão."
+"Você está tentando fazer um downgrade direto do GIMPCraft %1 para o %2.%n%nRemova "
+"o GIMPCraft manualmente antes de instalar esta versão."
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
 msgid "Development version"
@@ -47,19 +47,19 @@ msgstr "Versão de Desenvolvimento"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?"
 msgstr ""
-"Esta é uma versão de desenvolvimento do GIMP na qual alguns recursos podem "
-"não estar concluídos ou a versão pode ser instável.%nEsta versão do GIMP não "
+"Esta é uma versão de desenvolvimento do GIMPCraft na qual alguns recursos podem "
+"não estar concluídos ou a versão pode ser instável.%nEsta versão do GIMPCraft não "
 "se destina ao uso diário, pois pode ser instável e você pode perder seu "
 "trabalho.%nSe você encontrar algum problema, verifique primeiro se ele já "
 "foi corrigido no Git antes de entrar em contato com os desenvolvedores ou "
-"relatá-lo no GitLab do GIMP:%n_https://www.gimp.org/bugs%n%nDeseja continuar "
+"relatá-lo no GitLab do GIMPCraft:%n_https://www.gimp.org/bugs%n%nDeseja continuar "
 "com a instalação mesmo assim?"
 
 #: build/windows/installer/lang/setup.isl.xml.in:30
@@ -78,13 +78,13 @@ msgstr "Problema nas configurações de exibição"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "O instalador detectou que seu Windows não está usando um modo de exibição de "
 "32 bits por pixel (BPP). Isso sabidamente pode causar alguns problemas de "
-"estabilidade com o GIMP, então é recomendado mudar a profundidade de cores "
+"estabilidade com o GIMPCraft, então é recomendado mudar a profundidade de cores "
 "da tela para 32BPP antes de continuar."
 
 #: build/windows/installer/lang/setup.isl.xml.in:46
@@ -128,21 +128,21 @@ msgid "Description"
 msgstr "Descrição"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP e todos os plug-ins padrão"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft e todos os plug-ins padrão"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "Bibliotecas de execução"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
 msgstr ""
-"Bibliotecas de execução utilizadas pelo GIMP, incluindo o ambiente de "
+"Bibliotecas de execução utilizadas pelo GIMPCraft, incluindo o ambiente de "
 "execução do GTK"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
@@ -150,8 +150,8 @@ msgid "Debug symbols"
 msgstr "Símbolos de depuração"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
-msgstr "Incluir informações para ajudar com a depuração do GIMP"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Incluir informações para ajudar com a depuração do GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
 msgid "Resource development files"
@@ -159,11 +159,11 @@ msgstr "Arquivos de recursos para desenvolvimento"
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
 msgstr ""
 "Inclui alguns arquivos para auxiliar na criação de filtros GEGL e plug-ins "
-"do GIMP no MSYS2."
+"do GIMPCraft no MSYS2."
 
 #: build/windows/installer/lang/setup.isl.xml.in:116
 #: build/windows/installer/lang/setup.isl.xml.in:120
@@ -175,16 +175,16 @@ msgid "Python scripting"
 msgstr "Suporte a scripts em Python"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
-msgstr "Permite que você use plug-ins do GIMP escritos na linguagem Python."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
+msgstr "Permite que você use plug-ins do GIMPCraft escritos na linguagem Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
 msgid "Lua scripting"
 msgstr "Suporte a scripts em Lua"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
-msgstr "Permite que você use plug-ins do GIMP escritos na linguagem Lua."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
+msgstr "Permite que você use plug-ins do GIMPCraft escritos na linguagem Lua."
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
 msgid "JavaScript scripting"
@@ -192,9 +192,9 @@ msgstr "Suporte a scripts em JavaScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:144
 msgid ""
-"Allows you to use GIMP plugins written in JavaScript scripting language."
+"Allows you to use GIMPCraft plugins written in JavaScript scripting language."
 msgstr ""
-"Permite que você use plug-ins do GIMP escritos na linguagem JavaScript."
+"Permite que você use plug-ins do GIMPCraft escritos na linguagem JavaScript."
 
 #: build/windows/installer/lang/setup.isl.xml.in:148
 msgid "MyPaint brushes"
@@ -209,8 +209,8 @@ msgid "PostScript support"
 msgstr "Suporte a PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:160
-msgid "Allow GIMP to load PostScript files"
-msgstr "Permite que o GIMP possa abrir arquivos PostScript"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Permite que o GIMPCraft possa abrir arquivos PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:165
 msgid "Additional icons:"
@@ -222,11 +222,11 @@ msgstr "Criar um ícone na Área de &Trabalho"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"Houve um problema ao atualizar o ambiente do GIMP em %1. Se você ver algum "
-"erro ao carregar os plug-ins, tente desinstalar e re-instalar o GIMP."
+"Houve um problema ao atualizar o ambiente do GIMPCraft em %1. Se você ver algum "
+"erro ao carregar os plug-ins, tente desinstalar e re-instalar o GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:178
 msgid "Error extracting temporary data."
@@ -245,24 +245,24 @@ msgid "Cleaning up old files..."
 msgstr "Limpando arquivos antigos..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Lembre-se: o GIMP é Software Livre.%n%nPor favor visite"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Lembre-se: o GIMPCraft é Software Livre.%n%nPor favor visite"
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
 msgid "for free updates."
 msgstr "para atualizações gratuitas."
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Configurando ambiente para a extensão Python do GIMP..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Configurando ambiente para a extensão Python do GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:206
-msgid "Setting up GIMP environment..."
-msgstr "Configurando ambiente do GIMP..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "Configurando ambiente do GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:211
-msgid "Launch GIMP"
-msgstr "Iniciar o GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Iniciar o GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:216
 msgid "Removing add-on"
@@ -270,10 +270,10 @@ msgstr "Removendo componente extra"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"Deseja excluir seus arquivos pessoais do GIMP (ex. configurações, "
+"Deseja excluir seus arquivos pessoais do GIMPCraft (ex. configurações, "
 "predefinições de ferramentas, pincéis personalizados)?%n%nUma cópia será "
 "feita na Área de trabalho."
 

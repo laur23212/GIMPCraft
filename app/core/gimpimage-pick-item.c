@@ -80,6 +80,24 @@ pick_is_masked (GimpLayer *layer,
   return FALSE;
 }
 
+/*  The white and the black squares of a QR code are two layers in a group.
+ *  Only together they can be read, so it is taken and moved as one thing.
+ *  The name is the one of design_extras.py
+ */
+static GimpLayer *
+pick_whole (GimpLayer *layer)
+{
+  GimpLayer *group;
+
+  for (group = gimp_layer_get_parent (layer);
+       group;
+       group = gimp_layer_get_parent (group))
+    if (gimp_item_parasite_find (GIMP_ITEM (group), "gimpcraft-qr-code"))
+      return group;
+
+  return layer;
+}
+
 GimpLayer *
 gimp_image_pick_layer (GimpImage *image,
                        gint       x,
@@ -94,6 +112,15 @@ gimp_image_pick_layer (GimpImage *image,
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
   all_layers = gimp_image_get_layer_list (image);
+
+  /*  the last layer of a QR code, for the next one to come after all of it  */
+  if (previously_picked)
+    for (list = g_list_last (all_layers); list; list = g_list_previous (list))
+      if (pick_whole (list->data) == previously_picked)
+        {
+          previously_picked = list->data;
+          break;
+        }
 
   if (previously_picked)
     {
@@ -129,7 +156,7 @@ gimp_image_pick_layer (GimpImage *image,
             {
               g_list_free (all_layers);
 
-              return layer;
+              return pick_whole (layer);
             }
         }
       tries--;

@@ -480,7 +480,15 @@ def _sources(kind, words, count, keys, typed):
 
 # ---- Searching --------------------------------------------------------------
 
+# The websites have such pictures between flowers and saints, also when they are asked to leave them out.
+NOT_FOR_ALL = re.compile(r"\b(nudes?|nudity|naked|nackte?r?|akt|nue?s?|desnud[oa]s?|erotic\w*|topless|breasts?|bathers?|"
+                         r"odalisques?|venus|leda|danae|susanna|genitals?|penis|vulva|sex|sexual\w*|porn\w*|corpses?|"
+                         r"beheading|decapitat\w*)\b", re.I)
+
+
 def _is_good(picture):
+    if not picture['id'].startswith('nasa:') and NOT_FOR_ALL.search(picture['title']):
+        return False
     sides = [side for side in (picture.get('width'), picture.get('height')) if side]
     if picture['source'] == 'Pixabay':          # never more than 1280 pixels, but good photos
         return min(sides) >= 640
@@ -513,7 +521,7 @@ def search(words, kind='photo', count=12, cache=None, keys=None, language='', mu
     if not words:
         return []
     path = cache and os.path.join(cache, 'search-%s.json' % hashlib.sha256(
-        ('%s %s %d %s %s %d 2' % (kind, words.lower(), count, language, ' '.join(sorted(keys)), museums)).encode()).hexdigest()[:20])
+        ('%s %s %d %s %s %d 4' % (kind, words.lower(), count, language, ' '.join(sorted(keys)), museums)).encode()).hexdigest()[:20])
     if path and os.path.isfile(path) and time.time() - os.path.getmtime(path) < CACHE_SECONDS:
         try:
             with open(path, encoding='utf-8') as file:
@@ -521,7 +529,7 @@ def search(words, kind='photo', count=12, cache=None, keys=None, language='', mu
         except (OSError, ValueError):
             pass
 
-    lists, problem = [], None
+    lists, problem, best = [], None, 0
     sources = _sources(kind, in_english(words, language), max(count, 20), keys, words)
     if kind == 'photo':
         sources = sources if museums else sources[:-1]
@@ -535,6 +543,8 @@ def search(words, kind='photo', count=12, cache=None, keys=None, language='', mu
             answers = [pool.submit(source) for source in sources]
         sources = [answer.result for answer in answers]
     for position, source in enumerate(sources):
+        if position == 1:
+            best = len(lists)               # Pixabay and the photographers of Unsplash
         if kind == 'photo' and position > 1 and any(lists):
             break
         try:
@@ -545,6 +555,9 @@ def search(words, kind='photo', count=12, cache=None, keys=None, language='', mu
             break                           # one question less for a busy server
     if not lists or kind == 'photo' and problem and not any(lists):     # "nothing found" might not be true
         raise SourceError(str(problem))
+    if kind == 'photo' and best:            # what others have comes after the good ones, not between them
+        first = _mixed(lists[:best])
+        lists = [first + [picture for pictures in lists[best:] for picture in pictures]]
     found = _mixed(lists)[:count]
     if path and found and not problem:                  # else the next try can find more
         os.makedirs(cache, exist_ok=True)

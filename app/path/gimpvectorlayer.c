@@ -682,12 +682,51 @@ gimp_vector_layer_scale (GimpItem              *item,
 
   if (gimp_item_is_vector_layer (item))
     {
-      gdouble scale_x = new_width  / (gdouble) gimp_item_get_width  (item);
-      gdouble scale_y = new_height / (gdouble) gimp_item_get_height (item);
+      GimpItem *path    = GIMP_ITEM (vector_layer->options->path);
+      gint      width   = gimp_item_get_width  (item);
+      gint      height  = gimp_item_get_height (item);
+      gdouble   scale_x = new_width  / (gdouble) width;
+      gdouble   scale_y = new_height / (gdouble) height;
+      gint      off_x, off_y;
 
-      gimp_item_scale_by_factors (GIMP_ITEM (vector_layer->options->path),
-                                  scale_x, scale_y,
-                                  interp_type, progress);
+      gimp_item_get_offset (item, &off_x, &off_y);
+
+      if (fabs (new_offset_x - off_x * scale_x) <= 1.0 &&
+          fabs (new_offset_y - off_y * scale_y) <= 1.0)
+        {
+          /*  Together with the whole image, from its corner  */
+          gimp_item_scale_by_factors (path, scale_x, scale_y,
+                                      interp_type, progress);
+        }
+      else
+        {
+          /*  On its own: it must end where it was asked to. The outline
+           *  around the path keeps its width.
+           */
+          GimpMatrix3 matrix;
+          gdouble     edge = 0.0;
+
+          if (vector_layer->options->enable_stroke)
+            edge = gimp_stroke_options_get_width (vector_layer->options->stroke_options) / 2.0;
+
+          if (width  > 2 * edge && new_width  > 2 * edge &&
+              height > 2 * edge && new_height > 2 * edge)
+            {
+              scale_x = (new_width  - 2 * edge) / (width  - 2 * edge);
+              scale_y = (new_height - 2 * edge) / (height - 2 * edge);
+            }
+
+          gimp_matrix3_identity (&matrix);
+          gimp_matrix3_translate (&matrix, - off_x - edge, - off_y - edge);
+          gimp_matrix3_scale (&matrix, scale_x, scale_y);
+          gimp_matrix3_translate (&matrix,
+                                  new_offset_x + edge, new_offset_y + edge);
+
+          gimp_item_transform (path,
+                               gimp_get_user_context (gimp_item_get_image (item)->gimp),
+                               &matrix, GIMP_TRANSFORM_FORWARD, interp_type,
+                               GIMP_TRANSFORM_RESIZE_ADJUST, progress);
+        }
     }
   else
     {

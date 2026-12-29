@@ -30,7 +30,7 @@
 #include "internal-procs.h"
 
 
-/* 803 procedures registered total */
+/* 804 procedures registered total */
 
 void
 internal_procs_init (GimpPDB *pdb)
@@ -52,6 +52,7 @@ internal_procs_init (GimpPDB *pdb)
   register_drawable_procs (pdb);
   register_dynamics_procs (pdb);
   register_edit_procs (pdb);
+  register_faces_procs (pdb);
   register_file_procs (pdb);
   register_floating_sel_procs (pdb);
   register_font_procs (pdb);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for match_light.py. Does not need GIMP: python3 test-match-light.py"""
+"""Tests for ml.py. Does not need GIMP: python3 test-match-light.py"""
 
 import sys
 import unittest
@@ -60,6 +60,56 @@ class Light(unittest.TestCase):
         wall = picture(lambda x, y: (0.5, 0.4, 0.3))
         self.assertIsNone(ml.correction(wall, wall, hole(20, 20, 44, 44)))
         self.assertIsNone(ml.correction(wall, picture(lambda x, y: (0, 0, 0)), hole(0, 0, S, S)))
+
+
+class Changed(unittest.TestCase):
+    def pictures(self, *places):
+        """A gray photo, and a drawn one that is a bit darker everywhere and different in places."""
+        size = ml.SIZE
+        photo, drawn = [0.5] * (size * size * 3), [0.45] * (size * size * 3)
+        for x1, y1, x2, y2 in places:
+            for y in range(y1, y2):
+                for x in range(x1, x2):
+                    drawn[3 * (y * size + x)] = 0.9
+        return photo, drawn
+
+    def at(self, mask, x, y):
+        return mask[y * ml.SIZE + x]
+
+    def test_only_what_is_different(self):
+        mask = ml.changed(*self.pictures((24, 30, 40, 40), (50, 5, 53, 8)))
+        self.assertGreater(self.at(mask, 32, 35), 0.95)
+        self.assertEqual(self.at(mask, 51, 6), 0)               # small, and far from it
+        self.assertEqual(self.at(mask, 5, 60), 0)
+        self.assertTrue(all(0 <= value <= 1 for value in mask))
+
+    def test_soft_and_not_up_to_the_edge(self):
+        size = ml.SIZE
+        mask = ml.changed(*self.pictures((0, 20, 30, 40)))
+        self.assertEqual({self.at(mask, 0, y) for y in range(size)}, {0})
+        self.assertTrue(any(0.1 < value < 0.9 for value in mask))
+
+    def test_the_skin_keeps_its_color(self):
+        size = ml.SIZE
+        mask = [1.0 if 16 <= i % size < 48 and 16 <= i // size < 48 else 0.0 for i in range(size * size)]
+        photo = [value for _i in mask for value in (0.4, 0.3, 0.25)]
+        drawn = [value for m in mask for value in ((0.52, 0.36, 0.28) if m else (0.4, 0.3, 0.25))]
+        for i in range(30 * size + 28, 30 * size + 36):         # teeth
+            drawn[3 * i:3 * i + 3] = 0.95, 0.94, 0.9
+        fix = ml.same_skin(photo, drawn, mask, ml.correction(photo, drawn, mask))
+        middle = 3 * (40 * size + 32)
+        for c, value in enumerate((-0.12, -0.06, -0.03)):
+            self.assertAlmostEqual(fix[middle + c], value, 3)
+            self.assertAlmostEqual(fix[c], 0, 3)
+
+    def test_nothing_changed(self):
+        self.assertIsNone(ml.changed(*self.pictures()))
+
+    def test_outside_of_the_face(self):
+        pictures = self.pictures((26, 26, 38, 38), (2, 45, 22, 62))
+        mask = ml.changed(*pictures, around=(0.5, 0.5, 0.25, 0.25))
+        self.assertGreater(self.at(mask, 32, 32), 0.95)
+        self.assertEqual(self.at(mask, 10, 55), 0)
 
 
 if __name__ == '__main__':

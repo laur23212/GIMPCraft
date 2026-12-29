@@ -143,7 +143,7 @@
 #define JS_ARCHS="jsARM64 or jsX64"
 #endif
 
-;Optional Build-time params: DEBUG_SYMBOLS, LUA, PYTHON, JAVASCRIPT, NOCOMPRESSION, NOFILES, DEVEL_WARNING
+;Optional Build-time params: DEBUG_SYMBOLS, LUA, PYTHON, JAVASCRIPT, NOCOMPRESSION, NOFILES
 
 ;Optional Run-time params: /configoverride= /disablecheckupdate=false|true /debugresume=0|1 /resumeinstall=0|1|2
 
@@ -153,9 +153,16 @@
 #define BRANDING_DIR AddBackslash(SourcePath) + "..\..\..\branding\windows"
 
 ;3.1.1 Icons and other files
-#include ASSETS_DIR + "\splash-dimensions.h"
 #define WIZARD_SMALL_IMAGE BRANDING_DIR + "\wizard.scale-100.bmp," + BRANDING_DIR + "\wizard.scale-125.bmp," + BRANDING_DIR + "\wizard.scale-150.bmp," + BRANDING_DIR + "\wizard.scale-175.bmp," + BRANDING_DIR + "\wizard.scale-200.bmp," + BRANDING_DIR + "\wizard.scale-225.bmp," + BRANDING_DIR + "\wizard.scale-250.bmp"
-#define WIZARD_IMAGE ASSETS_DIR + "\install-end.scale-100.bmp," + ASSETS_DIR + "\install-end.scale-125.bmp," + ASSETS_DIR + "\install-end.scale-150.bmp," + ASSETS_DIR + "\install-end.scale-175.bmp," + ASSETS_DIR + "\install-end.scale-200.bmp," + ASSETS_DIR + "\install-end.scale-225.bmp," + ASSETS_DIR + "\install-end.scale-250.bmp"
+;The brush that paints and Wilber, made by branding\windows\make-installer-art.py. The updater of GIMPCraft has them too
+#define ART_DIR BRANDING_DIR + "\installer"
+;Its size, how many pictures there are at the end, and which ones of them are repeated then
+#define ART_WIDTH 538
+#define ART_HEIGHT 202
+#define ART_END 48
+#define ART_LOOP 14
+#define ART_BLINK 4
+#define ART_RATE 15
 
 ;3.1.2 Installer lang files
 [Languages]
@@ -195,7 +202,7 @@ AppPublisher={#APP_NAME}
 ;ControlPanel 'URLInfoAbout'
 AppPublisherURL=https://github.com/laur23212/GIMPCraft
 ;ControlPanel 'HelpLink'
-AppSupportURL=https://www.gimp.org/docs/
+AppSupportURL=https://github.com/laur23212/GIMPCraft/issues
 ;ControlPanel 'URLUpdateInfo'
 AppUpdatesURL=https://github.com/laur23212/GIMPCraft/releases
 
@@ -251,15 +258,14 @@ ChangesAssociations=true
 ChangesEnvironment=yes
 AlwaysShowDirOnReadyPage=yes
 
-;3.4.2 INSTALLER UI: uses modern Win32 "Vista" (still used today) design
-WizardStyle=modern dynamic
+;3.4.2 INSTALLER UI: the grays of themes/GIMPCraft/gimp-gray.css, as the program itself
+WizardStyle=modern dark hidebevels includetitlebar
+WizardBackColor=#525252
 WizardSizePercent=100
 WizardImageAlphaFormat=defined
 WizardSmallImageFile={#WIZARD_SMALL_IMAGE}
-WizardSmallImageFileDynamicDark={#WIZARD_SMALL_IMAGE}
-WizardImageFile={#WIZARD_IMAGE}
-WizardImageFileDynamicDark={#WIZARD_IMAGE}
-WizardImageStretch=yes
+WizardSmallImageBackColor=none
+WizardImageFile=
 WizardKeepAspectRatio=no
 [LangOptions]
 DialogFontBaseScaleHeight=13
@@ -357,14 +363,7 @@ Name: mypaint; Description: "{cm:ComponentsMyPaint}"; Types: full custom
 
 [Files]
 ;setup files
-Source: "{#ASSETS_DIR}\installsplash_top.scale-100.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_top.scale-125.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_top.scale-150.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_top.scale-175.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_top.scale-200.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_top.scale-225.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_top.scale-250.bmp"; Flags: dontcopy
-Source: "{#ASSETS_DIR}\installsplash_bottom.bmp"; Flags: dontcopy
+Source: "{#ART_DIR}\*.png"; Flags: dontcopy
 
 #ifndef NOFILES
 #ifdef ARM64_BUNDLE
@@ -555,7 +554,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\gimp-{#GIMP_MUTEX_VERSION}.exe
 Root: HKA; Subkey: "Software\GIMP {#GIMP_MUTEX_VERSION}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\GIMP {#GIMP_MUTEX_VERSION}\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#DISPLAY_NAME}"
 Root: HKA; Subkey: "Software\GIMP {#GIMP_MUTEX_VERSION}\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\bin\gimp-{#GIMP_MUTEX_VERSION}.exe,0"
-Root: HKA; Subkey: "Software\GIMP {#GIMP_MUTEX_VERSION}\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "GIMP is a free raster graphics editor used for image retouching and editing, free-form drawing, converting between different image formats, and more specialized tasks."
+Root: HKA; Subkey: "Software\GIMP {#GIMP_MUTEX_VERSION}\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "GIMPCraft is a free raster graphics editor used for image retouching and editing, free-form drawing, converting between different image formats, and more specialized tasks."
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "GIMP {#GIMP_MUTEX_VERSION}"; ValueData: "Software\GIMP {#GIMP_MUTEX_VERSION}\Capabilities"; Flags: uninsdeletevalue
 ;Associations
 #pragma option -e-
@@ -1374,7 +1373,7 @@ begin
     end else begin
       InstallType := 'itDowngrade';
   end;
-  DebugMsg('CheckInstallType','Installed GIMP {#GIMP_MUTEX_VERSION} is: ' + Installed_AppVersion + ', installer is: {#FULL_GIMP_VERSION}. So Install type is: ' + InstallType);
+  DebugMsg('CheckInstallType','Installed GIMPCraft {#GIMP_MUTEX_VERSION} is: ' + Installed_AppVersion + ', installer is: {#FULL_GIMP_VERSION}. So Install type is: ' + InstallType);
 
   //Inno does not support direct downgrade so let's block it to not break installs
   if (not WizardSilent) and (InstallType = 'itDowngrade') then begin
@@ -1389,123 +1388,235 @@ begin
 end;
 
 function InitializeSetup(): Boolean;
-#if Defined(GIMP_UNSTABLE) || Defined(GIMP_RC_VERSION) || !Defined(GIMP_RELEASE)|| Defined(DEVEL_WARNING)
-var Message,Buttons: TArrayOfString;
-#endif
 begin
   CheckInstallType;
 
   ConfigOverride := coUndefined;
 
   Result := BPPTooLowWarning();
-
-//Unstable version warning
-#if Defined(GIMP_UNSTABLE) || Defined(GIMP_RC_VERSION) || !Defined(GIMP_RELEASE) || Defined(DEVEL_WARNING)
-  Explode(Message, CustomMessage('DevelopmentWarning'), #13#10);
-  SetArrayLength(Buttons,2);
-  Buttons[0] := CustomMessage('DevelopmentButtonContinue');
-  Buttons[1] := CustomMessage('DevelopmentButtonExit');
-  if (not WizardSilent) and
-     (MessageWithURL(Message, CustomMessage('DevelopmentWarningTitle'), Buttons, mbError, 2, 2) = 2) then
-  begin
-    Result := False;
-    Exit;
-  end;
-#endif
-
-  try
-    ExtractTemporaryFile('installsplash_top.scale-100.bmp');
-    ExtractTemporaryFile('installsplash_top.scale-125.bmp');
-    ExtractTemporaryFile('installsplash_top.scale-150.bmp');
-    ExtractTemporaryFile('installsplash_top.scale-175.bmp');
-    ExtractTemporaryFile('installsplash_top.scale-200.bmp');
-    ExtractTemporaryFile('installsplash_top.scale-225.bmp');
-    ExtractTemporaryFile('installsplash_top.scale-250.bmp');
-    ExtractTemporaryFile('installsplash_bottom.bmp');
-  except
-    DebugMsg('InitializeSetup','Error extracting temporary file: ' + GetExceptionMessage);
-    MsgBox(CustomMessage('ErrorExtractingTemp') + #13#13 + GetExceptionMessage,mbError,MB_OK);
-    Result := False;
-    exit;
-  end;
 end;
 
 
-//1. WELCOME: add splash image with buttons in non-default positions
+//0. PICTURE: on the first page, while installing and at the end. It is the one of the updater
+//   (app/gimp-updater-install.ps1): a brush paints as far as the installation is, then Wilber appears.
+const
+  ART_STILL = 0;
+  ART_PAINT = 1;
+  ART_FINALE = 2;
+
 var
-  WelcomeBitmapTop: TBitmapImage;
-  WelcomeBitmapBottom: TBitmapImage;
-  btnInstall, btnCustomize: TNewButton;
+  ArtPanel, InfoPanel: TPanel;
+  ArtImage, TrackImage: TBitmapImage;
+  InfoTitle, InfoPercent: TNewStaticText;
+  ArtMode, ArtPercent: Integer;
+  ArtName: String;
+  ArtGoal, ArtShown: Extended;
+  ArtTimer: UINT_PTR;
+  ArtStart, ArtLast: DWORD;
 
-procedure UpdateWizardImages();
-var TopBitmap,BottomBitmap: TFileStream;
+function GetTickCount: DWORD;
+external 'GetTickCount@kernel32.dll stdcall';
+function SetTimer(hWnd: HWND; nIDEvent: UINT_PTR; uElapse: UINT; lpTimerFunc: NativeInt): UINT_PTR;
+external 'SetTimer@user32.dll stdcall';
+function KillTimer(hWnd: HWND; uIDEvent: UINT_PTR): BOOL;
+external 'KillTimer@user32.dll stdcall';
+
+procedure ShowArt(const Name: String);
+var Stream: TFileStream;
 begin
-    if not WizardSilent then begin
-    //Automatically scaled splash image
-    WelcomeBitmapTop := TBitmapImage.Create(WizardForm.WelcomePage);
-    with WelcomeBitmapTop do
-    begin
-      Parent := WizardForm.WelcomePage;
-      Width := WizardForm.WelcomePage.ClientWidth
-      Height := {#GIMP_SPLASH_HEIGHT} * Width / {#GIMP_SPLASH_WIDTH}
-      Left := 0;
-      Top := (WizardForm.ClientHeight - Height) / 2;
-      AutoSize := False;
-      Stretch := True;
-      Center := True;
-    end;
+  if Name = ArtName then
+    exit;
+  ArtName := Name;
+  try
+    Stream := TFileStream.Create(ExpandConstant('{tmp}\' + Name + '.png'),fmOpenRead or fmShareDenyNone);
     try
-      if WelcomeBitmapTop.Height <= 314 then begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-100.bmp'),fmOpenRead);
-      end else if WelcomeBitmapTop.Height <= 386 then begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-125.bmp'),fmOpenRead);
-      end else if WelcomeBitmapTop.Height <= 459 then begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-150.bmp'),fmOpenRead);
-      end else if WelcomeBitmapTop.Height <= 556 then begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-175.bmp'),fmOpenRead);
-      end else if WelcomeBitmapTop.Height <= 604 then begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-200.bmp'),fmOpenRead);
-      end else if WelcomeBitmapTop.Height <= 700 then begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-225.bmp'),fmOpenRead);
-      end else begin
-        TopBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_top.scale-250.bmp'),fmOpenRead);
-      end;
-      DebugMsg('UpdateWizardImages','Height: ' + IntToStr(WelcomeBitmapTop.Height));
-      WizardForm.WizardBitmapImage.Bitmap.LoadFromStream(TopBitmap);
-      WelcomeBitmapTop.Bitmap := WizardForm.WizardBitmapImage.Bitmap;
-    except
-      DebugMsg('UpdateWizardImages','Error loading image: ' + GetExceptionMessage);
+      ArtImage.PngImage.LoadFromStream(Stream);
     finally
-      if TopBitmap <> nil then
-        TopBitmap.Free;
+      Stream.Free;
     end;
-    WizardForm.WelcomePage.Color := clNone;
-
-    //Blurred background
-    WelcomeBitmapBottom := TBitmapImage.Create(WizardForm);
-    with WelcomeBitmapBottom do
-    begin
-      Left := 0;
-      Top := 0;
-      Parent := WizardForm;
-      Width := WizardForm.ClientWidth;
-      Height := WizardForm.ClientHeight;
-      Stretch := True;
-    end;
-    try
-      BottomBitmap := TFileStream.Create(ExpandConstant('{tmp}\installsplash_bottom.bmp'),fmOpenRead);
-      WizardForm.WizardBitmapImage.Bitmap.LoadFromStream(BottomBitmap);
-      WelcomeBitmapBottom.Bitmap := WizardForm.WizardBitmapImage.Bitmap;
-    except
-      DebugMsg('UpdateWizardImages','Error loading image: ' + GetExceptionMessage);
-    finally
-      if BottomBitmap <> nil then
-        BottomBitmap.Free;
-    end;
-    WizardForm.WizardBitmapImage.Width := WizardForm.ClientWidth;
-    WizardForm.WizardBitmapImage.Height := WizardForm.ClientHeight;
-    end;
+  except
+    DebugMsg('ShowArt','Error loading image: ' + GetExceptionMessage);
+  end;
 end;
+
+procedure ShowTrack();
+var Track: TRect;
+begin
+  with TrackImage.Bitmap do
+  begin
+    Width := TrackImage.Width;
+    Height := TrackImage.Height;
+    Track.Left := 0;
+    Track.Top := 0;
+    Track.Right := Width;
+    Track.Bottom := Height;
+    Canvas.Brush.Color := $383838;
+    Canvas.FillRect(Track);
+    Track.Right := Round(Width * ArtShown);
+    Canvas.Brush.Color := $EB8026; //#2680EB
+    Canvas.FillRect(Track);
+  end;
+  TrackImage.Refresh;
+end;
+
+//The end: until he is there, then the selection walks around him and he blinks now and then
+function FinaleArt(const Picture: Integer): String;
+var Again: Integer;
+begin
+  Again := Picture - {#ART_END};
+  if Again < 0 then
+    Result := Format('end-%.3d',[Picture])
+  else if ((Again div {#ART_LOOP}) mod 5 = 4) and (Again mod {#ART_LOOP} < {#ART_BLINK}) then
+    Result := Format('end-%.3d',[{#ART_END} + {#ART_LOOP} + Again mod {#ART_LOOP}])
+  else
+    Result := Format('end-%.3d',[{#ART_END} + Again mod {#ART_LOOP}]);
+end;
+
+procedure ArtTick(Arg1: HWND; Arg2: UINT; Arg3: UINT_PTR; Arg4: DWORD);
+var Now: DWORD;
+  Percent: Integer;
+begin
+  if not ArtPanel.Visible then
+    exit;
+  Now := GetTickCount;
+  if ArtMode = ART_PAINT then begin
+    //it follows calmly, also when the files come in jumps
+    if ArtShown < ArtGoal then begin
+      ArtShown := ArtShown + (ArtGoal - ArtShown) * 0.12;
+      if ArtGoal - ArtShown < 0.002 then
+        ArtShown := ArtGoal;
+    end;
+    Percent := Round(ArtShown * 100);
+    if Percent <> ArtPercent then begin
+      ArtPercent := Percent;
+      ShowArt(Format('paint-%.3d',[Percent]));
+      InfoPercent.Caption := IntToStr(Percent) + '%';
+      ShowTrack();
+    end;
+  end else
+    ShowArt(FinaleArt(Integer((Now - ArtStart) * {#ART_RATE} div 1000)));
+  ArtLast := Now;
+end;
+
+procedure RunArt(const Run: Boolean);
+begin
+  if Run and (ArtTimer = 0) and (ArtPanel <> nil) then
+    ArtTimer := SetTimer(0,0,33,CreateCallback(@ArtTick))
+  else if not Run and (ArtTimer <> 0) then begin
+    KillTimer(0,ArtTimer);
+    ArtTimer := 0;
+  end;
+end;
+
+procedure SetArt(const Mode: Integer);
+begin
+  if ArtPanel = nil then
+    exit;
+  ArtMode := Mode;
+  ArtStart := GetTickCount;
+  if Mode = ART_STILL then
+    ArtStart := ArtStart - {#ART_END} * 1000 div {#ART_RATE} - 100; //he is there already
+  if Mode = ART_PAINT then begin
+    ArtGoal := 0.02;
+    ArtShown := 0;
+    ArtPercent := 0;
+    ShowArt('paint-000');
+    ShowTrack();
+  end else
+    ShowArt(FinaleArt(Integer((GetTickCount - ArtStart) * {#ART_RATE} div 1000)));
+  ArtPanel.Visible := True;
+  ArtPanel.BringToFront;
+  RunArt(True);
+end;
+
+procedure HideArt();
+begin
+  if ArtPanel = nil then
+    exit;
+  RunArt(False);
+  ArtPanel.Visible := False;
+  InfoPanel.Visible := False;
+end;
+
+procedure InitArt();
+begin
+  if WizardSilent then
+    exit;
+  try
+    DebugMsg('InitArt','Pictures: ' + IntToStr(ExtractTemporaryFiles('{tmp}\*.png'))); //{tmp}: not the ones of {app}
+  except
+    DebugMsg('InitArt','Error extracting temporary file: ' + GetExceptionMessage);
+    exit; //it works without them too
+  end;
+
+  ArtPanel := TPanel.Create(WizardForm);
+  with ArtPanel do
+  begin
+    Parent := WizardForm;
+    BevelOuter := bvNone;
+    Left := 0;
+    Top := 0;
+    Width := WizardForm.ClientWidth;
+    Height := WizardForm.ClientWidth * {#ART_HEIGHT} div {#ART_WIDTH};
+    Anchors := [akLeft,akTop,akRight];
+    Visible := False;
+  end;
+  ArtImage := TBitmapImage.Create(WizardForm);
+  with ArtImage do
+  begin
+    Parent := ArtPanel;
+    Left := 0;
+    Top := 0;
+    Width := ArtPanel.Width;
+    Height := ArtPanel.Height;
+    Stretch := True;
+  end;
+
+  //What is below it while installing
+  InfoPanel := TPanel.Create(WizardForm);
+  with InfoPanel do
+  begin
+    Parent := WizardForm;
+    BevelOuter := bvNone;
+    Left := 0;
+    Top := ArtPanel.Height;
+    Width := WizardForm.ClientWidth;
+    Height := WizardForm.CancelButton.Top - ScaleY(8) - ArtPanel.Height;
+    Visible := False;
+  end;
+  InfoPercent := TNewStaticText.Create(WizardForm);
+  with InfoPercent do
+  begin
+    Parent := InfoPanel;
+    Left := ScaleX(16);
+    Top := ScaleY(12);
+    Caption := '0%';
+  end;
+  TrackImage := TBitmapImage.Create(WizardForm);
+  with TrackImage do
+  begin
+    Parent := InfoPanel;
+    Left := ScaleX(58);
+    Width := InfoPanel.Width - Left - ScaleX(16);
+    Height := ScaleY(8);
+    Top := InfoPercent.Top + (InfoPercent.Height - Height) div 2;
+  end;
+  InfoTitle := TNewStaticText.Create(WizardForm);
+  with InfoTitle do
+  begin
+    Parent := InfoPanel;
+    Left := ScaleX(16);
+    Top := ScaleY(44);
+    Font.Size := 12;
+    Font.Style := [fsBold];
+    Caption := FmtMessage(CustomMessage('InstallingTitle'),['{#APP_NAME}']);
+  end;
+end;
+
+
+//1. WELCOME: the picture, what this is, and buttons in non-default positions
+var
+  btnInstall, btnCustomize: TNewButton;
 
 procedure PrepareWelcomePage();
 begin
@@ -1522,10 +1633,26 @@ begin
         btnCustomize.Visible := True;
     end;
 
-    WizardForm.Bevel.Visible := False;
-    WizardForm.WelcomeLabel1.Visible := False;
-    WizardForm.WelcomeLabel2.Visible := False;
-    WelcomeBitmapBottom.Visible := True;
+    SetArt(ART_STILL);
+    with WizardForm.WelcomeLabel1 do
+    begin
+      Left := ScaleX(16);
+      Width := WizardForm.ClientWidth - 2 * Left;
+      if ArtPanel <> nil then
+        Top := ArtPanel.Height + ScaleY(18);
+      Font.Size := 14;
+      Font.Style := [fsBold];
+      Caption := '{#DISPLAY_NAME}';
+      Height := ScaleY(28);
+    end;
+    with WizardForm.WelcomeLabel2 do
+    begin
+      Left := WizardForm.WelcomeLabel1.Left;
+      Width := WizardForm.WelcomeLabel1.Width;
+      Top := WizardForm.WelcomeLabel1.Top + WizardForm.WelcomeLabel1.Height + ScaleY(4);
+      Height := WizardForm.CancelButton.Top - Top - ScaleY(8);
+      Caption := CustomMessage('WelcomeText');
+    end;
   end;
 end;
 
@@ -1538,9 +1665,6 @@ begin
   if (InstallType = 'itRepair') or (InstallType = 'itInstall') then begin
        btnCustomize.Visible := False;
     end;
-
-  WizardForm.Bevel.Visible := True;
-  WelcomeBitmapBottom.Visible := False;
 end;
 
 procedure InstallOnClick(Sender: TObject);
@@ -1838,7 +1962,7 @@ var
   ResultCode: Integer;
 begin
   StatusLabel(CustomMessage('CreatingRestorePoint'),'');
-  if not ShellExec('RunAs', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-Command "$job = Start-Job -ScriptBlock { Checkpoint-Computer -Description "GIMP_' + ExpandConstant('{#CUSTOM_GIMP_VERSION}') + '_install" -RestorePointType APPLICATION_INSTALL }; Wait-Job $job -Timeout 24; if ($job.State -eq \"Running\") { Stop-Job $job -Confirm:$false }; Receive-Job $job"',
+  if not ShellExec('RunAs', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-Command "$job = Start-Job -ScriptBlock { Checkpoint-Computer -Description "GIMPCraft_' + ExpandConstant('{#CUSTOM_GIMP_VERSION}') + '_install" -RestorePointType APPLICATION_INSTALL }; Wait-Job $job -Timeout 24; if ($job.State -eq \"Running\") { Stop-Job $job -Confirm:$false }; Receive-Job $job"',
                    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
     DebugMsg('RestorePoint','Failed to create restore point. Error code: ' + IntToStr(ResultCode));
@@ -1994,111 +2118,71 @@ begin
 end;
 
 
-//7.2 INSTALL: show GIMP text (aka billboard) above progress bar
-#if Defined(GIMP_UNSTABLE)
-const
-  GIMP_URL = 'https://gimp.org/downloads/devel/';
-#else
-const
-  GIMP_URL = 'https://gimp.org/downloads/';
-#endif
-
-procedure lblURL_OnClick(Sender: TObject);
-var ErrorCode: Integer;
-begin
-  ShellExecAsOriginalUser('',GIMP_URL,'','',SW_SHOW,ewNoWait,ErrorCode);
-end;
-
-function MeasureLabel(const pText: String): Integer; //WordWrap + AutoSize works better with TNewStaticText than with TLabel,
-var lblMeasure: TNewStaticText;                      //abuse this
-begin
-  lblMeasure := TNewStaticText.Create(WizardForm.InstallingPage);
-
-  with lblMeasure do
-  begin
-    Parent := WizardForm.InstallingPage;
-
-    AutoSize := True;
-    WordWrap := True;
-    Width := Parent.ClientWidth;
-
-    Caption := pText;
-
-    Result := Height;
-  end;
-
-  lblMeasure.Free;
-end;
-
+//7.2 INSTALL: the brush paints as far as the installation is
 procedure InstallingFaceLift();
-var lblMessage1,lblURL,lblMessage2: TLabel; //TNewStaticText doesn't support alignment
 begin
-    if not IsDarkInstallMode then begin
-      WizardForm.Bevel.Visible := False;
-  end;
+  if ArtPanel = nil then
+    exit;
 
-  with WizardForm.ProgressGauge do
+  WizardForm.ProgressGauge.Visible := False;
+  WizardForm.FilenameLabel.Visible := False; //only its name is technical, what is done stays readable
+  with WizardForm.StatusLabel do
   begin
-    Height := ScaleY(21);
-    Top := WizardForm.InstallingPage.ClientHeight - Top - Height;
-
-    WizardForm.StatusLabel.Top := Top - WizardForm.FilenameLabel.Height - ScaleY(4);
-    WizardForm.FilenameLabel.Top := Top + Height + ScaleY(4);
+    Parent := InfoPanel;
+    Left := InfoTitle.Left;
+    Top := InfoTitle.Top + InfoTitle.Height + ScaleY(6);
+    Width := InfoPanel.Width - 2 * Left;
   end;
+  InfoPanel.Visible := True;
+  InfoPanel.BringToFront;
+  SetArt(ART_PAINT);
+end;
 
-  lblMessage1 := TLabel.Create(WizardForm.InstallingPage);
-  with lblMessage1 do
+procedure CurInstallProgressChanged(pCurProgress,pMaxProgress: Integer);
+begin
+  //the rest is for what comes after the files
+  if (ArtPanel <> nil) and (pMaxProgress > 0) then
+    ArtGoal := 0.02 + 0.96 * pCurProgress / pMaxProgress;
+end;
+
+
+//8. FINISHED: he is there
+procedure FinishedFaceLift();
+var Space: Integer;
+begin
+  if ArtPanel = nil then
+    exit;
+  InfoPanel.Visible := False;
+  SetArt(ART_FINALE);
+
+  Space := ScaleX(16);
+  with WizardForm.FinishedHeadingLabel do
   begin
-    Parent := WizardForm.InstallingPage;
-
-    Alignment := taCenter;
-    WordWrap := True;
-    AutoSize := False;
-    Width := WizardForm.InstallingPage.ClientWidth;
-    Height := MeasureLabel(CustomMessage('Billboard1'));
-
-    Caption := CustomMessage('Billboard1');
+    Left := Space;
+    Top := ArtPanel.Height + ScaleY(18);
+    Width := WizardForm.ClientWidth - 2 * Space;
+    Font.Size := 14;
+    Font.Style := [fsBold];
+    Caption := FmtMessage(CustomMessage('FinishedTitle'),['{#APP_NAME}']);
+    Height := ScaleY(28);
   end;
-
-  lblURL := TLabel.Create(WizardForm.InstallingPage);
-  with lblURL do
+  with WizardForm.RunList do
   begin
-    Parent := WizardForm.InstallingPage;
-
-    AutoSize := True;
-    WordWrap := False;
-
-    Font.Color := GetSysColor(COLOR_HOTLIGHT);
-    Font.Style := [fsUnderline];
-    Font.Size := 12;
-
-    Cursor := crHand;
-
-    OnClick := @lblURL_OnClick;
-
-    Caption := GIMP_URL;
-
-    Left := Integer(WizardForm.InstallingPage.ClientWidth / 2 - Width / 2);
+    Left := Space - ScaleX(3);
+    Width := WizardForm.ClientWidth - 2 * Space;
+    Height := ScaleY(24);
+    Top := WizardForm.CancelButton.Top - Height - ScaleY(6);
   end;
-
-  lblMessage2 := TLabel.Create(WizardForm.InstallingPage);
-  with lblMessage2 do
+  with WizardForm.FinishedLabel do
   begin
-    Parent := WizardForm.InstallingPage;
-
-    Alignment := taCenter;
-    WordWrap := True;
-    AutoSize := False;
-    Width := WizardForm.InstallingPage.ClientWidth;
-    Height := MeasureLabel(CustomMessage('Billboard2'));
-
-    Caption := CustomMessage('Billboard2');
+    Left := Space;
+    Top := WizardForm.FinishedHeadingLabel.Top + WizardForm.FinishedHeadingLabel.Height + ScaleY(4);
+    Width := WizardForm.ClientWidth - 2 * Space;
+    Height := WizardForm.RunList.Top - Top;
+    //only what is new to know: the rest says to click the button
+    if Pos(#13#10#13#10,Caption) > 0 then
+      Caption := Copy(Caption,1,Pos(#13#10#13#10,Caption) - 1);
   end;
-
-  lblMessage1.Top := Integer(WizardForm.StatusLabel.Top / 2 -
-                             (lblMessage1.Height + ScaleY(4) + lblURL.Height + ScaleY(4) + lblMessage2.Height) / 2);
-  lblURL.Top := lblMessage1.Top + lblMessage1.Height + ScaleY(4);
-  lblMessage2.Top := lblURL.Top + lblURL.Height + ScaleY(4);
 end;
 
 
@@ -2265,7 +2349,7 @@ begin
                                 '#'#13#10+
                                 '#Empty lines and lines beginning with # are ignored'#13#10+
                                 '#'#13#10+
-                                '#Add uninstallers for GIMP add-ons that should be removed together with GIMP like this:'#13#10+
+                                '#Add uninstallers for GIMPCraft add-ons that should be removed together with GIMPCraft like this:'#13#10+
                                 '#Run:<description>/<full path to uninstaller>/<parameters for automatic uninstall>'#13#10+
                                 '#'#13#10+
                                 '#The file is parsed in reverse order' + #13#10 +
@@ -2545,7 +2629,7 @@ var
   ResultCode: Integer;
 begin
   UninstallProgressForm.StatusLabel.Caption := CustomMessage('CreatingRestorePoint');
-  if not ShellExec('RunAs', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-Command "$job = Start-Job -ScriptBlock { Checkpoint-Computer -Description "GIMP_' + ExpandConstant('{#CUSTOM_GIMP_VERSION}') + '_uninstall" -RestorePointType APPLICATION_UNINSTALL }; Wait-Job $job -Timeout 24; if ($job.State -eq \"Running\") { Stop-Job $job -Confirm:$false }; Receive-Job $job"',
+  if not ShellExec('RunAs', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-Command "$job = Start-Job -ScriptBlock { Checkpoint-Computer -Description "GIMPCraft_' + ExpandConstant('{#CUSTOM_GIMP_VERSION}') + '_uninstall" -RestorePointType APPLICATION_UNINSTALL }; Wait-Job $job -Timeout 24; if ($job.State -eq \"Running\") { Stop-Job $job -Confirm:$false }; Receive-Job $job"',
                    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
     DebugMsg('RestorePointU','Failed to create restore point. Error code: ' + IntToStr(ResultCode));
@@ -2737,7 +2821,13 @@ end;
 //INITIALIZE AND ORDER INSTALLER PAGES
 procedure InitializeWizard();
 begin
-  UpdateWizardImages();
+  //the own title bar (includetitlebar) makes the inside smaller, but the logo does not move with it
+  with WizardForm.WizardSmallBitmapImage do
+    Left := WizardForm.ClientWidth - Width;
+  //the folder does not need a picture
+  WizardForm.SelectDirBitmapImage.Visible := False;
+  WizardForm.SelectDirLabel.Left := WizardForm.SelectDirBrowseLabel.Left;
+  InitArt();
   InitCustomPages();
 end;
 
@@ -2755,6 +2845,8 @@ end;
 procedure CurPageChanged(pCurPageID: Integer);
 begin
   DebugMsg('CurPageChanged','ID: '+IntToStr(pCurPageID));
+  if (pCurPageID <> wpWelcome) and (pCurPageID <> wpInstalling) and (pCurPageID <> wpFinished) then
+    HideArt();
   case pCurPageID of
     wpWelcome:
       PrepareWelcomePage();
@@ -2768,11 +2860,20 @@ begin
       PreparingFaceLift();
     wpInstalling:
       InstallingFaceLift();
+    wpFinished:
+      FinishedFaceLift();
   end;
+end;
+
+procedure DeinitializeSetup();
+begin
+  RunArt(False);
 end;
 
 procedure CurStepChanged(pCurStep: TSetupStep);
 begin
+  if ArtPanel <> nil then
+    RunArt(False); //what follows waits for other programs, no timer may come in between
   case pCurStep of
     ssInstall:
     begin
@@ -2792,8 +2893,11 @@ begin
     begin
       PrepareInterp();
       PrepareGimpEnvironment();
+      ArtGoal := 1;
     end;
   end;
+  if (ArtPanel <> nil) and (pCurStep <> ssDone) then
+    RunArt(True);
 end;
 
 

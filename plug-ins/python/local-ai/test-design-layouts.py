@@ -38,6 +38,73 @@ def measure(text, font):
     return len(text) * (0.42 if font.startswith('Bebas') else 0.66)     # wider than the real ones
 
 
+def seen(item):
+    return item['type'] == 'text' and item['text'].strip() and not item.get('hidden')
+
+
+def edges(item):
+    left = item['x'] - {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item.get('align', 'left')]
+    return left, item['y'], left + item['width'], item['y'] + item['height']
+
+
+def apart(a, b):
+    return a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1
+
+
+PEOPLE = ('lineup', 'schedule', 'keynote')
+NAMES = ('Ana Marin', 'Conf. univ. dr. Maximiliana Constantinescu-Brătianu', 'Ion Pop', 'Prof. dr. Ștefan Dumitru',
+         'Eva Stan', 'Dan Rusu', 'Alexandru Teodorescu', 'Li Wu')
+PARTS = (('Luni, 20 mai', 'Aula Magna', '9:00 Deschidere\n10:00 Prima conferință\n13:00 Prânz'),
+         ('Marți', 'Biblioteca Centrală Universitară, etajul 2', '10:00 Atelier\n14:00 Masă rotundă\n16:00 Pauză\n17:00 Film'),
+         ('Miercuri', '', '11:00 Închidere'))
+
+
+def with_people(words, people, parts, code):
+    return dict(words, people=[(NAMES[i % len(NAMES)], 'Teologie, Universitatea din București') for i in range(people)],
+                plan=[PARTS[i % len(PARTS)] for i in range(parts)], code=code)
+
+
+class People(unittest.TestCase):
+    """One more or one less speaker, day or place, with and without a QR code"""
+
+    def check_all(self, layout, people):
+        for form in dl.FORMATS:
+            for parts in range(7) if dl.holds(layout)[3] else (0,):
+                for code in (False, True):
+                    where = (layout, form[0], people, parts, code)
+                    pictures = people + (dl.holds(layout)[2] or 0)
+                    items = dl.arrange(layout, form[2], form[3], with_people(BRIEF, people, parts, code), pictures,
+                                       dl.PALETTES[0], dl.LETTERINGS[1], measure)
+                    self.check(where, form, items, people, parts)
+
+    def check(self, where, form, items, people, parts):
+        texts = [(item['name'], edges(item)) for item in items if seen(item)]
+        others = [(item['type'], edges(item)) for item in items if item['type'] in ('picture', 'space')]
+        self.assertEqual(sum(name == 'Name' for name, _box in texts), people, where)
+        self.assertEqual(sum(name == 'Day' for name, _box in texts), parts, where)
+        for number, (name, box) in enumerate(texts):
+            self.assertTrue(box[0] >= -1 and box[1] >= -1 and box[2] <= form[2] + 1 and box[3] <= form[3] + 1, where + (name, box))
+            for other, place in texts[number + 1:] + others:
+                self.assertTrue(apart(box, place), where + (name, other))
+        for number, (_kind, box) in enumerate(others):
+            for other, place in others[number + 1:]:
+                self.assertTrue(apart(box, place), where + ('picture', other))
+        sizes = {item['size'] for item in items if seen(item) and item['name'] == 'Name'}
+        self.assertLessEqual(len(sizes), 1, where)
+
+    def test_a_guest(self):
+        self.check_all('keynote', 1)
+
+    def test_no_people_but_a_programme(self):
+        self.check_all('schedule', 0)
+
+
+for _layout in ('lineup', 'schedule'):              # one test for each, so that one sees at once which do not fit
+    for _people in range(1, 9):
+        setattr(People, 'test_%s_%d' % (_layout, _people),
+                lambda self, layout=_layout, people=_people: self.check_all(layout, people))
+
+
 class Layouts(unittest.TestCase):
     def each(self):
         for layout in dl.LAYOUTS:
@@ -57,7 +124,7 @@ class Layouts(unittest.TestCase):
             self.small_words_can_be_read(*one)
 
     def words_stay_on_the_page_and_apart(self, where, form, _words, items):
-        texts = [item for item in items if item['type'] == 'text' and item['text'].strip()]
+        texts = [item for item in items if seen(item)]
         boxes = []
         for item in texts:
             shift = {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
@@ -82,7 +149,7 @@ class Layouts(unittest.TestCase):
         for picture in pictures:
             self.assertGreater(min(picture['width'], picture['height']), 0, where)
             for item in items:
-                if item['type'] != 'text' or not item['text'].strip():
+                if not seen(item):
                     continue
                 left = item['x'] - {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]
                 apart = (left + item['width'] <= picture['x'] + 1 or left >= picture['x'] + picture['width'] - 1 or
@@ -147,8 +214,19 @@ class Contrast(unittest.TestCase):
                 for palette in dl.PALETTES:
                     items = dl.arrange(template[0], form[2], form[3], FULL, 3, palette, dl.LETTERINGS[1], measure)
                     for number, item in enumerate(items):
-                        if item['type'] == 'text' and item['text'].strip():
+                        if seen(item):
                             self.check(item, items[:number], (template[0], form[0], palette[0], item['name']))
+
+    def test_names_and_the_programme_can_be_read_on_what_is_under_them(self):
+        for layout in PEOPLE:
+            for form in dl.FORMATS:
+                for palette in dl.PALETTES:
+                    items = dl.arrange(layout, form[2], form[3], with_people(FULL, 3, 3, True), 4, palette,
+                                       dl.LETTERINGS[1], measure)
+                    self.assertTrue(any(seen(item) and item['name'] == 'Name' for item in items), layout)
+                    for number, item in enumerate(items):
+                        if seen(item):
+                            self.check(item, items[:number], (layout, form[0], palette[0], item['name']))
 
     def check(self, item, below, where):
         left = item['x'] - {'left': 0, 'center': item['width'] / 2, 'right': item['width']}[item['align']]

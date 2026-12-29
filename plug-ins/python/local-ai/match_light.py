@@ -13,14 +13,15 @@
 """Gives what an AI has drawn the light and color of the photo around it, and hides from it what it is to take
 away. Does not use GIMP.
 
-exports: SIZE, correction(), HIDDEN_SIZE, surroundings()
-used_by: ai_fill.py
+exports: SIZE, correction(), HIDDEN_SIZE, surroundings(), changed(), same_skin()
+used_by: ai_fill.py, ai_smile.py
 rules:   Around the hole the AI should have left the photo as it was. How much it is off there tells how much it
          is off in the hole as well. What it has drawn in there is not compared with anything.
 agent:   claude-opus-5-6 | anthropic | 2026-12-26 | match light | created
 """
 
 import array
+import math
 
 SIZE = 64               # of the small pictures. A wrong light is never small
 LIMIT = 0.15            # more is not a wrong light, but another picture
@@ -101,6 +102,25 @@ def correction(photo, drawn, mask):
     return array.array('f', _smooth(_spread(values, weights, SIZE), SIZE))
 
 
+def same_skin(photo, drawn, mask, fix=None):
+    """The same as correction(), for a face that is drawn again: its color must stay as well.
+
+    Models like to make skin lighter and redder. The usual difference inside of the mask is that; what differs
+    more, like teeth, is what was asked for. fix is what correction() has returned.
+    """
+    inside = [i for i, value in enumerate(mask) if value > 0.5]
+    if not inside:
+        return fix
+    # From the colors themselves and not from the differences: a cheek is somewhere else in a face that smiles.
+    shift = []
+    for c in range(3):
+        a, b = (sorted(values[3 * i + c] for i in inside) for values in (photo, drawn))
+        low, high = len(inside) // 4, len(inside) - len(inside) // 4
+        shift.append(max(-LIMIT, min(LIMIT, (sum(a[low:high]) - sum(b[low:high])) / (high - low))))
+    return array.array('f', [(fix[i] if fix else 0.0) * (1 - mask[i // 3]) + shift[i % 3] * mask[i // 3]
+                             for i in range(SIZE * SIZE * 3)])
+
+
 def _cover(values, weights, width, height):
     """Fills what is not known from around it, for pictures of any shape."""
     if all(weight >= 1 for weight in weights) or (width == 1 and height == 1):
@@ -147,3 +167,69 @@ def surroundings(pixels, hole, width, height):
     if not any(weights):
         return None
     return array.array('f', _cover(list(pixels), weights, width, height))
+
+
+def _blur(values, size, radius):
+    """The average of what is around, twice, which is nearly round."""
+    for _again in range(2):
+        for step, line in ((1, size), (size, 1)):
+            out = []
+            for i in range(size):
+                row = [values[i * line + j * step] for j in range(size)]
+                for j in range(size):
+                    part = row[max(0, j - radius):j + radius + 1]
+                    out.append(sum(part) / len(part))
+            values = out if step == 1 else [out[x * size + y] for y in range(size) for x in range(size)]
+    return values
+
+
+def _largest(near, size):
+    """Only the largest place, and others which are nearly as large, like an eye beside a mouth."""
+    places, seen = [], set()
+    for start, value in enumerate(near):
+        if value and start not in seen:
+            seen.add(start)
+            place = [start]
+            for i in place:                     # it grows while it is read
+                for j in ((i - 1) if i % size else -1, (i + 1) if (i + 1) % size else -1, i - size, i + size):
+                    if 0 <= j < size * size and near[j] and j not in seen:
+                        seen.add(j)
+                        place.append(j)
+            places.append(place)
+    most = max(map(len, places), default=0)
+    # What another one reaches at the edge is the light of the background, not the face.
+    inner = range(2, size - 2)
+    keep = {i for place in places if len(place) == most or (
+        len(place) >= 0.4 * most and all(i % size in inner and i // size in inner for i in place)) for i in place}
+    return [1.0 if i in keep else 0.0 for i in range(size * size)]
+
+
+def changed(photo, drawn, around=None):
+    """Where a model that was asked to change one thing has changed it, from 0 to 1 with soft edges.
+
+    photo and drawn are SIZE * SIZE * 3 floats. A model draws everything again, so there are small differences
+    everywhere, and a light that is wrong everywhere is no change. around: (x, y, half width, half height) of a face,
+    0 to 1; what is further away does not belong to it. Returns SIZE * SIZE floats, or None if nothing has changed.
+    """
+    off = [a - b for a, b in zip(photo, drawn)]
+    middle = [sorted(off[c::3])[SIZE * SIZE // 2] for c in range(3)]
+    amount = [max(abs(off[3 * i + c] - middle[c]) for c in range(3)) for i in range(SIZE * SIZE)]
+    amount = _blur(amount, SIZE, 1)
+    usual = sorted(amount)[len(amount) // 2]
+    limit = max(0.03, 1.8 * usual)
+    near = [1.0 if value > limit else 0.0 for value in amount]
+    if around:
+        x, y, w, h = around
+        far = [math.hypot((i % SIZE + 0.5) / SIZE - x, 0) / w for i in range(SIZE)]
+        near = [value if math.hypot(far[i % SIZE], ((i // SIZE + 0.5) / SIZE - y) / h) < 1.15 else 0.0
+                for i, value in enumerate(near)]
+    # Single dots are noise; what is between two changed places belongs to them.
+    near = [1.0 if value > 0.35 else 0.0 for value in _blur(near, SIZE, 1)]
+    near = _largest(near, SIZE)
+    if sum(near) < 6:
+        return None
+    near = [min(1.0, 4.0 * value) for value in _blur(near, SIZE, 2)]
+    near = _blur(near, SIZE, 1)
+    # nothing may end at the edge of the picture
+    edge = [min(1.0, min(i, SIZE - 1 - i) / 3) for i in range(SIZE)]
+    return array.array('f', [value * edge[i % SIZE] * edge[i // SIZE] for i, value in enumerate(near)])

@@ -84,6 +84,7 @@
 #include "widgets/gimpitemtreeview.h"
 #include "widgets/gimplayertreeview.h"
 #include "widgets/gimpcolorpanel.h"
+#include "widgets/gimppictureslink.h"
 #include "widgets/gimppropwidgets.h"
 #include "widgets/gimptooldemo.h"
 #include "widgets/gimpwidgets-utils.h"
@@ -229,7 +230,7 @@ static const Job start_jobs[] =
   { JOB_HEADING, NULL, NULL, N_("When you are done") },
   { JOB_ACTION, "file-export-as", GIMP_ICON_IMAGE,
     N_("Save as a photo"),
-    N_("JPG or PNG, to share, print or upload") },
+    N_("JPG, PNG or PDF, to share, print or upload") },
   { JOB_ACTION, "file-save", GIMP_ICON_DOCUMENT_SAVE,
     N_("Save to continue later"),
     N_("Keeps the layers and texts, so that you can change them again") },
@@ -253,13 +254,16 @@ static const Job design_jobs[] =
   { JOB_ACTION, "python-fu-free-pictures", "edit-find",
     N_("Free pictures"),
     N_("Search photos, museum art, textures and icons") },
+  { JOB_ACTION, "python-fu-qr-code", "gimp-qr-code",
+    N_("QR code"),
+    N_("Paste a link, the code is drawn for you") },
   { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
     N_("Create with AI"),
     N_("A poster, a card or a post, from your words and pictures") },
   { JOB_HEADING, NULL, NULL, N_("The design that is open") },
   { JOB_ACTION, "python-fu-easy-edit", "gimp-tool-text",
     N_("Change words, pictures and colors"),
-    N_("Type other words, move or swap a picture, click a color") },
+    N_("Also add or remove people and days, a logo or a QR code") },
   { JOB_ACTION, "python-fu-hue", "gimp-tool-hue-saturation",
     N_("Hue"),
     N_("Turns all colors at once, like from blue to green") },
@@ -467,7 +471,7 @@ static const Job share_jobs[] =
     N_("Finds lines and gaps you may have missed, and fixes them") },
   { JOB_ACTION, "file-export-as", GIMP_ICON_IMAGE,
     N_("Save as a photo"),
-    N_("JPG or PNG, to share, print or upload") },
+    N_("JPG, PNG or PDF, to share, print or upload") },
   { JOB_END }
 };
 
@@ -678,6 +682,9 @@ static const Job sticker_jobs[] =
   { JOB_ACTION, "python-fu-free-pictures", "edit-find",
     N_("Free pictures"),
     N_("Search photos, museum art, textures and icons") },
+  { JOB_ACTION, "python-fu-qr-code", "gimp-qr-code",
+    N_("QR code"),
+    N_("Paste a link, the code is drawn for you") },
   { JOB_HEADING, NULL, NULL, N_("Arrange") },
   { JOB_TOOL, "gimp-move-tool", "gimp-tool-move",
     N_("Move"), N_("A sticker or a picture"),
@@ -2783,6 +2790,9 @@ gimp_easy_layers_new (GtkWidget *easy_panel)
                     view);
   gtk_box_pack_start (GTK_BOX (vbox), more, FALSE, FALSE, 0);
 
+  gtk_box_pack_start (GTK_BOX (vbox), gimp_pictures_link_new (panel->gimp),
+                      FALSE, FALSE, 0);
+
   gtk_widget_show_all (column);
   gtk_widget_hide (column);
 
@@ -2809,7 +2819,7 @@ static const BarItem bar_items[] =
   { "edit-redo", GIMP_ICON_EDIT_REDO,     N_("Redo"),
     N_("Do again what you took back") },
   { "file-export-as", GIMP_ICON_DOCUMENT_SAVE, N_("Save Photo"),
-    N_("Save as JPG or PNG, to share, print or upload") },
+    N_("Save as JPG, PNG or PDF, to share, print or upload") },
   { "file-save", GIMP_ICON_DOCUMENT_SAVE_AS, N_("Save for Later"),
     N_("Save to continue later. Keeps the layers and texts") },
   { "dialogs-action-search", GIMP_ICON_EDIT_FIND, N_("Find Anything"),

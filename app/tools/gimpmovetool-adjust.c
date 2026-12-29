@@ -307,17 +307,18 @@ adjust_redraw (GimpDrawTool *draw_tool)
   gimp_draw_tool_resume (draw_tool);
 }
 
-void
-gimp_move_adjust_update (GimpTool    *tool,
-                         GimpDisplay *display)
+/*  Wherever the handles are shown they follow, also when the pointer was never
+ *  above the picture
+ */
+static void
+adjust_follow (GimpTool  *tool,
+               GimpImage *image)
 {
-  GimpDrawTool *draw_tool = GIMP_DRAW_TOOL (tool);
-  GimpImage    *image     = gimp_display_get_image (display);
-
   if (image &&
-      g_object_get_data (G_OBJECT (tool), "gimp-move-image") != image)
+      ! g_signal_handler_find (image,
+                               G_SIGNAL_MATCH_FUNC | G_SIGNAL_MATCH_DATA,
+                               0, 0, NULL, adjust_redraw, tool))
     {
-      g_object_set_data (G_OBJECT (tool), "gimp-move-image", image);
       g_signal_connect_object (image, "undo-event",
                                G_CALLBACK (adjust_redraw), tool,
                                G_CONNECT_SWAPPED);
@@ -325,6 +326,15 @@ gimp_move_adjust_update (GimpTool    *tool,
                                G_CALLBACK (adjust_redraw), tool,
                                G_CONNECT_SWAPPED);
     }
+}
+
+void
+gimp_move_adjust_update (GimpTool    *tool,
+                         GimpDisplay *display)
+{
+  GimpDrawTool *draw_tool = GIMP_DRAW_TOOL (tool);
+
+  adjust_follow (tool, gimp_display_get_image (display));
 
   if (gimp_draw_tool_is_active (draw_tool))
     {
@@ -359,6 +369,8 @@ gimp_move_adjust_draw (GimpDrawTool *draw_tool)
   GimpLayer     *layer;
   GeglRectangle  box;
   gint           i;
+
+  adjust_follow (tool, gimp_display_get_image (draw_tool->display));
 
   if (adjust->mode == DRAG_TURN && adjust->moved)
     {

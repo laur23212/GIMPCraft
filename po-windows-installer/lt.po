@@ -25,15 +25,15 @@ msgid "License Agreement"
 msgstr "Licencijos sutartis"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "GIMP komandos, gimp.org, sukurta sąranka"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "GIMPCraft komandos, gimp.org, sukurta sąranka"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
 msgstr ""
-"Bandote tiesiogiai pažeminti iš GIMP %1 į %2.%n%nPašalinkite GIMP prieš "
+"Bandote tiesiogiai pažeminti iš GIMPCraft %1 į %2.%n%nPašalinkite GIMPCraft prieš "
 "įdiegdami šią versiją."
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
@@ -42,18 +42,18 @@ msgstr "Kuriama versija"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?"
 msgstr ""
-"Tai GIMP kuriama versija, kur kai kurios galimybės gali būti nebaigtos ar "
-"nestabilios.%nŠi GIMP versija nėra skirta kasdieniam darbui, kadangi ji gali "
+"Tai GIMPCraft kuriama versija, kur kai kurios galimybės gali būti nebaigtos ar "
+"nestabilios.%nŠi GIMPCraft versija nėra skirta kasdieniam darbui, kadangi ji gali "
 "būti nestabili ir Jūs galite prarasti savo darbą.%nJei susidursite su bet "
 "kokiomis problemomis, pirma patikrinkite, ar jos jau nepataisytos GIT prieš "
-"susisiekiant su kūrėjais ar pranešant apie tai GIMP gitlab:%n_https://"
+"susisiekiant su kūrėjais ar pranešant apie tai GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nAr vis tiek norite tęsti įdiegimą?"
 
 #: build/windows/installer/lang/setup.isl.xml.in:30
@@ -72,13 +72,13 @@ msgstr "Ekrano nuostatų problema"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "Diegtuvė nustatė, kad Jūsų Windows versija šiuo metu neveikia 32 bitų per "
 "pikselį atvaizdavimo režimu. Tai yra žinoma problema galinti kelti stabilumo "
-"problemų GIMP. Todėl rekomenduojama pakeisti ekrano spalvų gylį į 32BPP "
+"problemų GIMPCraft. Todėl rekomenduojama pakeisti ekrano spalvų gylį į 32BPP "
 "prieš tęsiant."
 
 #: build/windows/installer/lang/setup.isl.xml.in:46
@@ -122,21 +122,21 @@ msgid "Description"
 msgstr "Aprašymas"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP ir visi numatytieji įskiepiai"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft ir visi numatytieji įskiepiai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "Programos vykdymo bibliotekos"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
 msgstr ""
-"Programos vykdymo bibliotekos naudojamos GIMP, įskaitant GTK programų "
+"Programos vykdymo bibliotekos naudojamos GIMPCraft, įskaitant GTK programų "
 "vykdymo aplinką"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
@@ -144,8 +144,8 @@ msgid "Debug symbols"
 msgstr "Derinimo simboliai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
-msgstr "Įtraukti informaciją padedančią surasti GIMP klaidas"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Įtraukti informaciją padedančią surasti GIMPCraft klaidas"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
 msgid "Resource development files"
@@ -153,10 +153,10 @@ msgstr "Išteklių kūrimo failai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
 msgstr ""
-"Įtraukti kai kuriuos failus GEGL filtrų bei GIMP įskiepių kūrimui su MSYS2"
+"Įtraukti kai kuriuos failus GEGL filtrų bei GIMPCraft įskiepių kūrimui su MSYS2"
 
 #: build/windows/installer/lang/setup.isl.xml.in:116
 #: build/windows/installer/lang/setup.isl.xml.in:120
@@ -168,16 +168,16 @@ msgid "Python scripting"
 msgstr "Python scenarijai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
-msgstr "Leidžia GIMP naudoti įskiepius parašytus, Python skriptų kalba."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
+msgstr "Leidžia GIMPCraft naudoti įskiepius parašytus, Python skriptų kalba."
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
 msgid "Lua scripting"
 msgstr "Lua scenarijai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
-msgstr "Leidžia GIMP naudoti įskiepius, parašytus Lua skriptų kalba."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
+msgstr "Leidžia GIMPCraft naudoti įskiepius, parašytus Lua skriptų kalba."
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
 msgid "JavaScript scripting"
@@ -185,8 +185,8 @@ msgstr "JavaScript scenarijai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:144
 msgid ""
-"Allows you to use GIMP plugins written in JavaScript scripting language."
-msgstr "Leidžia GIMP naudoti įskiepius, parašytus JavaScript scenarijų kalba."
+"Allows you to use GIMPCraft plugins written in JavaScript scripting language."
+msgstr "Leidžia GIMPCraft naudoti įskiepius, parašytus JavaScript scenarijų kalba."
 
 #: build/windows/installer/lang/setup.isl.xml.in:148
 msgid "MyPaint brushes"
@@ -201,8 +201,8 @@ msgid "PostScript support"
 msgstr "PostSricpt palaikymas"
 
 #: build/windows/installer/lang/setup.isl.xml.in:160
-msgid "Allow GIMP to load PostScript files"
-msgstr "Leisti GIMP įkelti PostScript failus"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Leisti GIMPCraft įkelti PostScript failus"
 
 #: build/windows/installer/lang/setup.isl.xml.in:165
 msgid "Additional icons:"
@@ -214,11 +214,11 @@ msgstr "Sukurti &darbalaukio piktogramą"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"Iškilo problema atnaujinant GIMP aplinką - %1. Jei iškils klaidos įkeliant "
-"įskiepius, bandykite išdiegti ir iš naujo įdiegti GIMP."
+"Iškilo problema atnaujinant GIMPCraft aplinką - %1. Jei iškils klaidos įkeliant "
+"įskiepius, bandykite išdiegti ir iš naujo įdiegti GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:178
 msgid "Error extracting temporary data."
@@ -237,24 +237,24 @@ msgid "Cleaning up old files..."
 msgstr "Valomi seni failai..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Atsiminkite: GIMP yra laisva programinė įranga.%n%nPrašome aplankyti"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Atsiminkite: GIMPCraft yra laisva programinė įranga.%n%nPrašome aplankyti"
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
 msgid "for free updates."
 msgstr "ieškant nemokamų atnaujinimų."
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Nustatoma GIMP Python plėtinio aplinka..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Nustatoma GIMPCraft Python plėtinio aplinka..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:206
-msgid "Setting up GIMP environment..."
-msgstr "Nustatoma GIMP aplinka..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "Nustatoma GIMPCraft aplinka..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:211
-msgid "Launch GIMP"
-msgstr "Paleidžiama GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Paleidžiama GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:216
 msgid "Removing add-on"
@@ -262,10 +262,10 @@ msgstr "Šalinami papildiniai"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"Ar norite ištrinti savo asmeninius GIMP failus (pvz. nuostatas, įrankių "
+"Ar norite ištrinti savo asmeninius GIMPCraft failus (pvz. nuostatas, įrankių "
 "pradines vertes, pasirinktinius teptukus)?%n%nBus sukurta kopija "
 "darbastalyje."
 

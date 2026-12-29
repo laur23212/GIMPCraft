@@ -55,6 +55,7 @@
 #include "widgets/gimpmenudock.h"
 #include "widgets/gimppaletteeditor.h"
 #include "widgets/gimppatternfactoryview.h"
+#include "widgets/gimppictureslink.h"
 #include "widgets/gimpsamplepointeditor.h"
 #include "widgets/gimpscopes.h"
 #include "widgets/gimpselectioneditor.h"
@@ -788,15 +789,25 @@ dialogs_layer_list_view_new (GimpDialogFactory *factory,
                              GimpUIManager     *ui_manager,
                              gint               view_size)
 {
+  GtkWidget *view;
+  GtkWidget *link;
+
   if (view_size < 1)
     view_size = context->gimp->config->layer_preview_size;
 
-  return gimp_item_tree_view_new (GIMP_TYPE_LAYER_TREE_VIEW,
+  view = gimp_item_tree_view_new (GIMP_TYPE_LAYER_TREE_VIEW,
                                   view_size, 2, TRUE,
                                   gimp_context_get_image (context),
                                   menus_get_global_menu_factory (context->gimp),
                                   "<Layers>",
                                   "/layers-popup");
+
+  /*  below the buttons  */
+  link = gimp_pictures_link_new (context->gimp);
+  gtk_box_pack_end (GTK_BOX (view), link, FALSE, FALSE, 0);
+  gtk_box_reorder_child (GTK_BOX (view), link, 0);
+
+  return view;
 }
 
 GtkWidget *

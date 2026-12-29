@@ -665,7 +665,13 @@ get_missing_fonts (GList *layers)
 
           font = pango_font_map_load_font (fontmap, context, font_description);
           font_description2 = pango_font_describe (font);
-          if (g_strcmp0 (pango_font_description_get_family (font_description),
+          /* GIMP gives the fonts which it loads itself names of its
+           * own, "gimpfont251". Pango finds them, but tells their real
+           * name, so they would always be taken for missing ones.
+           */
+          if (! g_str_has_prefix (pango_font_description_get_family (font_description),
+                                  "gimpfont") &&
+              g_strcmp0 (pango_font_description_get_family (font_description),
                          pango_font_description_get_family (font_description2)) != 0)
             {
               const gchar *missing = pango_font_description_get_family (font_description);

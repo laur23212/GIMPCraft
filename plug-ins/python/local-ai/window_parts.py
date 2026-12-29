@@ -68,6 +68,7 @@ def belong(window):
 
 class Parts:
     filling = False         # True while a window sets its own buttons, nobody clicked them
+    stays_above = False     # True if the window is kept above the others
 
     def __init__(self, name):
         gi.require_version('GimpUi', '3.0')
@@ -98,17 +99,41 @@ class Parts:
                        window.close() or True if event.keyval == self.Gdk.KEY_Escape else False)
         return window
 
-    def _choose_picture(self, title, window):
-        """The path of a picture file, or None"""
+    def _choose_picture(self, title, window, many=False, kind='last'):
+        """The path of a picture file or None, or with many a list of them. It opens in the folder of the last one
+        of this kind: a logo is usually not where the photos are."""
         Gtk = self.Gtk
         dialog = Gtk.FileChooserNative.new(title, window, Gtk.FileChooserAction.OPEN, None, None)
+        dialog.set_select_multiple(many)
+        above = self.stays_above
+        if above:                                   # it would be over the files, and keep the keyboard
+            window.set_keep_above(False)
+        remember = os.path.join(Gimp.directory(), 'local-ai', kind + '-folder.txt')
+        try:
+            with open(remember, encoding='utf-8') as file:
+                folder = file.read()
+        except (OSError, UnicodeDecodeError):
+            folder = ''
+        folder = folder if os.path.isdir(folder) else (
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or GLib.get_home_dir())
+        if folder:
+            dialog.set_current_folder(folder)
         pictures = Gtk.FileFilter()
         pictures.set_name(_("Pictures"))
         pictures.add_mime_type('image/*')
         dialog.add_filter(pictures)
-        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.ACCEPT else None
+        paths = dialog.get_filenames() if dialog.run() == Gtk.ResponseType.ACCEPT else []
         dialog.destroy()
-        return path
+        if above:
+            window.set_keep_above(True)
+        if paths:
+            try:
+                os.makedirs(os.path.dirname(remember), exist_ok=True)
+                with open(remember, 'w', encoding='utf-8') as file:
+                    file.write(os.path.dirname(paths[0]))
+            except OSError:
+                pass                                # then it opens in the usual folder
+        return paths if many else paths[0] if paths else None
 
     def _slider(self, title, least, most, value, changed, rainbow=None):
         """A slider with its name above. changed(value) comes when the hand rests for a moment.

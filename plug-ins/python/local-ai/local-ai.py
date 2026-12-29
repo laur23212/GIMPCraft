@@ -34,8 +34,10 @@ from gi.repository import GObject
 
 import ai_fill
 import ai_reimagine
+import ai_smile
 import background_window
 import create_ai
+import design_extras
 import design_jobs
 import gimp_ops
 import local_downloads
@@ -432,13 +434,15 @@ class LocalAi(Gimp.PlugIn):
         return True, 'gimp30-python', None
 
     def do_query_procedures(self):
-        return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, FEATURES_PROC_NAME,
+        return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, ai_smile.PROC_NAME, FEATURES_PROC_NAME,
                 create_ai.PROC_NAME, design_jobs.PROC_NAME, templates.PROC_NAME, background_window.PROC_NAME,
-                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME, picture_window.PROC_NAME]
+                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME, picture_window.PROC_NAME, design_extras.PROC_NAME]
 
     def do_create_procedure(self, name):
         if name == ai_fill.PROC_NAME:
             return ai_fill.create_procedure(self)
+        if name == ai_smile.PROC_NAME:
+            return ai_smile.create_procedure(self)
         if name == ai_reimagine.PROC_NAME:
             return ai_reimagine.create_procedure(self)
         if name == create_ai.PROC_NAME:
@@ -451,6 +455,8 @@ class LocalAi(Gimp.PlugIn):
             return background_window.create_procedure(self)
         if name == picture_window.PROC_NAME:
             return picture_window.create_procedure(self)
+        if name == design_extras.PROC_NAME:
+            return design_extras.create_procedure(self)
         if name in (easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME):
             return easy_edit.create_procedure(self, name)
         if name == FEATURES_PROC_NAME:

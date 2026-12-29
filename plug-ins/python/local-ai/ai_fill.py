@@ -56,6 +56,8 @@ def own_dir():
 class Job:
     """One fill. __init__ and finish() use GIMP (main thread); generate() does not (any thread)."""
 
+    keeps_skin = False                          # what is drawn is a face that is there already
+
     def __init__(self, image, model, removing=False, references=()):
         self.removing = removing
         self.image = image
@@ -70,7 +72,8 @@ class Job:
         if not not_empty:
             raise LocalAiError(_("Select the area to fill first."))
         self.x, self.y, self.width, self.height, *self.size = fill_engine.crop_for(
-            bounds, image.get_width(), image.get_height(), fill_engine.area_for(model, references))
+            bounds, image.get_width(), image.get_height(),
+            fill_engine.area_for(model, references, fill_engine.is_slow(own_dir())))
         os.makedirs(own_dir(), exist_ok=True)
         self.folder = tempfile.mkdtemp(prefix='fill-', dir=own_dir())
         try:
@@ -231,7 +234,10 @@ class Job:
         """The result as a layer of the image, with the light of what is around it."""
         file = Gio.File.new_for_path(path)
         photo, mask = self._small('picture.png', "R'G'B' float"), self._small('mask.png', "Y' float")
-        fix = match_light.correction(photo, self._small(os.path.basename(path), "R'G'B' float"), mask)
+        drawn = self._small(os.path.basename(path), "R'G'B' float")
+        fix = match_light.correction(photo, drawn, mask)
+        if self.keeps_skin:
+            fix = match_light.same_skin(photo, drawn, mask, fix)
         if not fix:
             return Gimp.file_load_layer(Gimp.RunMode.NONINTERACTIVE, self.image, file)
         image = Gimp.Image.new_with_precision(*self.size, Gimp.ImageBaseType.RGB, Gimp.Precision.FLOAT_NON_LINEAR)
@@ -318,13 +324,91 @@ def fill(image, prompt, count, seed, model='', ask=False, references=()):
     if references and not fill_engine.MODELS[model].edits:
         raise LocalAiError(_("This model cannot look at reference pictures. Choose %s.")
                            % fill_engine.MODELS[fill_engine.model_for_references(own_dir(), model)].title)
+    if ask:
+        count = ask_slow(count)
     job = Job(image, model, removing=not (prompt.strip() or references), references=references)
     try:
         Gimp.progress_init(_("AI Fill"))        # writing the files has moved it
+        Gimp.progress_update(0.0)               # the time that is left is counted from here
         results = job.generate(fill_engine.Filler(own_dir()), prompt, count, seed, Gimp.progress_update)
         return job.finish(results, prompt)
     finally:
         job.close()
+
+
+def need_model(model, ask):
+    """For what only works with this one: lets the person download it, or says what is missing."""
+    _names, size = fill_engine.missing(own_dir(), model)
+    if size and ask:
+        chosen = choose_model(model)
+        if not chosen:
+            raise Cancelled()
+        if chosen != model:
+            raise LocalAiError(_("This needs the model %s.") % fill_engine.MODELS[model].title)
+    elif size:
+        raise LocalAiError(_("The image model is not on this computer yet (%.1f GB). Choose Edit > AI Fill "
+                             "in GIMP once to download it.") % size)
+
+
+def slow_text(count=1, faces=1):
+    """What to know before starting without a graphics card, None with one."""
+    kind = fill_engine.computer(own_dir()).kind
+    if kind == 'card':
+        return None
+    text = (_("This computer has only integrated graphics, not a dedicated NVIDIA or AMD graphics card.")
+            if kind == 'integrated' else
+            _("No graphics card that the AI can use was found, so the processor does all the work.")) + ' '
+    text += _("The AI works here too, but it takes much longer: from some minutes to an hour or more, instead of "
+              "seconds.")
+    text += '\n\n' + _("You can start it now and go on working, or leave the computer alone. It stays awake until "
+                       "the picture is ready. Keep a laptop plugged in.")
+    memory = fill_engine.qe.ram_gb()
+    if 0 < memory < 12:
+        text += '\n\n' + _("Close other large programs first. This computer has %d GB of memory, and the AI needs "
+                           "most of it.") % round(memory)
+    if count > 1:
+        text += '\n\n' + _("You asked for %d results. Each one takes this long.") % count
+    if faces > 1:
+        text += '\n\n' + _("There are %d faces, and each one takes this long. You can choose one of them above the "
+                           "buttons.") % faces
+    return text
+
+
+def ask_slow(count=1, faces=1):
+    """Tells the person how long it takes, until they don't want to hear it any more. Returns how many results."""
+    text = slow_text(count, faces)
+    seen = os.path.join(own_dir(), 'slow-seen')
+    if not text or os.path.exists(seen) and count == faces == 1:
+        return count
+    gi.require_version('GimpUi', '3.0')
+    gi.require_version('Gtk', '3.0')
+    from gi.repository import GimpUi, Gtk
+    GimpUi.init(PROC_NAME)
+    dialog = GimpUi.Dialog(title=_("This Takes a While"), role='gimpcraft-ai-slow')
+    window_parts.belong(dialog)
+    dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+    if count > 1:
+        dialog.add_button(_("Make _All %d") % count, Gtk.ResponseType.YES)
+    dialog.add_button(_("Make _One") if count > 1 else _("_Start"), Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, border_width=12)
+    dialog.get_content_area().add(box)
+    box.add(Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=56))
+    quiet = Gtk.CheckButton(label=_("_Don't show this again for one result"), use_underline=True)
+    quiet.set_active(os.path.exists(seen))
+    box.add(quiet)
+    dialog.show_all()
+    answer = dialog.run()
+    if answer in (Gtk.ResponseType.OK, Gtk.ResponseType.YES):
+        if quiet.get_active():
+            with open(seen, 'w', encoding='ascii'):
+                pass
+        elif os.path.exists(seen):
+            os.remove(seen)
+    dialog.destroy()
+    if answer not in (Gtk.ResponseType.OK, Gtk.ResponseType.YES):
+        raise Cancelled()
+    return count if answer == Gtk.ResponseType.YES else 1
 
 
 def choose_model(suggested=None):
@@ -381,7 +465,7 @@ class Dialog:
         box.add(self.reference_box)
         row = Gtk.Box(spacing=6, no_show_all=not image)
         self.count = Gtk.SpinButton.new_with_range(1, 4, 1)
-        self.count.set_value(3)
+        self.count.set_value(1 if fill_engine.is_slow(own_dir()) else 3)
         row.add(Gtk.Label(label=_("_Variations:"), use_underline=True, mnemonic_widget=self.count))
         row.add(self.count)
         box.add(row)
@@ -413,7 +497,8 @@ class Dialog:
         self.entry.set_sensitive(not names)
         self.count.set_sensitive(not names)
         self.reference_box.set_sensitive(not names and fill_engine.MODELS[self.model].edits)
-        self.status.set_text(_(fill_engine.MODELS[self.model].about) + ' ' + (
+        slow = slow_text()
+        self.status.set_text((slow + '\n\n' if slow else '') + _(fill_engine.MODELS[self.model].about) + ' ' + (
             _("Everything it needs is downloaded and set up for you.") if names else
             _("Only the selected area changes. It runs on this computer and nothing is uploaded.")))
 

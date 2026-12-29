@@ -39,6 +39,7 @@ void   register_drawable_select_procs     (GimpPDB *pdb);
 void   register_drawable_procs            (GimpPDB *pdb);
 void   register_dynamics_procs            (GimpPDB *pdb);
 void   register_edit_procs                (GimpPDB *pdb);
+void   register_faces_procs               (GimpPDB *pdb);
 void   register_file_procs                (GimpPDB *pdb);
 void   register_floating_sel_procs        (GimpPDB *pdb);
 void   register_font_procs                (GimpPDB *pdb);

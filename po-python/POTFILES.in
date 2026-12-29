@@ -10,13 +10,17 @@ plug-ins/python/gradients-save-as-css.py
 plug-ins/python/histogram-export.py
 plug-ins/python/local-ai/ai_fill.py
 plug-ins/python/local-ai/ai_reimagine.py
+plug-ins/python/local-ai/ai_smile.py
 plug-ins/python/local-ai/background_window.py
 plug-ins/python/local-ai/create_ai.py
+plug-ins/python/local-ai/design_again.py
 plug-ins/python/local-ai/design_builder.py
+plug-ins/python/local-ai/design_extras.py
 plug-ins/python/local-ai/design_jobs.py
 plug-ins/python/local-ai/design_layouts.py
 plug-ins/python/local-ai/design_occasions.py
 plug-ins/python/local-ai/design_page.py
+plug-ins/python/local-ai/design_university.py
 plug-ins/python/local-ai/easy_edit.py
 plug-ins/python/local-ai/fill_engine.py
 plug-ins/python/local-ai/local-ai.py

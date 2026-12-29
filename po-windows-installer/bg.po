@@ -22,16 +22,16 @@ msgid "License Agreement"
 msgstr "Лицензно споразумение"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "Инсталаторът е създаден от екипа на GIMP — gimp.org"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "Инсталаторът е създаден от екипа на GIMPCraft — gimp.org"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
 msgstr ""
-"Опитвате се директно да свалите версията на GIMP от %1 на "
-"%2.%n%nДеинсталирайте текущата версия на GIMP, преди да инсталирате тази "
+"Опитвате се директно да свалите версията на GIMPCraft от %1 на "
+"%2.%n%nДеинсталирайте текущата версия на GIMPCraft, преди да инсталирате тази "
 "версия."
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
@@ -40,18 +40,18 @@ msgstr "Версия за разработчици"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?"
 msgstr ""
-"Тази версия на GIMP е за разработчици и тестъри — някои възможности може да "
+"Тази версия на GIMPCraft е за разработчици и тестъри — някои възможности може да "
 "не са завършени или да не са стабилни.%nТази версия не е за ежедневна "
 "употреба, защото може да забива и да загубите данни.%nАко срещнете проблеми, "
 "първо проверете дали вече не са поправени в GIT, преди да се свържете с "
-"разработчиците или да ги докладвате в Gitlab на GIMP:%n_https://"
+"разработчиците или да ги докладвате в Gitlab на GIMPCraft:%n_https://"
 "gitlab.gnome.org/GNOME/gimp/bugs%n%nИскате ли да продължите с инсталацията "
 "въпреки това?"
 
@@ -71,12 +71,12 @@ msgstr "Проблем с настройките на екрана"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "Инсталаторът засече, че Windows не работи в режим на 32 бита за пиксел. Това "
-"може да предизвика нестабилна работа на GIMP и ви препоръчваме да преминете "
+"може да предизвика нестабилна работа на GIMPCraft и ви препоръчваме да преминете "
 "към режим на 32 бита за пиксел, преди да продължите."
 
 #: build/windows/installer/lang/setup.isl.xml.in:46
@@ -120,28 +120,28 @@ msgid "Description"
 msgstr "Описание"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP и всички стандартни приставки"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft и всички стандартни приставки"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "Библиотеки за работа"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
-msgstr "Библиотеки за работа на GIMP, включително и тези на GTK"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
+msgstr "Библиотеки за работа на GIMPCraft, включително и тези на GTK"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
 msgid "Debug symbols"
 msgstr "Символи за изчистване на грешки"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
-msgstr "Включване на информацията за изчистване на грешки в GIMP"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Включване на информацията за изчистване на грешки в GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
 msgid "Resource development files"
@@ -149,10 +149,10 @@ msgstr "Ресурсни файлове за разработчици"
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
 msgstr ""
-"Включване на файлове за изграждане на филтри на GEGL и приставки на GIMP "
+"Включване на файлове за изграждане на филтри на GEGL и приставки на GIMPCraft "
 "чрез MSYS2"
 
 #: build/windows/installer/lang/setup.isl.xml.in:116
@@ -165,16 +165,16 @@ msgid "Python scripting"
 msgstr "Скриптове на Python"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
-msgstr "Позволява ползването на приставки на GIMP написани на Python."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
+msgstr "Позволява ползването на приставки на GIMPCraft написани на Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
 msgid "Lua scripting"
 msgstr "Скриптове на Lua"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
-msgstr "Позволява ползването на приставки на GIMP написани на Lua."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
+msgstr "Позволява ползването на приставки на GIMPCraft написани на Lua."
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
 msgid "JavaScript scripting"
@@ -182,8 +182,8 @@ msgstr "Скриптове на JavaScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:144
 msgid ""
-"Allows you to use GIMP plugins written in JavaScript scripting language."
-msgstr "Позволява ползването на приставки на GIMP написани на JavaScript."
+"Allows you to use GIMPCraft plugins written in JavaScript scripting language."
+msgstr "Позволява ползването на приставки на GIMPCraft написани на JavaScript."
 
 #: build/windows/installer/lang/setup.isl.xml.in:148
 msgid "MyPaint brushes"
@@ -198,8 +198,8 @@ msgid "PostScript support"
 msgstr "Поддръжка на PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:160
-msgid "Allow GIMP to load PostScript files"
-msgstr "Позволяване на GIMP да зарежда файлове на PostScript"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Позволяване на GIMPCraft да зарежда файлове на PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:165
 msgid "Additional icons:"
@@ -211,11 +211,11 @@ msgstr "Създаване на икона на &работния плот"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"Проблем при обновяване на средата на GIMP в „%1“. Ако имате проблеми при "
-"зареждане на приставки, пробвайте да преинсталирате GIMP."
+"Проблем при обновяване на средата на GIMPCraft в „%1“. Ако имате проблеми при "
+"зареждане на приставки, пробвайте да преинсталирате GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:178
 msgid "Error extracting temporary data."
@@ -234,24 +234,24 @@ msgid "Cleaning up old files..."
 msgstr "Изчистване на старите файлове…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Помнете: GIMP е Свободен софтуер.%n%nПосетете"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Помнете: GIMPCraft е Свободен софтуер.%n%nПосетете"
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
 msgid "for free updates."
 msgstr "за свободно обновяване."
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Настройване на средата за разширенията на GIMP на Python…"
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Настройване на средата за разширенията на GIMPCraft на Python…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:206
-msgid "Setting up GIMP environment..."
-msgstr "Настройване на средата на GIMP…"
+msgid "Setting up GIMPCraft environment..."
+msgstr "Настройване на средата на GIMPCraft…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:211
-msgid "Launch GIMP"
-msgstr "Стартиране на GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Стартиране на GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:216
 msgid "Removing add-on"
@@ -259,10 +259,10 @@ msgstr "Изтриване на приставки"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"Искате ли да изтриете файловете си за управление на GIMP (напр. общи "
+"Искате ли да изтриете файловете си за управление на GIMPCraft (напр. общи "
 "настройки, настройки на инструментите, четки и т.н.)?%n%nАко изберете да се "
 "изтрият, ще се направи резервно копие на Работния плот."
 

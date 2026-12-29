@@ -28,6 +28,7 @@ import design_culture
 import design_family
 import design_scenes
 import design_trade
+import design_university
 from design_page import BOLD, TEXT, contrast, mix, _light, _readable
 
 def N_(message): return message
@@ -43,6 +44,11 @@ TEMPLATES = (
     ('bands',     N_("Bands"),       "conference: a picture cut in bands. Technology, science, architecture", 1),
     ('speakers',  N_("Speakers"),    "conference: up to four portraits in a row. Panels and debates", 4),
     ('agenda',    N_("Agenda"),      "conference: the details as a list with lines, the date very large", 1),
+    ('lineup',    N_("Speakers with names"), "conference: up to eight round portraits, each with a name and a role", 8),
+    ('schedule',  N_("Programme by day"), "a programme with several days or places, a picture above and people below", 9),
+    ('keynote',   N_("Guest speaker"), "a talk by one person: a large portrait with the name and the role", 1),
+    ('hexagons',  N_("Honeycomb"),   "science: a picture seen through hexagons. Biology, chemistry, medicine, computers", 1),
+    ('strip',     N_("Row of portraits"), "up to eight portraits in one color from edge to edge. History, politics, art", 8),
     ('sound',     N_("Sound bars"),  "concert: a picture seen through sound bars. Electronic, pop, festivals", 1),
     ('record',    N_("Record"),      "concert: a vinyl record with the picture on its label. Jazz, rock, soul, DJ", 1),
     ('ticket',    N_("Ticket"),      "concert: looks like a large ticket. Club nights, stand-up, cinema, theatre", 1),
@@ -99,9 +105,13 @@ OCCASIONS = (
     ('book', N_("Book launch"), ('cover', 'label', 'margin', 'spines'), ('old books', 'photo'),
      {'ro': ((r'lans\w* (de |a )?(cart|volum|roman)|carte\b|carti|volumul|romanul|scriito', 'Lansare de carte'),),
       'en': ((r'book|novel|author', 'Book launch'),)}),
-    ('conference', N_("Conference"), ('circle', 'bands', 'speakers', 'agenda', 'brush', 'brushleft', 'brushright'), ('architecture photograph', 'art'),
+    ('conference', N_("Conference"), ('circle', 'bands', 'speakers', 'lineup', 'schedule', 'agenda', 'brush', 'brushleft', 'brushright'), ('architecture photograph', 'art'),
      {'ro': ((r'conferint|simpozion|congres|colocviu|seminar|prelegere|dezbatere', 'Conferință'),),
       'en': ((r'conference|symposium|summit|seminar|lecture|panel', 'Conference'),)}),
+    ('university', N_("University"), ('lineup', 'schedule', 'keynote', 'hexagons', 'strip', 'agenda', 'bands', 'speakers'),
+     ('university library', 'photo'),
+     {'ro': ((r'universit|facultat|studenti|sesiune[a]? de comunicari|curs deschis|atelier academic|doctora', 'Conferință'),),
+      'en': ((r'universit|facult|campus|workshop|open course|masterclass|thesis|phd', 'Workshop'),)}),
     ('concert', N_("Concert"), ('sound', 'record', 'ticket', 'recital', 'nativity'), ('concert stage', 'photo'),
      {'ro': ((r'concert(ul|e|elor)?\b|recital|canta(ret)?\b|muzic|trupa\b|cor(ul)?\b', 'Concert'),),
       'en': ((r'concert|gig|live music|recital|band\b|choir|orchestra', 'Concert'),)}),
@@ -144,10 +154,31 @@ OCCASIONS = (
              (r'christmas|easter', '', True))}),
 )
 
+# What else people look for, in English and Romanian and without accents
+ALSO = {
+    'conference': 'event congress congres symposium simpozion seminar summit colloquium colocviu lecture prelegere panel '
+                  'speaker vorbitor invitat guest theme tema debate dezbatere program schedule agenda',
+    'university': 'universitate facultate faculty college campus student school scoala academic workshop atelier seminar lecture '
+                  'prelegere curs course symposium simpozion conference conferinta research cercetare science stiinta theology '
+                  'teologie religion religie philosophy filosofie history istorie physics fizica chemistry chimie biology '
+                  'biologie microbiology microbiologie medicine medicina math matematica computer informatica ai it '
+                  'engineering inginerie law drept politics politica literature literatura thesis doctorat session sesiune '
+                  'speaker vorbitor profesor professor schedule program poster afis',
+    'book': 'novel roman author autor reading lectura library biblioteca poetry poezie lansare carte',
+    'concert': 'music muzica band trupa festival choir cor jazz rock recital',
+    'exhibition': 'art arta museum muzeu gallery galerie theatre teatru play spectacol',
+    'church': 'biserica orthodox ortodox parish parohie icon icoana feast hram pilgrimage pelerinaj',
+    'community': 'fair targ village sat neighborhood charity caritate volunteer voluntar notice anunt',
+    'shop': 'sale reduceri offer oferta menu meniu restaurant cafe cafenea bakery brutarie price pret opening deschidere',
+    'party': 'wedding nunta baptism botez birthday aniversare anniversary petrecere invitatie',
+    'greeting': 'christmas craciun easter paste postcard felicitare thanks multumesc',
+}
+
 # The colors and the lettering that suit a template, as on its card
 STYLES = {'cover': ('tulip', 'book'), 'label': ('peach', 'book'), 'margin': ('sea', 'book'),
           'spines': ('sun', 'modern'), 'circle': ('tomato', 'modern'), 'bands': ('night', 'modern'),
-          'speakers': ('lilac', 'modern'), 'agenda': ('paper', 'modern'), 'sound': ('gold', 'poster'),
+          'speakers': ('lilac', 'modern'), 'lineup': ('sea', 'modern'), 'schedule': ('mint', 'modern'), 'keynote': ('night', 'book'),
+          'hexagons': ('mint', 'modern'), 'strip': ('tomato', 'poster'), 'agenda': ('paper', 'modern'), 'sound': ('gold', 'poster'),
           'record': ('sun', 'poster'), 'ticket': ('tomato', 'poster'), 'recital': ('night', 'book'),
           'frame': ('tulip', 'book'), 'slice': ('tomato', 'modern'), 'geometry': ('sun', 'modern'),
           'curtain': ('tomato', 'poster'), 'keyhole': ('lilac', 'poster'),
@@ -168,14 +199,14 @@ STYLES = {'cover': ('tulip', 'book'), 'label': ('peach', 'book'), 'margin': ('se
           'torn': ('olive', 'book'), 'daisies': ('olive', 'book')}
 
 
-def _plain(text):
+def plain(text):
     """Without accents, since many people type without them"""
     return ''.join(letter for letter in unicodedata.normalize('NFD', text) if not unicodedata.combining(letter))
 
 
 def _said(entry, brief):
     """(only the place, where in brief, first line) of the first words that name this occasion, or None"""
-    brief, found = _plain(brief), []
+    brief, found = plain(brief), []
     for ways in entry[4].values():
         for pattern, line, *place in ways:
             match = re.search(r'\b(%s)' % pattern, brief, re.I)
@@ -204,7 +235,7 @@ SEASONS = (
 
 def _in_season(names, brief):
     """names without those for another time of the year. A card for a season only gets those for it."""
-    brief = _plain(brief)
+    brief = plain(brief)
     seasonal = {name for group, _said in SEASONS for name in group}
     right = [name for group, said in SEASONS if re.search(r'\b(%s)' % said, brief, re.I) for name in group if name in names]
     usual = [name for name in names if name not in seasonal]
@@ -220,13 +251,14 @@ def templates(occasion, own=0, avoid=(), brief=None):
     if not entry:
         return []
     names = list(entry[2]) if brief is None else _in_season(entry[2], brief)
+    names = [name for name in names if name not in design_university.NAMED]
     if own > 2:                             # all of them should be seen
         names = [name for name in names for template in TEMPLATES if template[0] == name and template[3] > 2]
     elif own:
         drawn = [template[0] for template in TEMPLATES if not template[3]]      # they have no place for pictures
         names = [name for name in names if name not in drawn]
-    elif 'speakers' in names:
-        names.remove('speakers')            # a found portrait would be of somebody who does not speak there
+    else:                                   # a found portrait would be of somebody who does not speak there
+        names = [name for name in names if name not in ('speakers', 'strip')]
     return [name for name in names if name not in avoid] or names
 
 
@@ -562,6 +594,6 @@ def _recital(p):
 
 
 DRAW = {'cover': _cover, 'label': _label, 'margin': _margin, 'spines': _spines, 'circle': _circle, 'bands': _bands,
-        'speakers': _speakers, 'agenda': _agenda, 'sound': _sound, 'record': _record, 'ticket': _ticket,
+        'speakers': _speakers, **design_university.DRAW, 'agenda': _agenda, 'sound': _sound, 'record': _record, 'ticket': _ticket,
         'recital': _recital, **design_culture.DRAW, **design_church.DRAW, **design_trade.DRAW,
         **design_family.DRAW, **design_scenes.DRAW}

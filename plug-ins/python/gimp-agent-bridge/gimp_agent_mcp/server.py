@@ -603,7 +603,7 @@ def gimp_layer_effect(
 @mcp.tool()
 def gimp_ai_fill(image_id: int, prompt: str = "", variations: int = 1, model: str = "", seed: int | None = None, references: list[str] | None = None) -> dict[str, Any]:
     """Generative fill: an image model on the user's computer repaints ONLY the current selection. prompt describes what should be there, in English for best results; empty removes what is selected and continues the background. The user's selection is used as it is; make one with gimp_select only if they did not. Adds a new layer per variation (1..4, first one visible), masked by the selection; existing layers never change. Takes from seconds to minutes. model: empty for the user's choice. references: up to 2 picture files (absolute paths) that show what to draw or how it should look; "flux" follows them closely. Call gimp_render afterwards to check the result."""
-    return _call("ai_fill", {"image_id": image_id, "prompt": prompt, "variations": variations, "model": model, "seed": seed, "references": references or []}, timeout=1800.0)
+    return _call("ai_fill", {"image_id": image_id, "prompt": prompt, "variations": variations, "model": model, "seed": seed, "references": references or []}, timeout=4 * 3600.0)
 
 
 # --------------------------------------------------------------------------- text + paths

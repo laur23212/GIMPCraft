@@ -28,16 +28,16 @@ msgid "License Agreement"
 msgstr "インストールの前に"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "インストーラー作成者: GIMP チーム, gimp.org"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "インストーラー作成者: GIMPCraft チーム, gimp.org"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
 msgstr ""
-"GIMP %1 から %2 へ直接ダウングレードしようとしています。%n%nこのバージョンを"
-"インストールする前に、GIMP をご自身で削除してください。"
+"GIMPCraft %1 から %2 へ直接ダウングレードしようとしています。%n%nこのバージョンを"
+"インストールする前に、GIMPCraft をご自身で削除してください。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
 msgid "Development version"
@@ -45,17 +45,17 @@ msgstr "開発版について"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?"
 msgstr ""
-"今回インストールする GIMP は開発版で、未完成の機能が含まれ動作も安定していま"
+"今回インストールする GIMPCraft は開発版で、未完成の機能が含まれ動作も安定していま"
 "せん。このため日常の作業には適しませんし、作業中のデータが失われる可能性もあ"
 "ります。%nもし問題に直面したときは、GIT においても未修正であることを確認のう"
-"え、開発陣へ連絡するか GIMP gitlab へ報告してください。%nGIMP gitlab の URL "
+"え、開発陣へ連絡するか GIMPCraft gitlab へ報告してください。%nGIMPCraft gitlab の URL "
 "は次のとおりです。%n_https://www.gimp.org/bugs%n%nインストールを続行しますか?"
 
 #: build/windows/installer/lang/setup.isl.xml.in:30
@@ -74,12 +74,12 @@ msgstr "ディスプレイ設定の問題"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "お使いの Windows のディスプレイ設定 (表示色数) が 32BPP になっていません。こ"
-"の状態は GIMP の安定動作に支障をきたすことが確認されています。インストールを"
+"の状態は GIMPCraft の安定動作に支障をきたすことが確認されています。インストールを"
 "続行する前に表示色設定の変更をお勧めします。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:46
@@ -123,27 +123,27 @@ msgid "Description"
 msgstr "説明"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP 本体とすべての標準プラグイン"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft 本体とすべての標準プラグイン"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "ランタイムライブラリ"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
-msgstr "GTK ランタイム環境を含む GIMP で使用されるランタイムライブラリ群"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
+msgstr "GTK ランタイム環境を含む GIMPCraft で使用されるランタイムライブラリ群"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
 msgid "Debug symbols"
 msgstr "デバッグシンボル"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
+msgid "Include information to help with debugging GIMPCraft"
 msgstr "デバッグやバグ報告に役立つ情報が含まれます"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
@@ -152,10 +152,10 @@ msgstr "リソース開発ファイル"
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
 msgstr ""
-"MSYS2 で GEGL フィルターや GIMP プラグインをビルドするための補助ファイルがい"
+"MSYS2 で GEGL フィルターや GIMPCraft プラグインをビルドするための補助ファイルがい"
 "くつか含まれます"
 
 #: build/windows/installer/lang/setup.isl.xml.in:116
@@ -168,7 +168,7 @@ msgid "Python scripting"
 msgstr "Python スクリプティング"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
 msgstr "Python で記述されたプラグインを使用可能にするコンポーネントです。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
@@ -176,7 +176,7 @@ msgid "Lua scripting"
 msgstr "Lua スクリプティング"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
 msgstr "Lua で記述されたプラグインを使用可能にするコンポーネントです。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
@@ -185,7 +185,7 @@ msgstr "JavaScript スクリプティング"
 
 #: build/windows/installer/lang/setup.isl.xml.in:144
 msgid ""
-"Allows you to use GIMP plugins written in JavaScript scripting language."
+"Allows you to use GIMPCraft plugins written in JavaScript scripting language."
 msgstr "JavaScript で記述されたプラグインを使用可能にするコンポーネントです。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:148
@@ -201,7 +201,7 @@ msgid "PostScript support"
 msgstr "PostScript のサポート"
 
 #: build/windows/installer/lang/setup.isl.xml.in:160
-msgid "Allow GIMP to load PostScript files"
+msgid "Allow GIMPCraft to load PostScript files"
 msgstr "PostScript ファイルを読み込み可能にするコンポーネントです"
 
 #: build/windows/installer/lang/setup.isl.xml.in:165
@@ -214,11 +214,11 @@ msgstr "デスクトップにアイコンを追加(&D)"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"%1 にある GIMP 環境の更新時に問題が発生しました。もしプラグイン読み込み時にエ"
-"ラーが発生するようなら、一旦 GIMP をアンインストールし、再度インストールして"
+"%1 にある GIMPCraft 環境の更新時に問題が発生しました。もしプラグイン読み込み時にエ"
+"ラーが発生するようなら、一旦 GIMPCraft をアンインストールし、再度インストールして"
 "ください。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:178
@@ -244,24 +244,24 @@ msgstr "古いファイルを整理しています..."
 #      https://www.gimp.org/
 #       for free updates.
 #
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "GIMP は自由ソフトウェアです。%n%nアップデートはこちらから"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "GIMPCraft は自由ソフトウェアです。%n%nアップデートはこちらから"
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
 msgid "for free updates."
 msgstr "もちろん何の制限もありません。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "GIMP Python 拡張の環境をセットアップしています..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "GIMPCraft Python 拡張の環境をセットアップしています..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:206
-msgid "Setting up GIMP environment..."
-msgstr "GIMP 本体の環境をセットアップしています..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "GIMPCraft 本体の環境をセットアップしています..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:211
-msgid "Launch GIMP"
-msgstr "GIMP を起動する"
+msgid "Launch GIMPCraft"
+msgstr "GIMPCraft を起動する"
 
 #: build/windows/installer/lang/setup.isl.xml.in:216
 msgid "Removing add-on"
@@ -269,10 +269,10 @@ msgstr "アドオンを削除しています"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"個人の GIMP ファイル (例: 設定、ツールプリセット、カスタムブラシ) を削除して"
+"個人の GIMPCraft ファイル (例: 設定、ツールプリセット、カスタムブラシ) を削除して"
 "もよろしいですか?%n%nデスクトップ上にコピーが作成されます。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:225

@@ -1,0 +1,93 @@
+# GIMP - The GNU Image Manipulation Program
+# Copyright (C) 1995 Spencer Kimball and Peter Mattis
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# Not in libgimp: plug-ins look it up by its name, see
+# plug-ins/python/local-ai/easy_edit.py
+
+sub drawable_find_faces {
+    $blurb = 'Find the faces in a photo.';
+
+    $help = <<'HELP';
+Tells where the faces in @drawable are, from left to right. Each has four
+whole numbers in pixels of @drawable: the left side, the top (the upper end of the
+forehead), the width and the height (down to the chin).
+
+The text is empty when there are none, or when this program was built without
+the face finder.
+HELP
+
+    $author = $copyright = 'GIMPCraft';
+    $date = '2026';
+    $since = '3.4';
+
+    @inargs = (
+	{ name => 'drawable', type => 'drawable',
+	  desc => 'The photo' }
+    );
+
+    @outargs = (
+	{ name => 'boxes', type => 'string',
+	  desc => 'Four numbers for each face, with spaces between them' }
+    );
+
+    %invoke = (
+	headers => [ qw(<math.h> "core/gimpfacefinder.h") ],
+	code => <<'CODE'
+{
+  GArray  *faces = gimp_face_finder_find (gimp_drawable_get_buffer (drawable));
+  GString *text  = g_string_new (NULL);
+  guint    i;
+
+  for (i = 0; i < faces->len; i++)
+    {
+      const GimpFace *face = &g_array_index (faces, GimpFace, i);
+      gdouble         x1   = G_MAXDOUBLE;
+      gdouble         y1   = G_MAXDOUBLE;
+      gdouble         x2   = - G_MAXDOUBLE;
+      gdouble         y2   = - G_MAXDOUBLE;
+      gint            j;
+
+      for (j = 0; j < GIMP_FACE_N_POINTS; j++)
+        {
+          x1 = MIN (x1, face->points[j][0]);
+          y1 = MIN (y1, face->points[j][1]);
+          x2 = MAX (x2, face->points[j][0]);
+          y2 = MAX (y2, face->points[j][1]);
+        }
+
+      g_string_append_printf (text, "%s%d %d %d %d", i ? " " : "",
+                              (gint) round (x1), (gint) round (y1),
+                              (gint) round (x2 - x1), (gint) round (y2 - y1));
+    }
+
+  g_array_unref (faces);
+  boxes = g_string_free (text, FALSE);
+}
+CODE
+    );
+}
+
+
+@procs = qw(drawable_find_faces);
+
+%exports = (app => [@procs], lib => []);
+
+$desc = 'Faces';
+$doc_title = 'gimpfaces';
+$doc_short_desc = 'Faces in photos.';
+$doc_long_desc = 'Finds the faces in photos.';
+
+1;

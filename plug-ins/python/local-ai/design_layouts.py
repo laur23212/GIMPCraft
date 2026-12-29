@@ -25,6 +25,8 @@ import design_occasions as occasions
 from design_page import (ACCENTS, BOLD, FIELDS, FORMATS, LAYER_NAMES, LETTERINGS, PALETTES, Page, contrast, find, mix,  # noqa: F401
                          palette_from_colors, stack_height, _light, _readable)
 
+import design_university
+
 def N_(message): return message
 
 
@@ -278,6 +280,13 @@ def _card(p):
     p.picture(border, border, p.w - 2 * border, y - 4 * p.u - border)
     p.stack(parts, center, y, [accent, ink, ink, accent, ink, ink], 'center', 2.2)
     p.sign(mix(ink, paper, 0.25), center, 'center')
+
+
+def holds(layout):
+    """(fewest pictures, most pictures, the number of the picture of the first person or None, most days or places)"""
+    layout, most = (lambda entry: (entry[0], entry[3]))(find(LAYOUTS, layout))
+    return (min(1, most), most, {'lineup': 0, 'schedule': 1, 'keynote': 0}.get(layout),
+            design_university.MOST_PARTS if layout in ('lineup', 'schedule') else 0)
 
 
 _DRAW = {'full': _full, 'gallery': _gallery, 'block': _block, 'headline': _headline, 'arch': _arch,

@@ -63,7 +63,8 @@ class Job:
         self.model = model
         self.keep = keep
         self.width, self.height = layer.get_width(), layer.get_height()
-        self.size = fill_engine.whole_size(self.width, self.height, fill_engine.MODELS[model].area)
+        self.size = fill_engine.whole_size(
+            self.width, self.height, fill_engine.area_for(model, (), fill_engine.is_slow(ai_fill.own_dir())))
         self.base = self.folder = None
         try:
             self._render()
@@ -235,11 +236,15 @@ def reimagine(image, layer, config):
     elif names:
         raise LocalAiError(_("The image model is not on this computer yet (%.1f GB). Choose Edit > Optional "
                              "Features in GIMP to download it.") % size)
+    count = config.get_property('variations')
+    if config.get_property('window') == 'ask':
+        count = ai_fill.ask_slow(count)
     job = Job(image, layer, model, keep)
     try:
         Gimp.progress_init(_("AI Reimagine"))
+        Gimp.progress_update(0.0)               # the time that is left is counted from here
         results = job.generate(fill_engine.Filler(ai_fill.own_dir()), style, amount, prompt,
-                               config.get_property('variations'), seed if seed >= 0 else random.randrange(2 ** 31),
+                               count, seed if seed >= 0 else random.randrange(2 ** 31),
                                Gimp.progress_update)
         job.finish(results, prompt or _(fill_engine.STYLES[style][0]))
     finally:

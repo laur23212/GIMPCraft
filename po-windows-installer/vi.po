@@ -23,16 +23,16 @@ msgid "License Agreement"
 msgstr "Thỏa thuận giấy phép"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "Bộ cài đặt xây dựng bởi nhóm GIMP team, gimp.org"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "Bộ cài đặt xây dựng bởi nhóm GIMPCraft team, gimp.org"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
 msgstr ""
-"Bạn đang cố gắng hạ cấp trực tiếp từ GIMP %1 xuống %2.%n%n. Vui lòng tự gỡ "
-"cài đặt GIMP trước khi cài đặt phiên bản này."
+"Bạn đang cố gắng hạ cấp trực tiếp từ GIMPCraft %1 xuống %2.%n%n. Vui lòng tự gỡ "
+"cài đặt GIMPCraft trước khi cài đặt phiên bản này."
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
 msgid "Development version"
@@ -40,19 +40,19 @@ msgstr "Phiên bản phát triển"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?"
 msgstr ""
-"Đây là phiên bản phát triển của GIMP trong đó một số tính năng có thể không "
-"được hoàn thiện hoặc nó có thể không ổn định.%nPhiên bản GIMP này không dành "
+"Đây là phiên bản phát triển của GIMPCraft trong đó một số tính năng có thể không "
+"được hoàn thiện hoặc nó có thể không ổn định.%nPhiên bản GIMPCraft này không dành "
 "cho công việc hàng ngày vì nó có thể không ổn định và bạn có thể làm hỏng "
 "việc.%nNếu bạn gặp bất kỳ vấn đề nào, trước tiên hãy xác minh rằng chúng "
 "chưa được khắc phục trong GIT trước khi bạn liên hệ với các nhà phát triển "
-"hoặc báo cáo nó trong GIMP gitlab:%n_https://www.gimp.org/bugs%n%nBạn có "
+"hoặc báo cáo nó trong GIMPCraft gitlab:%n_https://www.gimp.org/bugs%n%nBạn có "
 "muốn tiếp tục cài đặt không?"
 
 #: build/windows/installer/lang/setup.isl.xml.in:30
@@ -71,13 +71,13 @@ msgstr "Hiển thị các sự cố khi cài đặt"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "Bộ cài đặt đã phát hiện ra rằng Windows của bạn không chạy ở chế độ hiển thị "
 "32 bit mỗi điểm ảnh. Điều này đã được biết là gây ra các vấn đề mất ổn định "
-"với GIMP, do đó khuyên bạn nên thay đổi độ sâu màu hiển thị thành 32BPP "
+"với GIMPCraft, do đó khuyên bạn nên thay đổi độ sâu màu hiển thị thành 32BPP "
 "trước khi tiếp tục."
 
 #: build/windows/installer/lang/setup.isl.xml.in:46
@@ -121,28 +121,28 @@ msgid "Description"
 msgstr "Mô tả"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP và tất cả các phần mở rộng mặc định"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft và tất cả các phần mở rộng mặc định"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "Các thư viện thực thi"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
-msgstr "Thư viện thực thi được GIMP sử dụng, bao gồm GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
+msgstr "Thư viện thực thi được GIMPCraft sử dụng, bao gồm GTK Run-time Environment"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
 msgid "Debug symbols"
 msgstr "Các ký hiệu gỡ lỗi"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
-msgstr "Bao gồm thông tin để giúp gỡ lỗi GIMP"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Bao gồm thông tin để giúp gỡ lỗi GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
 msgid "Resource development files"
@@ -150,11 +150,11 @@ msgstr "Các tệp liên quan đến phát triển tài nguyên"
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
 msgstr ""
 "Thêm một số tệp để hỗ trợ việc biên dịch các bộ lọc GEGL và các tiện ích mở "
-"rộng GIMP trong MSYS2"
+"rộng GIMPCraft trong MSYS2"
 
 #: build/windows/installer/lang/setup.isl.xml.in:116
 #: build/windows/installer/lang/setup.isl.xml.in:120
@@ -166,9 +166,9 @@ msgid "Python scripting"
 msgstr "Văn lệnh Python"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
 msgstr ""
-"Cho phép bạn sử dụng các phần bổ sung GIMP được viết bằng ngôn ngữ kịch bản "
+"Cho phép bạn sử dụng các phần bổ sung GIMPCraft được viết bằng ngôn ngữ kịch bản "
 "Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
@@ -176,9 +176,9 @@ msgid "Lua scripting"
 msgstr "Văn lệnh Lua"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
 msgstr ""
-"Cho phép bạn sử dụng các phần bổ sung GIMP được viết bằng ngôn ngữ kịch bản "
+"Cho phép bạn sử dụng các phần bổ sung GIMPCraft được viết bằng ngôn ngữ kịch bản "
 "Lua."
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
@@ -194,8 +194,8 @@ msgid "PostScript support"
 msgstr "Hỗ trợ PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:152
-msgid "Allow GIMP to load PostScript files"
-msgstr "Cho phép GIMP tải các tập tin PostScript"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Cho phép GIMPCraft tải các tập tin PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:157
 msgid "Additional icons:"
@@ -207,11 +207,11 @@ msgstr "Tạo lối tắt ở &màn hình nền"
 
 #: build/windows/installer/lang/setup.isl.xml.in:166
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"Đã xảy ra sự cố khi cập nhật môi trường của GIMP trong %1. Nếu bạn gặp bất "
-"kỳ lỗi nào khi tải phần bổ trợ, hãy thử gỡ cài đặt và cài đặt lại GIMP."
+"Đã xảy ra sự cố khi cập nhật môi trường của GIMPCraft trong %1. Nếu bạn gặp bất "
+"kỳ lỗi nào khi tải phần bổ trợ, hãy thử gỡ cài đặt và cài đặt lại GIMPCraft."
 
 #: build/windows/installer/lang/setup.isl.xml.in:170
 msgid "Error extracting temporary data."
@@ -230,24 +230,24 @@ msgid "Cleaning up old files..."
 msgstr "Đang dọn các tập tin cũ..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:187
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Hãy nhớ: GIMP là phần mềm tự do.%n%nVui lòng viếng thăm"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Hãy nhớ: GIMPCraft là phần mềm tự do.%n%nVui lòng viếng thăm"
 
 #: build/windows/installer/lang/setup.isl.xml.in:191
 msgid "for free updates."
 msgstr "để cập nhật miễn phí."
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Đang cài đặt môi trường cho phần mở rộng GIMP dùng Python…"
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Đang cài đặt môi trường cho phần mở rộng GIMPCraft dùng Python…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:198
-msgid "Setting up GIMP environment..."
-msgstr "Đang cài đặt môi trường GIMP..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "Đang cài đặt môi trường GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Launch GIMP"
-msgstr "Chạy GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Chạy GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:208
 msgid "Removing add-on"
@@ -255,10 +255,10 @@ msgstr "Đang xóa các phần bổ sung"
 
 #: build/windows/installer/lang/setup.isl.xml.in:213
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"Bạn có muốn xóa các tệp GIMP cá nhân của mình (ví dụ: cài đặt, cài đặt sẵn "
+"Bạn có muốn xóa các tệp GIMPCraft cá nhân của mình (ví dụ: cài đặt, cài đặt sẵn "
 "công cụ, bút vẽ tùy chỉnh) không?%n%nMột bản sao sẽ được tạo trên Màn hình "
 "nền."
 

@@ -17,6 +17,7 @@ pdb_names = [
   'drawable',
   'dynamics',
   'edit',
+  'faces',
   'file',
   'floating_sel',
   'font',

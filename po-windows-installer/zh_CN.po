@@ -24,14 +24,14 @@ msgid "License Agreement"
 msgstr "许可协议"
 
 #: build/windows/installer/lang/setup.isl.xml.in:10
-msgid "Setup built by GIMP team, gimp.org"
-msgstr "由 GIMP 团队（gimp.org）构建"
+msgid "Setup built by GIMPCraft team, gimp.org"
+msgstr "由 GIMPCraft 团队（gimp.org）构建"
 
 #: build/windows/installer/lang/setup.isl.xml.in:17
 msgid ""
-"You are trying to directly downgrade from GIMP %1 to %2.%n%nPlease remove "
-"GIMP yourself before installing this version."
-msgstr "您正尝试直接从 GIMP %1 降级至 %2。%n%n请在安装此版本前手动移除 GIMP。"
+"You are trying to directly downgrade from GIMPCraft %1 to %2.%n%nPlease remove "
+"GIMPCraft yourself before installing this version."
+msgstr "您正尝试直接从 GIMPCraft %1 降级至 %2。%n%n请在安装此版本前手动移除 GIMPCraft。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:22
 msgid "Development version"
@@ -39,16 +39,16 @@ msgstr "开发版本"
 
 #: build/windows/installer/lang/setup.isl.xml.in:27
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "www.gimp.org/bugs%n%nDo you wish to continue with installation anyway?"
 msgstr ""
-"此版本为 GIMP 的开发版本，部分功能可能未完成或不稳定。%n此版本由于不稳定而不"
+"此版本为 GIMPCraft 的开发版本，部分功能可能未完成或不稳定。%n此版本由于不稳定而不"
 "适合日常使用，且您可能会丢失工作文件。%n如果您遇到任何问题，请先确认它们未在 "
-"GIT 中被修复再联系开发者或在 GIMP gitlab 上报告：%n_https://www.gimp.org/"
+"GIT 中被修复再联系开发者或在 GIMPCraft gitlab 上报告：%n_https://www.gimp.org/"
 "bugs%n%n您确定要继续安装吗？"
 
 #: build/windows/installer/lang/setup.isl.xml.in:30
@@ -67,11 +67,11 @@ msgstr "显示设置问题"
 #: build/windows/installer/lang/setup.isl.xml.in:40
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
-"安装程序检测到您未使用32位色彩模式，GIMP 在此种情况下可能存在稳定性问题，建议"
+"安装程序检测到您未使用32位色彩模式，GIMPCraft 在此种情况下可能存在稳定性问题，建议"
 "在继续前修改显示色彩深度为 32BPP。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:46
@@ -115,28 +115,28 @@ msgid "Description"
 msgstr "描述"
 
 #: build/windows/installer/lang/setup.isl.xml.in:84
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:88
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP 和默认插件"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft 和默认插件"
 
 #: build/windows/installer/lang/setup.isl.xml.in:92
 msgid "Run-time libraries"
 msgstr "运行库"
 
 #: build/windows/installer/lang/setup.isl.xml.in:96
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
-msgstr "GIMP 使用的运行时库，包括 GTK 运行时的运行环境"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
+msgstr "GIMPCraft 使用的运行时库，包括 GTK 运行时的运行环境"
 
 #: build/windows/installer/lang/setup.isl.xml.in:100
 msgid "Debug symbols"
 msgstr "调试符号"
 
 #: build/windows/installer/lang/setup.isl.xml.in:104
-msgid "Include information to help with debugging GIMP"
-msgstr "包含有助于调试 GIMP 的信息"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "包含有助于调试 GIMPCraft 的信息"
 
 #: build/windows/installer/lang/setup.isl.xml.in:108
 msgid "Resource development files"
@@ -144,9 +144,9 @@ msgstr "资源开发文件"
 
 #: build/windows/installer/lang/setup.isl.xml.in:112
 msgid ""
-"Include some files to help with building GEGL filters and GIMP plug-ins in "
+"Include some files to help with building GEGL filters and GIMPCraft plug-ins in "
 "MSYS2"
-msgstr "包含一些能帮助在 MSYS2 中构建 GEGL 滤镜和 GIMP 插件的文件"
+msgstr "包含一些能帮助在 MSYS2 中构建 GEGL 滤镜和 GIMPCraft 插件的文件"
 
 #: build/windows/installer/lang/setup.isl.xml.in:116
 #: build/windows/installer/lang/setup.isl.xml.in:120
@@ -158,16 +158,16 @@ msgid "Python scripting"
 msgstr "Python 脚本"
 
 #: build/windows/installer/lang/setup.isl.xml.in:128
-msgid "Allows you to use GIMP plugins written in Python scripting language."
-msgstr "允许您使用 Python 脚本语言编写的 GIMP 插件。"
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
+msgstr "允许您使用 Python 脚本语言编写的 GIMPCraft 插件。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:132
 msgid "Lua scripting"
 msgstr "Lua 脚本"
 
 #: build/windows/installer/lang/setup.isl.xml.in:136
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
-msgstr "允许您使用 Lua 脚本语言编写的 GIMP 插件。"
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
+msgstr "允许您使用 Lua 脚本语言编写的 GIMPCraft 插件。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:140
 msgid "JavaScript scripting"
@@ -175,8 +175,8 @@ msgstr "JavaScript 脚本"
 
 #: build/windows/installer/lang/setup.isl.xml.in:144
 msgid ""
-"Allows you to use GIMP plugins written in JavaScript scripting language."
-msgstr "允许您使用 JavaScript 脚本语言编写的 GIMP 插件。"
+"Allows you to use GIMPCraft plugins written in JavaScript scripting language."
+msgstr "允许您使用 JavaScript 脚本语言编写的 GIMPCraft 插件。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:148
 msgid "MyPaint brushes"
@@ -191,8 +191,8 @@ msgid "PostScript support"
 msgstr "PostScript 支持"
 
 #: build/windows/installer/lang/setup.isl.xml.in:160
-msgid "Allow GIMP to load PostScript files"
-msgstr "使 GIMP 能够加载 PostScript 文件"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "使 GIMPCraft 能够加载 PostScript 文件"
 
 #: build/windows/installer/lang/setup.isl.xml.in:165
 msgid "Additional icons:"
@@ -204,11 +204,11 @@ msgstr "创建桌面图标(&D)"
 
 #: build/windows/installer/lang/setup.isl.xml.in:174
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"在 %1 更新 GIMP 环境时遇到问题。如果加载插件时遇到错误，请尝试卸载并重新安装"
-"GIMP。"
+"在 %1 更新 GIMPCraft 环境时遇到问题。如果加载插件时遇到错误，请尝试卸载并重新安装"
+"GIMPCraft。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:178
 msgid "Error extracting temporary data."
@@ -227,24 +227,24 @@ msgid "Cleaning up old files..."
 msgstr "清理旧文件…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "提示：GIMP 是自由软件。%n%n请访问"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "提示：GIMPCraft 是自由软件。%n%n请访问"
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
 msgid "for free updates."
 msgstr "获得免费更新。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:203
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "正在设置 GIMP Python 扩展环境…"
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "正在设置 GIMPCraft Python 扩展环境…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:206
-msgid "Setting up GIMP environment..."
-msgstr "正在设置 GIMP 环境…"
+msgid "Setting up GIMPCraft environment..."
+msgstr "正在设置 GIMPCraft 环境…"
 
 #: build/windows/installer/lang/setup.isl.xml.in:211
-msgid "Launch GIMP"
-msgstr "启动 GIMP"
+msgid "Launch GIMPCraft"
+msgstr "启动 GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:216
 msgid "Removing add-on"
@@ -252,10 +252,10 @@ msgstr "删除插件"
 
 #: build/windows/installer/lang/setup.isl.xml.in:221
 msgid ""
-"Do you want to delete your personal GIMP files (e.g. settings, tool presets, "
+"Do you want to delete your personal GIMPCraft files (e.g. settings, tool presets, "
 "custom brushes)?%n%nA copy will be made on Desktop."
 msgstr ""
-"您想要删除私人 GIMP 文件（如设置、工具预设、自定义笔刷等）吗？%n%n会在桌面上"
+"您想要删除私人 GIMPCraft 文件（如设置、工具预设、自定义笔刷等）吗？%n%n会在桌面上"
 "创建一个备份。"
 
 #: build/windows/installer/lang/setup.isl.xml.in:225

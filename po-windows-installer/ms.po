@@ -27,9 +27,9 @@ msgstr "Persediaan dibina oleh Jernej Simonèiè, jernej-gimp@ena.si"
 
 #: build/windows/installer/lang/setup.isl.xml.in:13
 #: build/windows/installer/lang/setup.isl.xml.in:16
-msgid "This version of GIMP requires Windows 7, or a newer version of Windows."
+msgid "This version of GIMPCraft requires Windows 7, or a newer version of Windows."
 msgstr ""
-"Versi GIMP ini memerlukan Windows 7, atau versi Windows yang lebih baharu."
+"Versi GIMPCraft ini memerlukan Windows 7, atau versi Windows yang lebih baharu."
 
 #: build/windows/installer/lang/setup.isl.xml.in:23
 msgid "Development version"
@@ -37,20 +37,20 @@ msgstr "Versi pembangunan"
 
 #: build/windows/installer/lang/setup.isl.xml.in:28
 msgid ""
-"This is a development version of GIMP where some features may not be "
-"finished, or it may be unstable.%nThis version of GIMP is not intended for "
+"This is a development version of GIMPCraft where some features may not be "
+"finished, or it may be unstable.%nThis version of GIMPCraft is not intended for "
 "day-to-day work as it may be unstable, and you could lose your work.%nIf you "
 "encounter any problems, first verify that they haven't already been fixed in "
-"GIT before you contact the developers or report it in GIMP gitlab:%n_https://"
+"GIT before you contact the developers or report it in GIMPCraft gitlab:%n_https://"
 "gitlab.gnome.org/GNOME/gimp/issues%n%nDo you wish to continue with "
 "installation anyway?"
 msgstr ""
-"Versi ini merupakan versi pembangunan GIMP yang mana masih terdapat beberapa "
-"fitur yang belum selesai, atau ia berkemungkinan tidak stabil%nVersi GIMP "
+"Versi ini merupakan versi pembangunan GIMPCraft yang mana masih terdapat beberapa "
+"fitur yang belum selesai, atau ia berkemungkinan tidak stabil%nVersi GIMPCraft "
 "ini tidak digalakkan untuk kegunaan harian kerana masih tidak stabil, dan "
 "anda mungkin akan kehilangan kerja yang anda usahakan.%nSekiranya anda "
 "menghadapi apa-apa masalah, pastikan ia belum dibaiki dalam GIT sebelum anda "
-"menghubungi pembangun atau melaporkannya di dalam gitlab GIMP:%n_https://"
+"menghubungi pembangun atau melaporkannya di dalam gitlab GIMPCraft:%n_https://"
 "gitlab.gnome.org/GNOME/gimp/issues%n%nAnda pasti mahu teruskan pemasangan "
 "ini?"
 
@@ -65,9 +65,9 @@ msgstr "Keluar"
 
 #: build/windows/installer/lang/setup.isl.xml.in:44
 msgid ""
-"This version of GIMP requires a processor that supports SSE instructions."
+"This version of GIMPCraft requires a processor that supports SSE instructions."
 msgstr ""
-"Versi GIMP ini memerlukan sebuah pemproses yang menyokong arahan-arahan SSE."
+"Versi GIMPCraft ini memerlukan sebuah pemproses yang menyokong arahan-arahan SSE."
 
 #: build/windows/installer/lang/setup.isl.xml.in:48
 msgid "Display settings problem"
@@ -76,13 +76,13 @@ msgstr "Masalah tetapan paparan"
 #: build/windows/installer/lang/setup.isl.xml.in:51
 msgid ""
 "Setup has detected that your Windows is not running in 32 bits-per-pixel "
-"display mode. This has been known to cause stability problems with GIMP, so "
+"display mode. This has been known to cause stability problems with GIMPCraft, so "
 "it's recommended to change the display colour depth to 32BPP before "
 "continuing."
 msgstr ""
 "Persediaan telah mendapati Windows anda tidak dijalankan dalam mod paparan "
 "32 bit-per-piksel. Tindakan ini diketahui boleh menyebabkan masalah "
-"kestabilan terhadap GIMP, jadi disarankan mengubah kedalaman warna paparan "
+"kestabilan terhadap GIMPCraft, jadi disarankan mengubah kedalaman warna paparan "
 "menjadi 32BPP sebelum diteruskan."
 
 #: build/windows/installer/lang/setup.isl.xml.in:57
@@ -91,11 +91,11 @@ msgstr "Ke&luar"
 
 #: build/windows/installer/lang/setup.isl.xml.in:61
 msgid ""
-"GIMP is now ready to be installed. Click the Install now button to install "
+"GIMPCraft is now ready to be installed. Click the Install now button to install "
 "using the default settings, or click the Customize button if you'd like to "
 "have more control over what gets installed."
 msgstr ""
-"GIMP kini sedia dipasang. Klik butang Pasang sekarang untuk memasang dengan "
+"GIMPCraft kini sedia dipasang. Klik butang Pasang sekarang untuk memasang dengan "
 "tetapan lalai, atau klik butang Suai jika anda mahu lebih kawalan terhadap "
 "pemasangan ini."
 
@@ -124,12 +124,12 @@ msgid "Description"
 msgstr "Keterangan"
 
 #: build/windows/installer/lang/setup.isl.xml.in:89
-msgid "GIMP"
-msgstr "GIMP"
+msgid "GIMPCraft"
+msgstr "GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:93
-msgid "GIMP and all default plug-ins"
-msgstr "GIMP dan semua pemalam lalainya"
+msgid "GIMPCraft and all default plug-ins"
+msgstr "GIMPCraft dan semua pemalam lalainya"
 
 #: build/windows/installer/lang/setup.isl.xml.in:97
 msgid "Run-time libraries"
@@ -137,9 +137,9 @@ msgstr "Pustaka masa-jalan"
 
 #: build/windows/installer/lang/setup.isl.xml.in:101
 #, fuzzy
-msgid "Run-time libraries used by GIMP, including GTK Run-time Environment"
+msgid "Run-time libraries used by GIMPCraft, including GTK Run-time Environment"
 msgstr ""
-"Pustaka masa-jalan yang digunakan oleh GIMP, termasuklah Persekitaran Masa-"
+"Pustaka masa-jalan yang digunakan oleh GIMPCraft, termasuklah Persekitaran Masa-"
 "jalan GTK+"
 
 #: build/windows/installer/lang/setup.isl.xml.in:105
@@ -147,8 +147,8 @@ msgid "Debug symbols"
 msgstr "Simbol nyahpepijat"
 
 #: build/windows/installer/lang/setup.isl.xml.in:109
-msgid "Include information to help with debugging GIMP"
-msgstr "Termasuklah maklumat bantuan penyahpepijatan GIMP"
+msgid "Include information to help with debugging GIMPCraft"
+msgstr "Termasuklah maklumat bantuan penyahpepijatan GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:113
 #, fuzzy
@@ -156,8 +156,8 @@ msgid "MS-Windows engine for GTK"
 msgstr "Enjin MS-Windows untuk GTK+"
 
 #: build/windows/installer/lang/setup.isl.xml.in:117
-msgid "Native Windows look for GIMP"
-msgstr "Penampilan tabii Windows untuk GIMP"
+msgid "Native Windows look for GIMPCraft"
+msgstr "Penampilan tabii Windows untuk GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:121
 msgid "Support for old plug-ins"
@@ -179,9 +179,9 @@ msgid "Python scripting"
 msgstr "Penskripan Python"
 
 #: build/windows/installer/lang/setup.isl.xml.in:141
-msgid "Allows you to use GIMP plugins written in Python scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Python scripting language."
 msgstr ""
-"Membolehkan anda guna pemalam-pemalam GIMP dalam bahasa penskripan Python."
+"Membolehkan anda guna pemalam-pemalam GIMPCraft dalam bahasa penskripan Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:145
 #, fuzzy
@@ -190,9 +190,9 @@ msgstr "Penskripan Python"
 
 #: build/windows/installer/lang/setup.isl.xml.in:149
 #, fuzzy
-msgid "Allows you to use GIMP plugins written in Lua scripting language."
+msgid "Allows you to use GIMPCraft plugins written in Lua scripting language."
 msgstr ""
-"Membolehkan anda guna pemalam-pemalam GIMP dalam bahasa penskripan Python."
+"Membolehkan anda guna pemalam-pemalam GIMPCraft dalam bahasa penskripan Python."
 
 #: build/windows/installer/lang/setup.isl.xml.in:153
 msgid "MyPaint brushes"
@@ -207,8 +207,8 @@ msgid "PostScript support"
 msgstr "Sokongan PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:165
-msgid "Allow GIMP to load PostScript files"
-msgstr "Membolehkan GIMP muatkan fail-fail PostScript"
+msgid "Allow GIMPCraft to load PostScript files"
+msgstr "Membolehkan GIMPCraft muatkan fail-fail PostScript"
 
 #: build/windows/installer/lang/setup.isl.xml.in:169
 msgid "Support for 32-bit plug-ins"
@@ -235,16 +235,16 @@ msgid "Create a &Quick Launch icon"
 msgstr "Cipta satu ikon Lancar &Pantas"
 
 #: build/windows/installer/lang/setup.isl.xml.in:190
-msgid "Remove previous GIMP version"
-msgstr "Buang versi GIMP yang terdahulu"
+msgid "Remove previous GIMPCraft version"
+msgstr "Buang versi GIMPCraft yang terdahulu"
 
 #: build/windows/installer/lang/setup.isl.xml.in:195
 msgid ""
-"There was a problem updating GIMP's environment in %1. If you get any errors "
-"loading the plug-ins, try uninstalling and re-installing GIMP."
+"There was a problem updating GIMPCraft's environment in %1. If you get any errors "
+"loading the plug-ins, try uninstalling and re-installing GIMPCraft."
 msgstr ""
-"Terdapat satu masalah ketika mengemas kini persekitaran GIMP di dalam %1. "
-"Jika anda menemui ralat ketika memuatkan pemalam, cuba nyahpasang GIMP dan "
+"Terdapat satu masalah ketika mengemas kini persekitaran GIMPCraft di dalam %1. "
+"Jika anda menemui ralat ketika memuatkan pemalam, cuba nyahpasang GIMPCraft dan "
 "kemudian memasangnya semula."
 
 #: build/windows/installer/lang/setup.isl.xml.in:199
@@ -264,12 +264,12 @@ msgid "There was an error updating %1."
 msgstr "Terdapat satu ralat ketika mengemas kini %1."
 
 #: build/windows/installer/lang/setup.isl.xml.in:215
-msgid "There was an error updating GIMP's configuration file %1."
-msgstr "Terdapat satu ralat ketika mengemas kini fail konfigurasi GIMP %1.."
+msgid "There was an error updating GIMPCraft's configuration file %1."
+msgstr "Terdapat satu ralat ketika mengemas kini fail konfigurasi GIMPCraft %1.."
 
 #: build/windows/installer/lang/setup.isl.xml.in:220
-msgid "Edit with GIMP"
-msgstr "Sunting dengan GIMP"
+msgid "Edit with GIMPCraft"
+msgstr "Sunting dengan GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:225
 msgid "Select file associations"
@@ -280,15 +280,15 @@ msgid "Extensions:"
 msgstr "Sambungan:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:233
-msgid "Select the file types you wish to associate with GIMP"
-msgstr "Pilih jenis fail yang anda mahu kaitkan dengan GIMP"
+msgid "Select the file types you wish to associate with GIMPCraft"
+msgstr "Pilih jenis fail yang anda mahu kaitkan dengan GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:237
 msgid ""
-"This will make selected files open in GIMP when you double-click them in "
+"This will make selected files open in GIMPCraft when you double-click them in "
 "Explorer."
 msgstr ""
-"Tindakan ini membolehkan fail terpilih dibuka dengan GIMP bila anda dwi-klik "
+"Tindakan ini membolehkan fail terpilih dibuka dengan GIMPCraft bila anda dwi-klik "
 "padanya dalam Pelayar."
 
 #: build/windows/installer/lang/setup.isl.xml.in:241
@@ -304,48 +304,48 @@ msgid "Select &Unused"
 msgstr "Pilih &Tidak Digunakan"
 
 #: build/windows/installer/lang/setup.isl.xml.in:254
-msgid "File types to associate with GIMP:"
-msgstr "Jenis fail yang dikaitkan dengan GIMP:"
+msgid "File types to associate with GIMPCraft:"
+msgstr "Jenis fail yang dikaitkan dengan GIMPCraft:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:258
-msgid "Removing previous version of GIMP:"
-msgstr "Membuang versi terdahulu GIMP:"
+msgid "Removing previous version of GIMPCraft:"
+msgstr "Membuang versi terdahulu GIMPCraft:"
 
 #: build/windows/installer/lang/setup.isl.xml.in:262
 msgid ""
-"GIMP %1 cannot be installed over your currently installed GIMP version, and "
+"GIMPCraft %1 cannot be installed over your currently installed GIMPCraft version, and "
 "the automatic uninstall of old version has failed.%n%nPlease remove the "
-"previous version of GIMP yourself before installing this version in %2, or "
+"previous version of GIMPCraft yourself before installing this version in %2, or "
 "choose a Custom install, and select a different installation folder.%n%nThe "
 "Setup will now exit."
 msgstr ""
-"GIMP %1 tidak dapat dipasang terhadap versi terpasang GIMP anda, dan proses "
+"GIMPCraft %1 tidak dapat dipasang terhadap versi terpasang GIMPCraft anda, dan proses "
 "nyahpasang automatik versi lama telah mengalami kegagalan.%n%nSila buang "
-"versi terdahulu GIMP secara manual sebelum memasang versi ini di dalam %2, "
+"versi terdahulu GIMPCraft secara manual sebelum memasang versi ini di dalam %2, "
 "atau pilih pemasangan Suai, kemudian pilih folder pemasangan yang lain.%n"
 "%nPersediaan akan ditutup."
 
 #: build/windows/installer/lang/setup.isl.xml.in:266
 msgid ""
-"GIMP %1 cannot be installed over your currently installed GIMP version, and "
+"GIMPCraft %1 cannot be installed over your currently installed GIMPCraft version, and "
 "Setup couldn't determine how to remove the old version automatically.%n"
-"%nPlease remove the previous version of GIMP and any add-ons yourself before "
+"%nPlease remove the previous version of GIMPCraft and any add-ons yourself before "
 "installing this version in %2, or choose a Custom install, and select a "
 "different installation folder.%n%nThe Setup will now exit."
 msgstr ""
-"GIMP %1 tidak dapat dipasang terhadap versi terpasang GIMP anda, dan "
+"GIMPCraft %1 tidak dapat dipasang terhadap versi terpasang GIMPCraft anda, dan "
 "Persediaan tidak dapat membuang versi lama secara automatik.%n%nSila buang "
-"versi terdahulu GIMP dan juga tambahanya secara manual sebelum memasang "
+"versi terdahulu GIMPCraft dan juga tambahanya secara manual sebelum memasang "
 "versi ini di dalam %2, atau pilih pemasangan Suai, kemudian pilih folder "
 "pemasangan yang lain.%n%nPersediaan akan ditutup."
 
 #: build/windows/installer/lang/setup.isl.xml.in:270
 msgid ""
-"Previous GIMP version was removed successfully, but Windows has to be "
+"Previous GIMPCraft version was removed successfully, but Windows has to be "
 "restarted before the Setup can continue.%n%nAfter restarting your computer, "
 "Setup will continue next time an administrator logs in."
 msgstr ""
-"Versi GIMP yang terdahulu berjaya dibuang, tetapi Windows perlu dimulakan "
+"Versi GIMPCraft yang terdahulu berjaya dibuang, tetapi Windows perlu dimulakan "
 "semula sebelum Persediaan dapat diteruskan.%n%nSelepas memulakan semula "
 "komputer anda, Persediaan akan diteruskan setelah mendaftar masuk."
 
@@ -358,8 +358,8 @@ msgid "Cleaning up old files..."
 msgstr "Membersihkan fail-fail lama..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:284
-msgid "Remember: GIMP is Free Software.%n%nPlease visit"
-msgstr "Ingatlah: GIMP merupakan Perisian Bebas dan Percuma.%n%Sila lawati"
+msgid "Remember: GIMPCraft is Free Software.%n%nPlease visit"
+msgstr "Ingatlah: GIMPCraft merupakan Perisian Bebas dan Percuma.%n%Sila lawati"
 
 #: build/windows/installer/lang/setup.isl.xml.in:288
 msgid "for free updates."
@@ -370,24 +370,24 @@ msgid "Setting up file associations..."
 msgstr "Menetapkan perkaitan fail..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:295
-msgid "Setting up environment for GIMP Python extension..."
-msgstr "Menetapkan persekitaran untuk sambungan Python GIMP..."
+msgid "Setting up environment for GIMPCraft Python extension..."
+msgstr "Menetapkan persekitaran untuk sambungan Python GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:298
 msgid "Setting up MyPaint brushes..."
 msgstr "Menetapkan berus-berus MyPaint..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:301
-msgid "Setting up GIMP environment..."
-msgstr "Menetapkan persekitaran GIMP..."
+msgid "Setting up GIMPCraft environment..."
+msgstr "Menetapkan persekitaran GIMPCraft..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:304
-msgid "Setting up GIMP configuration for 32-bit plug-in support..."
-msgstr "Menetapkan konfigurasi GIMP untuk sokongan pemalam 32-bit..."
+msgid "Setting up GIMPCraft configuration for 32-bit plug-in support..."
+msgstr "Menetapkan konfigurasi GIMPCraft untuk sokongan pemalam 32-bit..."
 
 #: build/windows/installer/lang/setup.isl.xml.in:309
-msgid "Launch GIMP"
-msgstr "Lancar GIMP"
+msgid "Launch GIMPCraft"
+msgstr "Lancar GIMPCraft"
 
 #: build/windows/installer/lang/setup.isl.xml.in:314
 msgid "Removing add-on"
@@ -399,6 +399,6 @@ msgstr "Ralat dalaman (%1)"
 
 #: build/windows/installer/lang/setup.isl.xml.in:323
 msgid ""
-"GIMP does not appear to be installed in the selected directory. Continue "
+"GIMPCraft does not appear to be installed in the selected directory. Continue "
 "anyway?"
-msgstr "GIMP nampaknya tidak dipasang dalam direktori terpilih. Teruskan jua?"
+msgstr "GIMPCraft nampaknya tidak dipasang dalam direktori terpilih. Teruskan jua?"

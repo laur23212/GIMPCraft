@@ -38,6 +38,7 @@ struct _GimpExportDialog
   GimpFileDialog       parent_instance;
 
   GimpObject          *display;
+  GtkWidget           *types;
 };
 
 struct _GimpExportDialogClass

@@ -314,6 +314,7 @@ app/display/gimpdisplayshell-tool-events.c
 app/display/gimpdisplayshell-utils.c
 app/display/gimpairesults.c
 app/display/gimpairun.c
+app/display/gimpaismile.c
 app/display/gimpeasyauto.c
 app/display/gimpeasyblur.c
 app/display/gimpeasyfaces.c
@@ -729,6 +730,7 @@ app/widgets/gimppaletteeditor.c
 app/widgets/gimppdbdialog.c
 app/widgets/gimppickablechooser.c
 app/widgets/gimppickablepopup.c
+app/widgets/gimppictureslink.c
 app/widgets/gimppluginview.c
 app/widgets/gimpprogressdialog.c
 app/widgets/gimppropwidgets.c

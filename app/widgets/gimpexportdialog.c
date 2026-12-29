@@ -20,6 +20,8 @@
 
 #include "config.h"
 
+#include <string.h>
+
 #include <gegl.h>
 #include <gtk/gtk.h>
 
@@ -38,6 +40,7 @@
 
 #include "file/gimp-file.h"
 
+#include "gimpdesignname.h"
 #include "gimpexportdialog.h"
 #include "gimphelp-ids.h"
 
@@ -97,6 +100,102 @@ gimp_export_dialog_is_easy (GimpExportDialog *dialog)
   GimpGuiConfig *config = GIMP_GUI_CONFIG (GIMP_FILE_DIALOG (dialog)->gimp->config);
 
   return config->single_window_mode && config->easy_layout;
+}
+
+static void
+gimp_export_dialog_type_clicked (GtkWidget        *button,
+                                 GimpExportDialog *dialog)
+{
+  GtkFileChooser *chooser   = GTK_FILE_CHOOSER (dialog);
+  const gchar    *extension = g_object_get_data (G_OBJECT (button), "extension");
+  gchar          *name;
+  gchar          *dot;
+
+  if (! gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (button)))
+    {
+      gtk_style_context_remove_class (gtk_widget_get_style_context (button),
+                                      "suggested-action");
+      return;
+    }
+
+  gtk_style_context_add_class (gtk_widget_get_style_context (button),
+                               "suggested-action");
+  gimp_file_dialog_set_file_proc (GIMP_FILE_DIALOG (dialog), NULL);
+
+  name = gtk_file_chooser_get_current_name (chooser);
+  dot  = name ? strrchr (name, '.') : NULL;
+
+  if (! dot || g_ascii_strcasecmp (dot + 1, extension))
+    {
+      gchar *stem = dot ? g_strndup (name, dot - name) : g_strdup (name ? name : "");
+      gchar *full = g_strconcat (stem, ".", extension, NULL);
+
+      gtk_file_chooser_set_current_name (chooser, full);
+      g_free (full);
+      g_free (stem);
+    }
+
+  g_free (name);
+}
+
+/*  Who does not know what an extension is can still get what a printer needs  */
+static void
+gimp_export_dialog_show_types (GimpExportDialog *dialog,
+                               const gchar      *basename)
+{
+  static const struct { const gchar *extension, *label, *tip; } types[] =
+  {
+    { "jpg", N_("JPG, to share"),    N_("Small files that open everywhere") },
+    { "png", N_("PNG, sharp"),       N_("For drawings, words and what is transparent") },
+    { "pdf", N_("PDF, for printing"), N_("What a print shop asks for, words stay sharp at every size") }
+  };
+  const gchar *dot = strrchr (basename, '.');
+  GList       *buttons;
+  GList       *list;
+  gint         i;
+
+  if (! dialog->types)
+    {
+      GtkWidget *group = NULL;
+
+      dialog->types = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+      gtk_style_context_add_class (gtk_widget_get_style_context (dialog->types),
+                                   "linked");
+
+      /*  nobody sees this one, it is chosen when it is another type  */
+      group = gtk_radio_button_new (NULL);
+      gtk_widget_set_no_show_all (group, TRUE);
+      gtk_box_pack_start (GTK_BOX (dialog->types), group, FALSE, FALSE, 0);
+
+      for (i = 0; i < G_N_ELEMENTS (types); i++)
+        {
+          GtkWidget *button;
+
+          button = gtk_radio_button_new_with_label_from_widget (GTK_RADIO_BUTTON (group),
+                                                                _(types[i].label));
+          gtk_toggle_button_set_mode (GTK_TOGGLE_BUTTON (button), FALSE);
+          gtk_widget_set_tooltip_text (button, _(types[i].tip));
+          g_object_set_data (G_OBJECT (button), "extension",
+                             (gpointer) types[i].extension);
+          gtk_box_pack_start (GTK_BOX (dialog->types), button, FALSE, FALSE, 0);
+          g_signal_connect_object (button, "toggled",
+                                   G_CALLBACK (gimp_export_dialog_type_clicked),
+                                   dialog, 0);
+        }
+
+      gimp_file_dialog_add_extra_widget (GIMP_FILE_DIALOG (dialog),
+                                         dialog->types, FALSE, FALSE, 0);
+      gtk_widget_show_all (dialog->types);
+    }
+
+  buttons = gtk_container_get_children (GTK_CONTAINER (dialog->types));
+  gtk_toggle_button_set_active (buttons->data, TRUE);
+
+  for (list = buttons->next; list; list = g_list_next (list))
+    if (dot && ! g_ascii_strcasecmp (dot + 1, g_object_get_data (list->data, "extension")))
+      gtk_toggle_button_set_active (list->data, TRUE);
+
+  g_list_free (buttons);
 }
 
 void
@@ -178,7 +277,7 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
     name_file = gimp_image_get_imported_file (image);
 
   if (! name_file)
-    name_file = gimp_image_get_untitled_file (image);
+    name_file = gimp_design_get_name_file (image);
 
 
   /* Priority of default type/extension for Export:
@@ -286,4 +385,8 @@ gimp_export_dialog_set_image (GimpExportDialog *dialog,
   g_clear_object (&pictures);
 
   gtk_file_chooser_set_current_name (GTK_FILE_CHOOSER (dialog), basename);
+
+  if (gimp_export_dialog_is_easy (dialog))
+    gimp_export_dialog_show_types (dialog, basename);
+  g_free (basename);
 }

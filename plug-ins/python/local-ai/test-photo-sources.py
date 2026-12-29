@@ -56,6 +56,19 @@ class Sources(unittest.TestCase):
                 return reply if isinstance(reply, bytes) else json.dumps(reply).encode()
         raise OSError('offline')
 
+    def test_pictures_that_are_not_for_all_are_left_out(self):
+        self.replies = {'commons.wikimedia.org': commons(
+            commons_page(1, 'Nude with Flowering Branch.jpg'), commons_page(2, 'Flowers in Danube valley.jpg'),
+            commons_page(3, 'The Birth of Venus.jpg'), commons_page(4, 'Sussex flowers.jpg'))}
+        self.assertEqual([picture['title'] for picture in ps.search('flowers', 'photo', 2)],
+                         ['Flowers in Danube valley', 'Sussex flowers'])
+
+    def test_the_best_photos_come_first(self):
+        good, others = (commons(*[commons_page(10 * n + i, '%s %d.jpg' % (name, i)) for i in range(3)])
+                        for n, name in ((1, 'Good'), (2, 'Other')))
+        self.replies = {'unsplash': good, 'commons.wikimedia.org': others}
+        self.assertEqual([picture['title'].split()[0] for picture in ps.search('sea', 'photo', 6)], ['Good'] * 3 + ['Other'] * 3)
+
     def test_commons_only_gives_free_pictures(self):
         self.replies = {'commons.wikimedia.org': commons(
             commons_page(1, 'Lake_(Unsplash).jpg'), commons_page(2, 'By.jpg', 'CC BY-SA 4.0'),

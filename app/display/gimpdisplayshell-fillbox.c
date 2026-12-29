@@ -89,6 +89,7 @@
 #define PULSE_INTERVAL  150  /* ms */
 
 #define TYPICAL_SECONDS 240.0  /*  for one result, until one was timed  */
+#define SLOW_SECONDS    1800.0 /*  the same without a graphics card     */
 
 
 /*  A picture of what to draw  */
@@ -464,8 +465,8 @@ fill_box_expected_time (FillBox *box)
   if (g_file_get_contents (path, &text, NULL, NULL))
     seconds = g_ascii_strtod (text, NULL);
 
-  if (! (seconds >= 1.0 && seconds <= 3600.0))
-    seconds = TYPICAL_SECONDS;
+  if (! (seconds >= 1.0 && seconds <= 6 * 3600.0))
+    seconds = gimp_ai_run_is_slow (box->run) ? SLOW_SECONDS : TYPICAL_SECONDS;
 
   g_free (text);
   g_free (path);
@@ -500,9 +501,17 @@ fill_box_show_progress (FillBox *box)
   gchar   *text;
 
   /*  The steps of drawing are in the second half. What comes at the very
-   *  beginning is only from reading and writing the files.
+   *  beginning is only from reading and writing the files. Without a graphics
+   *  card, the steps are nearly everything.
    */
-  if (passed > 0.1 && box->value > 0.0 && box->value < 1.0)
+  if (gimp_ai_run_is_slow (box->run))
+    {
+      if (gimp_ai_run_get_minutes (box->run))
+        shown = 0.95 * box->value;
+      else
+        shown = MIN (shown, 0.2);
+    }
+  else if (passed > 0.1 && box->value > 0.0 && box->value < 1.0)
     shown = MAX (shown, 0.5 + 0.4 * box->value);
 
   shown = MAX (shown, gtk_progress_bar_get_fraction (GTK_PROGRESS_BAR (box->bar)));
@@ -522,6 +531,13 @@ fill_box_set_progress (gdouble  value,
 
   box->value = value;
 
+  /*  Now it begins. Before, there may have been a window with a question.  */
+  if (value <= 0.0)
+    {
+      box->started = g_get_monotonic_time ();
+      gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (box->bar), 0.0);
+    }
+
   if (box->expected > 0.0)
     fill_box_show_progress (box);
   else if (value > 0.0 && value < 1.0)
@@ -532,6 +548,17 @@ static gboolean
 fill_box_pulse (gpointer data)
 {
   FillBox *box = data;
+
+  if (! box->choosing && ! box->error &&
+      (gimp_ai_run_is_slow (box->run) || gimp_ai_run_get_minutes (box->run)))
+    {
+      gchar *hint = gimp_ai_run_get_hint (box->run);
+
+      if (strcmp (hint, gtk_label_get_text (GTK_LABEL (box->hint))))
+        gtk_label_set_text (GTK_LABEL (box->hint), hint);
+
+      g_free (hint);
+    }
 
   if (box->expected > 0.0)
     fill_box_show_progress (box);
@@ -583,12 +610,6 @@ fill_box_run (FillBox     *box,
 
   /*  without a model it first asks for one, that has a bar of its own  */
   box->expected = 0.0;
-  if (! box->choosing && fill_box_has_model ())
-    {
-      box->started  = g_get_monotonic_time ();
-      box->expected = fill_box_expected_time (box);
-      gtk_progress_bar_set_show_text (GTK_PROGRESS_BAR (box->bar), TRUE);
-    }
 
   box->pulse_id = g_timeout_add (PULSE_INTERVAL, fill_box_pulse, box);
 
@@ -598,6 +619,14 @@ fill_box_run (FillBox     *box,
                               fill_box_set_progress,
                               fill_box_finished,
                               box);
+
+  if (! box->choosing && fill_box_has_model ())
+    {
+      box->started  = g_get_monotonic_time ();
+      box->expected = fill_box_expected_time (box);
+      gtk_progress_bar_set_show_text (GTK_PROGRESS_BAR (box->bar), TRUE);
+    }
+
   fill_box_update (box);
 }
 
