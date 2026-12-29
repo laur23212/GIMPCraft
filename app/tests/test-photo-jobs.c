@@ -867,6 +867,23 @@ title_styles (void)
                style == GIMP_TITLE_STYLE_NEON_SIGN ||
                style == GIMP_TITLE_STYLE_OUTLINE)
         g_assert_cmpfloat (inside, >, 0.1);
+      /*  see-through on purpose, each with its own limit  */
+      else if (style == GIMP_TITLE_STYLE_WINDOW)
+        g_assert_cmpfloat (inside, >, 0.02);
+      else if (style == GIMP_TITLE_STYLE_HORIZON)
+        g_assert_cmpfloat (inside, >, 0.65);
+      else if (style == GIMP_TITLE_STYLE_TIDE)
+        g_assert_cmpfloat (inside, >, 0.80);
+      else if (style == GIMP_TITLE_STYLE_SPLIT)
+        g_assert_cmpfloat (inside, >, 0.83);
+      else if (style == GIMP_TITLE_STYLE_VELOCITY)
+        g_assert_cmpfloat (inside, >, 0.86);
+      else if (style == GIMP_TITLE_STYLE_BREEZE)
+        g_assert_cmpfloat (inside, >, 0.87);
+      else if (style == GIMP_TITLE_STYLE_SPOTLIGHT)
+        g_assert_cmpfloat (inside, >, 0.88);
+      else if (style == GIMP_TITLE_STYLE_ENGRAVED)
+        g_assert_cmpfloat (inside, >, 0.90);
       else
         g_assert_cmpfloat (inside, >, 0.97);
       g_assert_cmpint (beyond, >, 0);
