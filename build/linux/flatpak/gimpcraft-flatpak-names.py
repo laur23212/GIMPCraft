@@ -43,11 +43,11 @@ with open(source, encoding='utf-8') as file:
 with open(os.path.join(share, 'applications', app_id + '.desktop'), 'w', encoding='utf-8') as file:
     file.writelines(lines)
 
-# ---- Icons
+# ---- Icons. The sizes are enough, and an SVG is refused where the loader for it is not installed
 icons = 0
-for path in glob.glob(os.path.join(usr, 'icons', 'hicolor', '*', 'apps', old_id + '.*')):
+for path in glob.glob(os.path.join(usr, 'icons', 'hicolor', '*', 'apps', old_id + '.png')):
     folder = os.path.join(share, 'icons', 'hicolor', path.split(os.sep)[-3], 'apps')
-    if '@' in folder or not re.search(r'(\d+x\d+|scalable)$', os.path.dirname(folder)):
+    if '@' in folder or not re.search(r'\d+x\d+$', os.path.dirname(folder)):
         continue
     os.makedirs(folder, exist_ok=True)
     shutil.copy(path, os.path.join(folder, app_id + os.path.splitext(path)[1]))
