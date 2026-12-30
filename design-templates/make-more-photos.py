@@ -324,8 +324,8 @@ def walk_more():
     d.grain(.03)
     d.ink('WALK', ANTON, 500, ink, 540, 60, fit=980)
     d.place('sneakers', 170, 330, 740, shadow=(10, 30, '#3a4a00', 30, .4))
-    d.ink('it off', SURF, 200, ink, 540, 1030)
-    d.ink('New canvas shoes, all sizes, 49 €', GROT, 44, ink, 540, 1288)
+    d.ink('it off', SURF, 200, ink, 90, 1060, 'left')
+    d.ink('New canvas shoes,\nall sizes, 49 €', GROT, 50, ink, 990, 1160, 'right')
     d.save('instagram-post', 'walk-it-off')
 
 

@@ -6,7 +6,7 @@
 #   pngquant --force --ext .png --speed 1 --quality 70-98 */*.png
 """exports: *.xcf.xz, pictures/*-a.webp, -b.webp...
 used_by: nobody, the results are committed
-rules:   it can run again, what is out already stays there. Text and frames are not touched.
+rules:   ONLY=name,name does only these. It can run again, what is out already stays there. Text and frames are not touched.
 agent:   claude-opus-5-6 | anthropic | 2026-12-31 | smaller templates | created
 """
 
@@ -89,4 +89,6 @@ def smaller(path):
 
 
 for _path in sorted(glob.glob(os.path.join(HERE, '*', '*.xcf.xz'))):
+    if os.environ.get('ONLY') and os.path.basename(_path)[:-len('.xcf.xz')] not in os.environ['ONLY'].split(','):
+        continue
     print('small', os.path.relpath(_path, HERE), smaller(_path))
