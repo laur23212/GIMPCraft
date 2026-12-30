@@ -1,0 +1,122 @@
+name: Linux Flatpak
+
+# Puts the finished AppImage into one .flatpak file, for the software centers of
+# Linux Mint, Fedora and others, then installs it and starts it. Used by
+# "Release", with the AppImage of the same run. On its own, for changes to how it
+# is made, it takes the AppImage of the newest release.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version of GIMPCraft"
+        required: true
+        type: string
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/linux-flatpak.yml"
+      - "build/linux/flatpak/gimpcraft-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-flatpak-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VERSION: ${{ inputs.version || format('0.0.{0}', github.run_number) }}
+  APP: io.github.laur23212.GIMPCraft
+
+jobs:
+  flatpak:
+    name: Make and start it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: build/linux/flatpak
+
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y flatpak xvfb dbus-x11 imagemagick x11-utils appstream desktop-file-utils > /dev/null
+          # Ubuntu does not let programs without a profile make a sandbox
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          flatpak --version
+
+      - uses: actions/download-artifact@v4
+        if: inputs.version
+        with:
+          name: linux-appimage
+
+      - name: Get the newest AppImage
+        if: ${{ ! inputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.AppImage'
+
+      - name: Make the Flatpak
+        run: |
+          sh build/linux/flatpak/gimpcraft-flatpak.sh GIMPCraft-*.AppImage "$VERSION" "GIMPCraft-${VERSION}-x86_64.flatpak"
+
+      - name: Install it
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive "GIMPCraft-${VERSION}-x86_64.flatpak"
+          flatpak info --user "$APP"
+          exports="$HOME/.local/share/flatpak/exports/share"
+          desktop-file-validate "$exports/applications/$APP.desktop"
+          grep '^Name=GIMPCraft$' "$exports/applications/$APP.desktop"
+          ls "$exports"/icons/hicolor/*/apps/"$APP".*
+
+      - name: Edit an image without the interface
+        run: |
+          dbus-run-session -- flatpak run "$APP" --version
+          timeout 300 dbus-run-session -- flatpak run "$APP" --no-interface --quit \
+            --batch-interpreter=python-fu-eval \
+            --batch "
+          import ctypes, os
+          image = Gimp.Image.new(64, 64, Gimp.ImageBaseType.RGB)
+          image.insert_layer(Gimp.Layer.new(image, 'a', 64, 64, Gimp.ImageType.RGB_IMAGE, 100, Gimp.LayerMode.NORMAL), None, 0)
+          Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path('$PWD/try.png'), None)
+          library = ctypes.CDLL(Gimp.installation_directory() + '/lib/libonnxruntime.so.1')
+          open('$PWD/where.txt', 'w').write(Gimp.directory() + '\n' + GLib.get_user_data_dir() + '\n')
+          "
+          file try.png | grep '64 x 64'
+          cat where.txt
+          # the same as the AppImage
+          grep -x "$HOME/.config/GIMP/3.3" where.txt
+          grep -x "$HOME/.local/share" where.txt
+
+      - name: Open the window
+        run: |
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1600x1000x24 > /dev/null 2>&1 &
+          sleep 2
+          dbus-run-session -- flatpak run "$APP" > start.log 2>&1 &
+          for i in $(seq 60); do
+            sleep 3
+            xwininfo -root -tree | grep -i 'gimp' | grep -qv '1x1\|10x10' && [ "$i" -gt 15 ] && break
+          done
+          import -window root start.png
+          cat start.log
+          xwininfo -root -tree | grep -i 'gimp'
+          flatpak ps --columns=application | grep "$APP"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-flatpak
+          path: GIMPCraft-*.flatpak
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-flatpak-screenshot
+          path: |
+            start.png
+            start.log
+          if-no-files-found: ignore

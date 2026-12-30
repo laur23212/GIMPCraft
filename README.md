@@ -153,6 +153,7 @@ Easy Mode is also an Android app, made for fingers and with the same effects as 
 |---|---|
 | **Windows** 64-bit | Run `GIMPCraft-Setup-…-x64.exe` from the [latest release](https://github.com/laur23212/GIMPCraft/releases/latest). It finds new versions on its own and asks before it installs them. |
 | **Linux** 64-bit, Debian 13, Ubuntu 24.04 and newer | Download the `.AppImage` from the same page, allow it to run (Properties > Permissions, or `chmod +x`) and open it. Since 1.7.1 it also finds new versions on its own, and replaces its file with them. |
+| **Linux** as a Flatpak, for Linux Mint, Fedora and others | Download the `.flatpak` from the same page and open it with the software manager, or run `flatpak install --user GIMPCraft-*.flatpak`. It uses the same settings and AI models as the AppImage. It tells you about new versions, and you install them the same way. |
 | **Android** 8 and newer | Open the `.apk` from the [Android release](https://github.com/laur23212/GIMPCraft/releases?q=android). Android asks once if you allow this. |
 
 If Windows says that it does not know the publisher, choose **More info > Run anyway**. Each release has a `SHA256SUMS` file if you want to compare the download.
