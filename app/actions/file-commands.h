@@ -34,6 +34,9 @@ void   file_open_recent_cmd_callback          (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);
 
+void   file_download_cmd_callback                  (GimpAction *action,
+                                                    GVariant   *value,
+                                                    gpointer    data);
 void   file_save_cmd_callback                 (GimpAction *action,
                                                GVariant   *value,
                                                gpointer    data);

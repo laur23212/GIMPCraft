@@ -23,6 +23,8 @@
  *          tools/generate-stickers.mjs from those of the Android version,
  *          gimpeasystickers-craft.h — the papercraft and hand-drawn ones, made
  *          by tools/generate-craft-stickers.py
+ *          gimpeasystickers-botanica.h — flowers, branches and frames, made by
+ *          tools/generate-botanica-stickers.py
  * rules:   A sticker is a layer like any other. It is drawn as large as it is
  *          needed, and can be moved, resized and turned right away.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | stickers | created
@@ -38,6 +40,8 @@
 #include "libgimpbase/gimpbase.h"
 
 #include "display-types.h"
+#include "widgets/gimpdesigns.h"
+
 #include "tools/tools-types.h"
 
 #include "core/gimp.h"
@@ -53,6 +57,7 @@
 #include "tools/tool_manager.h"
 
 #include "gimpeasystickers.h"
+#include "gimpstudiopages.h"
 #include "gimpeasywidgets.h"
 
 #include "gimp-intl.h"
@@ -72,6 +77,7 @@ typedef struct
 
 #include "gimpeasystickers-data.h"
 #include "gimpeasystickers-craft.h"
+#include "gimpeasystickers-botanica.h"
 
 
 static const struct
@@ -83,6 +89,8 @@ static const struct
 }
 groups[] =
 {
+  { N_("Flowers and more"),  botanica, G_N_ELEMENTS (botanica), 0.34 },
+  { N_("Frames and labels"), frames,   G_N_ELEMENTS (frames),   0.86 },
   { N_("Weddings and love"), wedding, G_N_ELEMENTS (wedding), 0.34 },
   { N_("Papercraft"),    paper,    G_N_ELEMENTS (paper),    0.32 },
   { N_("Hand drawn"),    doodles,  G_N_ELEMENTS (doodles),  0.32 },
@@ -278,6 +286,12 @@ easy_stickers_map (GtkWidget *box,
     }
 }
 
+static void
+easy_stickers_free_buttons (GList *buttons)
+{
+  g_list_free_full (buttons, g_object_unref);
+}
+
 
 /*  public functions  */
 
@@ -286,6 +300,7 @@ gimp_easy_stickers_new (GimpContext *context)
 {
   GtkWidget *box;
   GList     *images = NULL;
+  GList     *all    = NULL;
   gint       g, i;
 
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
@@ -294,15 +309,16 @@ gimp_easy_stickers_new (GimpContext *context)
 
   for (g = 0; g < G_N_ELEMENTS (groups); g++)
     {
-      GtkWidget *grid = gtk_grid_new ();
+      GtkWidget *grid    = gtk_grid_new ();
+      GtkWidget *heading = gimp_easy_label_new (gettext (groups[g].title),
+                                                "heading");
 
       gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
       gtk_grid_set_column_spacing (GTK_GRID (grid), 2);
       gtk_grid_set_row_spacing (GTK_GRID (grid), 2);
 
-      gtk_box_pack_start (GTK_BOX (box),
-                          gimp_easy_label_new (gettext (groups[g].title), "heading"),
-                          FALSE, FALSE, 0);
+      g_object_set_data (G_OBJECT (grid), "heading", heading);
+      gtk_box_pack_start (GTK_BOX (box), heading, FALSE, FALSE, 0);
       gtk_box_pack_start (GTK_BOX (box), grid, FALSE, FALSE, 0);
 
       for (i = 0; i < groups[g].n_stickers; i++)
@@ -325,9 +341,13 @@ gimp_easy_stickers_new (GimpContext *context)
           g_object_set_data (G_OBJECT (image),  "sticker", (gpointer) sticker);
           g_object_set_data (G_OBJECT (button), "sticker", (gpointer) sticker);
           g_object_set_data (G_OBJECT (button), "group",   GINT_TO_POINTER (g));
+          g_object_set_data_full (G_OBJECT (button), "grid",
+                                  g_object_ref (grid), g_object_unref);
+          all = g_list_prepend (all, g_object_ref (button));
           g_signal_connect_object (button, "clicked",
                                    G_CALLBACK (easy_sticker_clicked),
                                    context, 0);
+          gimp_studio_make_draggable (button, context);
 
           images = g_list_prepend (images, image);
         }
@@ -336,6 +356,8 @@ gimp_easy_stickers_new (GimpContext *context)
   images = g_list_reverse (images);
   g_object_set_data_full (G_OBJECT (box), "images", images,
                           (GDestroyNotify) g_list_free);
+  g_object_set_data_full (G_OBJECT (box), "buttons", g_list_reverse (all),
+                          (GDestroyNotify) easy_stickers_free_buttons);
   g_signal_connect_after (box, "map",
                           G_CALLBACK (easy_stickers_map),
                           images);
@@ -343,4 +365,64 @@ gimp_easy_stickers_new (GimpContext *context)
   gtk_widget_show_all (box);
 
   return box;
+}
+
+/*  Shows only those with @text in their name, in English or in the language that
+ *  is used. All with an empty @text. Returns how many there are.
+ */
+gint
+gimp_easy_stickers_filter (GtkWidget   *stickers,
+                           const gchar *text)
+{
+  GtkWidget *grid  = NULL;
+  GList     *list;
+  gint       n     = 0;
+  gint       total = 0;
+
+  g_return_val_if_fail (GTK_IS_BOX (stickers), 0);
+  g_return_val_if_fail (text != NULL, 0);
+
+  for (list = g_object_get_data (G_OBJECT (stickers), "buttons");
+       list;
+       list = g_list_next (list))
+    {
+      GtkWidget     *button  = list->data;
+      const Sticker *sticker = g_object_get_data (G_OBJECT (button), "sticker");
+      gint           group   = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button),
+                                                                   "group"));
+      gchar         *known;
+      gchar         *folded;
+
+      if (g_object_get_data (G_OBJECT (button), "grid") != grid)
+        {
+          grid = g_object_get_data (G_OBJECT (button), "grid");
+          n    = 0;
+        }
+
+      if (gtk_widget_get_parent (button))
+        gtk_container_remove (GTK_CONTAINER (grid), button);
+
+      known  = g_strjoin (" ", sticker->name,
+                          g_dpgettext2 (NULL, "sticker", sticker->name),
+                          groups[group].title, gettext (groups[group].title),
+                          NULL);
+      folded = g_utf8_casefold (known, -1);
+
+      if (strstr (folded, text))
+        {
+          gtk_grid_attach (GTK_GRID (grid), button,
+                           n % COLUMNS, n / COLUMNS, 1, 1);
+          n++;
+          total++;
+        }
+
+      g_free (folded);
+      g_free (known);
+
+      gtk_widget_set_visible (grid, n > 0);
+      gtk_widget_set_visible (g_object_get_data (G_OBJECT (grid), "heading"),
+                              n > 0);
+    }
+
+  return total;
 }

@@ -56,9 +56,13 @@
 #include "widgets/gimpsavedialog.h"
 #include "widgets/gimpwidgets-utils.h"
 
+#include "widgets/gimpdesigns.h"
+
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplay-foreach.h"
 #include "display/gimpdisplayshell.h"
+#include "display/gimpstatusbar.h"
+#include "display/gimpstudiopages.h"
 #include "display/gimpdisplayshell-text-click.h"
 
 #include "dialogs/dialogs.h"
@@ -294,6 +298,124 @@ file_export_fills_frame (GimpImage   *image,
                                    gimp_layer_get_parent (empty));
 
   return response != GTK_RESPONSE_OK;
+}
+
+/*  Only asks for the place. The format was chosen already, and its usual settings
+ *  are right for almost everyone; "Export As" has all of them.
+ */
+void
+file_download_cmd_callback (GimpAction *action,
+                            GVariant   *value,
+                            gpointer    data)
+{
+  Gimp                *gimp;
+  GimpDisplay         *display;
+  GimpImage           *image;
+  GtkWidget           *widget;
+  GtkWidget           *toplevel;
+  GtkFileChooser      *chooser;
+  GtkFileChooserNative *native;
+  GimpPlugInProcedure *procedure;
+  const gchar         *extension;
+  const gchar         *folder;
+  GFile               *file;
+  gchar               *name;
+  gchar               *dot;
+  return_if_no_gimp (gimp, data);
+  return_if_no_display (display, data);
+  return_if_no_widget (widget, data);
+
+  image     = gimp_display_get_image (display);
+  extension = g_variant_get_string (value, NULL);
+
+  if (! image || file_export_fills_frame (image, display))
+    return;
+
+  toplevel = gtk_widget_get_toplevel (widget);
+  native   = gtk_file_chooser_native_new (_("Download"),
+                                          GTK_IS_WINDOW (toplevel) ?
+                                          GTK_WINDOW (toplevel) : NULL,
+                                          GTK_FILE_CHOOSER_ACTION_SAVE,
+                                          _("_Save"), _("_Cancel"));
+  chooser = GTK_FILE_CHOOSER (native);
+  gtk_file_chooser_set_do_overwrite_confirmation (chooser, TRUE);
+  gtk_file_chooser_set_local_only (chooser, FALSE);
+
+  folder = g_object_get_data (G_OBJECT (gimp), "gimp-download-folder");
+  if (! folder)
+    folder = g_get_user_special_dir (! strcmp (extension, ".pdf") ?
+                                     G_USER_DIRECTORY_DOCUMENTS :
+                                     G_USER_DIRECTORY_PICTURES);
+  if (folder)
+    gtk_file_chooser_set_current_folder (chooser, folder);
+
+  if (gimp_gui_config_get_layout (GIMP_GUI_CONFIG (gimp->config)) == GIMP_LAYOUT_STUDIO)
+    name = gimp_studio_get_design_name (image);
+  else
+    name = g_path_get_basename (gimp_image_get_display_name (image));
+  g_strdelimit (name, "/\\:*?\"<>|[]", '-');
+  dot  = strrchr (name, '.');
+  if (dot && dot != name)
+    *dot = '\0';
+  g_strstrip (name);
+
+  {
+    gchar *full = g_strconcat (*name ? name : _("Design"), extension, NULL);
+
+    gtk_file_chooser_set_current_name (chooser, full);
+    g_free (full);
+  }
+  g_free (name);
+
+  if (gtk_native_dialog_run (GTK_NATIVE_DIALOG (native)) != GTK_RESPONSE_ACCEPT)
+    {
+      g_object_unref (native);
+      return;
+    }
+
+  file = gtk_file_chooser_get_file (chooser);
+  g_object_unref (native);
+
+  /*  without its ending nobody else could open it  */
+  procedure = gimp_plug_in_manager_file_procedure_find (gimp->plug_in_manager,
+                                                        GIMP_FILE_PROCEDURE_GROUP_EXPORT,
+                                                        file, NULL);
+  if (! procedure)
+    {
+      gchar *uri  = g_file_get_uri (file);
+      gchar *full = g_strconcat (uri, extension, NULL);
+
+      g_object_unref (file);
+      file = g_file_new_for_uri (full);
+      g_free (full);
+      g_free (uri);
+
+      procedure = gimp_plug_in_manager_file_procedure_find (gimp->plug_in_manager,
+                                                            GIMP_FILE_PROCEDURE_GROUP_EXPORT,
+                                                            file, NULL);
+    }
+
+  if (procedure &&
+      file_save_dialog_save_image (GIMP_PROGRESS (display),
+                                   gimp, image, file, procedure,
+                                   GIMP_RUN_NONINTERACTIVE,
+                                   FALSE, FALSE, TRUE, FALSE, TRUE))
+    {
+      GimpDisplayShell *shell  = gimp_display_get_shell (display);
+      GFile            *parent = g_file_get_parent (file);
+
+      if (parent && g_file_peek_path (parent))
+        g_object_set_data_full (G_OBJECT (gimp), "gimp-download-folder",
+                                g_file_get_path (parent), g_free);
+      g_clear_object (&parent);
+
+      gimp_statusbar_push_temp (gimp_display_shell_get_statusbar (shell),
+                                GIMP_MESSAGE_INFO, GIMP_ICON_IMAGE,
+                                _("Saved as %s"),
+                                gimp_file_get_utf8_name (file));
+    }
+
+  g_object_unref (file);
 }
 
 void

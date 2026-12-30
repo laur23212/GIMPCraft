@@ -152,3 +152,16 @@ typedef enum
   GIMP_THEME_DARK,   /*< desc="Dark Colors"   >*/
   GIMP_THEME_SYSTEM, /*< desc="System Colors" >*/
 } GimpThemeScheme;
+
+
+#define GIMP_TYPE_START_LAYOUT (gimp_start_layout_get_type ())
+
+GType gimp_start_layout_get_type (void);
+
+typedef enum
+{
+  GIMP_START_LAYOUT_LAST,    /*< desc="The one I used last" >*/
+  GIMP_START_LAYOUT_CLASSIC, /*< desc="Classic"             >*/
+  GIMP_START_LAYOUT_EASY,    /*< desc="Easy Mode"           >*/
+  GIMP_START_LAYOUT_STUDIO   /*< desc="The start page and the Studio" >*/
+} GimpStartLayout;

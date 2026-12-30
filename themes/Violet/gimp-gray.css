@@ -1,0 +1,30 @@
+/* Gray variant. */
+
+@define-color fg-color               rgb(230,231,238);
+@define-color bg-color               rgb(77,73,90);
+@define-color border-color           rgb(62,58,72);
+@define-color dimmed-fg-color        rgb(190,193,205);
+@define-color disabled-fg-color      rgb(134,131,143);
+@define-color disabled-button-color  rgb(134,131,143);
+@define-color hover-color            rgb(93,89,105);
+@define-color widget-bg-color        rgb(88,84,100);
+@define-color selected-color         rgb(101,89,125);
+@define-color extreme-bg-color       rgb(71,67,83);
+@define-color extreme-selected-color rgb(101,89,125);
+@define-color strong-border-color    rgb(58,55,68);
+@define-color stronger-border-color  rgb(52,49,60);
+@define-color edge-border-color      rgb(54,51,63);
+@define-color scrollbar-slider-color rgb(113,109,123);
+@define-color scrollbar-trough-color rgb(69,66,81);
+@define-color ruler-color            rgba(62,58,72,1.0);
+@define-color panel-tabs-color       rgb(65,61,76);
+@define-color canvas-surround-color  rgb(38,36,45);
+@define-color tool-active-bg-color   rgb(214,215,222);
+@define-color tool-active-fg-color   rgb(30,30,38);
+@define-color field-bg-color         rgb(63,60,74);
+@define-color accent-color           rgb(138,63,234);
+@define-color header-start-color     rgb(18,174,186);
+@define-color header-end-color       rgb(118,38,224);
+
+@import url("../Default/common-dark.css");
+@import url("../GIMPCraft/common.css");

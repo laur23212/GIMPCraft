@@ -36973,3 +36973,1869 @@ msgstr "Cod QR"
 
 msgid "Paste a link, the code is drawn for you"
 msgstr "Lipești un link, iar codul se desenează singur"
+
+#: app/actions/file-actions.c
+msgctxt "file-action"
+msgid "Download as PNG..."
+msgstr "Descarcă ca PNG..."
+
+#: app/actions/file-actions.c
+msgctxt "file-action"
+msgid "Sharp letters, and nothing where nothing is"
+msgstr "Litere clare, și nimic acolo unde nu este nimic"
+
+#: app/actions/file-actions.c
+msgctxt "file-action"
+msgid "Download as JPG..."
+msgstr "Descarcă ca JPG..."
+
+#: app/actions/file-actions.c
+msgctxt "file-action"
+msgid "A small file, best for photos"
+msgstr "Un fișier mic, cel mai bun pentru fotografii"
+
+#: app/actions/file-actions.c
+msgctxt "file-action"
+msgid "Download as PDF..."
+msgstr "Descarcă ca PDF..."
+
+#: app/actions/file-actions.c
+msgctxt "file-action"
+msgid "To print it, or to send it as a document"
+msgstr "Pentru tipărit sau pentru trimis ca document"
+
+#: app/actions/file-commands.c
+msgid "Save Photo"
+msgstr "Salvează fotografia"
+
+#: app/actions/file-commands.c
+msgid "_Save Anyway"
+msgstr "_Salvează oricum"
+
+#: app/actions/file-commands.c
+msgid "_Choose a Photo"
+msgstr "_Alege o fotografie"
+
+#: app/actions/file-commands.c
+msgid "There is still a place without a photo."
+msgstr "Mai este un loc fără fotografie."
+
+#: app/actions/file-commands.c
+msgid "Download"
+msgstr "Descarcă"
+
+#: app/actions/file-commands.c
+#, c-format
+msgid "Saved as %s"
+msgstr "Salvat ca %s"
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "Match Li_ght to What Is Behind"
+msgstr "Potrivește l_umina cu ce este în spate"
+
+#: app/actions/layers-actions.c
+msgctxt "layers-action"
+msgid "Give the selected layers the light and the colors of what is behind them. The strength can be changed in the effects of the layer"
+msgstr "Dă straturilor selectate lumina și culorile a ceea ce este în spatele lor. Intensitatea se poate schimba în efectele stratului"
+
+#: app/actions/layers-design-commands.c
+msgctxt "undo-type"
+msgid "Match Light"
+msgstr "Potrivire lumină"
+
+#: app/actions/layers-design-commands.c
+msgid "There is nothing behind it yet. Put it on a page or on another photo first."
+msgstr "Încă nu este nimic în spate. Pune-o mai întâi pe o pagină sau pe altă fotografie."
+
+#: app/actions/windows-actions.c
+msgctxt "windows-action"
+msgid "St_udio"
+msgstr "St_udio"
+
+#: app/actions/windows-actions.c
+msgctxt "windows-action"
+msgid "A layout for designs, with templates, text and pictures on a page. Your picture stays open."
+msgstr "Un aspect pentru designuri, cu șabloane, text și imagini pe o pagină. Imaginea rămâne deschisă."
+
+#: app/config/config-enums.c
+msgctxt "start-layout"
+msgid "The one I used last"
+msgstr "Cel folosit ultima dată"
+
+#: app/config/config-enums.c
+msgctxt "start-layout"
+msgid "Classic"
+msgstr "Clasic"
+
+#: app/config/config-enums.c
+msgctxt "start-layout"
+msgid "Easy Mode"
+msgstr "Easy Mode"
+
+#: app/config/config-enums.c
+msgctxt "start-layout"
+msgid "The start page and the Studio"
+msgstr "Pagina de start și Studio"
+
+#: app/config/gimprc-blurbs.h
+msgid "Arrange Easy Mode like a design website: a start page with templates, one bar for what is chosen, and nothing else around the picture."
+msgstr "Aranjează Easy Mode ca un site de design: o pagină de start cu șabloane, o singură bară pentru ce este ales și nimic altceva în jurul imaginii."
+
+#: app/config/gimprc-blurbs.h
+msgid "Show the list of layers in the Studio layout."
+msgstr "Arată lista straturilor în aspectul Studio."
+
+#: app/config/gimprc-blurbs.h
+msgid "Which layout GIMPCraft starts with."
+msgstr "Cu ce aspect pornește GIMPCraft."
+
+#: app/config/gimprc-blurbs.h
+msgid "The name of the theme to use in the Studio layout."
+msgstr "Numele temei folosite în aspectul Studio."
+
+#: app/config/gimprc-blurbs.h
+msgid "Which variant of the theme to use in the Studio layout."
+msgstr "Ce variantă a temei se folosește în aspectul Studio."
+
+#: app/core/gimpimage-titles.c
+msgctxt "undo-type"
+msgid "Choose the Moment"
+msgstr "Alegerea momentului"
+
+#: app/core/gimpimage-titles.c
+msgctxt "undo-type"
+msgid "Add Names"
+msgstr "Adăugare nume"
+
+#: app/core/gimpimage-titles.c
+msgctxt "undo-type"
+msgid "Add Text"
+msgstr "Adăugare text"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Layout"
+msgstr "Aspect"
+
+#: app/dialogs/preferences-dialog.c
+msgid "When GIMPCraft _starts:"
+msgstr "Când GIMPCraft _pornește:"
+
+#: app/dialogs/preferences-dialog.c
+msgid "Colors of the St_udio:"
+msgstr "Culorile din St_udio:"
+
+#: app/dialogs/template-gallery-dialog.c
+msgid "Search, for example: birthday, poster, menu"
+msgstr "Caută, de exemplu: aniversare, afiș, meniu"
+
+#: app/dialogs/welcome-dialog.c
+msgid "Welcome to GIMPCraft"
+msgstr "Bun venit în GIMPCraft"
+
+#: app/dialogs/welcome-dialog.c
+msgid "_Start"
+msgstr "_Începe"
+
+#: app/dialogs/welcome-dialog.c
+msgid "How should GIMPCraft look?"
+msgstr "Cum să arate GIMPCraft?"
+
+#: app/dialogs/welcome-dialog.c
+msgid "Extra AI features (downloads)"
+msgstr "Funcții AI în plus (descărcări)"
+
+#: app/dialogs/welcome-dialog.c
+msgid "Open a picture or choose a template to begin."
+msgstr "Deschide o imagine sau alege un șablon pentru a începe."
+
+#: app/display/gimpeasypanel.c
+msgid "The layer which is chosen on the right"
+msgstr "Stratul care este ales în dreapta"
+
+#: app/display/gimpeasypanel.c
+msgid "Light and colors"
+msgstr "Lumină și culori"
+
+#: app/display/gimpeasypanel.c
+msgid "Automatic, or one thing at a time"
+msgstr "Automat, sau câte un lucru pe rând"
+
+#: app/display/gimpeasypanel.c
+msgid "Filters and effects"
+msgstr "Filtre și efecte"
+
+#: app/display/gimpeasypanel.c
+msgid "Erase and repair"
+msgstr "Șterge și repară"
+
+#: app/display/gimpeasypanel.c
+msgid "People, things, spots and shadows"
+msgstr "Oameni, obiecte, pete și umbre"
+
+#: app/display/gimpeasypanel.c
+msgid "Faces"
+msgstr "Fețe"
+
+#: app/display/gimpeasypanel.c
+msgid "Skin, eyes, teeth, makeup and hair"
+msgstr "Piele, ochi, dinți, machiaj și păr"
+
+#: app/display/gimpeasypanel.c
+msgid "Moods, and things to wear"
+msgstr "Stări de spirit și lucruri de purtat"
+
+#: app/display/gimpeasypanel.c
+msgid "Take a part of it, or change what is behind it"
+msgstr "Ia o parte din ea sau schimbă ce este în spate"
+
+#: app/display/gimpeasypanel.c
+msgid "Patterns and pictures"
+msgstr "Modele și imagini"
+
+#: app/display/gimpeasypanel.c
+msgid "Behind the person in a photo"
+msgstr "În spatele persoanei din fotografie"
+
+#: app/display/gimpeasypanel.c
+msgid "The whole picture in another style"
+msgstr "Toată imaginea în alt stil"
+
+#: app/display/gimpeasypanel.c
+msgid "Borders, collages, and many photos at once"
+msgstr "Chenare, colaje și multe fotografii deodată"
+
+#: app/display/gimpeasypanel.c
+msgid "Move, resize and merge the layers"
+msgstr "Mută, redimensionează și unește straturile"
+
+#: app/display/gimpeasypanel.c
+msgid "All of a design in one list, with new colors for all of it"
+msgstr "Tot designul într-o singură listă, cu culori noi pentru toate"
+
+#: app/display/gimpeasypanel.c
+msgid "Elements"
+msgstr "Elemente"
+
+#: app/display/gimpeasypanel.c
+msgid "Edit Photo"
+msgstr "Editare foto"
+
+#: app/display/gimpeasypanel.c
+msgid "AI"
+msgstr "AI"
+
+#: app/display/gimpeasypanel.c
+msgid "Move, resize and merge the layers. The list is always on the right."
+msgstr "Mută, redimensionează și unește straturile. Lista este mereu în dreapta."
+
+#: app/display/gimpeasypanel.c
+msgid "Everything can be changed or taken away later."
+msgstr "Totul poate fi schimbat sau scos mai târziu."
+
+#: app/display/gimpeasypanel.c
+msgid "A color for the whole page"
+msgstr "O culoare pentru toată pagina"
+
+#: app/display/gimpeasypanel.c
+msgid "On your computer. Your pictures are not sent anywhere."
+msgstr "Pe calculatorul tău. Imaginile nu sunt trimise nicăieri."
+
+#: app/display/gimpeasypanel.c
+msgid "Subject"
+msgstr "Subiect"
+
+#: app/display/gimpeasypanel.c
+msgctxt "undo-type"
+msgid "Grab the Subject"
+msgstr "Prinderea subiectului"
+
+#: app/display/gimpeasypanel.c
+msgid "‹ Back"
+msgstr "‹ Înapoi"
+
+#: app/display/gimpeasypanel.c
+msgid "Show the panel"
+msgstr "Arată panoul"
+
+#: app/display/gimpeasypanel.c
+msgid "Hide the panel"
+msgstr "Ascunde panoul"
+
+#: app/display/gimpeasypanel.c
+msgid "What is higher covers what is lower. Click to choose, click the eye to hide, drag to reorder."
+msgstr "Ce este mai sus acoperă ce este mai jos. Clic pentru a alege, clic pe ochi pentru a ascunde, trage pentru a reordona."
+
+#: app/display/gimpeasypanel.c
+msgid "More: blending and locks"
+msgstr "Mai mult: amestecare și blocări"
+
+#: app/display/gimpeasypanel.c
+msgid "Save for Later"
+msgstr "Salvează pentru mai târziu"
+
+#: app/display/gimpeasystickers.c
+msgid "Flowers and more"
+msgstr "Flori și altele"
+
+#: app/display/gimpeasystickers.c
+msgid "Frames and labels"
+msgstr "Rame și etichete"
+
+#: app/display/gimpeasystickers.c
+msgid "Weddings and love"
+msgstr "Nunți și dragoste"
+
+#: app/display/gimpeasystickers.c
+msgid "Papercraft"
+msgstr "Din hârtie"
+
+#: app/display/gimpeasystickers.c
+msgid "Hand drawn"
+msgstr "Desenate de mână"
+
+#: app/display/gimpeasystickers.c
+msgid "White pen"
+msgstr "Stilou alb"
+
+#: app/display/gimpeasystickers.c
+msgid "More stickers"
+msgstr "Mai multe stickere"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Sticker"
+msgstr "Sticker"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Paper"
+msgstr "Hârtie"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Scrapbook"
+msgstr "Album"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Torn paper"
+msgstr "Hârtie ruptă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Ribbon"
+msgstr "Panglică"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Marker"
+msgstr "Marker"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Chalk"
+msgstr "Cretă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Doodle"
+msgstr "Mâzgălit"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Seventies"
+msgstr "Anii '70"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Candy"
+msgstr "Bomboane"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Chrome"
+msgstr "Crom"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Rose gold"
+msgstr "Aur roz"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Frost"
+msgstr "Gheață"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Glitch"
+msgstr "Glitch"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Rainbow"
+msgstr "Curcubeu"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Stamp"
+msgstr "Ștampilă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Carved gold"
+msgstr "Aur sculptat"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Gold foil"
+msgstr "Foiță de aur"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Liquid metal"
+msgstr "Metal lichid"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Emerald"
+msgstr "Smarald"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Glass"
+msgstr "Sticlă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Hologram"
+msgstr "Hologramă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Marble"
+msgstr "Marmură"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Glitter"
+msgstr "Sclipici"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Galaxy"
+msgstr "Galaxie"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Lava"
+msgstr "Lavă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Neon sign"
+msgstr "Firmă cu neon"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Outline"
+msgstr "Contur"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Editorial"
+msgstr "Editorial"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Statement"
+msgstr "Declarație"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Champagne"
+msgstr "Șampanie"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Odyssey"
+msgstr "Odisee"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Window"
+msgstr "Fereastră"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Engraved"
+msgstr "Gravat"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Contour"
+msgstr "Linii"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Invitation"
+msgstr "Invitație"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Horizon"
+msgstr "Orizont"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Dusk"
+msgstr "Amurg"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Spotlight"
+msgstr "Reflector"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Sunbeams"
+msgstr "Raze de soare"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Velocity"
+msgstr "Viteză"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Rise"
+msgstr "Răsărit"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Focus"
+msgstr "Focalizare"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Stardust"
+msgstr "Praf de stele"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Split"
+msgstr "Tăiat"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Echo"
+msgstr "Ecou"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Tide"
+msgstr "Maree"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Prism"
+msgstr "Prismă"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Sparkler"
+msgstr "Artificii"
+
+#: app/display/gimpeasytitles.c
+msgctxt "title-style"
+msgid "Breeze"
+msgstr "Briză"
+
+#: app/display/gimpeasytitles.c
+msgid "Cinema and magazine"
+msgstr "Cinema și reviste"
+
+#: app/display/gimpeasytitles.c
+msgid "In motion"
+msgstr "În mișcare"
+
+#: app/display/gimpeasytitles.c
+msgid "Click on one, then choose the moment you like with the slider below the photo."
+msgstr "Clic pe unul, apoi alege momentul care îți place cu glisorul de sub fotografie."
+
+#: app/display/gimpeasytitles.c
+msgid "Clean and bold"
+msgstr "Curat și îndrăzneț"
+
+#: app/display/gimpeasytitles.c
+msgid "Paper and hand drawn"
+msgstr "Hârtie și desen de mână"
+
+#: app/display/gimpeasytitles.c
+msgid "Bright and glowing"
+msgstr "Viu și strălucitor"
+
+#: app/display/gimpeasytitles.c
+msgid "Metal, stone and sparkle"
+msgstr "Metal, piatră și scântei"
+
+#: app/display/gimpeasywidgets.c
+msgid "Use this photo"
+msgstr "Folosește fotografia"
+
+#: app/display/gimpstatusbar.c
+msgid "Everything that is on the page, in a list"
+msgstr "Tot ce este pe pagină, într-o listă"
+
+#: app/display/gimpstatusbar.c
+msgid "Smaller"
+msgstr "Mai mic"
+
+#: app/display/gimpstatusbar.c
+msgid "How large you see the page"
+msgstr "Cât de mare vezi pagina"
+
+#: app/display/gimpstatusbar.c
+msgid "Larger"
+msgstr "Mai mare"
+
+#: app/display/gimpstatusbar.c
+msgid "Fit"
+msgstr "Toată"
+
+#: app/display/gimpstatusbar.c
+msgid "See the whole page"
+msgstr "Vezi toată pagina"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Align the left edges of the selected layers, or one layer to the picture"
+msgstr "Aliniază marginile din stânga ale straturilor selectate, sau un strat la imagine"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Center the selected layers from left to right"
+msgstr "Centrează straturile selectate de la stânga la dreapta"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Align the right edges of the selected layers, or one layer to the picture"
+msgstr "Aliniază marginile din dreapta ale straturilor selectate, sau un strat la imagine"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Align the top edges of the selected layers, or one layer to the picture"
+msgstr "Aliniază marginile de sus ale straturilor selectate, sau un strat la imagine"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Center the selected layers from top to bottom"
+msgstr "Centrează straturile selectate de sus în jos"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Align the bottom edges of the selected layers, or one layer to the picture"
+msgstr "Aliniază marginile de jos ale straturilor selectate, sau un strat la imagine"
+
+#: app/display/gimptooloptionsbar.c
+msgid "The same space between three or more layers, from left to right"
+msgstr "Același spațiu între trei sau mai multe straturi, de la stânga la dreapta"
+
+#: app/display/gimptooloptionsbar.c
+msgid "The same space between three or more layers, from top to bottom"
+msgstr "Același spațiu între trei sau mai multe straturi, de sus în jos"
+
+#: app/display/gimptooloptionsbar.c
+msgid "Studio"
+msgstr "Studio"
+
+#: app/display/gimptooloptionsbar.c
+msgid "A layout for designs, with templates, text and pictures on a page. Your picture stays as it is, and you can come back at any time"
+msgstr "Un aspect pentru designuri, cu șabloane, text și imagini pe o pagină. Imaginea rămâne cum este și poți reveni oricând"
+
+#: app/core/gimpimage-match-light.c
+msgid "Match Light"
+msgstr "Potrivește lumina"
+
+#: app/core/gimpimage-match-light.c
+msgctxt "undo-type"
+msgid "Other Colors"
+msgstr "Alte culori"
+
+#: app/core/gimpimage-match-light.c
+msgid "Other Colors"
+msgstr "Alte culori"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "White anemone"
+msgstr "Anemonă albă"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Pink cosmos"
+msgstr "Cosmos roz"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Meadow daisy"
+msgstr "Margaretă de câmp"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Garden rose"
+msgstr "Trandafir de grădină"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Ranunculus"
+msgstr "Ranunculus"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Poppy"
+msgstr "Mac"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Cornflower"
+msgstr "Albăstrea"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Rosebud"
+msgstr "Boboc de trandafir"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Lavender"
+msgstr "Lavandă"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Leafy sprig"
+msgstr "Crenguță cu frunze"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Eucalyptus"
+msgstr "Eucalipt"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Olive branch"
+msgstr "Ramură de măslin"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Fern"
+msgstr "Ferigă"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Wild grass"
+msgstr "Iarbă de câmp"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Red berries"
+msgstr "Fructe roșii"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Lemon branch"
+msgstr "Ramură de lămâi"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Lemon"
+msgstr "Lămâie"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Lemon slice"
+msgstr "Felie de lămâie"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Corner with flowers"
+msgstr "Colț cu flori"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Flower wreath"
+msgstr "Coroniță de flori"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Flower garland"
+msgstr "Ghirlandă de flori"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Ribbon bow"
+msgstr "Fundă"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Pink bow"
+msgstr "Fundă roz"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Flower in ink"
+msgstr "Floare în tuș"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Tulip in ink"
+msgstr "Lalea în tuș"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Bouquet in ink"
+msgstr "Buchet în tuș"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Champagne glass"
+msgstr "Pahar de șampanie"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Dove in ink"
+msgstr "Porumbel în tuș"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Three candles"
+msgstr "Trei lumânări"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Wavy frame"
+msgstr "Ramă ondulată"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Hand-drawn frame"
+msgstr "Ramă desenată de mână"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Fine frame"
+msgstr "Ramă fină"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Arch"
+msgstr "Arcadă"
+
+#: app/display/gimpeasystickers-botanica.h
+msgctxt "sticker"
+msgid "Scalloped label"
+msgstr "Etichetă dantelată"
+
+#: app/display/gimplayoutchooser.c
+msgid "For designs. Templates, text and pictures on a page, like on a design website"
+msgstr "Pentru designuri. Șabloane, text și imagini pe o pagină, ca pe un site de design"
+
+#: app/display/gimplayoutchooser.c
+msgid "For photos. Big buttons for everyday jobs, in plain words"
+msgstr "Pentru fotografii. Butoane mari pentru treburi de zi cu zi, în cuvinte simple"
+
+#: app/display/gimplayoutchooser.c
+msgid "Classic"
+msgstr "Clasic"
+
+#: app/display/gimplayoutchooser.c
+msgid "For professionals. All menus, tools and panels"
+msgstr "Pentru profesioniști. Toate meniurile, uneltele și panourile"
+
+#: app/display/gimplayoutchooser.c
+msgid "Violet"
+msgstr "Violet"
+
+#: app/display/gimplayoutchooser.c
+msgid "Ocean"
+msgstr "Ocean"
+
+#: app/display/gimplayoutchooser.c
+msgid "Forest"
+msgstr "Pădure"
+
+#: app/display/gimplayoutchooser.c
+msgid "Rose"
+msgstr "Roz"
+
+#: app/display/gimplayoutchooser.c
+msgid "Light"
+msgstr "Deschis"
+
+#: app/display/gimplayoutchooser.c
+msgid "Dark"
+msgstr "Închis"
+
+#: app/display/gimplayoutchooser.c
+msgid "Always start with this layout"
+msgstr "Pornește mereu cu acest aspect"
+
+#: app/display/gimplayoutchooser.c
+msgid "You can change this at any time, with the button at the top right."
+msgstr "Poți schimba asta oricând, cu butonul din dreapta sus."
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Pink checked cloth"
+msgstr "Pânză în carouri roz"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Blue checked cloth"
+msgstr "Pânză în carouri albastre"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Yellow checks"
+msgstr "Carouri galbene"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Red stripes"
+msgstr "Dungi roșii"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Soft stripes"
+msgstr "Dungi delicate"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Dots"
+msgstr "Buline"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Squared paper"
+msgstr "Hârtie cu pătrățele"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Scales"
+msgstr "Solzi"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Waves"
+msgstr "Valuri"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Sun rays"
+msgstr "Raze de soare"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Terrazzo"
+msgstr "Terrazzo"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Cut paper"
+msgstr "Hârtie decupată"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Peach glow"
+msgstr "Lumină piersică"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Blue glow"
+msgstr "Lumină albastră"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Hills in the mist"
+msgstr "Dealuri în ceață"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Seventies flowers"
+msgstr "Flori anii '70"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Flower print"
+msgstr "Imprimeu cu flori"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Dark leaves"
+msgstr "Frunze întunecate"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Starry sky"
+msgstr "Cer înstelat"
+
+#: app/display/gimpstudiobackgrounds.h
+msgctxt "background"
+msgid "Confetti"
+msgstr "Confetti"
+
+#: app/display/gimpstudiobar.c
+msgid "Capital letters, and back"
+msgstr "Litere mari, și înapoi"
+
+#: app/display/gimpstudiobar.c
+msgid "Left, middle or right"
+msgstr "Stânga, mijloc sau dreapta"
+
+#: app/display/gimpstudiobar.c
+msgid "Neon, gold, shadows and more"
+msgstr "Neon, aur, umbre și altele"
+
+#: app/display/gimpstudiobar.c
+msgid "Light, colors, faces, filters and repairs"
+msgstr "Lumină, culori, fețe, filtre și reparații"
+
+#: app/display/gimpstudiobar.c
+msgid "Grab"
+msgstr "Prinde"
+
+#: app/display/gimpstudiobar.c
+msgid "Finds the main subject, so that you can move it. The place where it was is filled"
+msgstr "Găsește subiectul principal, ca să îl poți muta. Locul unde a fost se umple"
+
+#: app/display/gimpstudiobar.c
+msgid "Gives the picture the light and the colors of the design behind it"
+msgstr "Dă imaginii lumina și culorile designului din spate"
+
+#: app/display/gimpstudiobar.c
+msgid "Give the drawing other colors"
+msgstr "Dă desenului alte culori"
+
+#: app/display/gimpstudiobar.c
+msgid "Colors and pictures for the whole page"
+msgstr "Culori și imagini pentru toată pagina"
+
+#: app/display/gimpstudiobar.c
+msgid "Start with a finished design"
+msgstr "Începe cu un design gata făcut"
+
+#: app/display/gimpstudiobar.c
+msgid "Position"
+msgstr "Poziție"
+
+#: app/display/gimpstudiobar.c
+msgid "In front, behind, left, right or in the middle"
+msgstr "În față, în spate, stânga, dreapta sau la mijloc"
+
+#: app/display/gimpstudiobar.c
+msgid "Make a copy (Ctrl+D)"
+msgstr "Fă o copie (Ctrl+D)"
+
+#: app/display/gimpstudiobar.c
+msgid "Forward"
+msgstr "Mai în față"
+
+#: app/display/gimpstudiobar.c
+msgid "Backward"
+msgstr "Mai în spate"
+
+#: app/display/gimpstudiobar.c
+msgid "To front"
+msgstr "În față de tot"
+
+#: app/display/gimpstudiobar.c
+msgid "To back"
+msgstr "În spate de tot"
+
+#: app/display/gimpstudiobar.c
+msgid "Top"
+msgstr "Sus"
+
+#: app/display/gimpstudiobar.c
+msgid "Left"
+msgstr "Stânga"
+
+#: app/display/gimpstudiobar.c
+msgid "Middle"
+msgstr "Mijloc"
+
+#: app/display/gimpstudiobar.c
+msgid "Center"
+msgstr "Centru"
+
+#: app/display/gimpstudiobar.c
+msgid "Bottom"
+msgstr "Jos"
+
+#: app/display/gimpstudiobar.c
+msgid "Right"
+msgstr "Dreapta"
+
+#: app/display/gimpstudiobar.c
+msgctxt "undo-type"
+msgid "Change Font"
+msgstr "Schimbare font"
+
+#: app/display/gimpstudiobar.c
+msgctxt "undo-type"
+msgid "Shape Color"
+msgstr "Culoarea formei"
+
+#: app/display/gimpstudiobar.c
+msgid "How strong"
+msgstr "Cât de tare"
+
+#: app/display/gimpstudiobar.c
+msgid "Match again"
+msgstr "Potrivește din nou"
+
+#: app/display/gimpstudiobar.c
+msgid "After you have moved it, or changed what is behind it"
+msgstr "După ce ai mutat-o sau ai schimbat ce este în spate"
+
+#: app/display/gimpstudiobar.c
+msgid "As it was"
+msgstr "Cum era"
+
+#: app/display/gimpstudiobar.c
+msgid "On the page"
+msgstr "Pe pagină"
+
+#: app/display/gimpstudiobar.c
+msgid "Stays where it is"
+msgstr "Rămâne pe loc"
+
+#: app/display/gimpstudiobar.c
+msgid "It can not be dragged away by accident"
+msgstr "Nu poate fi mutat din greșeală"
+
+#: app/display/gimpstudiobar.c
+msgid "List of all layers"
+msgstr "Lista tuturor straturilor"
+
+#: app/display/gimpstudiobar.c
+msgid "Size of the letters"
+msgstr "Mărimea literelor"
+
+#: app/display/gimpstudiobar.c
+msgid "Finish this, and choose something else"
+msgstr "Termină aici și alege altceva"
+
+#: app/display/gimpstudioheader.c
+msgid "New page…"
+msgstr "Pagină nouă…"
+
+#: app/display/gimpstudioheader.c
+msgid "Open…"
+msgstr "Deschide…"
+
+#: app/display/gimpstudioheader.c
+msgid "Save the design"
+msgstr "Salvează designul"
+
+#: app/display/gimpstudioheader.c
+msgid "With all its parts, to change it later"
+msgstr "Cu toate părțile lui, pentru a-l schimba mai târziu"
+
+#: app/display/gimpstudioheader.c
+msgid "Save a copy…"
+msgstr "Salvează o copie…"
+
+#: app/display/gimpstudioheader.c
+msgid "Save as a template…"
+msgstr "Salvează ca șablon…"
+
+#: app/display/gimpstudioheader.c
+msgid "Print…"
+msgstr "Tipărește…"
+
+#: app/display/gimpstudioheader.c
+msgid "Find anything…"
+msgstr "Găsește orice…"
+
+#: app/display/gimpstudioheader.c
+msgid "All tools, filters and settings"
+msgstr "Toate uneltele, filtrele și setările"
+
+#: app/display/gimpstudioheader.c
+msgid "Settings…"
+msgstr "Setări…"
+
+#: app/display/gimpstudioheader.c
+msgid "Close the design"
+msgstr "Închide designul"
+
+#: app/display/gimpstudioheader.c
+msgid "Best for posts, texts and logos"
+msgstr "Cel mai bun pentru postări, texte și logouri"
+
+#: app/display/gimpstudioheader.c
+msgid "A small file, for photos and e-mail"
+msgstr "Un fișier mic, pentru fotografii și e-mail"
+
+#: app/display/gimpstudioheader.c
+msgid "To print it"
+msgstr "Pentru tipărit"
+
+#: app/display/gimpstudioheader.c
+msgid "Copy the picture"
+msgstr "Copiază imaginea"
+
+#: app/display/gimpstudioheader.c
+msgid "Then paste it into a chat or a document"
+msgstr "Apoi lipește-o într-un mesaj sau într-un document"
+
+#: app/display/gimpstudioheader.c
+msgid "Other formats…"
+msgstr "Alte formate…"
+
+#: app/display/gimpstudioheader.c
+msgid "WebP, PSD, TIFF, with all their settings"
+msgstr "WebP, PSD, TIFF, cu toate setările lor"
+
+#: app/display/gimpstudioheader.c
+msgid "A copy of this design in another size"
+msgstr "O copie a acestui design în altă mărime"
+
+#: app/display/gimpstudioheader.c
+#, c-format
+msgid "%s · not saved yet"
+msgstr "%s · încă nesalvat"
+
+#: app/display/gimpstudioheader.c
+msgid "Home: new designs, templates and your last ones"
+msgstr "Acasă: designuri noi, șabloane și ultimele tale lucrări"
+
+#: app/display/gimpstudioheader.c
+msgid "Resize"
+msgstr "Mărime"
+
+#: app/display/gimpstudioheader.c
+msgid "Undo (Ctrl+Z)"
+msgstr "Anulează (Ctrl+Z)"
+
+#: app/display/gimpstudioheader.c
+msgid "Redo (Ctrl+Y)"
+msgstr "Refă (Ctrl+Y)"
+
+#: app/display/gimpstudioheader.c
+msgid "A copy is kept every two minutes, in case something goes wrong. Save it with Ctrl+S to go on with it another day."
+msgstr "O copie se păstrează la fiecare două minute, pentru orice eventualitate. Salvează cu Ctrl+S ca să continui în altă zi."
+
+#: app/display/gimpstudioheader.c
+msgid "Another layout, or other colors"
+msgstr "Alt aspect sau alte culori"
+
+#: app/display/gimpstudiohome.c
+msgid "Square post"
+msgstr "Postare pătrată"
+
+#: app/display/gimpstudiohome.c
+msgid "Presentation"
+msgstr "Prezentare"
+
+#: app/display/gimpstudiohome.c
+msgid "A3, to print"
+msgstr "A3, de tipărit"
+
+#: app/display/gimpstudiohome.c
+msgid "Flyer"
+msgstr "Pliant"
+
+#: app/display/gimpstudiohome.c
+msgid "A5, to print"
+msgstr "A5, de tipărit"
+
+#: app/display/gimpstudiohome.c
+msgid "Page"
+msgstr "Pagină"
+
+#: app/display/gimpstudiohome.c
+msgid "A4, to print"
+msgstr "A4, de tipărit"
+
+#: app/display/gimpstudiohome.c
+msgid "Invitation"
+msgstr "Invitație"
+
+#: app/display/gimpstudiohome.c
+msgid "5 × 7 inches"
+msgstr "5 × 7 inchi"
+
+#: app/display/gimpstudiohome.c
+msgid "Business card"
+msgstr "Carte de vizită"
+
+#: app/display/gimpstudiohome.c
+msgid "Cover picture"
+msgstr "Imagine de copertă"
+
+#: app/display/gimpstudiohome.c
+msgid "Logo"
+msgstr "Logo"
+
+#: app/display/gimpstudiohome.c
+msgid "Back"
+msgstr "Înapoi"
+
+#: app/display/gimpstudiohome.c
+#, c-format
+msgid "%d template"
+msgid_plural "%d templates"
+msgstr[0] "%d șablon"
+msgstr[1] "%d șabloane"
+msgstr[2] "%d de șabloane"
+
+#: app/display/gimpstudiohome.c
+msgid "Nothing was found. Try one word, like: card, sale, photos."
+msgstr "Nu s-a găsit nimic. Încearcă un singur cuvânt, de exemplu: felicitare, reducere, fotografii."
+
+#: app/display/gimpstudiohome.c
+msgid "Professional tools"
+msgstr "Unelte profesionale"
+
+#: app/display/gimpstudiohome.c
+msgid "Every tool for photos and graphics, with layers, masks and menus. For people who know Photoshop or GIMP"
+msgstr "Toate uneltele pentru fotografii și grafică, cu straturi, măști și meniuri. Pentru cei care cunosc Photoshop sau GIMP"
+
+#: app/display/gimpstudiohome.c
+msgid "Quick photo edit"
+msgstr "Editare foto rapidă"
+
+#: app/display/gimpstudiohome.c
+msgid "Better light, smooth skin, another background. A few clicks, no experience needed"
+msgstr "Lumină mai bună, piele netedă, alt fundal. Câteva clicuri, fără experiență"
+
+#: app/display/gimpstudiohome.c
+msgid "‹ Back to your design"
+msgstr "‹ Înapoi la design"
+
+#: app/display/gimpstudiohome.c
+msgid "What would you like to make?"
+msgstr "Ce ai vrea să creezi?"
+
+#: app/display/gimpstudiohome.c
+msgid "Search templates: birthday, menu, sale…"
+msgstr "Caută șabloane: aniversare, meniu, reducere…"
+
+#: app/display/gimpstudiohome.c
+msgid "All templates"
+msgstr "Toate șabloanele"
+
+#: app/display/gimpstudiohome.c
+msgid "Custom size"
+msgstr "Altă mărime"
+
+#: app/display/gimpstudiohome.c
+msgid "Design something, from an empty page"
+msgstr "Creează un design, de la o pagină goală"
+
+#: app/display/gimpstudiohome.c
+msgid "Your last designs"
+msgstr "Ultimele tale designuri"
+
+#: app/display/gimpstudiopages.c
+msgid "Rounded square"
+msgstr "Pătrat rotunjit"
+
+#: app/display/gimpstudiopages.c
+msgid "Circle"
+msgstr "Cerc"
+
+#: app/display/gimpstudiopages.c
+msgid "Triangle"
+msgstr "Triunghi"
+
+#: app/display/gimpstudiopages.c
+msgid "Banner"
+msgstr "Banner"
+
+#: app/display/gimpstudiopages.c
+msgid "Arrow"
+msgstr "Săgeată"
+
+#: app/display/gimpstudiopages.c
+msgid "Star"
+msgstr "Stea"
+
+#: app/display/gimpstudiopages.c
+msgid "Heart"
+msgstr "Inimă"
+
+#: app/display/gimpstudiopages.c
+msgid "Speech bubble"
+msgstr "Bulă de dialog"
+
+#: app/display/gimpstudiopages.c
+msgid "Diamond"
+msgstr "Romb"
+
+#: app/display/gimpstudiopages.c
+msgid "Hexagon"
+msgstr "Hexagon"
+
+#: app/display/gimpstudiopages.c
+msgid "Untitled design"
+msgstr "Design fără nume"
+
+#: app/display/gimpstudiopages.c
+msgctxt "undo-type"
+msgid "Add Picture"
+msgstr "Adăugare imagine"
+
+#: app/display/gimpstudiopages.c
+msgid "Choose a picture for your design"
+msgstr "Alege o imagine pentru design"
+
+#: app/display/gimpstudiopages.c
+msgid "Search free pictures"
+msgstr "Caută imagini gratuite"
+
+#: app/display/gimpstudiopages.c
+msgid "You can also drag pictures from a folder onto the page."
+msgstr "Poți și să tragi imagini dintr-un dosar pe pagină."
+
+#: app/display/gimpstudiopages.c
+msgid "Your pictures"
+msgstr "Imaginile tale"
+
+#: app/display/gimpstudiopages.c
+msgid "What you use will be here, to use it again with one click."
+msgstr "Ce folosești va fi aici, ca să îl refolosești cu un clic."
+
+#: app/display/gimpstudiopages.c
+msgid "More templates, any size and color"
+msgstr "Mai multe șabloane, orice mărime și culoare"
+
+#: app/display/gimpstudiopages.c
+msgid "For the shape of your page"
+msgstr "Pentru forma paginii"
+
+#: app/display/gimpstudiopages.c
+msgid "Other shapes"
+msgstr "Alte forme"
+
+#: app/display/gimpstudiopages.c
+msgctxt "undo-type"
+msgid "Add Shape"
+msgstr "Adăugare formă"
+
+#: app/display/gimpstudiopages.c
+msgid "Search elements"
+msgstr "Caută elemente"
+
+#: app/display/gimpstudiopages.c
+msgid "Nothing was found here. The free pictures below have much more."
+msgstr "Nu s-a găsit nimic aici. Imaginile gratuite de mai jos au mult mai multe."
+
+#: app/display/gimpstudiopages.c
+msgid "Add a heading"
+msgstr "Adaugă un titlu"
+
+#: app/display/gimpstudiopages.c
+msgid "Your heading"
+msgstr "Titlul tău"
+
+#: app/display/gimpstudiopages.c
+msgid "Add a subheading"
+msgstr "Adaugă un subtitlu"
+
+#: app/display/gimpstudiopages.c
+msgid "Your subheading"
+msgstr "Subtitlul tău"
+
+#: app/display/gimpstudiopages.c
+msgid "Add a little bit of body text"
+msgstr "Adaugă puțin text obișnuit"
+
+#: app/display/gimpstudiopages.c
+msgid "Your text"
+msgstr "Textul tău"
+
+#: app/display/gimpstudiopages.c
+msgid "Click on one to add a title. If a text is chosen, it gets the effect."
+msgstr "Clic pe unul pentru a adăuga un titlu. Dacă este ales un text, primește efectul."
+
+#: app/display/gimpstudiopages.c
+msgctxt "undo-type"
+msgid "Page Color"
+msgstr "Culoarea paginii"
+
+#: app/display/gimpstudiopages.c
+msgctxt "undo-type"
+msgid "Make a Copy"
+msgstr "Copiere"
+
+#: app/display/gimpstudiopages.c
+msgctxt "undo-type"
+msgid "Drag to the Page"
+msgstr "Tragere pe pagină"
+
+#: app/display/gimpstudiopages.c
+msgctxt "undo-type"
+msgid "Page Background"
+msgstr "Fundalul paginii"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Light: green to red"
+msgstr "Lumini: verde spre roșu"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Light: blue to yellow"
+msgstr "Lumini: albastru spre galben"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Shadows: green to red"
+msgstr "Umbre: verde spre roșu"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Shadows: blue to yellow"
+msgstr "Umbre: albastru spre galben"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Lighter on the right"
+msgstr "Mai luminos în dreapta"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Lighter at the bottom"
+msgstr "Mai luminos jos"
+
+#: app/operations/gimpoperationmatchlight.c
+msgid "Gives a picture the light and the colors of what is behind it"
+msgstr "Dă unei imagini lumina și culorile a ceea ce este în spatele ei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Weddings"
+msgstr "Nunți"
+
+#: app/widgets/gimpdesigns.c
+msgid "Celebrate and thank"
+msgstr "Sărbători și mulțumiri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Show my photos"
+msgstr "Arată fotografiile mele"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sell and shop"
+msgstr "Vânzări și magazin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Announce an event"
+msgstr "Anunță un eveniment"
+
+#: app/widgets/gimpdesigns.c
+msgid "Social media"
+msgstr "Rețele sociale"
+
+#: app/widgets/gimpdesigns.c
+msgid "Meadow invitation"
+msgstr "Invitație cu flori de câmp"
+
+#: app/widgets/gimpdesigns.c
+msgid "Card, 5 × 7 inches"
+msgstr "Card, 5 × 7 inchi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ribbon invitation"
+msgstr "Invitație cu fundă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Lemon invitation"
+msgstr "Invitație cu lămâi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bouquet invitation"
+msgstr "Invitație cu buchet"
+
+#: app/widgets/gimpdesigns.c
+msgid "Olive invitation"
+msgstr "Invitație cu măslin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Candlelight invitation"
+msgstr "Invitație la lumina lumânărilor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Magazine invitation"
+msgstr "Invitație ca o revistă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Meadow menu"
+msgstr "Meniu cu flori de câmp"
+
+#: app/widgets/gimpdesigns.c
+msgid "Tall card"
+msgstr "Card înalt"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ribbon menu"
+msgstr "Meniu cu fundă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Lemon menu"
+msgstr "Meniu cu lămâi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Dinner in ink"
+msgstr "Cină în tuș"
+
+#: app/widgets/gimpdesigns.c
+msgid "Candlelight menu"
+msgstr "Meniu la lumina lumânărilor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Save the date with a bow"
+msgstr "Save the date cu fundă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wide card"
+msgstr "Card lat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Save the date with a photo"
+msgstr "Save the date cu fotografie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Reply card"
+msgstr "Card de răspuns"
+
+#: app/widgets/gimpdesigns.c
+msgid "Small card"
+msgstr "Card mic"
+
+#: app/widgets/gimpdesigns.c
+msgid "Good to know"
+msgstr "Bine de știut"
+
+#: app/widgets/gimpdesigns.c
+msgid "Order of the day"
+msgstr "Programul zilei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Welcome sign"
+msgstr "Panou de bun venit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Large sign"
+msgstr "Panou mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan"
+msgstr "Așezarea la mese"
+
+#: app/widgets/gimpdesigns.c
+msgid "Drinks sign"
+msgstr "Panou pentru băuturi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with a bow"
+msgstr "Număr de masă cu fundă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table card"
+msgstr "Card de masă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with lemons"
+msgstr "Număr de masă cu lămâi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with olives"
+msgstr "Număr de masă cu măslin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Meadow place card"
+msgstr "Card de loc cu flori de câmp"
+
+#: app/widgets/gimpdesigns.c
+msgid "Name card"
+msgstr "Card cu nume"
+
+#: app/widgets/gimpdesigns.c
+msgid "Place card in ink"
+msgstr "Card de loc în tuș"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thank you in ink"
+msgstr "Mulțumim în tuș"
+
+#: app/widgets/gimpdesigns.c
+msgid "Good bread"
+msgstr "Pâine bună"
+
+#: app/widgets/gimpdesigns.c
+msgid "Five tips"
+msgstr "Cinci sfaturi"
+
+#: app/widgets/gimpdesigns.c
+msgid "First coffee"
+msgstr "Prima cafea"
+
+#: app/widgets/gimpdesigns.c
+msgid "Quote with a flower"
+msgstr "Citat cu o floare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Recipe"
+msgstr "Rețetă"
+
+#: app/widgets/gimpdesigns.c
+msgid "This or that"
+msgstr "Asta sau aia"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thank you, everybody"
+msgstr "Mulțumim tuturor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Come work here"
+msgstr "Lucrează la noi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Spring sale"
+msgstr "Reduceri de primăvară"
+
+#: app/widgets/gimpdesigns.c
+msgid "New in the shop"
+msgstr "Nou în magazin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Only 24 hours"
+msgstr "Doar 24 de ore"
+
+#: app/widgets/gimpdesigns.c
+msgid "Happy customer"
+msgstr "Client mulțumit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Restaurant menu"
+msgstr "Meniu de restaurant"
+
+#: app/widgets/gimpdesigns.c
+msgid "A4 page"
+msgstr "Pagină A4"
+
+#: app/widgets/gimpdesigns.c
+msgid "Gift voucher"
+msgstr "Voucher cadou"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thanks for your order"
+msgstr "Mulțumim pentru comandă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Jazz night"
+msgstr "Seară de jazz"
+
+#: app/widgets/gimpdesigns.c
+msgid "Saturday market"
+msgstr "Târg de sâmbătă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Films under the stars"
+msgstr "Filme sub stele"
+
+#: app/widgets/gimpdesigns.c
+msgid "Summer festival"
+msgstr "Festival de vară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Flower workshop"
+msgstr "Atelier de flori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Yoga in the park"
+msgstr "Yoga în parc"
+
+#: app/widgets/gimpdesigns.c
+msgid "Exhibition"
+msgstr "Expoziție"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday with cake"
+msgstr "Aniversare cu tort"
+
+#: app/widgets/gimpdesigns.c
+msgid "Kids party"
+msgstr "Petrecere pentru copii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baby shower"
+msgstr "Baby shower"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christening"
+msgstr "Botez"
+
+#: app/widgets/gimpdesigns.c
+msgid "For Mum"
+msgstr "Pentru mama"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday invitation"
+msgstr "Invitație la aniversare"
+
+#: app/widgets/gimpdesigns.c
+msgid "A5 card"
+msgstr "Card A5"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding invitation"
+msgstr "Invitație de nuntă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Save the date"
+msgstr "Save the date"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding thank you"
+msgstr "Mulțumiri de nuntă"
+
+#: app/widgets/gimpdesigns.c
+msgid "A6 card"
+msgstr "Card A6"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding menu"
+msgstr "Meniu de nuntă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Love story"
+msgstr "Poveste de dragoste"
+
+#: app/widgets/gimpdesigns.c
+msgid "Photos and a title"
+msgstr "Fotografii și un titlu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christmas card"
+msgstr "Felicitare de Crăciun"
+
+#: app/widgets/gimpdesigns.c
+msgid "Two photos"
+msgstr "Două fotografii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Four photos"
+msgstr "Patru fotografii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Six photos"
+msgstr "Șase fotografii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Before and after"
+msgstr "Înainte și după"
+
+#: app/widgets/gimpdesigns.c
+msgid "Photo wall"
+msgstr "Perete cu fotografii"
+
+#: app/widgets/gimpdesigns.c
+msgid "For sale"
+msgstr "De vânzare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Price list"
+msgstr "Listă de prețuri"

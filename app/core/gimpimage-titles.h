@@ -94,6 +94,21 @@ GimpLayer * gimp_image_add_names        (GimpImage   *image,
                                          GimpContext *context,
                                          GimpNames    kind);
 
+typedef enum
+{
+  GIMP_PLAIN_TEXT_HEADING,
+  GIMP_PLAIN_TEXT_SUBHEADING,
+  GIMP_PLAIN_TEXT_BODY
+} GimpPlainText;
+
+/*  In the middle, or below the last one that was added like this. Without any
+ *  effect, black or white, whatever can be read there.
+ */
+GimpLayer * gimp_image_add_plain_text   (GimpImage     *image,
+                                         GimpContext   *context,
+                                         GimpPlainText  kind,
+                                         const gchar   *string);
+
 /*  In the middle, where there is no other text yet  */
 GimpLayer * gimp_image_add_title        (GimpImage   *image,
                                          GimpContext *context,

@@ -169,6 +169,7 @@ libappcore_sources = [
   'gimpimage-frames.c',
   'gimpimage-grid.c',
   'gimpimage-guides.c',
+  'gimpimage-match-light.c',
   'gimpimage-item-list.c',
   'gimpimage-marks.c',
   'gimpimage-merge.c',

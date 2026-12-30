@@ -178,6 +178,28 @@ static const GimpEnumActionEntry file_save_actions[] =
     GIMP_HELP_FILE_EXPORT_AS }
 };
 
+/*  One click for each of the usual formats  */
+static const GimpStringActionEntry file_download_actions[] =
+{
+  { "file-download-png", GIMP_ICON_IMAGE,
+    NC_("file-action", "Download as PNG..."), NULL, { NULL },
+    NC_("file-action", "Sharp letters, and nothing where nothing is"),
+    ".png",
+    GIMP_HELP_FILE_EXPORT_AS },
+
+  { "file-download-jpg", GIMP_ICON_IMAGE,
+    NC_("file-action", "Download as JPG..."), NULL, { NULL },
+    NC_("file-action", "A small file, best for photos"),
+    ".jpg",
+    GIMP_HELP_FILE_EXPORT_AS },
+
+  { "file-download-pdf", GIMP_ICON_IMAGE,
+    NC_("file-action", "Download as PDF..."), NULL, { NULL },
+    NC_("file-action", "To print it, or to send it as a document"),
+    ".pdf",
+    GIMP_HELP_FILE_EXPORT_AS }
+};
+
 void
 file_actions_setup (GimpActionGroup *group)
 {
@@ -193,6 +215,11 @@ file_actions_setup (GimpActionGroup *group)
                                       file_save_actions,
                                       G_N_ELEMENTS (file_save_actions),
                                       file_save_cmd_callback);
+
+  gimp_action_group_add_string_actions (group, "file-action",
+                                        file_download_actions,
+                                        G_N_ELEMENTS (file_download_actions),
+                                        file_download_cmd_callback);
 
   n_entries = GIMP_GUI_CONFIG (group->gimp->config)->last_opened_size;
 
@@ -283,6 +310,9 @@ file_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("file-save",                 image);
   SET_SENSITIVE ("file-save-as",              image);
   SET_SENSITIVE ("file-save-a-copy",          image);
+  SET_SENSITIVE ("file-download-png",         image);
+  SET_SENSITIVE ("file-download-jpg",         image);
+  SET_SENSITIVE ("file-download-pdf",         image);
   SET_SENSITIVE ("file-save-and-close",       image);
   SET_SENSITIVE ("file-revert",               file || source);
   SET_SENSITIVE ("file-export",               image);

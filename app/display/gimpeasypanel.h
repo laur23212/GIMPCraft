@@ -21,3 +21,11 @@
 GtkWidget * gimp_easy_panel_new    (GimpContext *context);
 GtkWidget * gimp_easy_layers_new   (GtkWidget   *easy_panel);
 GtkWidget * gimp_easy_file_bar_new (GimpContext *context);
+
+/*  Other tabs, for the same pages  */
+void        gimp_easy_panel_set_studio        (GtkWidget   *easy_panel,
+                                               gboolean     studio);
+void        gimp_easy_panel_open              (GtkWidget   *easy_panel,
+                                               const gchar *page);
+void        gimp_easy_panel_remove_background (GtkWidget   *easy_panel);
+void        gimp_easy_panel_grab_subject      (GtkWidget   *easy_panel);

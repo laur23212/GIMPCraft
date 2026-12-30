@@ -1257,6 +1257,11 @@ gimp_display_shell_scale_fit_or_fill (GimpDisplayShell *shell,
     {
       zoom_factor = MIN (shell->disp_width  / image_width,
                          shell->disp_height / image_height);
+
+      /*  a page in the Studio lies on a table, it does not touch its edges  */
+      if (gimp_gui_config_get_layout (GIMP_GUI_CONFIG (shell->display->config)) ==
+          GIMP_LAYOUT_STUDIO)
+        zoom_factor *= 0.95;
     }
 
   gimp_display_shell_scale (shell,

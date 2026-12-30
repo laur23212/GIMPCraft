@@ -61,6 +61,7 @@ app_tests = [
   'session-files',
   'shape-layer',
   'sheer',
+  'studio',
   'subject-finder',
   'turn',
 #'session-2-8-compatibility-multi-window',

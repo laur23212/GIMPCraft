@@ -98,10 +98,12 @@ struct _GimpToolOptionsBar
 
   /*  Easy Mode  */
   GtkWidget     *toggle;
+  GtkWidget     *studio;
   GtkWidget     *toggle_label;
   GtkWidget     *tool_name;
   GList         *expert_widgets;  /*  not shown then  */
   gboolean       easy;
+  gboolean       in_studio;
 };
 
 
@@ -694,6 +696,8 @@ static GtkWidget * gimp_tool_options_bar_add_button   (GimpToolOptionsBar *bar,
                                                        GtkPackType         pack_type);
 static void        gimp_tool_options_bar_activate     (GtkWidget          *button,
                                                        GimpToolOptionsBar *bar);
+static void        gimp_tool_options_bar_open_studio  (GtkWidget          *button,
+                                                       GimpToolOptionsBar *bar);
 static void        gimp_tool_options_bar_toggle_easy  (GtkWidget          *button,
                                                        GimpToolOptionsBar *bar);
 static void        gimp_tool_options_bar_tool_changed (GimpContext        *context,
@@ -793,6 +797,22 @@ gimp_tool_options_bar_constructed (GObject *object)
   gtk_box_pack_start (GTK_BOX (box), bar->toggle_label, FALSE, FALSE, 0);
   gtk_widget_show_all (bar->toggle);
 
+  bar->studio = gtk_button_new_with_label (_("Studio"));
+  gtk_widget_set_can_focus (bar->studio, FALSE);
+  gtk_widget_set_valign (bar->studio, GTK_ALIGN_CENTER);
+  gtk_widget_set_tooltip_text (bar->studio,
+                               _("A layout for designs, with templates, text "
+                                 "and pictures on a page. Your picture stays "
+                                 "as it is, and you can come back at any "
+                                 "time"));
+  gtk_style_context_add_class (gtk_widget_get_style_context (bar->studio),
+                               "easy-mode");
+  g_signal_connect (bar->studio, "clicked",
+                    G_CALLBACK (gimp_tool_options_bar_open_studio),
+                    bar);
+  gtk_box_pack_end (GTK_BOX (bar), bar->studio, FALSE, FALSE, 0);
+  gtk_widget_set_visible (bar->studio, TRUE);
+
   /*  Let the window shrink below the width of the options  */
   scrolled = gtk_scrolled_window_new (NULL, NULL);
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
@@ -887,6 +907,38 @@ gimp_tool_options_bar_set_easy (GimpToolOptionsBar *bar,
                                       bar);
 }
 
+/*  The name of a font can be read, there is enough space for it  */
+void
+gimp_tool_options_bar_widen_entry (GtkWidget *widget,
+                                   gpointer   data)
+{
+  if (GTK_IS_ENTRY (widget))
+    gtk_entry_set_width_chars (GTK_ENTRY (widget), 16);
+  else if (GTK_IS_CONTAINER (widget))
+    gtk_container_foreach (GTK_CONTAINER (widget),
+                           gimp_tool_options_bar_widen_entry, data);
+}
+
+void
+gimp_tool_options_bar_set_studio (GimpToolOptionsBar *bar)
+{
+  g_return_if_fail (GIMP_IS_TOOL_OPTIONS_BAR (bar));
+
+  gimp_tool_options_bar_set_easy (bar, TRUE);
+
+  gtk_widget_set_no_show_all (GTK_WIDGET (bar), TRUE);
+  gtk_widget_set_visible (GTK_WIDGET (bar), TRUE);
+  gtk_widget_set_visible (bar->toggle, FALSE);
+  gtk_widget_set_visible (bar->studio, FALSE);
+  gtk_widget_set_visible (bar->tool_name, FALSE);
+  bar->in_studio = TRUE;
+
+  /*  it is in the middle, and as wide as it has to be  */
+  g_object_set (gtk_widget_get_ancestor (bar->items, GTK_TYPE_SCROLLED_WINDOW),
+                "propagate-natural-width", TRUE,
+                NULL);
+}
+
 
 /*  private functions  */
 
@@ -938,9 +990,16 @@ static void
 gimp_tool_options_bar_toggle_easy (GtkWidget          *button,
                                    GimpToolOptionsBar *bar)
 {
-  g_object_set (bar->context->gimp->config,
-                "easy-layout", ! bar->easy,
-                NULL);
+  gimp_gui_config_set_layout (GIMP_GUI_CONFIG (bar->context->gimp->config),
+                              bar->easy ? GIMP_LAYOUT_CLASSIC : GIMP_LAYOUT_EASY);
+}
+
+static void
+gimp_tool_options_bar_open_studio (GtkWidget          *button,
+                                   GimpToolOptionsBar *bar)
+{
+  gimp_gui_config_set_layout (GIMP_GUI_CONFIG (bar->context->gimp->config),
+                              GIMP_LAYOUT_STUDIO);
 }
 
 static gboolean
@@ -1189,6 +1248,8 @@ gimp_tool_options_bar_add_item (GimpToolOptionsBar *bar,
     case ITEM_FONT:
       widget = gimp_prop_font_box_new (NULL, GIMP_CONTEXT (options), NULL, 2,
                                        "font-view-type", "font-view-size");
+      if (bar->in_studio)
+        gimp_tool_options_bar_widen_entry (widget, NULL);
       break;
 
     case ITEM_ICON_ACTION:

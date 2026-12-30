@@ -1950,6 +1950,16 @@ prefs_dialog_new (Gimp       *gimp,
 #endif
 
   /*  Previews  */
+  vbox2 = prefs_frame_new (_("Layout"), GTK_CONTAINER (vbox), FALSE);
+
+  grid = prefs_grid_new (GTK_CONTAINER (vbox2));
+  prefs_enum_combo_box_add (object, "start-layout", 0, 0,
+                            _("When GIMPCraft _starts:"),
+                            GTK_GRID (grid), 0, size_group);
+  prefs_enum_combo_box_add (object, "studio-theme-color-scheme", 0, 0,
+                            _("Colors of the St_udio:"),
+                            GTK_GRID (grid), 1, size_group);
+
   vbox2 = prefs_frame_new (_("Previews"), GTK_CONTAINER (vbox), FALSE);
 
   button = prefs_check_button_add (object, "layer-previews",

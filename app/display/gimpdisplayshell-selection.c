@@ -494,6 +494,10 @@ selection_timeout (Selection *selection)
 
       window = gtk_widget_get_window (GTK_WIDGET (selection->shell));
 
+      /*  the start page of the Studio is shown in its place  */
+      if (! window)
+        return G_SOURCE_CONTINUE;
+
       rect.x      = 0;
       rect.y      = 0;
       rect.width  = gdk_window_get_width  (window);

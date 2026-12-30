@@ -46,6 +46,7 @@
 #include "gimpoperationprofiletransform.h"
 #include "gimpoperationphotolook.h"
 #include "gimpoperationlightcolor.h"
+#include "gimpoperationmatchlight.h"
 #include "gimpoperationselectivecolor.h"
 #include "gimpoperationgradientmap.h"
 #include "gimpoperationcolorlookup.h"
@@ -164,6 +165,7 @@ gimp_operations_init (Gimp *gimp)
   g_type_class_ref (GIMP_TYPE_OPERATION_PORTRAIT);
   g_type_class_ref (GIMP_TYPE_OPERATION_PHOTO_LOOK);
   g_type_class_ref (GIMP_TYPE_OPERATION_LIGHT_COLOR);
+  g_type_class_ref (GIMP_TYPE_OPERATION_MATCH_LIGHT);
   g_type_class_ref (GIMP_TYPE_OPERATION_SELECTIVE_COLOR);
   g_type_class_ref (GIMP_TYPE_OPERATION_GRADIENT_MAP);
   g_type_class_ref (GIMP_TYPE_OPERATION_COLOR_LOOKUP);

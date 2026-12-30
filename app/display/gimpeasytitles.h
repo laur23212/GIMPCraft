@@ -26,3 +26,7 @@
 
 
 GtkWidget * gimp_easy_titles_new (GimpContext *context);
+
+/*  Its text is selected, so that typing replaces it  */
+void        gimp_easy_start_typing (GimpContext *context,
+                                    GimpLayer   *layer);

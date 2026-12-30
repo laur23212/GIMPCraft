@@ -418,7 +418,9 @@ gimp_display_shell_canvas_tool_events (GtkWidget        *canvas,
   gboolean              return_val       = FALSE;
   gboolean              update_sw_cursor = FALSE;
 
-  g_return_val_if_fail (gtk_widget_get_realized (canvas), FALSE);
+  /*  one that was still on its way when the start page of the Studio came  */
+  if (! gtk_widget_get_realized (canvas))
+    return FALSE;
 
   /*  are we in destruction?  */
   if (! shell->display || ! gimp_display_get_shell (shell->display))

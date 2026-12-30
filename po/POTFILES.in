@@ -186,6 +186,7 @@ app/core/gimpimage-crop.c
 app/core/gimpimage-grid.c
 app/core/gimpimage-guides.c
 app/core/gimpimage-item-list.c
+app/core/gimpimage-match-light.c
 app/core/gimpimage-merge.c
 app/core/gimpimage-new.c
 app/core/gimpimage-quick-mask.c
@@ -336,9 +337,14 @@ app/display/gimpeasywidgets.c
 app/display/gimpguidance.c
 app/display/gimpreimaginebox.c
 app/display/gimpimagewindow.c
+app/display/gimplayoutchooser.c
 app/display/gimpmodifiersmanager.c
 app/display/gimpnavigationeditor.c
 app/display/gimpstatusbar.c
+app/display/gimpstudiobar.c
+app/display/gimpstudioheader.c
+app/display/gimpstudiohome.c
+app/display/gimpstudiopages.c
 app/display/gimptooloptionsbar.c
 app/display/gimptoolcompass.c
 app/display/gimptoolfocus.c
@@ -386,6 +392,7 @@ app/operations/gimpoperationcurves.c
 app/operations/gimpoperationdesaturate.c
 app/operations/gimpoperationhuesaturation.c
 app/operations/gimpoperationlevels.c
+app/operations/gimpoperationmatchlight.c
 app/operations/gimpoperationoffset.c
 app/operations/gimpoperationposterize.c
 app/operations/gimpoperationphotolook.c
@@ -682,6 +689,7 @@ app/widgets/gimpcontrollerwheel.c
 app/widgets/gimpcriticaldialog.c
 app/widgets/gimpdashboard.c
 app/widgets/gimpdataeditor.c
+app/widgets/gimpdesigns.c
 app/widgets/gimpdeviceeditor.c
 app/widgets/gimpdeviceinfo.c
 app/widgets/gimpdeviceinfoeditor.c

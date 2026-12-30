@@ -429,6 +429,7 @@
       <section>
         <item><attribute name="action">app.filters-layer-style</attribute></item>
         <item><attribute name="action">app.filters-blend-if</attribute></item>
+        <item><attribute name="action">app.layers-match-light</attribute></item>
         <item><attribute name="action">app.layers-style-copy</attribute></item>
         <item><attribute name="action">app.layers-style-paste</attribute></item>
         <item><attribute name="action">app.layers-style-clear</attribute></item>
@@ -1082,6 +1083,7 @@
       </section>
       <section>
         <item><attribute name="action">app.windows-easy-layout</attribute></item>
+        <item><attribute name="action">app.windows-studio-layout</attribute></item>
         <item><attribute name="action">app.windows-hide-docks</attribute></item>
         <item><attribute name="action">app.windows-show-tool-options-bar</attribute></item>
         <item><attribute name="action">app.windows-show-tabs</attribute></item>

@@ -83,6 +83,11 @@ enum
   PROP_CUSTOM_TITLE_BAR,
   PROP_TOOL_OPTIONS_BAR,
   PROP_EASY_LAYOUT,
+  PROP_STUDIO_LAYOUT,
+  PROP_STUDIO_LAYERS,
+  PROP_START_LAYOUT,
+  PROP_STUDIO_THEME,
+  PROP_STUDIO_THEME_SCHEME,
 
   PROP_PLAYGROUND_NPD_TOOL,
   PROP_PLAYGROUND_SEAMLESS_CLONE_TOOL,
@@ -434,6 +439,43 @@ gimp_gui_config_class_init (GimpGuiConfigClass *klass)
                             FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
 
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_STUDIO_LAYOUT,
+                            "studio-layout",
+                            "Studio",
+                            STUDIO_LAYOUT_BLURB,
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_STUDIO_LAYERS,
+                            "studio-layers",
+                            "Layers in the Studio",
+                            STUDIO_LAYERS_BLURB,
+                            FALSE,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_ENUM    (object_class, PROP_START_LAYOUT,
+                            "start-layout",
+                            "Layout at the start",
+                            START_LAYOUT_BLURB,
+                            GIMP_TYPE_START_LAYOUT,
+                            GIMP_START_LAYOUT_LAST,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_STRING  (object_class, PROP_STUDIO_THEME,
+                            "studio-theme",
+                            "Theme of the Studio layout",
+                            STUDIO_THEME_BLURB,
+                            GIMP_CONFIG_DEFAULT_STUDIO_THEME,
+                            GIMP_PARAM_STATIC_STRINGS);
+
+  GIMP_CONFIG_PROP_ENUM    (object_class, PROP_STUDIO_THEME_SCHEME,
+                            "studio-theme-color-scheme",
+                            "Color scheme of the Studio layout",
+                            STUDIO_THEME_SCHEME_BLURB,
+                            GIMP_TYPE_THEME_SCHEME,
+                            GIMP_THEME_LIGHT,
+                            GIMP_PARAM_STATIC_STRINGS);
+
   GIMP_CONFIG_PROP_BOOLEAN (object_class, PROP_PLAYGROUND_NPD_TOOL,
                             "playground-npd-tool",
                             "Playground N-Point Deformation tool",
@@ -523,6 +565,7 @@ gimp_gui_config_finalize (GObject *object)
 
   g_clear_pointer (&gui_config->theme_path,             g_free);
   g_clear_pointer (&gui_config->theme,                  g_free);
+  g_clear_pointer (&gui_config->studio_theme,           g_free);
   g_clear_pointer (&gui_config->icon_theme_path,        g_free);
   g_clear_pointer (&gui_config->icon_theme,             g_free);
   g_clear_pointer (&gui_config->help_locales,           g_free);
@@ -666,6 +709,21 @@ gimp_gui_config_set_property (GObject      *object,
       break;
     case PROP_EASY_LAYOUT:
       gui_config->easy_layout = g_value_get_boolean (value);
+      break;
+    case PROP_STUDIO_LAYOUT:
+      gui_config->studio_layout = g_value_get_boolean (value);
+      break;
+    case PROP_STUDIO_LAYERS:
+      gui_config->studio_layers = g_value_get_boolean (value);
+      break;
+    case PROP_START_LAYOUT:
+      gui_config->start_layout = g_value_get_enum (value);
+      break;
+    case PROP_STUDIO_THEME:
+      g_set_str (&gui_config->studio_theme, g_value_get_string (value));
+      break;
+    case PROP_STUDIO_THEME_SCHEME:
+      gui_config->studio_theme_scheme = g_value_get_enum (value);
       break;
 
     case PROP_PLAYGROUND_NPD_TOOL:
@@ -839,6 +897,21 @@ gimp_gui_config_get_property (GObject    *object,
     case PROP_EASY_LAYOUT:
       g_value_set_boolean (value, gui_config->easy_layout);
       break;
+    case PROP_STUDIO_LAYOUT:
+      g_value_set_boolean (value, gui_config->studio_layout);
+      break;
+    case PROP_STUDIO_LAYERS:
+      g_value_set_boolean (value, gui_config->studio_layers);
+      break;
+    case PROP_START_LAYOUT:
+      g_value_set_enum (value, gui_config->start_layout);
+      break;
+    case PROP_STUDIO_THEME:
+      g_value_set_string (value, gui_config->studio_theme);
+      break;
+    case PROP_STUDIO_THEME_SCHEME:
+      g_value_set_enum (value, gui_config->studio_theme_scheme);
+      break;
 
     case PROP_PLAYGROUND_NPD_TOOL:
       g_value_set_boolean (value, gui_config->playground_npd_tool);
@@ -873,4 +946,74 @@ gimp_gui_config_get_property (GObject    *object,
       G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
       break;
     }
+}
+
+
+/*  public functions  */
+
+GimpLayoutKind
+gimp_gui_config_get_layout (GimpGuiConfig *config)
+{
+  g_return_val_if_fail (GIMP_IS_GUI_CONFIG (config), GIMP_LAYOUT_CLASSIC);
+
+  if (! config->easy_layout || ! config->single_window_mode)
+    return GIMP_LAYOUT_CLASSIC;
+
+  return config->studio_layout ? GIMP_LAYOUT_STUDIO : GIMP_LAYOUT_EASY;
+}
+
+/*  The Studio is an arrangement of Easy Mode: everything that asks for
+ *  "easy-layout" behaves the same in both.
+ */
+void
+gimp_gui_config_set_layout (GimpGuiConfig  *config,
+                            GimpLayoutKind  layout)
+{
+  g_return_if_fail (GIMP_IS_GUI_CONFIG (config));
+
+  if (layout != GIMP_LAYOUT_CLASSIC && ! config->single_window_mode)
+    g_object_set (config, "single-window-mode", TRUE, NULL);
+
+  /*  both at once, so that the window changes only once  */
+  g_object_set (config,
+                "studio-layout", layout == GIMP_LAYOUT_STUDIO,
+                "easy-layout",   layout != GIMP_LAYOUT_CLASSIC,
+                NULL);
+}
+
+void
+gimp_gui_config_start (GimpGuiConfig *config)
+{
+  g_return_if_fail (GIMP_IS_GUI_CONFIG (config));
+
+  switch (config->start_layout)
+    {
+    case GIMP_START_LAYOUT_LAST:
+      break;
+    case GIMP_START_LAYOUT_CLASSIC:
+      gimp_gui_config_set_layout (config, GIMP_LAYOUT_CLASSIC);
+      break;
+    case GIMP_START_LAYOUT_EASY:
+      gimp_gui_config_set_layout (config, GIMP_LAYOUT_EASY);
+      break;
+    case GIMP_START_LAYOUT_STUDIO:
+      gimp_gui_config_set_layout (config, GIMP_LAYOUT_STUDIO);
+      break;
+    }
+}
+
+const gchar *
+gimp_gui_config_get_theme (GimpGuiConfig   *config,
+                           GimpThemeScheme *scheme)
+{
+  gboolean studio;
+
+  g_return_val_if_fail (GIMP_IS_GUI_CONFIG (config), NULL);
+
+  studio = (gimp_gui_config_get_layout (config) == GIMP_LAYOUT_STUDIO);
+
+  if (scheme)
+    *scheme = studio ? config->studio_theme_scheme : config->theme_scheme;
+
+  return studio ? config->studio_theme : config->theme;
 }

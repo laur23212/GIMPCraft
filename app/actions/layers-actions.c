@@ -384,6 +384,14 @@ static const GimpActionEntry layers_actions[] =
     layers_mask_from_selection_cmd_callback,
     GIMP_HELP_LAYER_MASK_ADD },
 
+  { "layers-match-light", GIMP_ICON_TOOL_COLOR_BALANCE,
+    NC_("layers-action", "Match Li_ght to What Is Behind"), NULL, { NULL },
+    NC_("layers-action",
+        "Give the selected layers the light and the colors of what is behind "
+        "them. The strength can be changed in the effects of the layer"),
+    layers_match_light_cmd_callback,
+    GIMP_HELP_LAYER_MATCH_LIGHT },
+
   { "layers-mask-add-last-values", GIMP_ICON_LAYER_MASK,
     NC_("layers-action", "Add La_yer Masks with Last Values"), NULL, { NULL },
     NC_("layers-action",
@@ -1529,6 +1537,7 @@ layers_actions_update (GimpActionGroup *group,
   SET_SENSITIVE ("layers-group",            n_selected_layers > 0 && !indexed && !fs && !ac);
   SET_SENSITIVE ("layers-via-copy",         n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-via-cut",          n_selected_layers > 0 && !fs && !ac && sel && all_writable && have_no_groups);
+  SET_SENSITIVE ("layers-match-light",      n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-duplicate",        n_selected_layers > 0 && !fs && !ac);
   SET_SENSITIVE ("layers-delete",           n_selected_layers > 0 && !ac);
 

@@ -44,6 +44,7 @@
 #include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
 #include "gimpdisplayshell-scale.h"
+#include "gimpdisplayshell-transform.h"
 #include "gimpimagewindow.h"
 #include "gimpscalecombobox.h"
 #include "gimpstatusbar.h"
@@ -138,6 +139,7 @@ static gboolean gimp_statusbar_label_draw         (GtkWidget         *widget,
                                                    GimpStatusbar     *statusbar);
 
 static void     gimp_statusbar_update             (GimpStatusbar     *statusbar);
+static void     gimp_statusbar_studio_scrollbars  (GimpStatusbar     *statusbar);
 static void     gimp_statusbar_unit_changed       (GimpUnitComboBox  *combo,
                                                    GimpStatusbar     *statusbar);
 static void     gimp_statusbar_scale_changed      (GimpScaleComboBox *combo,
@@ -298,6 +300,8 @@ gimp_statusbar_init (GimpStatusbar *statusbar)
 
   statusbar->progress_active      = FALSE;
   statusbar->progress_shown       = FALSE;
+
+  statusbar->hbox = hbox;
 
   statusbar->cursor_label = gtk_label_new ("8888, 8888");
   gimp_statusbar_add_size_widget (statusbar, statusbar->cursor_label);
@@ -1258,6 +1262,11 @@ gimp_statusbar_update (GimpStatusbar *statusbar)
   if (statusbar->messages)
     msg = statusbar->messages->data;
 
+  /*  the keys for the tool are not what someone looks for there  */
+  if (msg && statusbar->studio && ! statusbar->progress_active &&
+      msg->context_id != statusbar->temp_context_id)
+    msg = NULL;
+
   if (msg && msg->text)
     {
       gimp_statusbar_set_text (statusbar, msg->icon_name, msg->text);
@@ -1351,6 +1360,174 @@ gimp_statusbar_set_shell (GimpStatusbar    *statusbar,
   gimp_statusbar_shell_rotated (shell, statusbar);
 }
 
+/*  In the Studio they are only seen when there is something to scroll to. They
+ *  keep their place, otherwise the picture would jump.
+ */
+static void
+gimp_statusbar_studio_scrollbars (GimpStatusbar *statusbar)
+{
+  GimpDisplayShell *shell   = statusbar->shell;
+  gboolean          visible = TRUE;
+
+  if (statusbar->studio && gimp_display_get_image (shell->display))
+    {
+      gdouble x1, y1, x2, y2;
+
+      gimp_display_shell_transform_bounds (shell, 0.0, 0.0,
+                                           gimp_image_get_width  (gimp_display_get_image (shell->display)),
+                                           gimp_image_get_height (gimp_display_get_image (shell->display)),
+                                           &x1, &y1, &x2, &y2);
+
+      visible = (x2 - x1 > shell->disp_width || y2 - y1 > shell->disp_height);
+    }
+
+  gtk_widget_set_opacity (shell->hsb,      visible ? 1.0 : 0.0);
+  gtk_widget_set_opacity (shell->vsb,      visible ? 1.0 : 0.0);
+  gtk_widget_set_opacity (shell->nav_ebox, visible ? 1.0 : 0.0);
+}
+
+static void
+gimp_statusbar_studio_zoomed (GtkRange      *range,
+                              GimpStatusbar *statusbar)
+{
+  gimp_display_shell_scale (statusbar->shell,
+                            GIMP_ZOOM_TO,
+                            pow (2.0, gtk_range_get_value (range)),
+                            GIMP_ZOOM_FOCUS_RETAIN_CENTERING_ELSE_BEST_GUESS);
+}
+
+static void
+gimp_statusbar_studio_fit (GtkWidget     *button,
+                           GimpStatusbar *statusbar)
+{
+  gimp_display_shell_scale_fit_in (statusbar->shell);
+}
+
+static void
+gimp_statusbar_studio_step (GtkWidget     *button,
+                            GimpStatusbar *statusbar)
+{
+  gimp_display_shell_scale (statusbar->shell,
+                            g_object_get_data (G_OBJECT (button), "in") ?
+                            GIMP_ZOOM_IN : GIMP_ZOOM_OUT,
+                            0.0,
+                            GIMP_ZOOM_FOCUS_RETAIN_CENTERING_ELSE_BEST_GUESS);
+}
+
+static GtkWidget *
+gimp_statusbar_studio_button (GtkWidget   *box,
+                              const gchar *icon,
+                              const gchar *tooltip,
+                              GCallback    callback,
+                              gpointer     data)
+{
+  GtkWidget *button = gtk_button_new_from_icon_name (icon, GTK_ICON_SIZE_MENU);
+
+  gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+  gtk_widget_set_can_focus (button, FALSE);
+  gtk_widget_set_tooltip_text (button, tooltip);
+  g_signal_connect (button, "clicked", callback, data);
+  gtk_box_pack_start (GTK_BOX (box), button, FALSE, FALSE, 0);
+
+  return button;
+}
+
+static void
+gimp_statusbar_build_studio (GimpStatusbar *statusbar)
+{
+  GtkWidget *button;
+  GtkWidget *box;
+  GtkWidget *hbox;
+
+  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_box_pack_start (GTK_BOX (statusbar->hbox), box, FALSE, FALSE, 4);
+  gtk_box_reorder_child (GTK_BOX (statusbar->hbox), box, 0);
+  statusbar->studio_start = box;
+
+  button = gtk_toggle_button_new ();
+  gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+  gtk_widget_set_can_focus (button, FALSE);
+  gtk_widget_set_tooltip_text (button,
+                               _("Everything that is on the page, in a list"));
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_container_add (GTK_CONTAINER (button), hbox);
+  gtk_box_pack_start (GTK_BOX (hbox),
+                      gtk_image_new_from_icon_name (GIMP_ICON_DIALOG_LAYERS,
+                                                    GTK_ICON_SIZE_MENU),
+                      FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (hbox), gtk_label_new (_("Layers")),
+                      FALSE, FALSE, 0);
+  g_object_bind_property (statusbar->shell->display->config, "studio-layers",
+                          button, "active",
+                          G_BINDING_SYNC_CREATE | G_BINDING_BIDIRECTIONAL);
+  gtk_box_pack_start (GTK_BOX (box), button, FALSE, FALSE, 0);
+  gtk_widget_show_all (box);
+
+  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 2);
+  gtk_box_pack_end (GTK_BOX (statusbar->hbox), box, FALSE, FALSE, 4);
+  statusbar->studio_end = box;
+
+  gimp_statusbar_studio_button (box, "list-remove", _("Smaller"),
+                                G_CALLBACK (gimp_statusbar_studio_step),
+                                statusbar);
+
+  /*  each step is a part of what is seen, so the middle is where it is used  */
+  statusbar->studio_zoom = gtk_scale_new_with_range (GTK_ORIENTATION_HORIZONTAL,
+                                                     log2 (0.05), log2 (8.0),
+                                                     0.1);
+  gtk_scale_set_draw_value (GTK_SCALE (statusbar->studio_zoom), FALSE);
+  gtk_widget_set_can_focus (statusbar->studio_zoom, FALSE);
+  gtk_widget_set_size_request (statusbar->studio_zoom, 140, -1);
+  gtk_widget_set_tooltip_text (statusbar->studio_zoom,
+                               _("How large you see the page"));
+  g_signal_connect (statusbar->studio_zoom, "value-changed",
+                    G_CALLBACK (gimp_statusbar_studio_zoomed), statusbar);
+  gtk_box_pack_start (GTK_BOX (box), statusbar->studio_zoom, FALSE, FALSE, 0);
+
+  button = gimp_statusbar_studio_button (box, "list-add", _("Larger"),
+                                         G_CALLBACK (gimp_statusbar_studio_step),
+                                         statusbar);
+  g_object_set_data (G_OBJECT (button), "in", button);
+
+  button = gtk_button_new_with_label (_("Fit"));
+  gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
+  gtk_widget_set_can_focus (button, FALSE);
+  gtk_widget_set_tooltip_text (button, _("See the whole page"));
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (gimp_statusbar_studio_fit), statusbar);
+  gtk_box_pack_start (GTK_BOX (box), button, FALSE, FALSE, 0);
+  gtk_widget_show_all (box);
+}
+
+void
+gimp_statusbar_set_studio (GimpStatusbar *statusbar,
+                           gboolean       studio)
+{
+  g_return_if_fail (GIMP_IS_STATUSBAR (statusbar));
+
+  if (studio == statusbar->studio)
+    return;
+
+  statusbar->studio = studio;
+
+  if (studio && ! statusbar->studio_start)
+    gimp_statusbar_build_studio (statusbar);
+
+  gtk_widget_set_visible (statusbar->studio_start, studio);
+  gtk_widget_set_visible (statusbar->studio_end,   studio);
+  gtk_widget_set_visible (statusbar->cursor_label,         ! studio);
+  gtk_widget_set_visible (statusbar->unit_combo,           ! studio);
+  gtk_widget_set_visible (statusbar->soft_proof_container, ! studio);
+
+  /*  the number stays next to its slider  */
+  gtk_box_set_child_packing (GTK_BOX (statusbar->hbox), statusbar->scale_combo,
+                             FALSE, FALSE, 0,
+                             studio ? GTK_PACK_END : GTK_PACK_START);
+
+  gimp_statusbar_update (statusbar);
+  gimp_statusbar_shell_scaled (statusbar->shell, statusbar);
+}
+
 gboolean
 gimp_statusbar_get_visible (GimpStatusbar *statusbar)
 {
@@ -1399,8 +1576,8 @@ gimp_statusbar_fill (GimpStatusbar *statusbar)
 {
   g_return_if_fail (GIMP_IS_STATUSBAR (statusbar));
 
-  gtk_widget_set_visible (statusbar->cursor_label, TRUE);
-  gtk_widget_set_visible (statusbar->unit_combo, TRUE);
+  gtk_widget_set_visible (statusbar->cursor_label, ! statusbar->studio);
+  gtk_widget_set_visible (statusbar->unit_combo, ! statusbar->studio);
   gtk_widget_set_visible (statusbar->scale_combo, TRUE);
   gtk_widget_set_visible (statusbar->rotate_widget, TRUE);
   gtk_widget_set_visible (statusbar->soft_proof_button, TRUE);
@@ -1943,6 +2120,18 @@ gimp_statusbar_shell_scaled (GimpDisplayShell *shell,
                                   gimp_zoom_model_get_factor (shell->zoom));
   g_signal_handlers_unblock_by_func (statusbar->scale_combo,
                                      gimp_statusbar_scale_changed, statusbar);
+
+  gimp_statusbar_studio_scrollbars (statusbar);
+
+  if (statusbar->studio_zoom)
+    {
+      g_signal_handlers_block_by_func (statusbar->studio_zoom,
+                                       gimp_statusbar_studio_zoomed, statusbar);
+      gtk_range_set_value (GTK_RANGE (statusbar->studio_zoom),
+                           log2 (gimp_zoom_model_get_factor (shell->zoom)));
+      g_signal_handlers_unblock_by_func (statusbar->studio_zoom,
+                                         gimp_statusbar_studio_zoomed, statusbar);
+    }
 
   model = gtk_combo_box_get_model (GTK_COMBO_BOX (statusbar->unit_combo));
   gimp_unit_store_set_resolutions (GIMP_UNIT_STORE (model),

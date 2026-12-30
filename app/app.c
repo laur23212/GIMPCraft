@@ -298,9 +298,15 @@ app_run (const gchar         *full_prog_name,
 
   gimp_load_config (gimp, alternate_system_gimprc, alternate_gimprc);
 
-  /*  Who never used it begins with Easy Mode. Who did, keeps the layout  */
+  /*  Who never used it begins with the start page, from where all three layouts
+   *  are one click away. Who did, keeps the layout.
+   */
   if (first_launch && ! no_interface)
-    g_object_set (gimp->config, "easy-layout", TRUE, NULL);
+    gimp_gui_config_set_layout (GIMP_GUI_CONFIG (gimp->config),
+                                GIMP_LAYOUT_STUDIO);
+
+  if (! no_interface)
+    gimp_gui_config_start (GIMP_GUI_CONFIG (gimp->config));
 
   /* Initialize the error handling after creating/migrating the config
    * directory because it will create some folders for backup and crash

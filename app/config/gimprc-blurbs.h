@@ -97,6 +97,22 @@ _("Show the most used options of the active tool in a bar below the menu.")
 #define EASY_LAYOUT_BLURB \
 _("Show a simple layout for beginners instead of the menus and panels.")
 
+#define STUDIO_LAYOUT_BLURB \
+_("Arrange Easy Mode like a design website: a start page with templates, " \
+  "one bar for what is chosen, and nothing else around the picture.")
+
+#define STUDIO_LAYERS_BLURB \
+_("Show the list of layers in the Studio layout.")
+
+#define START_LAYOUT_BLURB \
+_("Which layout GIMPCraft starts with.")
+
+#define STUDIO_THEME_BLURB \
+_("The name of the theme to use in the Studio layout.")
+
+#define STUDIO_THEME_SCHEME_BLURB \
+_("Which variant of the theme to use in the Studio layout.")
+
 #define DEFAULT_SHOW_ALL_BLURB \
 _("Show full image content by default.")
 

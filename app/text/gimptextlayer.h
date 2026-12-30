@@ -49,6 +49,9 @@ struct _GimpTextLayer
   const Babl   *convert_format;
 
   GimpTextLayerPrivate *private;
+
+  gdouble       rest;           /*  of the move that keeps it centered  */
+  gboolean      was_box;        /*  the last time it was drawn          */
 };
 
 struct _GimpTextLayerClass

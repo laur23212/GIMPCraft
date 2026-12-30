@@ -283,35 +283,6 @@ easy_titles_sync (EasyTitles *titles)
   titles->updating = FALSE;
 }
 
-/*  Its text is selected, so that typing replaces it  */
-static void
-easy_titles_start_typing (EasyTitles *titles,
-                          GimpLayer  *layer)
-{
-  Gimp         *gimp      = titles->context->gimp;
-  GimpToolInfo *tool_info = gimp_get_tool_info (gimp, "gimp-text-tool");
-  GimpDisplay  *display   = gimp_context_get_display (titles->context);
-  GimpTool     *tool;
-
-  if (! tool_info || ! display)
-    return;
-
-  gimp_context_set_tool (titles->context, tool_info);
-  tool = tool_manager_get_active (gimp);
-
-  if (GIMP_IS_TEXT_TOOL (tool) &&
-      gimp_text_tool_set_layer (GIMP_TEXT_TOOL (tool), layer))
-    {
-      GtkTextBuffer *buffer = GTK_TEXT_BUFFER (GIMP_TEXT_TOOL (tool)->buffer);
-      GtkTextIter    start, end;
-
-      gtk_text_buffer_get_bounds (buffer, &start, &end);
-      gtk_text_buffer_select_range (buffer, &start, &end);
-
-      gtk_widget_grab_focus (gimp_display_get_shell (display)->canvas);
-    }
-}
-
 static void
 easy_titles_toggled (GtkWidget  *button,
                      EasyTitles *titles)
@@ -339,7 +310,7 @@ easy_titles_toggled (GtkWidget  *button,
             g_free (text);
 
             if (layer)
-              easy_titles_start_typing (titles, layer);
+              gimp_easy_start_typing (titles->context, layer);
           }
 
         gimp_image_flush (titles->image);
@@ -733,4 +704,33 @@ gimp_easy_titles_new (GimpContext *context)
   easy_titles_sync (titles);
 
   return titles->box;
+}
+
+/*  Its text is selected, so that typing replaces it  */
+void
+gimp_easy_start_typing (GimpContext *context,
+                        GimpLayer   *layer)
+{
+  Gimp         *gimp      = context->gimp;
+  GimpToolInfo *tool_info = gimp_get_tool_info (gimp, "gimp-text-tool");
+  GimpDisplay  *display   = gimp_context_get_display (context);
+  GimpTool     *tool;
+
+  if (! tool_info || ! display)
+    return;
+
+  gimp_context_set_tool (context, tool_info);
+  tool = tool_manager_get_active (gimp);
+
+  if (GIMP_IS_TEXT_TOOL (tool) &&
+      gimp_text_tool_set_layer (GIMP_TEXT_TOOL (tool), layer))
+    {
+      GtkTextBuffer *buffer = GTK_TEXT_BUFFER (GIMP_TEXT_TOOL (tool)->buffer);
+      GtkTextIter    start, end;
+
+      gtk_text_buffer_get_bounds (buffer, &start, &end);
+      gtk_text_buffer_select_range (buffer, &start, &end);
+
+      gtk_widget_grab_focus (gimp_display_get_shell (display)->canvas);
+    }
 }

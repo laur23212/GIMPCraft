@@ -24,6 +24,7 @@
 
 
 #define GIMP_CONFIG_DEFAULT_THEME          "GIMPCraft"
+#define GIMP_CONFIG_DEFAULT_STUDIO_THEME   "Violet"
 #define GIMP_CONFIG_DEFAULT_ICON_THEME     "GIMPCraft"
 
 
@@ -81,6 +82,11 @@ struct _GimpGuiConfig
   gboolean             custom_title_bar;
   gboolean             tool_options_bar;
   gboolean             easy_layout;
+  gboolean             studio_layout;   /*  only counts with easy_layout  */
+  gboolean             studio_layers;   /*  the list of layers is shown    */
+  GimpStartLayout      start_layout;
+  gchar               *studio_theme;
+  GimpThemeScheme      studio_theme_scheme;
   gboolean             show_welcome_dialog;
 
   /* experimental playground */
@@ -107,4 +113,22 @@ struct _GimpGuiConfigClass
 };
 
 
-GType  gimp_gui_config_get_type (void);
+/*  What is on the screen, however it is stored  */
+typedef enum
+{
+  GIMP_LAYOUT_CLASSIC,
+  GIMP_LAYOUT_EASY,
+  GIMP_LAYOUT_STUDIO
+} GimpLayoutKind;
+
+
+GType           gimp_gui_config_get_type   (void);
+
+GimpLayoutKind  gimp_gui_config_get_layout (GimpGuiConfig  *config);
+void            gimp_gui_config_set_layout (GimpGuiConfig  *config,
+                                            GimpLayoutKind  layout);
+/*  Before anything is shown  */
+void            gimp_gui_config_start      (GimpGuiConfig  *config);
+/*  The Studio has colors of its own, so the other layouts keep theirs  */
+const gchar   * gimp_gui_config_get_theme  (GimpGuiConfig  *config,
+                                            GimpThemeScheme *scheme);

@@ -362,6 +362,39 @@ gimp_theme_scheme_get_type (void)
   return type;
 }
 
+GType
+gimp_start_layout_get_type (void)
+{
+  static const GEnumValue values[] =
+  {
+    { GIMP_START_LAYOUT_LAST, "GIMP_START_LAYOUT_LAST", "last" },
+    { GIMP_START_LAYOUT_CLASSIC, "GIMP_START_LAYOUT_CLASSIC", "classic" },
+    { GIMP_START_LAYOUT_EASY, "GIMP_START_LAYOUT_EASY", "easy" },
+    { GIMP_START_LAYOUT_STUDIO, "GIMP_START_LAYOUT_STUDIO", "studio" },
+    { 0, NULL, NULL }
+  };
+
+  static const GimpEnumDesc descs[] =
+  {
+    { GIMP_START_LAYOUT_LAST, NC_("start-layout", "The one I used last"), NULL },
+    { GIMP_START_LAYOUT_CLASSIC, NC_("start-layout", "Classic"), NULL },
+    { GIMP_START_LAYOUT_EASY, NC_("start-layout", "Easy Mode"), NULL },
+    { GIMP_START_LAYOUT_STUDIO, NC_("start-layout", "The start page and the Studio"), NULL },
+    { 0, NULL, NULL }
+  };
+
+  static GType type = 0;
+
+  if (G_UNLIKELY (! type))
+    {
+      type = g_enum_register_static ("GimpStartLayout", values);
+      gimp_type_set_translation_context (type, "start-layout");
+      gimp_enum_set_value_descriptions (type, descs);
+    }
+
+  return type;
+}
+
 
 /* Generated data ends here */
 

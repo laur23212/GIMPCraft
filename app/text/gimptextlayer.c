@@ -20,6 +20,7 @@
 
 #include "config.h"
 
+#include <math.h>
 #include <string.h>
 
 #include <cairo.h>
@@ -36,6 +37,8 @@
 #include "gegl/gimp-babl.h"
 #include "gegl/gimp-gegl-loops.h"
 #include "gegl/gimp-gegl-utils.h"
+
+#include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
 #include "core/gimp-utils.h"
@@ -973,6 +976,48 @@ gimp_text_layer_text_changed (GimpTextLayer *layer)
   layer->private->base_dir = layer->text->base_dir;
 }
 
+/*  In the Studio a centered text stays centered while it gets longer or shorter,
+ *  and one that ends on the right still ends there. In the other layouts the left
+ *  edge stays, as it always did.
+ */
+static void
+gimp_text_layer_keep_anchor (GimpTextLayer *layer,
+                             gint           old_width,
+                             gint           new_width)
+{
+  GimpItem  *item  = GIMP_ITEM (layer);
+  GimpImage *image = gimp_item_get_image (item);
+  gdouble    shift = old_width - new_width;
+  gint       x, y;
+
+  /*  a box that becomes as wide as its text again has its own place, "Undo"
+   *  puts it there
+   */
+  if (layer->was_box)
+    return;
+
+  if (! gimp_item_is_attached (item)               ||
+      layer->text->box_mode != GIMP_TEXT_BOX_DYNAMIC ||
+      ! GIMP_IS_GUI_CONFIG (image->gimp->config)     ||
+      gimp_gui_config_get_layout (GIMP_GUI_CONFIG (image->gimp->config)) !=
+      GIMP_LAYOUT_STUDIO)
+    return;
+
+  if (layer->text->justify == GIMP_TEXT_JUSTIFY_CENTER)
+    shift /= 2.0;
+  else if (layer->text->justify != GIMP_TEXT_JUSTIFY_RIGHT)
+    return;
+
+  shift       += layer->rest;
+  layer->rest  = shift - floor (shift);
+
+  /*  also where it is not any more  */
+  gimp_drawable_update (GIMP_DRAWABLE (layer), 0, 0, -1, -1);
+
+  gimp_item_get_offset (item, &x, &y);
+  gimp_item_set_offset (item, x + (gint) floor (shift), y);
+}
+
 static gboolean
 gimp_text_layer_render (GimpTextLayer *layer)
 {
@@ -1025,6 +1070,8 @@ gimp_text_layer_render (GimpTextLayer *layer)
     {
       GeglBuffer *new_buffer;
 
+      gimp_text_layer_keep_anchor (layer, gimp_item_get_width (item), width);
+
       new_buffer = gimp_gegl_buffer_new (GEGL_RECTANGLE (0, 0, width, height),
                                          gimp_text_layer_get_format (layer),
                                          drawable);
@@ -1066,6 +1113,8 @@ gimp_text_layer_render (GimpTextLayer *layer)
     gimp_text_layer_render_layout (layer, layout);
 
   g_object_unref (layout);
+
+  layer->was_box = (layer->text->box_mode == GIMP_TEXT_BOX_FIXED);
 
   g_object_thaw_notify (G_OBJECT (drawable));
 

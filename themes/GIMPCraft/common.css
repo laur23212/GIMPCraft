@@ -699,3 +699,632 @@ statusbar {
   background-color: alpha(@accent-color, 0.35);
   border-left-color: @accent-color;
 }
+
+/********* Studio *********/
+
+/*  the header: white letters on two colors, in all themes  */
+.studio headerbar,
+.studio .titlebar,
+.studio .studio-header-box {
+  min-height:       44px;
+  background-color: @header-end-color;
+  background-image: linear-gradient(to right, @header-start-color, @header-end-color);
+  box-shadow:       none;
+}
+
+.studio .titlebar:backdrop {
+  background-image: linear-gradient(to right, @header-start-color, @header-end-color);
+}
+
+.studio .titlebar button.titlebutton image,
+.studio .titlebar button.titlebutton:backdrop image,
+#gimp-studio-header label,
+#gimp-studio-header image {
+  color: white;
+}
+
+#gimp-studio-header,
+#gimp-studio-header box,
+#gimp-studio-header label,
+#gimp-studio-header image {
+  background-color: transparent;
+  background-image: none;
+}
+
+.studio .titlebar button.titlebutton,
+.studio .titlebar button.titlebutton:backdrop {
+  min-height:       42px;
+  background-color: transparent;
+  background-image: none;
+}
+
+.studio .titlebar button.titlebutton:hover {
+  background-color: rgba(255,255,255,0.18);
+}
+
+.studio .titlebar button.titlebutton.close:hover {
+  background-color: rgb(196,43,28);
+}
+
+#gimp-studio-header button {
+  min-height:       28px;
+  min-width:        18px;
+  padding:          0px 9px;
+  border:           1px solid transparent;
+  border-radius:    7px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-studio-header button:hover,
+#gimp-studio-header button:checked {
+  background-color: rgba(255,255,255,0.2);
+}
+
+#gimp-studio-header button:disabled {
+  opacity: 0.45;
+}
+
+#gimp-studio-header button.studio-outlined {
+  border-color: rgba(255,255,255,0.45);
+}
+
+#gimp-studio-header button.studio-download {
+  background-color: white;
+}
+
+#gimp-studio-header button.studio-download label,
+#gimp-studio-header button.studio-download image {
+  color:       rgb(28,30,42);
+  font-weight: bold;
+}
+
+#gimp-studio-header button.studio-download:hover,
+#gimp-studio-header button.studio-download:checked {
+  background-color: rgb(236,238,247);
+}
+
+#gimp-studio-header .studio-name {
+  opacity: 0.88;
+}
+
+/*  what opens below a button  */
+popover.studio-popover {
+  padding:          0px;
+  border:           1px solid @border-color;
+  border-radius:    10px;
+  background-color: @bg-color;
+  box-shadow:       0px 6px 18px rgba(20,22,40,0.24);
+}
+
+popover.studio-popover label,
+popover.studio-popover image,
+popover.studio-popover box,
+popover.studio-popover grid,
+popover.studio-popover checkbutton {
+  color:            @fg-color;
+  background-color: transparent;
+  background-image: none;
+}
+
+popover.studio-popover button {
+  min-height:       28px;
+  padding:          4px 10px;
+  border:           0px solid transparent;
+  border-radius:    7px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+popover.studio-popover button.framed {
+  border: 1px solid @strong-border-color;
+}
+
+popover.studio-popover button:hover {
+  background-color: @hover-color;
+}
+
+popover.studio-popover button:disabled {
+  opacity: 0.45;
+}
+
+popover.studio-popover .heading {
+  font-weight: bold;
+  margin:      6px 8px 4px 8px;
+}
+
+popover.studio-popover separator {
+  min-height:       1px;
+  background-color: @strong-border-color;
+}
+
+popover.studio-popover label.studio-row-text,
+.studio-row-text {
+  font-size: 88%;
+  color:     @dimmed-fg-color;
+}
+
+/*  the tabs on the left  */
+.studio #gimp-easy-panel {
+  border-right-width: 0px;
+}
+
+#gimp-easy-panel .studio-rail {
+  padding:          6px 4px;
+  background-color: @panel-tabs-color;
+}
+
+#gimp-easy-panel .studio-rail button {
+  min-width:        68px;
+  padding:          8px 1px;
+  margin:           1px 0px;
+  border:           0px solid transparent;
+  border-radius:    10px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel .studio-rail button label {
+  font-size: 88%;
+  color:     @dimmed-fg-color;
+}
+
+#gimp-easy-panel .studio-rail button:hover {
+  background-color: @hover-color;
+}
+
+#gimp-easy-panel .studio-rail button:checked {
+  background-color: alpha(@accent-color, 0.14);
+}
+
+#gimp-easy-panel .studio-rail button:checked image,
+#gimp-easy-panel .studio-rail button:checked label {
+  color:       @accent-color;
+  font-weight: bold;
+}
+
+#gimp-easy-panel .studio-rail button:disabled {
+  opacity: 0.4;
+}
+
+#gimp-easy-panel button.studio-collapse {
+  min-height:       46px;
+  min-width:        12px;
+  padding:          0px;
+  margin:           0px;
+  border:           1px solid @strong-border-color;
+  border-left-width: 0px;
+  border-radius:    0px 8px 8px 0px;
+  background-image: none;
+  background-color: @bg-color;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.studio-collapse:hover {
+  background-color: @hover-color;
+}
+
+#gimp-easy-panel button.studio-back {
+  min-height:       22px;
+  padding:          2px 8px;
+  margin:           0px 0px 4px 0px;
+  border:           0px solid transparent;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.studio-back label {
+  color:       @accent-color;
+  font-weight: bold;
+}
+
+#gimp-easy-panel button.studio-back:hover {
+  background-color: @hover-color;
+}
+
+.studio #gimp-easy-panel .rail button {
+  border-radius: 10px;
+}
+
+.studio #gimp-easy-panel button.card {
+  padding:       10px 10px;
+  margin:        2px 0px;
+  border-radius: 10px;
+}
+
+#gimp-easy-panel button.studio-primary,
+#gimp-easy-panel button.studio-secondary {
+  min-height:       30px;
+  padding:          3px 10px;
+  border:           1px solid @accent-color;
+  border-radius:    8px;
+  background-image: none;
+  background-color: @accent-color;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.studio-primary label,
+#gimp-easy-panel button.studio-primary image {
+  color:       white;
+  font-weight: bold;
+}
+
+#gimp-easy-panel button.studio-primary:hover {
+  background-color: shade(@accent-color, 1.12);
+}
+
+#gimp-easy-panel button.studio-secondary {
+  border-color:     @border-color;
+  background-color: @widget-bg-color;
+}
+
+#gimp-easy-panel button.studio-secondary:hover {
+  background-color: @selected-color;
+}
+
+entry.studio-search,
+entry.studio-hero-search {
+  min-height:       32px;
+  padding:          0px 10px;
+  border:           1px solid @border-color;
+  border-radius:    9px;
+  background-image: none;
+  background-color: @field-bg-color;
+  box-shadow:       none;
+}
+
+entry.studio-search:focus,
+entry.studio-hero-search:focus {
+  border-color: @accent-color;
+}
+
+button.studio-design,
+button.studio-recent,
+button.studio-format {
+  padding:          3px;
+  border:           2px solid transparent;
+  border-radius:    8px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+button.studio-design:hover,
+button.studio-recent:hover {
+  border-color:     @accent-color;
+  background-color: @hover-color;
+}
+
+button.studio-format:hover {
+  background-color: @hover-color;
+}
+
+#gimp-easy-panel button.studio-text {
+  padding:          10px 12px;
+  border:           1px solid @border-color;
+  border-radius:    9px;
+  background-image: none;
+  background-color: @widget-bg-color;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.studio-text:hover {
+  background-color: @selected-color;
+}
+
+#gimp-easy-panel button.studio-heading label {
+  font-size:   165%;
+  font-weight: bold;
+}
+
+#gimp-easy-panel button.studio-subheading label {
+  font-size:   118%;
+  font-weight: bold;
+}
+
+#gimp-easy-panel button.studio-body label {
+  font-size: 92%;
+}
+
+/*  a white color on a white bar  */
+.studio-pill GimpColorPanel,
+.studio-pill colorbutton,
+.studio-pill button.color {
+  border: 1px solid @stronger-border-color;
+}
+
+/*  above the picture  */
+#gimp-studio-bar {
+  min-height:       48px;
+  background-color: @canvas-surround-color;
+}
+
+.studio-pill,
+.studio-pill > box {
+  background-color: transparent;
+}
+
+.studio-pill {
+  padding:          3px 8px;
+  border:           1px solid @border-color;
+  border-radius:    10px;
+  background-color: @bg-color;
+  box-shadow:       0px 1px 5px rgba(20,22,40,0.14);
+}
+
+.studio-pill label,
+.studio-pill image {
+  background-color: transparent;
+}
+
+.studio-pill separator {
+  min-width:        1px;
+  margin:           5px 4px;
+  background-color: @strong-border-color;
+}
+
+.studio-pill button {
+  min-height:       26px;
+  min-width:        18px;
+  padding:          0px 8px;
+  border:           1px solid transparent;
+  border-radius:    7px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+.studio-pill.narrow button {
+  padding: 0px 5px;
+}
+
+.studio-pill.narrow separator {
+  margin: 5px 2px;
+}
+
+.studio-pill button:hover {
+  background-color: @hover-color;
+}
+
+.studio-pill button:checked {
+  background-color: alpha(@accent-color, 0.18);
+}
+
+.studio-pill button:disabled {
+  opacity: 0.4;
+}
+
+.studio-pill entry {
+  min-height: 26px;
+}
+
+.studio-pill spinbutton button {
+  min-width: 12px;
+  padding:   0px 5px;
+}
+
+.studio-pill GimpToolOptionsBar {
+  min-height:       28px;
+  border-width:     0px;
+  background-color: transparent;
+}
+
+.studio-pill button.studio-done {
+  padding:          0px 14px;
+  background-color: @accent-color;
+}
+
+.studio-pill button.studio-done label {
+  color:       white;
+  font-weight: bold;
+}
+
+.studio-pill button.studio-done:hover {
+  background-color: shade(@accent-color, 1.12);
+}
+
+/*  below it  */
+.studio statusbar,
+.studio statusbar {
+  border-width:     0px;
+  background-color: @canvas-surround-color;
+}
+
+.studio statusbar button {
+  min-height:       22px;
+  background-image: none;
+  border:           0px solid transparent;
+  border-radius:    6px;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+.studio statusbar button:hover {
+  background-color: @selected-color;
+}
+
+.studio statusbar button:checked {
+  background-color: alpha(@accent-color, 0.18);
+}
+
+.studio GimpDisplayShell,
+.studio GimpDisplayShell > *,
+.studio GimpDisplayShell scrollbar {
+  background-color: @canvas-surround-color;
+  border-width:     0px;
+}
+
+/*  the start page  */
+#gimp-studio-home,
+#gimp-studio-home viewport,
+#gimp-studio-home scrolledwindow {
+  border-width:     0px;
+  background-color: @bg-color;
+}
+
+#gimp-studio-home .studio-hero {
+  padding:          26px 28px 28px 28px;
+  background-color: @header-end-color;
+  background-image: linear-gradient(to right, @header-start-color, @header-end-color);
+}
+
+#gimp-studio-home .studio-hero label,
+#gimp-studio-home .studio-hero image {
+  color:            white;
+  background-color: transparent;
+}
+
+#gimp-studio-home .studio-hero box {
+  background-color: transparent;
+}
+
+#gimp-studio-home .studio-hero-title {
+  font-size:   250%;
+  font-weight: bold;
+}
+
+#gimp-studio-home entry.studio-hero-search {
+  min-height:       44px;
+  padding:          0px 16px;
+  border-radius:    12px;
+  font-size:        112%;
+  background-color: @bg-color;
+}
+
+#gimp-studio-home entry.studio-hero-search image {
+  color: @dimmed-fg-color;
+}
+
+#gimp-studio-home button.studio-chip {
+  min-height:       30px;
+  padding:          0px 14px;
+  border:           1px solid rgba(255,255,255,0.5);
+  border-radius:    16px;
+  background-image: none;
+  background-color: rgba(255,255,255,0.12);
+  box-shadow:       none;
+}
+
+#gimp-studio-home button.studio-chip:hover {
+  background-color: rgba(255,255,255,0.28);
+}
+
+#gimp-studio-home .studio-body {
+  padding: 18px 28px 30px 28px;
+}
+
+#gimp-studio-home .studio-shelf-title {
+  font-size:   128%;
+  font-weight: bold;
+  margin:      8px 0px 2px 0px;
+}
+
+#gimp-studio-home button.studio-arrow {
+  min-height:       28px;
+  min-width:        28px;
+  padding:          0px;
+  border:           1px solid @border-color;
+  border-radius:    15px;
+  background-image: none;
+  background-color: @bg-color;
+  box-shadow:       none;
+}
+
+#gimp-studio-home button.studio-arrow:hover {
+  background-color: @hover-color;
+}
+
+#gimp-studio-home button.studio-arrow:disabled {
+  opacity: 0.35;
+}
+
+#gimp-studio-home button.studio-format {
+  padding: 8px 10px;
+}
+
+/*  the choice of a layout, also on the welcome screen  */
+#gimp-layout-chooser button.layout-card {
+  padding:          8px;
+  border:           2px solid @border-color;
+  border-radius:    10px;
+  background-image: none;
+  background-color: @widget-bg-color;
+  box-shadow:       none;
+}
+
+#gimp-layout-chooser button.layout-card:hover {
+  background-color: @hover-color;
+}
+
+#gimp-layout-chooser button.layout-card:checked {
+  border-color:     @accent-color;
+  background-color: alpha(@accent-color, 0.12);
+}
+
+#gimp-layout-chooser button box,
+#gimp-layout-chooser button label {
+  background-color: transparent;
+}
+
+#gimp-layout-chooser .layout-name {
+  font-weight: bold;
+}
+
+#gimp-layout-chooser .layout-text {
+  font-size: 90%;
+  color:     @dimmed-fg-color;
+}
+
+#gimp-layout-chooser button.theme-dot {
+  min-height:       28px;
+  min-width:        28px;
+  padding:          1px;
+  border:           2px solid transparent;
+  border-radius:    17px;
+  background-image: none;
+  background-color: transparent;
+  box-shadow:       none;
+}
+
+#gimp-layout-chooser button.theme-dot:checked {
+  border-color: @accent-color;
+}
+
+#gimp-layout-chooser .linked button {
+  min-height: 24px;
+  padding:    0px 10px;
+}
+
+#gimp-layout-chooser .linked button:checked {
+  background-image: none;
+  background-color: alpha(@accent-color, 0.25);
+}
+
+/*  a white color button on a white panel  */
+.studio #gimp-easy-panel .colors > box button {
+  border: 1px solid @strong-border-color;
+}
+
+/*  the other two ways to work, on the start page  */
+#gimp-studio-home button.studio-door {
+  padding:          10px 16px 10px 10px;
+  border:           1px solid @border-color;
+  border-radius:    12px;
+  background-image: none;
+  background-color: @bg-color;
+  box-shadow:       0px 1px 4px rgba(20,22,40,0.10);
+}
+
+#gimp-studio-home button.studio-door:hover {
+  border-color:     @accent-color;
+  background-color: @hover-color;
+}
+
+#gimp-studio-home button.studio-door box,
+#gimp-studio-home button.studio-door label {
+  background-color: transparent;
+}

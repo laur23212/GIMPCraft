@@ -23,3 +23,5 @@
 
 
 GtkWidget * gimp_easy_stickers_new (GimpContext *context);
+gint        gimp_easy_stickers_filter (GtkWidget   *stickers,
+                                       const gchar *text);

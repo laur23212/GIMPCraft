@@ -23,6 +23,8 @@
 @define-color tool-active-fg-color   rgb(30,30,30);
 @define-color field-bg-color         rgb(38,38,38);
 @define-color accent-color           rgb(38,128,235);
+@define-color header-start-color     rgb(38,120,150);
+@define-color header-end-color       rgb(32,82,170);
 
 @import url("../Default/common-dark.css");
 @import url("common.css");

@@ -17,14 +17,14 @@
 
 <p align="center">
   <a href="#just-ask">Just ask</a> ·
-  <a href="#one-editor-two-layouts">Two layouts</a> ·
+  <a href="#one-editor-three-layouts">Three layouts</a> ·
   <a href="#what-is-inside">What is inside</a> ·
   <a href="#ai-that-stays-on-your-computer">Local AI</a> ·
   <a href="#on-the-phone">Android</a> ·
   <a href="#install">Install</a>
 </p>
 
-GIMPCraft is a free image editor built on [GIMP](https://www.gimp.org/). It has an Easy Mode for good photos in a few clicks, and a classic layout with the tools and places that Photoshop users know. No account, no subscription, no watermark, and your photos stay on your computer.
+GIMPCraft is a free image editor built on [GIMP](https://www.gimp.org/). It has a Studio for designs from templates, an Easy Mode for good photos in a few clicks, and a classic layout with the tools and places that Photoshop users know. No account, no subscription, no watermark, and your photos stay on your computer.
 
 ![The classic layout of GIMPCraft: a photo of a valley, the Color Warper, live scopes and adjustment layers](docs/img/color.webp)
 
@@ -45,9 +45,25 @@ Mark something, open **AI Fill** and say what you want. If GIMPCraft has a tool 
 
 It tells you what it is going to do before you press **Do It**. Each result is a layer above your photo, which you can weaken or delete. It understands English and Romanian, and only drawing something new needs a download.
 
-## One editor, two layouts
+## One editor, three layouts
 
-Switch between them with one button, any time, with the same photo open.
+The welcome window asks which one you like. Switch between them with one button, any time, with the same picture open, and choose which one GIMPCraft starts with.
+
+### Studio
+
+![The start page of the Studio: ways to begin, empty pages and shelves of templates](docs/img/studio-start.webp)
+
+For invitations, menus, posts, posters and everything else that begins with a page, laid out the way design websites are. The start page asks what you would like to make. Choose a template or an empty page, click on a text or a picture, and one bar above the page shows only what fits it.
+
+![A post for a bakery, made from a template in the Studio, with drawings to add on the left](docs/img/studio.webp)
+
+- Wedding sets that belong together: invitation, menu, table number, place card and more, drawn for GIMPCraft
+- Drawn flowers, frames and backgrounds that you drag onto the page, and give other colors
+- **Grab** lifts the main subject out of a photo and fills the place where it was
+- **Match Light** gives a picture the light and the colors of the design behind it
+- Six color themes, each light, gray and dark
+
+### Easy Mode and Classic
 
 <table>
   <tr>

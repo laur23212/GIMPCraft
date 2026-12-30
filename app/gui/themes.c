@@ -57,6 +57,9 @@ static void   themes_apply_theme                   (Gimp                  *gimp,
 static void   themes_list_themes_foreach           (gpointer               key,
                                                     gpointer               value,
                                                     gpointer               data);
+static void   themes_layout_change_notify          (GimpGuiConfig         *config,
+                                                    GParamSpec            *pspec,
+                                                    Gimp                  *gimp);
 static gint   themes_name_compare                  (const void            *p1,
                                                     const void            *p2);
 static void   themes_theme_paths_notify            (GimpExtensionManager  *manager,
@@ -75,6 +78,8 @@ static void   themes_theme_settings_portal_changed (GDBusProxy            *proxy
 
 static GHashTable       *themes_hash            = NULL;
 static GtkStyleProvider *themes_style_provider  = NULL;
+static gchar            *themes_used_theme      = NULL;
+static GimpThemeScheme   themes_used_scheme     = GIMP_THEME_GRAY;
 #if defined(G_OS_UNIX) && ! defined(__APPLE__)
 static GDBusProxy       *themes_settings_portal = NULL;
 #endif
@@ -141,6 +146,22 @@ themes_init (Gimp *gimp)
   g_signal_connect (config, "notify::theme-color-scheme",
                     G_CALLBACK (themes_theme_change_notify),
                     gimp);
+  /*  before the window, so that it changes together with its colors  */
+  g_signal_connect (config, "notify::easy-layout",
+                    G_CALLBACK (themes_layout_change_notify),
+                    gimp);
+  g_signal_connect (config, "notify::studio-layout",
+                    G_CALLBACK (themes_layout_change_notify),
+                    gimp);
+  g_signal_connect (config, "notify::single-window-mode",
+                    G_CALLBACK (themes_layout_change_notify),
+                    gimp);
+  g_signal_connect (config, "notify::studio-theme",
+                    G_CALLBACK (themes_layout_change_notify),
+                    gimp);
+  g_signal_connect (config, "notify::studio-theme-color-scheme",
+                    G_CALLBACK (themes_layout_change_notify),
+                    gimp);
   g_signal_connect (config, "notify::prefer-symbolic-icons",
                     G_CALLBACK (themes_theme_change_notify),
                     gimp);
@@ -171,12 +192,16 @@ themes_exit (Gimp *gimp)
       g_signal_handlers_disconnect_by_func (gimp->config,
                                             themes_theme_change_notify,
                                             gimp);
+      g_signal_handlers_disconnect_by_func (gimp->config,
+                                            themes_layout_change_notify,
+                                            gimp);
 
       g_hash_table_destroy (themes_hash);
       themes_hash = NULL;
     }
 
   g_clear_object (&themes_style_provider);
+  g_clear_pointer (&themes_used_theme, g_free);
 
 #if defined(G_OS_UNIX) && ! defined(__APPLE__)
   g_clear_object (&themes_settings_portal);
@@ -295,7 +320,9 @@ themes_get_theme_file (Gimp        *gimp,
 
   gui_config = GIMP_GUI_CONFIG (gimp->config);
 
-  file      = g_object_ref (themes_get_theme_dir (gimp, gui_config->theme));
+  file      = g_object_ref (themes_get_theme_dir (gimp,
+                                                  gimp_gui_config_get_theme (gui_config,
+                                                                             NULL)));
   component = first_component;
 
   va_start (args, first_component);
@@ -338,12 +365,15 @@ themes_theme_change_notify (GimpGuiConfig *config,
                             GParamSpec    *pspec,
                             Gimp          *gimp)
 {
-  GFile  *theme_css;
-  GError *error = NULL;
+  GFile           *theme_css;
+  GError          *error = NULL;
+  GimpThemeScheme  scheme;
+
+  gimp_gui_config_get_theme (config, &scheme);
 
   g_object_set (gtk_settings_get_for_screen (gdk_screen_get_default ()),
                 "gtk-application-prefer-dark-theme",
-                config->theme_scheme != GIMP_THEME_LIGHT,
+                scheme != GIMP_THEME_LIGHT,
                 NULL);
 
   themes_apply_theme (gimp, config);
@@ -374,6 +404,21 @@ themes_theme_change_notify (GimpGuiConfig *config,
 
 /*  private functions  */
 
+/*  The layouts have themes of their own. Most changes are between two that use
+ *  the same one, or of a setting that is not in use.
+ */
+static void
+themes_layout_change_notify (GimpGuiConfig *config,
+                             GParamSpec    *pspec,
+                             Gimp          *gimp)
+{
+  GimpThemeScheme  scheme;
+  const gchar     *theme = gimp_gui_config_get_theme (config, &scheme);
+
+  if (scheme != themes_used_scheme || g_strcmp0 (theme, themes_used_theme))
+    themes_theme_change_notify (config, pspec, gimp);
+}
+
 static void
 themes_apply_theme (Gimp          *gimp,
                     GimpGuiConfig *config)
@@ -383,12 +428,19 @@ themes_apply_theme (Gimp          *gimp,
   GError          *error = NULL;
   gboolean         prefer_dark_theme;
   GimpThemeScheme  color_scheme;
+  GimpThemeScheme  theme_scheme;
+  const gchar     *theme;
 
   g_return_if_fail (GIMP_IS_GIMP (gimp));
   g_return_if_fail (GIMP_IS_GUI_CONFIG (config));
 
+  theme = gimp_gui_config_get_theme (config, &theme_scheme);
+
+  g_set_str (&themes_used_theme, theme);
+  themes_used_scheme = theme_scheme;
+
 #if defined(G_OS_UNIX) && ! defined(__APPLE__)
-  if (themes_settings_portal && config->theme_scheme == GIMP_THEME_SYSTEM)
+  if (themes_settings_portal && theme_scheme == GIMP_THEME_SYSTEM)
     {
       GVariant *tuple_variant;
       GVariant *variant;
@@ -454,21 +506,21 @@ themes_apply_theme (Gimp          *gimp,
           g_printerr ("%s\n", error->message);
           g_clear_error (&error);
 
-          color_scheme = (config->theme_scheme == GIMP_THEME_SYSTEM) ? GIMP_THEME_DARK : config->theme_scheme;
+          color_scheme = (theme_scheme == GIMP_THEME_SYSTEM) ? GIMP_THEME_DARK : theme_scheme;
           prefer_dark_theme = (color_scheme == GIMP_THEME_DARK ||
                                color_scheme == GIMP_THEME_GRAY);
         }
     }
   else
 #elif defined(G_OS_WIN32)
-  if (config->theme_scheme == GIMP_THEME_SYSTEM)
+  if (theme_scheme == GIMP_THEME_SYSTEM)
     {
       prefer_dark_theme = gimp_is_win32_system_theme_dark ();
       color_scheme = prefer_dark_theme ? GIMP_THEME_DARK : GIMP_THEME_LIGHT;
     }
   else
 #elif defined(__APPLE__)
-  if (config->theme_scheme == GIMP_THEME_SYSTEM)
+  if (theme_scheme == GIMP_THEME_SYSTEM)
     {
       prefer_dark_theme = themes_macos_is_dark_mode_active ();
       color_scheme = prefer_dark_theme ? GIMP_THEME_DARK : GIMP_THEME_LIGHT;
@@ -476,7 +528,7 @@ themes_apply_theme (Gimp          *gimp,
   else
 #endif
     {
-      color_scheme = (config->theme_scheme == GIMP_THEME_SYSTEM) ? GIMP_THEME_DARK : config->theme_scheme;
+      color_scheme = (theme_scheme == GIMP_THEME_SYSTEM) ? GIMP_THEME_DARK : theme_scheme;
       prefer_dark_theme = (color_scheme == GIMP_THEME_DARK ||
                            color_scheme == GIMP_THEME_GRAY);
     }
@@ -500,7 +552,7 @@ themes_apply_theme (Gimp          *gimp,
     }
   else
     {
-      GFile  *theme_dir = themes_get_theme_dir (gimp, config->theme);
+      GFile  *theme_dir = themes_get_theme_dir (gimp, theme);
       GFile  *css_user;
       GSList *css_files = NULL;
       GSList *iter;
@@ -682,7 +734,7 @@ themes_apply_theme (Gimp          *gimp,
 #if defined(G_OS_WIN32) || (defined(PLATFORM_OSX) && MAC_OS_X_VERSION_MIN_REQUIRED >= 101400)
       /* when using the system theme (which is Adwaita on Windows/macOS), use
          the WinUI/Cocoa accent color instead of the hardcoded Adwaita blue */
-      if (! error && ! strcmp (config->theme, "System"))
+      if (! error && ! strcmp (theme, "System"))
         {
           gchar *gtk_theme = NULL;
           gchar *accent    = NULL;

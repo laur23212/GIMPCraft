@@ -49,6 +49,8 @@
 
 #include "menus/menus.h"
 
+#include "display/gimplayoutchooser.h"
+
 #include "gui/gui-types.h"
 #include "gui/icon-themes.h"
 #include "gui/splash.h"
@@ -86,6 +88,8 @@ static void   welcome_size_allocate                  (GtkWidget      *welcome_di
 static void   welcome_dialog_language_toggled        (GtkToggleButton *button,
                                                       GtkWidget      *hint);
 static void   welcome_dialog_add_languages           (GObject        *config,
+                                                      GtkWidget      *main_vbox);
+static void   welcome_dialog_add_layouts             (Gimp           *gimp,
                                                       GtkWidget      *main_vbox);
 static void   welcome_dialog_add_features            (Gimp           *gimp,
                                                       GtkWidget      *main_vbox);
@@ -600,6 +604,25 @@ welcome_dialog_add_languages (GObject   *config,
   g_free (chosen);
 }
 
+/*  Also after an update, so that nobody has to find out that there is a choice  */
+static void
+welcome_dialog_add_layouts (Gimp      *gimp,
+                            GtkWidget *main_vbox)
+{
+  GtkWidget *label   = gtk_label_new (_("How should GIMPCraft look?"));
+  GtkWidget *chooser = gimp_layout_chooser_new (gimp, TRUE);
+
+  gtk_style_context_add_class (gtk_widget_get_style_context (label), "title-3");
+  gtk_widget_set_margin_top (label, 10);
+  gtk_box_pack_start (GTK_BOX (main_vbox), label, FALSE, FALSE, 0);
+  gtk_widget_set_visible (label, TRUE);
+
+  gtk_widget_set_margin_start (chooser, 12);
+  gtk_widget_set_margin_end (chooser, 12);
+  gtk_widget_set_margin_top (chooser, 6);
+  gtk_box_pack_start (GTK_BOX (main_vbox), chooser, FALSE, FALSE, 0);
+}
+
 /*  What can be downloaded, so that everything is ready before it is needed  */
 static void
 welcome_dialog_add_features (Gimp      *gimp,
@@ -725,6 +748,7 @@ welcome_dialog_create_welcome_page (Gimp       *gimp,
                     image);
 
   welcome_dialog_add_languages (G_OBJECT (config), main_vbox);
+  welcome_dialog_add_layouts (gimp, main_vbox);
   welcome_dialog_add_features (gimp, main_vbox);
 
   /*  the first time after an update  */

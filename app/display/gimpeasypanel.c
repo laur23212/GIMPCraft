@@ -54,6 +54,7 @@
 #include "core/gimpchannel.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
+#include "core/gimpchannel-select.h"
 #include "core/gimpimage-auto-edit.h"
 #include "core/gimpimage-best-face.h"
 #include "core/gimpimage-faces.h"
@@ -84,6 +85,7 @@
 #include "widgets/gimpitemtreeview.h"
 #include "widgets/gimplayertreeview.h"
 #include "widgets/gimpcolorpanel.h"
+#include "widgets/gimpdesigns.h"
 #include "widgets/gimppictureslink.h"
 #include "widgets/gimppropwidgets.h"
 #include "widgets/gimptooldemo.h"
@@ -111,6 +113,7 @@
 #include "gimpeasywidgets.h"
 #include "gimpguidance.h"
 #include "gimpreimaginebox.h"
+#include "gimpstudiopages.h"
 
 #include "gimp-intl.h"
 
@@ -152,6 +155,8 @@ typedef enum
   JOB_WIDGET,             /*  "create" makes it                               */
   JOB_COLORS,             /*  a choice of colors                              */
   JOB_LANGUAGE,           /*  a choice of languages                           */
+  JOB_PAGE,               /*  "name" is another page, in the Studio           */
+  JOB_GRAB                /*  the subject becomes a picture of its own        */
 } JobType;
 
 typedef struct
@@ -174,7 +179,17 @@ typedef struct
   const gchar *title;
   const gchar *text;
   const Job   *jobs;
+  gboolean     studio;    /*  only there, made when it is first shown  */
 } Page;
+
+/*  What is on the left of the Studio. The other pages are behind these.  */
+typedef struct
+{
+  const gchar *page;
+  const gchar *icon;
+  const gchar *title;
+  gboolean     always;    /*  also without a picture  */
+} StudioTab;
 
 /*  For who is new, see gimpguidance.h  */
 typedef struct
@@ -192,6 +207,16 @@ typedef struct
   GtkWidget   *box;
   GtkWidget   *stack;
   GList       *tabs;          /*  the buttons of the pages       */
+  GtkWidget   *rail;
+  GtkWidget   *studio_rail;
+  GtkWidget   *collapse;      /*  the arrow at the edge          */
+  GtkWidget   *collapse_icon;
+  GList       *studio_tabs;
+  GList       *backs;         /*  from a page to where it was    */
+  const gchar *studio_page;   /*  the tab that is open           */
+  gboolean     studio;
+  gboolean     studio_closed; /*  more space for the picture     */
+  gboolean     updating;
   GList       *cards;         /*  the buttons of the tools       */
   GtkWidget   *second;        /*  the card for a second picture  */
   const Job   *current;       /*  the last one that was clicked  */
@@ -201,6 +226,7 @@ typedef struct
   GFile       *cut_out_file;
   GeglColor   *cut_out_color;
   guint        cut_out_id;
+  guint        select_id;     /*  waits until a file is open     */
   guint        move_id;
   const Job   *files_job;     /*  what the chosen file is for    */
 
@@ -405,6 +431,9 @@ static const Job cut_out_jobs[] =
     N_("Choose nothing"), N_("To work on the whole picture again") },
   { JOB_END }
 };
+
+/*  Only from the bar of the Studio  */
+static const Job grab_job = { JOB_GRAB };
 
 static const Job portrait_jobs[] =
 {
@@ -716,6 +745,151 @@ static const Job layer_jobs[] =
   { JOB_END }
 };
 
+/*  The Studio: what can be put on a page comes first, and the pages for photos
+ *  are together in one place
+ */
+static const Job studio_templates_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+    gimp_studio_templates_new },
+  { JOB_END }
+};
+
+static const Job studio_elements_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+    gimp_studio_elements_new },
+  { JOB_END }
+};
+
+static const Job studio_text_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_studio_text_new },
+  { JOB_HEADING, NULL, NULL, N_("More") },
+  { JOB_ACTION, "layers-make-editable", "gimp-tool-text",
+    N_("Change the texts of a poster"),
+    N_("Reads a flat picture. Its texts and elements can be changed then") },
+  { JOB_FRONT, NULL, "go-up",
+    N_("Put the text behind the person"),
+    N_("Add a text first. Like on the cover of a magazine") },
+  { JOB_END }
+};
+
+static const Job studio_uploads_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+    gimp_studio_uploads_new },
+  { JOB_HEADING, NULL, NULL, N_("More") },
+  { JOB_SOMEONE, NULL, "gimp-portrait",
+    N_("Someone from another photo"),
+    N_("Choose the photo, then click on who you want") },
+  { JOB_COLLAGE, NULL, "gimp-collage",
+    N_("Make a collage"), N_("Two to nine photos in one picture") },
+  { JOB_END }
+};
+
+static const Job studio_photo_jobs[] =
+{
+  { JOB_REMOVE_BACKGROUND, "select-subject", "gimp-tool-foreground-select",
+    N_("Remove the background"),
+    N_("One click: finds the main subject and hides everything else") },
+  { JOB_PAGE, "adjust", "gimp-tool-brightness-contrast",
+    N_("Light and colors"), N_("Automatic, or one thing at a time") },
+  { JOB_PAGE, "effects", "gimp-effects",
+    N_("Filters and effects"), N_("Give it another look") },
+  { JOB_PAGE, "retouch", "gimp-tool-heal",
+    N_("Erase and repair"), N_("People, things, spots and shadows") },
+  { JOB_PAGE, "portrait", "gimp-portrait",
+    N_("Faces"), N_("Skin, eyes, teeth, makeup and hair") },
+  { JOB_PAGE, "faces", "gimp-face-fun",
+    N_("Fun Faces"), N_("Moods, and things to wear") },
+  { JOB_PAGE, "cut-out", "gimp-tool-object-select",
+    N_("Cut Out"), N_("Take a part of it, or change what is behind it") },
+  { JOB_PAGE, "size", "gimp-tool-crop",
+    N_("Crop & Size"), N_("Cut, turn and resize") },
+  { JOB_END }
+};
+
+static const Job studio_background_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+    gimp_studio_page_colors_new },
+  { JOB_HEADING, NULL, NULL, N_("Patterns and pictures") },
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+    gimp_studio_backgrounds_new },
+  { JOB_ACTION, "python-fu-backgrounds", GIMP_ICON_IMAGE,
+    N_("Backgrounds"),
+    N_("Snow, a village, flowers or shapes that fit every page") },
+  { JOB_ACTION, "python-fu-free-pictures", "edit-find",
+    N_("Free pictures"),
+    N_("Search photos, museum art, textures and icons") },
+  { JOB_HEADING, NULL, NULL, N_("Behind the person in a photo") },
+  { JOB_REMOVE_BACKGROUND, "select-subject", "gimp-tool-foreground-select",
+    N_("Remove the background"),
+    N_("One click: finds the main subject and hides everything else") },
+  { JOB_BLUR_BACKGROUND, NULL, "gimp-tool-blur",
+    N_("Blur the background"), N_("Like with an expensive camera") },
+  { JOB_NEW_BACKGROUND, NULL, GIMP_ICON_IMAGE,
+    N_("Another background"), N_("A picture from your computer") },
+  { JOB_END }
+};
+
+static const Job studio_ai_jobs[] =
+{
+  { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
+    N_("Create with AI"),
+    N_("A poster, a card or a post, from your words and pictures") },
+  { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
+    N_("AI Fill"),
+    N_("Say or show with a picture what should be there, an AI draws it") },
+  { JOB_PAGE, "reimagine", "gimp-reimagine",
+    N_("Reimagine"), N_("The whole picture in another style") },
+  { JOB_ACTION, "layers-make-editable", "gimp-tool-text",
+    N_("Take a poster apart"),
+    N_("Makes texts and layers out of a flat picture") },
+  { JOB_ACTION, "dialogs-optional-features", "gimp-reimagine",
+    N_("Optional features"),
+    N_("Download the AI helpers you want, or remove them") },
+  { JOB_END }
+};
+
+static const Job studio_more_jobs[] =
+{
+  { JOB_PAGE, "share", "gimp-share",
+    N_("Share"), N_("Borders, collages, and many photos at once") },
+  { JOB_PAGE, "layers", "gimp-layers",
+    N_("Arrange"), N_("Move, resize and merge the layers") },
+  { JOB_ACTION, "python-fu-easy-edit", "gimp-tool-text",
+    N_("Change words, pictures and colors"),
+    N_("All of a design in one list, with new colors for all of it") },
+  { JOB_ACTION, "python-fu-hue", "gimp-tool-hue-saturation",
+    N_("Hue"),
+    N_("Turns all colors at once, like from blue to green") },
+  { JOB_ACTION, "image-pixel-check", "gimp-tool-align",
+    N_("Check every edge"),
+    N_("Finds lines and gaps you may have missed, and fixes them") },
+  { JOB_ACTION, "dialogs-action-search", "edit-find",
+    N_("Find Anything"),
+    N_("Type what you want to do. All tools and effects can be found here") },
+  { JOB_HEADING, NULL, NULL, N_("Language") },
+  { JOB_LANGUAGE },
+  { JOB_END }
+};
+
+static const StudioTab studio_tabs[] =
+{
+  { "studio-templates",  "gimp-templates",        N_("Templates"), TRUE },
+  { "studio-elements",   "gimp-elements",         N_("Elements") },
+  { "studio-text",       "gimp-tool-text",        N_("Text") },
+  { "studio-uploads",    "gimp-pictures",         N_("Pictures"),  TRUE },
+  { "studio-photo",      "gimp-tool-brightness-contrast",
+    N_("Edit Photo") },
+  { "studio-background", "gimp-background", N_("Background") },
+  { "draw",              "gimp-tool-paintbrush",  N_("Draw") },
+  { "studio-ai",         "gimp-reimagine",        N_("AI") },
+  { "studio-more",       "gimp-more",             N_("More"),      TRUE }
+};
+
 static const Page pages[] =
 {
   { "start",   "go-home",          N_("Start"),
@@ -751,7 +925,27 @@ static const Page pages[] =
     N_("Get it ready for others"), share_jobs },
   { "layers",  "gimp-layers",      N_("Arrange"),
     N_("Move, resize and merge the layers. The list is always on the right."),
-    layer_jobs }
+    layer_jobs },
+
+  { "studio-templates",  NULL, N_("Templates"),  NULL,
+    studio_templates_jobs,  TRUE },
+  { "studio-elements",   NULL, N_("Elements"),   NULL,
+    studio_elements_jobs,   TRUE },
+  { "studio-text",       NULL, N_("Text"),       NULL,
+    studio_text_jobs,       TRUE },
+  { "studio-uploads",    NULL, N_("Pictures"),   NULL,
+    studio_uploads_jobs,    TRUE },
+  { "studio-photo",      NULL, N_("Edit Photo"),
+    N_("Everything can be changed or taken away later."),
+    studio_photo_jobs,      TRUE },
+  { "studio-background", NULL, N_("Background"),
+    N_("A color for the whole page"),
+    studio_background_jobs, TRUE },
+  { "studio-ai",         NULL, N_("AI"),
+    N_("On your computer. Your pictures are not sent anywhere."),
+    studio_ai_jobs,         TRUE },
+  { "studio-more",       NULL, N_("More"),       NULL,
+    studio_more_jobs,       TRUE }
 };
 
 static const PageTip page_tips[] =
@@ -802,6 +996,11 @@ static const guint32 colors[] =
 
 /*  local function prototypes  */
 
+static void   easy_panel_open_page        (EasyPanel   *panel,
+                                           const gchar *page);
+static void   easy_panel_click_selects    (EasyPanel   *panel);
+static void   easy_panel_studio_back      (GtkWidget   *button,
+                                           EasyPanel   *panel);
 static void   easy_panel_cut_out_selected (GimpImage *image,
                                            EasyPanel *panel);
 
@@ -1004,6 +1203,98 @@ easy_panel_choose_text (EasyPanel *panel,
 
 /*  The subject is selected now, or it was cut out before  */
 static void
+easy_panel_trim_layer (EasyPanel *panel,
+                       GimpLayer *layer)
+{
+  gint x, y, width, height;
+
+  if (gimp_layer_get_mask (layer) &&
+      gimp_item_bounds (GIMP_ITEM (gimp_layer_get_mask (layer)),
+                        &x, &y, &width, &height))
+    {
+      gimp_item_resize (GIMP_ITEM (layer), panel->context,
+                        GIMP_FILL_TRANSPARENT, width, height, -x, -y);
+      gimp_layer_set_edit_mask (layer, FALSE);
+    }
+}
+
+/*  Not the photo at the bottom, which is the page then  */
+static void
+easy_panel_trim_picture (EasyPanel *panel,
+                         GimpImage *image)
+{
+  GList *layers = gimp_image_get_selected_layers (image);
+
+  if (layers && ! layers->next && layers->data !=
+      g_list_last (gimp_image_get_layer_iter (image))->data)
+    {
+      easy_panel_trim_layer (panel, layers->data);
+
+      if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
+        gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
+
+      easy_panel_click_selects (panel);
+    }
+}
+
+/*  The subject can be moved then, and the place where it was is filled  */
+static void
+easy_panel_grab (EasyPanel *panel,
+                 GimpImage *image)
+{
+  GimpAction *copy   = easy_find_action (panel->gimp, "layers-via-copy");
+  GimpAction *fill   = easy_find_action (panel->gimp, "edit-remove-object");
+  GList      *layers = gimp_image_get_selected_layers (image);
+  GimpLayer  *photo;
+  GimpLayer  *subject;
+  GimpItem   *selection;
+  GList      *list;
+
+  if (! copy || ! layers || layers->next)
+    return;
+
+  photo     = layers->data;
+  selection = gimp_item_duplicate (GIMP_ITEM (gimp_image_get_mask (image)),
+                                   GIMP_TYPE_CHANNEL);
+  g_object_ref_sink (selection);
+
+  gimp_action_activate (copy);
+
+  layers  = gimp_image_get_selected_layers (image);
+  subject = layers ? layers->data : NULL;
+
+  if (subject && subject != photo)
+    {
+      gimp_item_rename (GIMP_ITEM (subject), _("Subject"), NULL);
+
+      if (fill)
+        {
+          /*  this goes on in the background, and clears the selection  */
+          gimp_channel_select_channel (gimp_image_get_mask (image),
+                                       C_("undo-type", "Grab the Subject"),
+                                       GIMP_CHANNEL (selection), 0, 0,
+                                       GIMP_CHANNEL_OP_REPLACE,
+                                       FALSE, 0.0, 0.0);
+
+          list = g_list_prepend (NULL, photo);
+          gimp_image_set_selected_layers (image, list);
+          g_list_free (list);
+
+          gimp_action_activate (fill);
+        }
+
+      list = g_list_prepend (NULL, subject);
+      gimp_image_set_selected_layers (image, list);
+      g_list_free (list);
+
+      easy_panel_click_selects (panel);
+    }
+
+  g_object_unref (selection);
+  gimp_image_flush (image);
+}
+
+static void
 easy_panel_cut_out_finish (EasyPanel *panel,
                            GimpImage *image)
 {
@@ -1028,6 +1319,10 @@ easy_panel_cut_out_finish (EasyPanel *panel,
 
       if (action)
         gimp_action_activate (action);
+
+      /*  a picture on a page is moved next, by what can be seen of it  */
+      if (panel->studio)
+        easy_panel_trim_picture (panel, image);
 
       gimp_image_undo_group_end (image);
       gimp_image_flush (image);
@@ -1056,7 +1351,6 @@ easy_panel_cut_out_finish (EasyPanel *panel,
         GimpToolInfo *tool = gimp_get_tool_info (panel->gimp, "gimp-move-tool");
 
         GList        *layers;
-        gint          x, y, width, height;
 
         action = easy_find_action (panel->gimp, "layers-mask-from-selection");
         layers = gimp_image_get_selected_layers (image);
@@ -1070,14 +1364,7 @@ easy_panel_cut_out_finish (EasyPanel *panel,
         gimp_action_activate (action);
 
         /*  the frame of the next tool fits to the person, and moves all of it  */
-        if (gimp_layer_get_mask (layer) &&
-            gimp_item_bounds (GIMP_ITEM (gimp_layer_get_mask (layer)),
-                              &x, &y, &width, &height))
-          {
-            gimp_item_resize (GIMP_ITEM (layer), panel->context,
-                              GIMP_FILL_TRANSPARENT, width, height, -x, -y);
-            gimp_layer_set_edit_mask (layer, FALSE);
-          }
+        easy_panel_trim_layer (panel, layer);
 
         if (! gimp_channel_is_empty (gimp_image_get_mask (image)))
           gimp_channel_clear (gimp_image_get_mask (image), NULL, TRUE);
@@ -1102,6 +1389,10 @@ easy_panel_cut_out_finish (EasyPanel *panel,
     case JOB_STICKER:
       gimp_image_make_sticker (image);
       gimp_image_flush (image);
+      return;
+
+    case JOB_GRAB:
+      easy_panel_grab (panel, image);
       return;
 
     default:
@@ -1129,7 +1420,7 @@ easy_panel_cut_out_start (EasyPanel *panel,
 
   gimp_easy_select_photo (image);
 
-  if (job->type != JOB_REMOVE_BACKGROUND ||
+  if ((job->type != JOB_REMOVE_BACKGROUND && job->type != JOB_GRAB) ||
       gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND))
     easy_panel_select_subject_layer (image);
 
@@ -1138,7 +1429,8 @@ easy_panel_cut_out_start (EasyPanel *panel,
   g_set_object (&panel->cut_out_color, color);
 
   if (job->type != JOB_REMOVE_BACKGROUND &&
-      (gimp_image_photo_is_cut_out (image) ||
+      ((job->type != JOB_GRAB &&
+        gimp_image_photo_is_cut_out (image)) ||
        ((job->type == JOB_COLOR_POP || job->type == JOB_FRONT ||
          job->type == JOB_STICKER) &&
         gimp_image_has_subject (image)) ||
@@ -1734,6 +2026,10 @@ easy_panel_card_clicked (GtkWidget *card,
 
   switch (job->type)
     {
+    case JOB_PAGE:
+      easy_panel_open_page (panel, job->name);
+      return;
+
     case JOB_TOOL:
     case JOB_TEXT:
     case JOB_REMOVE_PERSON:
@@ -1957,7 +2253,7 @@ easy_panel_add_card (EasyPanel *panel,
   gboolean   tool = (job->type == JOB_TOOL || job->type == JOB_TEXT ||
                      job->type == JOB_REMOVE_PERSON);
 
-  if (job->name &&
+  if (job->name && job->type != JOB_PAGE &&
       (tool ? ! gimp_get_tool_info (panel->gimp, job->name) :
               ! easy_find_action (panel->gimp, job->name)))
     return NULL;
@@ -1988,7 +2284,7 @@ easy_panel_add_card (EasyPanel *panel,
                               card, "sensitive",
                               G_BINDING_SYNC_CREATE);
     }
-  else if (job->name)
+  else if (job->name && job->type != JOB_PAGE)
     {
       g_object_bind_property (easy_find_action (panel->gimp, job->name),
                               "sensitive",
@@ -2241,13 +2537,36 @@ easy_panel_add_page (EasyPanel  *panel,
   gtk_style_context_add_class (gtk_widget_get_style_context (vbox), "page");
   gtk_container_add (GTK_CONTAINER (scrolled), vbox);
 
+  /*  only in the Studio, where this page is behind another one  */
+  if (! page->studio)
+    {
+      GtkWidget *back = gtk_button_new_with_label (_("‹ Back"));
+
+      gtk_button_set_relief (GTK_BUTTON (back), GTK_RELIEF_NONE);
+      gtk_widget_set_halign (back, GTK_ALIGN_START);
+      gtk_widget_set_focus_on_click (back, FALSE);
+      gtk_style_context_add_class (gtk_widget_get_style_context (back),
+                                   "studio-back");
+      gtk_widget_show_all (back);
+      gtk_widget_hide (back);
+      gtk_widget_set_no_show_all (back, TRUE);
+      g_signal_connect (back, "clicked",
+                        G_CALLBACK (easy_panel_studio_back),
+                        panel);
+      gtk_box_pack_start (GTK_BOX (vbox), back, FALSE, FALSE, 0);
+
+      g_object_set_data (G_OBJECT (back), "page", (gpointer) page->name);
+      panel->backs = g_list_prepend (panel->backs, back);
+    }
+
   label = gtk_label_new (gettext (page->title));
   gtk_label_set_xalign (GTK_LABEL (label), 0.0);
   gtk_style_context_add_class (gtk_widget_get_style_context (label),
                                "page-title");
   gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
 
-  label = gtk_label_new (gettext (page->text));
+  label = gtk_label_new (page->text ? gettext (page->text) : NULL);
+  gtk_widget_set_no_show_all (label, page->text == NULL);
   gtk_label_set_xalign (GTK_LABEL (label), 0.0);
   gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_max_width_chars (GTK_LABEL (label), 32);
@@ -2326,17 +2645,21 @@ easy_panel_add_page (EasyPanel  *panel,
   return scrolled;
 }
 
-static void easy_panel_click_selects (EasyPanel *panel);
+static void easy_panel_studio_image_changed (EasyPanel *panel,
+                                             GimpImage *image);
 
 static void
 easy_panel_tab_toggled (GtkToggleButton *tab,
                         EasyPanel       *panel)
 {
-  const gchar *page = g_object_get_data (G_OBJECT (tab), "page");
+  if (gtk_toggle_button_get_active (tab))
+    easy_panel_open_page (panel, g_object_get_data (G_OBJECT (tab), "page"));
+}
 
-  if (! gtk_toggle_button_get_active (tab))
-    return;
-
+static void
+easy_panel_open_page (EasyPanel   *panel,
+                      const gchar *page)
+{
   /*  what was done with a selection stays, the next tool is for the whole
    *  picture again. Undo brings the selection back.
    */
@@ -2369,7 +2692,8 @@ easy_panel_tab_toggled (GtkToggleButton *tab,
       ! strcmp (page, "faces")    ||
       ! strcmp (page, "effects")  ||
       ! strcmp (page, "retouch")  ||
-      ! strcmp (page, "cut-out"))
+      ! strcmp (page, "cut-out")  ||
+      ! strcmp (page, "studio-photo"))
     gimp_easy_leave_decoration (gimp_context_get_image (panel->context));
 
   gtk_stack_set_visible_child_name (GTK_STACK (panel->stack), page);
@@ -2397,6 +2721,12 @@ easy_panel_show_page (EasyPanel   *panel,
                       const gchar *name)
 {
   GList *list;
+
+  if (panel->studio)
+    {
+      easy_panel_open_page (panel, name);
+      return;
+    }
 
   for (list = panel->tabs; list; list = g_list_next (list))
     if (! strcmp (g_object_get_data (list->data, "page"), name))
@@ -2487,10 +2817,33 @@ easy_panel_set_easy_tools (EasyPanel *panel,
 /*  In Easy Mode a click chooses what was clicked, until something else is
  *  picked on a page
  */
+static gboolean
+easy_panel_click_selects_idle (gpointer data)
+{
+  EasyPanel *panel = data;
+
+  if (panel->gimp->busy)
+    return G_SOURCE_CONTINUE;
+
+  panel->select_id = 0;
+  easy_panel_click_selects (panel);
+
+  return G_SOURCE_REMOVE;
+}
+
 static void
 easy_panel_click_selects (EasyPanel *panel)
 {
   GimpToolInfo *move = gimp_get_tool_info (panel->gimp, "gimp-move-tool");
+
+  /*  no tool can be chosen while a file is opened  */
+  if (panel->gimp->busy)
+    {
+      if (! panel->select_id)
+        panel->select_id = g_timeout_add (50, easy_panel_click_selects_idle,
+                                          panel);
+      return;
+    }
 
   if (move && gimp_context_get_image (panel->context))
     {
@@ -2518,6 +2871,167 @@ easy_panel_unmap (GtkWidget *box,
 }
 
 /*  Without a picture one can only open one, or begin a design  */
+/*  the Studio  */
+
+static void
+easy_panel_studio_sync (EasyPanel *panel)
+{
+  GList *list;
+
+  panel->updating = TRUE;
+
+  for (list = panel->studio_tabs; list; list = g_list_next (list))
+    {
+      const StudioTab *tab = g_object_get_data (list->data, "tab");
+
+      gtk_toggle_button_set_active (list->data,
+                                    ! panel->studio_closed &&
+                                    ! g_strcmp0 (tab->page, panel->studio_page));
+    }
+
+  panel->updating = FALSE;
+
+  gtk_widget_set_visible (panel->stack,
+                          ! panel->studio || ! panel->studio_closed);
+  gtk_image_set_from_icon_name (GTK_IMAGE (panel->collapse_icon),
+                                panel->studio_closed ? "pan-end-symbolic" :
+                                                       "pan-start-symbolic",
+                                GTK_ICON_SIZE_MENU);
+  gtk_widget_set_tooltip_text (panel->collapse,
+                               panel->studio_closed ? _("Show the panel") :
+                                                      _("Hide the panel"));
+}
+
+static void
+easy_panel_studio_open_tab (EasyPanel   *panel,
+                            const gchar *page)
+{
+  gint i;
+
+  for (i = 0; i < G_N_ELEMENTS (studio_tabs); i++)
+    if (! strcmp (studio_tabs[i].page, page))
+      panel->studio_page = studio_tabs[i].page;
+
+  panel->studio_closed = FALSE;
+  easy_panel_open_page (panel, page);
+  easy_panel_studio_sync (panel);
+}
+
+/*  A click on the tab that is open closes the panel  */
+static void
+easy_panel_studio_tab_toggled (GtkToggleButton *button,
+                               EasyPanel       *panel)
+{
+  const StudioTab *tab = g_object_get_data (G_OBJECT (button), "tab");
+
+  if (panel->updating)
+    return;
+
+  if (! panel->studio_closed && ! g_strcmp0 (panel->studio_page, tab->page) &&
+      ! g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (panel->stack)),
+                   tab->page))
+    {
+      panel->studio_closed = TRUE;
+      easy_panel_click_selects (panel);
+      easy_panel_studio_sync (panel);
+    }
+  else
+    {
+      easy_panel_studio_open_tab (panel, tab->page);
+    }
+}
+
+static void
+easy_panel_studio_back (GtkWidget *button,
+                        EasyPanel *panel)
+{
+  easy_panel_studio_open_tab (panel, panel->studio_page);
+}
+
+static void
+easy_panel_studio_collapse (GtkWidget *button,
+                            EasyPanel *panel)
+{
+  panel->studio_closed = ! panel->studio_closed;
+  easy_panel_studio_sync (panel);
+}
+
+/*  Someone who opens a photo wants to edit it, not to choose a template  */
+static void
+easy_panel_studio_image_changed (EasyPanel *panel,
+                                 GimpImage *image)
+{
+  GList *list;
+
+  for (list = panel->studio_tabs; list; list = g_list_next (list))
+    {
+      const StudioTab *tab = g_object_get_data (list->data, "tab");
+
+      gtk_widget_set_sensitive (list->data, tab->always || image != NULL);
+    }
+
+  if (! image)
+    {
+      easy_panel_studio_open_tab (panel, "studio-templates");
+    }
+  else if (! g_object_get_data (G_OBJECT (image), "gimp-studio-seen"))
+    {
+      g_object_set_data (G_OBJECT (image), "gimp-studio-seen",
+                         GINT_TO_POINTER (TRUE));
+
+      if (gimp_image_get_n_layers (image) == 1 &&
+          ! gimp_studio_get_plain_page (image, NULL))
+        easy_panel_studio_open_tab (panel, "studio-photo");
+      else if (gimp_image_get_n_layers (image) == 1 &&
+               ! g_strcmp0 (panel->studio_page, "studio-photo"))
+        easy_panel_studio_open_tab (panel, "studio-templates");
+    }
+}
+
+/*  Made when it is needed: who never goes there does not wait for it  */
+static void
+easy_panel_build_studio (EasyPanel *panel)
+{
+  gint i;
+
+  if (panel->studio_tabs)
+    return;
+
+  for (i = 0; i < G_N_ELEMENTS (pages); i++)
+    if (pages[i].studio)
+      gtk_stack_add_named (GTK_STACK (panel->stack),
+                           easy_panel_add_page (panel, &pages[i]),
+                           pages[i].name);
+
+  for (i = 0; i < G_N_ELEMENTS (studio_tabs); i++)
+    {
+      GtkWidget *tab = gtk_toggle_button_new ();
+      GtkWidget *vbox;
+
+      gtk_button_set_relief (GTK_BUTTON (tab), GTK_RELIEF_NONE);
+      gtk_widget_set_focus_on_click (tab, FALSE);
+
+      vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+      gtk_container_add (GTK_CONTAINER (tab), vbox);
+      gtk_box_pack_start (GTK_BOX (vbox),
+                          gtk_image_new_from_icon_name (studio_tabs[i].icon,
+                                                        GTK_ICON_SIZE_LARGE_TOOLBAR),
+                          FALSE, FALSE, 0);
+      gtk_box_pack_start (GTK_BOX (vbox),
+                          gtk_label_new (gettext (studio_tabs[i].title)),
+                          FALSE, FALSE, 0);
+
+      g_object_set_data (G_OBJECT (tab), "tab", (gpointer) &studio_tabs[i]);
+      g_signal_connect (tab, "toggled",
+                        G_CALLBACK (easy_panel_studio_tab_toggled),
+                        panel);
+      gtk_box_pack_start (GTK_BOX (panel->studio_rail), tab, FALSE, FALSE, 0);
+      gtk_widget_show_all (tab);
+
+      panel->studio_tabs = g_list_append (panel->studio_tabs, tab);
+    }
+}
+
 static void
 easy_panel_image_changed (GimpContext *context,
                           GimpImage   *image,
@@ -2528,7 +3042,8 @@ easy_panel_image_changed (GimpContext *context,
 
   page = gtk_stack_get_visible_child_name (GTK_STACK (panel->stack));
 
-  if (gtk_widget_get_mapped (panel->box))
+  /*  the Studio still shows its start page then, and is there right after  */
+  if (gtk_widget_get_mapped (panel->box) || panel->studio)
     {
       easy_panel_set_live (panel, image);
       easy_panel_click_selects (panel);
@@ -2545,6 +3060,12 @@ easy_panel_image_changed (GimpContext *context,
   /*  the action itself also works without an image  */
   if (panel->second)
     gtk_widget_set_sensitive (panel->second, image != NULL);
+
+  if (panel->studio)
+    {
+      easy_panel_studio_image_changed (panel, image);
+      return;
+    }
 
   if (! image)
     easy_panel_show_page (panel, "start");
@@ -2603,6 +3124,7 @@ easy_panel_destroy (GtkWidget *box,
   easy_panel_set_easy_tools (panel, FALSE);
   easy_panel_cut_out_stop (panel);
   g_clear_handle_id (&panel->move_id, g_source_remove);
+  g_clear_handle_id (&panel->select_id, g_source_remove);
   easy_panel_set_live (panel, NULL);
   easy_panel_set_quiet (panel, NULL);
   g_signal_handlers_disconnect_by_data (panel->context, panel);
@@ -2612,6 +3134,8 @@ static void
 easy_panel_free (EasyPanel *panel)
 {
   g_list_free (panel->tabs);
+  g_list_free (panel->studio_tabs);
+  g_list_free (panel->backs);
   g_list_free (panel->cards);
   g_object_unref (panel->context);
   g_free (panel);
@@ -2626,6 +3150,7 @@ gimp_easy_panel_new (GimpContext *context)
   EasyPanel *panel;
   GtkWidget *scrolled;
   GtkWidget *rail;
+  GtkWidget *both;
   GtkWidget *first = NULL;
   gint       i;
 
@@ -2645,11 +3170,21 @@ gimp_easy_panel_new (GimpContext *context)
   gtk_style_context_add_class (gtk_widget_get_style_context (rail), "rail");
   gtk_widget_show (rail);
 
+  panel->rail        = rail;
+  panel->studio_rail = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_style_context_add_class (gtk_widget_get_style_context (panel->studio_rail),
+                               "studio-rail");
+  gtk_widget_set_no_show_all (panel->studio_rail, TRUE);
+
+  both = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_box_pack_start (GTK_BOX (both), rail, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (both), panel->studio_rail, FALSE, FALSE, 0);
+
   /*  the screens of small laptops are too low for all of them  */
   scrolled = gtk_scrolled_window_new (NULL, NULL);
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-  gtk_container_add (GTK_CONTAINER (scrolled), rail);
+  gtk_container_add (GTK_CONTAINER (scrolled), both);
   gtk_box_pack_start (GTK_BOX (panel->box), scrolled, FALSE, FALSE, 0);
   gtk_widget_show_all (scrolled);
 
@@ -2661,12 +3196,28 @@ gimp_easy_panel_new (GimpContext *context)
   gtk_box_pack_start (GTK_BOX (panel->box), panel->stack, FALSE, FALSE, 0);
   gtk_widget_show (panel->stack);
 
+  panel->collapse = gtk_button_new ();
+  gtk_widget_set_focus_on_click (panel->collapse, FALSE);
+  gtk_widget_set_valign (panel->collapse, GTK_ALIGN_CENTER);
+  gtk_style_context_add_class (gtk_widget_get_style_context (panel->collapse),
+                               "studio-collapse");
+  panel->collapse_icon = gtk_image_new ();
+  gtk_container_add (GTK_CONTAINER (panel->collapse), panel->collapse_icon);
+  gtk_widget_show (panel->collapse_icon);
+  g_signal_connect (panel->collapse, "clicked",
+                    G_CALLBACK (easy_panel_studio_collapse),
+                    panel);
+  gtk_box_pack_start (GTK_BOX (panel->box), panel->collapse, FALSE, FALSE, 0);
+
   for (i = 0; i < G_N_ELEMENTS (pages); i++)
     {
       GtkWidget *tab;
       GtkWidget *vbox;
       GtkWidget *icon;
       GtkWidget *label;
+
+      if (pages[i].studio)
+        continue;
 
       gtk_stack_add_named (GTK_STACK (panel->stack),
                            easy_panel_add_page (panel, &pages[i]),
@@ -2726,6 +3277,119 @@ gimp_easy_panel_new (GimpContext *context)
   easy_panel_update_cards (panel);
 
   return panel->box;
+}
+
+/**
+ * gimp_easy_panel_set_studio:
+ * @easy_panel: the panel
+ * @studio:     whether it is the one of the Studio
+ *
+ * The same pages and jobs, with other tabs in front of them.
+ **/
+void
+gimp_easy_panel_set_studio (GtkWidget *easy_panel,
+                            gboolean   studio)
+{
+  EasyPanel *panel;
+  GList     *list;
+
+  panel = g_object_get_data (G_OBJECT (easy_panel), "gimp-easy-panel");
+
+  g_return_if_fail (panel != NULL);
+
+  if (studio == panel->studio)
+    return;
+
+  if (studio)
+    easy_panel_build_studio (panel);
+
+  panel->studio = studio;
+
+  gtk_widget_set_visible (panel->rail,        ! studio);
+  gtk_widget_set_visible (panel->studio_rail, studio);
+  gtk_widget_set_visible (panel->collapse,    studio);
+
+  /*  "Draw" is a tab there as well, all others are behind one  */
+  for (list = panel->backs; list; list = g_list_next (list))
+    gtk_widget_set_visible (list->data,
+                            studio &&
+                            strcmp (g_object_get_data (list->data, "page"),
+                                    "draw"));
+
+  if (studio)
+    {
+      GimpImage *image = gimp_context_get_image (panel->context);
+
+      if (! panel->studio_page)
+        panel->studio_page = studio_tabs[0].page;
+
+      easy_panel_studio_open_tab (panel, panel->studio_page);
+      easy_panel_studio_image_changed (panel, image);
+    }
+  else
+    {
+      easy_panel_studio_sync (panel);
+
+      /*  the tab that was open there before  */
+      for (list = panel->tabs; list; list = g_list_next (list))
+        if (gtk_toggle_button_get_active (list->data))
+          easy_panel_open_page (panel, g_object_get_data (list->data, "page"));
+    }
+}
+
+/*  From the bar above the picture  */
+void
+gimp_easy_panel_open (GtkWidget   *easy_panel,
+                      const gchar *page)
+{
+  EasyPanel *panel;
+
+  panel = g_object_get_data (G_OBJECT (easy_panel), "gimp-easy-panel");
+
+  g_return_if_fail (panel != NULL);
+  g_return_if_fail (page != NULL);
+
+  if (panel->studio)
+    {
+      const gchar *tab = page;
+
+      if (! strcmp (page, "size")    || ! strcmp (page, "effects") ||
+          ! strcmp (page, "cut-out") || ! strcmp (page, "adjust"))
+        tab = "studio-photo";
+
+      easy_panel_studio_open_tab (panel, tab);
+    }
+
+  if (! panel->studio || g_strcmp0 (panel->studio_page, page))
+    easy_panel_show_page (panel, page);
+}
+
+/*  The same as its card, which may not have been seen yet  */
+void
+gimp_easy_panel_remove_background (GtkWidget *easy_panel)
+{
+  EasyPanel *panel;
+
+  panel = g_object_get_data (G_OBJECT (easy_panel), "gimp-easy-panel");
+
+  g_return_if_fail (panel != NULL);
+
+  easy_panel_cut_out_stop (panel);
+  easy_panel_cut_out_start (panel, &cut_out_jobs[0], NULL, NULL);
+}
+
+
+void
+gimp_easy_panel_grab_subject (GtkWidget *easy_panel)
+{
+  EasyPanel *panel;
+
+  panel = g_object_get_data (G_OBJECT (easy_panel), "gimp-easy-panel");
+
+  g_return_if_fail (panel != NULL);
+
+  easy_panel_cut_out_stop (panel);
+  easy_panel_cut_out_start (panel, &grab_job, NULL, NULL);
 }
 
 

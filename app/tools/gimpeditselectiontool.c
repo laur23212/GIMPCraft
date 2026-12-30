@@ -33,6 +33,8 @@
 
 #include "tools-types.h"
 
+#include "config/gimpguiconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimp-utils.h"
 #include "core/gimpboundary.h"
@@ -49,6 +51,7 @@
 
 #include "widgets/gimpwidgets-utils.h"
 
+#include "display/gimpcanvasitem.h"
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
 #include "display/gimpdisplayshell-appearance.h"
@@ -201,6 +204,13 @@ gimp_edit_selection_tool_finalize (GObject *object)
   g_clear_pointer (&edit_select->delayed_items, g_list_free);
 
   G_OBJECT_CLASS (parent_class)->finalize (object);
+}
+
+static gboolean
+is_studio (GimpDisplay *display)
+{
+  return (gimp_gui_config_get_layout (GIMP_GUI_CONFIG (display->gimp->config)) ==
+          GIMP_LAYOUT_STUDIO);
 }
 
 void
@@ -387,6 +397,11 @@ gimp_edit_selection_tool_start (GimpTool          *parent_tool,
 
   g_list_free (selected_items);
 
+  /*  only the frame that moves, not also the one where it was  */
+  if (is_studio (display) && GIMP_IS_DRAW_TOOL (parent_tool) &&
+      gimp_draw_tool_is_active (GIMP_DRAW_TOOL (parent_tool)))
+    gimp_draw_tool_stop (GIMP_DRAW_TOOL (parent_tool));
+
   tool_manager_push_tool (display->gimp, tool);
 
   gimp_tool_control_activate (tool->control);
@@ -475,6 +490,10 @@ gimp_edit_selection_tool_button_release (GimpTool              *tool,
 
   gimp_display_shell_set_show_selection (shell,
                                          edit_select->saved_show_selection);
+
+  /*  and its handles are back at once  */
+  if (is_studio (display))
+    tool_manager_oper_update_active (display->gimp, coords, 0, TRUE, display);
 }
 
 static void
@@ -747,6 +766,42 @@ gimp_edit_selection_tool_draw (GimpDrawTool *draw_tool)
           g_list_free (translate_items);
 
           gimp_draw_tool_add_rectangle (draw_tool, FALSE, x, y, w, h);
+
+          /*  lines over the whole page, so that it is clear what fits  */
+          if (is_studio (display))
+            {
+              gint gx = G_MININT;
+              gint gy = G_MININT;
+
+              if (snapped_side_horizontal == GIMP_ALIGN_LEFT)
+                gx = x;
+              else if (snapped_side_horizontal == GIMP_ALIGN_RIGHT)
+                gx = x + w;
+              else if (snapped_side_horizontal == GIMP_ALIGN_VCENTER)
+                gx = x + w / 2;
+
+              if (snapped_side_vertical == GIMP_ALIGN_TOP)
+                gy = y;
+              else if (snapped_side_vertical == GIMP_ALIGN_BOTTOM)
+                gy = y + h;
+              else if (snapped_side_vertical == GIMP_ALIGN_HCENTER)
+                gy = y + h / 2;
+
+              /*  highlighted, these are pink and red  */
+              if (gx != G_MININT)
+                gimp_canvas_item_set_highlight (
+                  gimp_draw_tool_add_guide (draw_tool, GIMP_ORIENTATION_VERTICAL,
+                                            gx, GIMP_GUIDE_STYLE_SPLIT_VIEW),
+                  TRUE);
+              if (gy != G_MININT)
+                gimp_canvas_item_set_highlight (
+                  gimp_draw_tool_add_guide (draw_tool, GIMP_ORIENTATION_HORIZONTAL,
+                                            gy, GIMP_GUIDE_STYLE_SPLIT_VIEW),
+                  TRUE);
+
+              snapped_side_horizontal = GIMP_ARRANGE_HFILL;
+              snapped_side_vertical   = GIMP_ARRANGE_HFILL;
+            }
 
           if (snapped_side_horizontal != GIMP_ARRANGE_HFILL)
             {

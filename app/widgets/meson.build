@@ -92,6 +92,7 @@ libappwidgets_sources = [
   'gimpdataeditor.c',
   'gimpdatafactoryview.c',
   'gimpdesignname.c',
+  'gimpdesigns.c',
   'gimpdeviceeditor.c',
   'gimpdeviceinfo-coords.c',
   'gimpdeviceinfo.c',

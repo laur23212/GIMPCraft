@@ -23,6 +23,7 @@
 #include "display-types.h"
 
 #include "config/gimpdisplayoptions.h"
+#include "config/gimpguiconfig.h"
 
 #include "core/gimpimage.h"
 
@@ -48,6 +49,7 @@
 
 /*  local function prototypes  */
 
+static gboolean             appearance_is_studio    (GimpDisplayShell *shell);
 static GimpDisplayOptions * appearance_get_options (GimpDisplayShell *shell);
 
 
@@ -81,6 +83,9 @@ gimp_display_shell_appearance_update (GimpDisplayShell *shell)
                                               options->show_rulers);
   gimp_display_shell_set_show_scrollbars     (shell,
                                               options->show_scrollbars);
+  gimp_statusbar_set_studio                  (GIMP_STATUSBAR (shell->statusbar),
+                                              gimp_gui_config_get_layout (GIMP_GUI_CONFIG (shell->display->config)) ==
+                                              GIMP_LAYOUT_STUDIO);
   gimp_display_shell_set_show_selection      (shell,
                                               options->show_selection);
   gimp_display_shell_set_show_layer          (shell,
@@ -441,7 +446,8 @@ gimp_display_shell_get_snap_to_canvas (GimpDisplayShell *shell)
 {
   g_return_val_if_fail (GIMP_IS_DISPLAY_SHELL (shell), FALSE);
 
-  return appearance_get_options (shell)->snap_to_canvas;
+  return (appearance_get_options (shell)->snap_to_canvas ||
+          appearance_is_studio (shell));
 }
 
 void
@@ -483,7 +489,8 @@ gimp_display_shell_get_snap_to_bbox (GimpDisplayShell *shell)
 {
   g_return_val_if_fail (GIMP_IS_DISPLAY_SHELL (shell), FALSE);
 
-  return appearance_get_options (shell)->snap_to_bbox;
+  return (appearance_get_options (shell)->snap_to_bbox ||
+          appearance_is_studio (shell));
 }
 
 void
@@ -504,7 +511,8 @@ gimp_display_shell_get_snap_to_equidistance (GimpDisplayShell *shell)
 {
   g_return_val_if_fail (GIMP_IS_DISPLAY_SHELL (shell), FALSE);
 
-  return appearance_get_options (shell)->snap_to_equidistance;
+  return (appearance_get_options (shell)->snap_to_equidistance ||
+          appearance_is_studio (shell));
 }
 
 void
@@ -634,4 +642,14 @@ appearance_get_options (GimpDisplayShell *shell)
     }
 
   return shell->no_image_options;
+}
+
+/*  What is dragged there finds the middle and its neighbors by itself. The
+ *  settings of the other layouts stay as they are.
+ */
+static gboolean
+appearance_is_studio (GimpDisplayShell *shell)
+{
+  return gimp_gui_config_get_layout (GIMP_GUI_CONFIG (shell->display->config)) ==
+         GIMP_LAYOUT_STUDIO;
 }

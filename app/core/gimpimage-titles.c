@@ -58,6 +58,8 @@
 #include "gimpimage-undo.h"
 #include "gimpimage-undo-push.h"
 #include "gimplayer.h"
+#include "gimppickable.h"
+#include "gimpprojection.h"
 #include "gimplist.h"
 
 #include "gimp-intl.h"
@@ -659,6 +661,133 @@ gimp_image_add_title (GimpImage   *image,
 
       gimp_image_add_layer (image, layer, NULL, index, TRUE);
       add_filter (layer, style, name);
+    }
+
+  gimp_image_undo_group_end (image);
+
+  return layer;
+}
+
+/*  Whether the picture is dark there  */
+static gboolean
+is_dark_at (GimpImage *image,
+            gint       x,
+            gint       y,
+            gint       width,
+            gint       height)
+{
+  GimpPickable *pickable = GIMP_PICKABLE (gimp_image_get_projection (image));
+  gdouble       pixel[4];
+
+  gimp_pickable_flush (pickable);
+  gimp_pickable_get_pixel_average (pickable,
+                                   GEGL_RECTANGLE (x, y, width, height),
+                                   babl_format ("R'G'B'A double"), pixel);
+
+  return (pixel[3] > 0.5 &&
+          0.3 * pixel[0] + 0.59 * pixel[1] + 0.11 * pixel[2] < 0.5);
+}
+
+GimpLayer *
+gimp_image_add_plain_text (GimpImage     *image,
+                           GimpContext   *context,
+                           GimpPlainText  kind,
+                           const gchar   *string)
+{
+  static const struct
+  {
+    const gchar *font;
+    gdouble      size;     /*  part of the mean of both sides  */
+    gdouble      place;    /*  part of the height              */
+  }
+  kinds[] =
+  {
+    { "Montserrat Bold",   0.085, 0.42 },
+    { "Montserrat Medium", 0.045, 0.55 },
+    { "Montserrat Medium", 0.026, 0.63 }
+  };
+
+  GimpText  *text;
+  GimpLayer *layer;
+  GeglColor *color;
+  GList     *list;
+  gint       width;
+  gint       height;
+  gint       box_width;
+  gint       box_height;
+  gint       x, y;
+  gint       index;
+  gdouble    size;
+  gboolean   taken = TRUE;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+  g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
+  g_return_val_if_fail (kind < G_N_ELEMENTS (kinds), NULL);
+
+  width      = gimp_image_get_width  (image);
+  height     = gimp_image_get_height (image);
+  size       = kinds[kind].size * sqrt ((gdouble) width * height);
+  size       = CLAMP (RINT (MIN (size, width * 0.12)), 6.0, 8192.0);
+  box_width  = MAX (1, RINT (width * 0.8));
+  box_height = MAX (1, RINT (size * 1.4));
+  x          = (width - box_width) / 2;
+  y          = RINT (kinds[kind].place * height);
+
+  /*  below the others, until the page ends  */
+  while (taken && y + 2 * box_height < height)
+    {
+      taken = FALSE;
+
+      for (list = gimp_image_get_layer_iter (image); list; list = list->next)
+        if (gimp_item_is_text_layer (list->data)                 &&
+            gimp_item_get_visible (list->data)                   &&
+            gimp_item_get_offset_y (list->data) < y + box_height &&
+            gimp_item_get_offset_y (list->data) +
+            gimp_item_get_height (list->data) > y)
+          {
+            taken = TRUE;
+            y     = (gimp_item_get_offset_y (list->data) +
+                     gimp_item_get_height (list->data) + 1);
+          }
+    }
+
+  y = CLAMP (y, 0, MAX (0, height - box_height));
+
+  color = gegl_color_new ("white");
+
+  if (! is_dark_at (image, x, y, box_width, MIN (box_height, height - y)))
+    {
+      static const guchar ink[3] = { 0x1a, 0x1b, 0x26 };
+
+      gegl_color_set_pixel (color, babl_format ("R'G'B' u8"), ink);
+    }
+
+  text = g_object_new (GIMP_TYPE_TEXT,
+                       "text",           string,
+                       "font",           get_font (context, kinds[kind].font),
+                       "font-size",      size,
+                       "font-size-unit", gimp_unit_pixel (),
+                       "color",          color,
+                       "justify",        GIMP_TEXT_JUSTIFY_CENTER,
+                       "box-mode",       GIMP_TEXT_BOX_FIXED,
+                       "box-unit",       gimp_unit_pixel (),
+                       "box-width",      (gdouble) box_width,
+                       "box-height",     (gdouble) box_height,
+                       NULL);
+  g_object_unref (color);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_TEXT,
+                               C_("undo-type", "Add Text"));
+  gimp_image_make_rgb (image);
+
+  layer = gimp_text_layer_new (image, text);
+  g_object_unref (text);
+
+  if (layer)
+    {
+      gimp_item_set_offset (GIMP_ITEM (layer), x, y);
+      index = gimp_image_get_index_above_effects (image);
+      gimp_image_add_layer (image, layer, NULL, MAX (index, 0), TRUE);
     }
 
   gimp_image_undo_group_end (image);

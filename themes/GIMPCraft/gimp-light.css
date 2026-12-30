@@ -23,6 +23,8 @@
 @define-color tool-active-fg-color   rgb(240,240,240);
 @define-color field-bg-color         rgb(244,244,244);
 @define-color accent-color           rgb(20,115,230);
+@define-color header-start-color     rgb(20,150,190);
+@define-color header-end-color       rgb(20,95,210);
 
 @import url("../Default/common-light.css");
 @import url("common.css");

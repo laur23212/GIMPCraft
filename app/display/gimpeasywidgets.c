@@ -226,6 +226,7 @@ easy_color_draw (GtkWidget *area,
   gdouble w    = gtk_widget_get_allocated_width (area);
   gdouble h    = gtk_widget_get_allocated_height (area);
   gdouble size = MIN (w, h);
+  GdkRGBA text;
 
   cairo_arc (cr, w / 2.0, h / 2.0, size / 2.0 - 1.0, 0.0, 2.0 * G_PI);
   cairo_set_source_rgb (cr,
@@ -233,7 +234,14 @@ easy_color_draw (GtkWidget *area,
                         ((rgb >>  8) & 0xff) / 255.0,
                         (rgb         & 0xff) / 255.0);
   cairo_fill_preserve (cr);
-  cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 0.35);
+
+  /*  white would not be seen on a white panel  */
+  gtk_style_context_get_color (gtk_widget_get_style_context (area),
+                               gtk_widget_get_state_flags (area), &text);
+  if (text.red + text.green + text.blue < 1.5)
+    cairo_set_source_rgba (cr, 0.0, 0.0, 0.0, 0.25);
+  else
+    cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 0.35);
   cairo_set_line_width (cr, 1.0);
   cairo_stroke (cr);
 

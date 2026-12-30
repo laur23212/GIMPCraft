@@ -43,6 +43,7 @@
 #include "core/gimpdrawablefilter.h"
 #include "core/gimpdrawablefiltermask.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-match-light.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpimage-undo-push.h"
 #include "core/gimpitem.h"
@@ -834,6 +835,39 @@ add_style (GimpImage *image,
   gimp_drawable_filter_layer_mask_freeze (filter);
 
   g_object_unref (filter);
+}
+
+/*  Again after it was moved: what is behind it now counts  */
+void
+layers_match_light_cmd_callback (GimpAction *action,
+                                 GVariant   *value,
+                                 gpointer    data)
+{
+  GimpImage *image;
+  GList     *layers;
+  GList     *list;
+  gboolean   matched = FALSE;
+  return_if_no_layers (image, layers, data);
+
+  layers = g_list_copy (layers);
+
+  gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_MISC,
+                               C_("undo-type", "Match Light"));
+
+  for (list = layers; list; list = g_list_next (list))
+    if (gimp_layer_match_light (list->data, -1.0))
+      matched = TRUE;
+
+  gimp_image_undo_group_end (image);
+  g_list_free (layers);
+
+  if (matched)
+    gimp_image_flush (image);
+  else
+    gimp_message_literal (image->gimp, G_OBJECT (action_data_get_widget (data)),
+                          GIMP_MESSAGE_INFO,
+                          _("There is nothing behind it yet. Put it on a page or "
+                            "on another photo first."));
 }
 
 gboolean

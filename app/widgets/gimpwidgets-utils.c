@@ -2789,20 +2789,22 @@ gimp_window_set_transient_cb (GtkWidget   *window,
 gboolean
 gimp_gui_is_dark (Gimp *gimp)
 {
-  GimpGuiConfig *config;
+  GimpGuiConfig   *config;
+  GimpThemeScheme  scheme;
 
   g_return_val_if_fail (GIMP_IS_GIMP (gimp), FALSE);
 
   config = GIMP_GUI_CONFIG (gimp->config);
+  gimp_gui_config_get_theme (config, &scheme);
 
-  if (config->theme_scheme == GIMP_THEME_SYSTEM)
+  if (scheme == GIMP_THEME_SYSTEM)
 #ifdef G_OS_WIN32
     return gimp_is_win32_system_theme_dark ();
 #elif defined(PLATFORM_OSX)
     return themes_macos_is_dark_mode_active ();
 #endif
 
-  return config->theme_scheme != GIMP_THEME_LIGHT;
+  return scheme != GIMP_THEME_LIGHT;
 }
 #endif
 

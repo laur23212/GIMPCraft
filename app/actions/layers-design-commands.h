@@ -64,5 +64,9 @@ void       layers_style_clear_cmd_callback  (GimpAction *action,
                                              GVariant   *value,
                                              gpointer    data);
 
+void       layers_match_light_cmd_callback  (GimpAction *action,
+                                             GVariant   *value,
+                                             gpointer    data);
+
 gboolean   layers_has_style                 (GimpLayer  *layer);
 gboolean   layers_style_is_copied           (void);

@@ -157,6 +157,13 @@ static const GimpToggleActionEntry windows_toggle_actions[] =
     FALSE,
     GIMP_HELP_WINDOWS_EASY_LAYOUT },
 
+  { "windows-studio-layout", NULL,
+    NC_("windows-action", "St_udio"), NULL, { NULL },
+    NC_("windows-action", "A layout for designs, with templates, text and pictures on a page. Your picture stays open."),
+    windows_studio_layout_cmd_callback,
+    FALSE,
+    GIMP_HELP_WINDOWS_STUDIO_LAYOUT },
+
   { "windows-use-single-window-mode", NULL,
     NC_("windows-action", "Single-Window _Mode"), NULL, { NULL },
     NC_("windows-action", "When enabled, GIMP is in a single-window mode."),
@@ -267,6 +274,9 @@ windows_actions_setup (GimpActionGroup *group)
   g_signal_connect_object (group->gimp->config, "notify::easy-layout",
                            G_CALLBACK (windows_actions_easy_layout_notify),
                            group, 0);
+  g_signal_connect_object (group->gimp->config, "notify::studio-layout",
+                           G_CALLBACK (windows_actions_easy_layout_notify),
+                           group, 0);
 }
 
 void
@@ -283,7 +293,8 @@ windows_actions_update (GimpActionGroup *group,
   SET_ACTIVE ("windows-hide-docks", config->hide_docks);
   SET_ACTIVE ("windows-show-tabs", config->show_tabs);
   SET_ACTIVE ("windows-show-tool-options-bar", config->tool_options_bar);
-  SET_ACTIVE ("windows-easy-layout", config->easy_layout);
+  SET_ACTIVE ("windows-easy-layout",   gimp_gui_config_get_layout (config) == GIMP_LAYOUT_EASY);
+  SET_ACTIVE ("windows-studio-layout", gimp_gui_config_get_layout (config) == GIMP_LAYOUT_STUDIO);
 
   switch (config->tabs_position)
     {

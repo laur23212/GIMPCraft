@@ -45,6 +45,7 @@
 
 #include "plug-in/gimppluginmanager-file.h"
 
+#include "widgets/gimpdesigns.h"
 #include "widgets/gimphelp-ids.h"
 #include "widgets/gimpwidgets-utils.h"
 
@@ -67,85 +68,6 @@
 enum
 {
   RESPONSE_DELETE = 1
-};
-
-/*  What someone wants to do with it, not how large the page is  */
-typedef enum
-{
-  PURPOSE_ALL,
-  PURPOSE_CELEBRATE,
-  PURPOSE_PHOTOS,
-  PURPOSE_SELL,
-  PURPOSE_EVENT,
-  PURPOSE_SOCIAL,
-  PURPOSE_OWN
-} Purpose;
-
-static const gchar * const purposes[] =
-{
-  N_("All"),
-  N_("Celebrate and thank"),
-  N_("Show my photos"),
-  N_("Sell and shop"),
-  N_("Announce an event"),
-  N_("Social media"),
-  N_("My templates")
-};
-
-typedef struct
-{
-  const gchar *path;      /*  without the extension  */
-  const gchar *name;
-  const gchar *format;
-  Purpose      purpose;
-} Design;
-
-/*  in the order in which they are shown  */
-static const Design designs[] =
-{
-  { "card/birthday-invitation", N_("Birthday invitation"), N_("A5 card"), PURPOSE_CELEBRATE },
-  { "card/wedding-invitation", N_("Wedding invitation"), N_("A5 card"), PURPOSE_CELEBRATE },
-  { "card/save-the-date", N_("Save the date"), N_("A5 card"), PURPOSE_CELEBRATE },
-  { "card/wedding-thank-you", N_("Wedding thank you"), N_("A6 card"), PURPOSE_CELEBRATE },
-  { "card/wedding-menu", N_("Wedding menu"), N_("Tall card"), PURPOSE_CELEBRATE },
-  { "collage/love-story", N_("Love story"), N_("Photos and a title"), PURPOSE_CELEBRATE },
-  { "card/thank-you", N_("Thank you"), N_("A6 card"), PURPOSE_CELEBRATE },
-  { "card/christmas-card", N_("Christmas card"), N_("A5 card"), PURPOSE_CELEBRATE },
-  { "collage/two-photos", N_("Two photos"), N_("Square"), PURPOSE_PHOTOS },
-  { "collage/four-photos", N_("Four photos"), N_("Square"), PURPOSE_PHOTOS },
-  { "collage/six-photos", N_("Six photos"), N_("Wide"), PURPOSE_PHOTOS },
-  { "collage/before-and-after", N_("Before and after"), N_("Square"), PURPOSE_PHOTOS },
-  { "collage/photo-wall", N_("Photo wall"), N_("Wide"), PURPOSE_PHOTOS },
-  { "business/for-sale", N_("For sale"), N_("A4 page"), PURPOSE_SELL },
-  { "business/price-list", N_("Price list"), N_("A4 page"), PURPOSE_SELL },
-  { "business/business-card", N_("Business card"), N_("Small card"), PURPOSE_SELL },
-  { "instagram-post/summer-sale", N_("Summer sale"), N_("Instagram post"), PURPOSE_SELL },
-  { "instagram-post/new-product", N_("New product"), N_("Instagram post"), PURPOSE_SELL },
-  { "sign/wifi-cafe", N_("Wifi cafe"), N_("Sign"), PURPOSE_SELL },
-  { "sign/wifi-classic", N_("Wifi classic"), N_("Sign"), PURPOSE_SELL },
-  { "sign/wifi-night", N_("Wifi night"), N_("Sign"), PURPOSE_SELL },
-  { "poster/flea-market", N_("Flea market"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/live-music", N_("Live music"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/open-day", N_("Open day"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/business-day", N_("Business day"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/open-school", N_("Open school"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/wellness-day", N_("Wellness day"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/cooking-workshop", N_("Cooking workshop"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/leadership-workshop",
-    N_("Leadership workshop"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/photography-workshop",
-    N_("Photography workshop"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/health-forum", N_("Health forum"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/marketing-conference",
-    N_("Marketing conference"), N_("Poster"), PURPOSE_EVENT },
-  { "poster/online-conference", N_("Online conference"), N_("Poster"), PURPOSE_EVENT },
-  { "instagram-post/quote", N_("Quote"), N_("Instagram post"), PURPOSE_SOCIAL },
-  { "story/new-video", N_("New video"), N_("Story"), PURPOSE_SOCIAL },
-  { "story/questions", N_("Questions"), N_("Story"), PURPOSE_SOCIAL },
-  { "story/opening", N_("Opening"), N_("Story"), PURPOSE_SOCIAL },
-  { "thumbnail/travel", N_("Travel"), N_("Video thumbnail"), PURPOSE_SOCIAL },
-  { "thumbnail/tutorial", N_("Tutorial"), N_("Video thumbnail"), PURPOSE_SOCIAL },
-  { "thumbnail/comparison", N_("Comparison"), N_("Video thumbnail"), PURPOSE_SOCIAL }
 };
 
 typedef struct
@@ -393,9 +315,9 @@ template_gallery_dialog_new (GimpContext *context)
   gtk_widget_set_size_request (gallery->list, 150, -1);
   gtk_box_pack_start (GTK_BOX (hbox), gallery->list, FALSE, FALSE, 0);
 
-  for (i = 0; i < G_N_ELEMENTS (purposes); i++)
+  for (i = 0; i < GIMP_DESIGN_N_PURPOSES; i++)
     {
-      label = gtk_label_new (gettext (purposes[i]));
+      label = gtk_label_new (gimp_design_purpose_get_name (i));
       gtk_label_set_xalign (GTK_LABEL (label), 0.0);
       g_object_set (label,
                     "margin-start",  12,
@@ -552,7 +474,7 @@ static void
 template_gallery_add (TemplateGallery *gallery,
                       GFile           *file,
                       GFile           *preview,
-                      const Design    *design)
+                      const GimpDesign    *design)
 {
   GtkWidget *vbox;
   GtkWidget *image;
@@ -615,12 +537,12 @@ template_gallery_add (TemplateGallery *gallery,
   g_object_set_data_full (G_OBJECT (child), "file", g_object_ref (file),
                           g_object_unref);
   g_object_set_data (G_OBJECT (child), "purpose",
-                     GINT_TO_POINTER (design ? design->purpose : PURPOSE_OWN));
+                     GINT_TO_POINTER (design ? design->purpose : GIMP_DESIGN_OWN));
 
   /*  what the search looks at  */
   if (design)
     text = g_strjoin (" ", name, gettext (design->format),
-                      gettext (purposes[design->purpose]), NULL);
+                      gimp_design_purpose_get_name (design->purpose), NULL);
   else
     text = g_strdup (name);
 
@@ -695,7 +617,11 @@ template_gallery_add_own (TemplateGallery *gallery)
 static void
 template_gallery_reload (TemplateGallery *gallery)
 {
-  gint i;
+  const GimpDesign *designs;
+  gint              n_designs;
+  gint              i;
+
+  designs = gimp_designs_get (&n_designs);
 
   gtk_container_foreach (GTK_CONTAINER (gallery->flow),
                          (GtkCallback) gtk_widget_destroy, NULL);
@@ -703,16 +629,10 @@ template_gallery_reload (TemplateGallery *gallery)
   /*  the own ones first: who made them wants to find them again  */
   template_gallery_add_own (gallery);
 
-  for (i = 0; i < G_N_ELEMENTS (designs); i++)
+  for (i = 0; i < n_designs; i++)
     {
-      gchar *path    = g_strconcat (TEMPLATES_DIR "/", designs[i].path, ".xcf", NULL);
-      GFile *file    = gimp_data_directory_file (path, NULL);
-      GFile *preview;
-
-      g_free (path);
-      path    = g_strconcat (TEMPLATES_DIR "/", designs[i].path, ".png", NULL);
-      preview = gimp_data_directory_file (path, NULL);
-      g_free (path);
+      GFile *file    = gimp_design_get_file (&designs[i]);
+      GFile *preview = gimp_design_get_preview (&designs[i]);
 
       if (g_file_query_exists (file, NULL))
         template_gallery_add (gallery, file, preview, &designs[i]);
@@ -737,9 +657,9 @@ template_gallery_is_visible (GtkFlowBoxChild *child,
 {
   TemplateGallery *gallery = data;
   GtkListBoxRow   *row     = gtk_list_box_get_selected_row (GTK_LIST_BOX (gallery->list));
-  Purpose          purpose = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (child), "purpose"));
+  GimpDesignPurpose purpose = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (child), "purpose"));
   const gchar     *name    = g_object_get_data (G_OBJECT (child), "name");
-  Purpose          wanted  = PURPOSE_ALL;
+  GimpDesignPurpose wanted  = GIMP_DESIGN_ALL;
   gchar           *text;
   gboolean         visible;
 
@@ -750,7 +670,7 @@ template_gallery_is_visible (GtkFlowBoxChild *child,
   if (row)
     wanted = gtk_list_box_row_get_index (row);
 
-  if (wanted != PURPOSE_ALL && wanted != purpose)
+  if (wanted != GIMP_DESIGN_ALL && wanted != purpose)
     return FALSE;
 
   text = g_utf8_casefold (gtk_entry_get_text (GTK_ENTRY (gallery->search)), -1);
@@ -787,7 +707,7 @@ template_gallery_selected (GtkFlowBox      *flow,
                                                               RESPONSE_DELETE),
                           child &&
                           GPOINTER_TO_INT (g_object_get_data (G_OBJECT (child),
-                                                              "purpose")) == PURPOSE_OWN);
+                                                              "purpose")) == GIMP_DESIGN_OWN);
 }
 
 /*  Escape clears the search first, and closes the dialog after that  */
@@ -944,7 +864,7 @@ template_gallery_import (TemplateGallery *gallery,
               gtk_entry_set_text (GTK_ENTRY (gallery->search), "");
               gtk_list_box_select_row (GTK_LIST_BOX (gallery->list),
                                        gtk_list_box_get_row_at_index (GTK_LIST_BOX (gallery->list),
-                                                                      PURPOSE_OWN));
+                                                                      GIMP_DESIGN_OWN));
             }
           else
             {

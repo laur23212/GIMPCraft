@@ -250,6 +250,11 @@ selection_bar_is_in_the_way (GimpDisplayShell *shell,
   GimpGuiConfig *config = GIMP_GUI_CONFIG (shell->display->gimp->config);
   GList         *layers = gimp_image_get_selected_layers (image);
 
+  /*  the bar above the picture has these there  */
+  if (gimp_gui_config_get_layout (config) == GIMP_LAYOUT_STUDIO &&
+      gimp_channel_is_empty (gimp_image_get_mask (image)))
+    return TRUE;
+
   return (config->single_window_mode && config->easy_layout &&
           layers && ! layers->next                          &&
           gimp_item_is_text_layer (layers->data)            &&

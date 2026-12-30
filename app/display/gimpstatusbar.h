@@ -93,6 +93,12 @@ struct _GimpStatusbar
   GtkWidget           *optimize_combo;
   GtkWidget           *out_of_gamut_toggle;
 
+  GtkWidget           *hbox;
+  GtkWidget           *studio_start;   /*  only in the Studio  */
+  GtkWidget           *studio_end;
+  GtkWidget           *studio_zoom;
+  gboolean             studio;
+
   GSList              *size_widgets;
 };
 
@@ -109,6 +115,9 @@ void        gimp_statusbar_set_shell             (GimpStatusbar       *statusbar
                                                   GimpDisplayShell    *shell);
 
 gboolean    gimp_statusbar_get_visible           (GimpStatusbar       *statusbar);
+/*  In the Studio: only how large the picture is seen, and what is going on  */
+void        gimp_statusbar_set_studio             (GimpStatusbar       *statusbar,
+                                                   gboolean             studio);
 void        gimp_statusbar_set_visible           (GimpStatusbar       *statusbar,
                                                   gboolean             visible);
 void        gimp_statusbar_empty                 (GimpStatusbar       *statusbar);

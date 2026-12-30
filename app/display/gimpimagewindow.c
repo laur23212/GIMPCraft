@@ -53,6 +53,7 @@
 #include "core/gimp.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimage.h"
+#include "core/gimptoolinfo.h"
 #include "core/gimpprogress.h"
 #include "core/gimpcontainer.h"
 
@@ -60,6 +61,7 @@
 
 #include "widgets/gimpactiongroup.h"
 #include "widgets/gimpdeviceinfo.h"
+#include "widgets/gimpdesigns.h"
 #include "widgets/gimpdevicemanager.h"
 #include "widgets/gimpdevices.h"
 #include "widgets/gimpdialogfactory.h"
@@ -99,6 +101,10 @@
 #include "gimpimagewindow.h"
 #include "gimplayouttransition.h"
 #include "gimpstatusbar.h"
+#include "gimpstudiobar.h"
+#include "gimpstudioheader.h"
+#include "gimpstudiohome.h"
+#include "gimpstudiopages.h"
 #include "gimptooloptionsbar.h"
 
 #include "gimp-log.h"
@@ -148,6 +154,10 @@ struct _GimpImageWindowPrivate
   GtkWidget         *easy_file_bar;
   GtkWidget         *easy_panel;
   GtkWidget         *easy_layers;
+  GtkWidget         *studio_start;     /*  the two ends of the header    */
+  GtkWidget         *studio_end;
+  GtkWidget         *studio_bar;       /*  above the picture             */
+  GtkWidget         *studio_home;      /*  in place of the picture       */
   GtkWidget         *transition;
   GtkWidget         *tool_options_bar;
   GtkWidget         *hbox;
@@ -162,6 +172,8 @@ struct _GimpImageWindowPrivate
 
   gboolean           show_menubar;
   gboolean           easy;             /*  what is shown at the moment   */
+  GimpLayoutKind     layout;
+  gboolean           home_wanted;      /*  although a picture is open    */
   gint               hidden_docks_width;
   gboolean           all_visible;      /*  of the image, before that */
   gboolean           was_fit;
@@ -281,8 +293,18 @@ static void      gimp_image_window_apply_layout
                                                (gpointer         data);
 static void      gimp_image_window_settle_layout
                                                (gpointer         data);
+static void      gimp_image_window_studio_layers_notify
+                                               (GimpImageWindow *window);
 static void      gimp_image_window_easy_layout_notify
                                                (GimpImageWindow *window);
+static void      gimp_image_window_update_home (GimpImageWindow *window);
+static void      gimp_image_window_studio_home (GimpImageWindow *window);
+static gboolean  gimp_image_window_studio_key  (GimpImageWindow *window,
+                                                GdkEventKey     *event);
+static void      gimp_image_window_studio_back (GimpImageWindow *window);
+static void      gimp_image_window_studio_image_changed
+                                               (GimpImageWindow *window,
+                                                GimpImage       *image);
 static void      gimp_image_window_update_tool_options_bar
                                                        (GimpImageWindow     *window);
 static void      gimp_image_window_show_tooltip        (GimpUIManager       *manager,
@@ -525,6 +547,7 @@ gimp_image_window_constructed (GObject *object)
   GimpUIManager          *menubar_manager;
   GimpGuiConfig          *config;
   GimpDeviceManager      *device_manager;
+  GtkWidget              *center;
   gboolean                use_gtk_menubar = TRUE;
 #ifndef GDK_WINDOWING_QUARTZ
   gboolean                use_app_menu    = TRUE;
@@ -534,6 +557,9 @@ gimp_image_window_constructed (GObject *object)
 
   gimp_assert (GIMP_IS_GIMP (private->gimp));
 
+  g_signal_connect (window, "key-press-event",
+                    G_CALLBACK (gimp_image_window_studio_key),
+                    NULL);
   g_signal_connect (window, "notify::is-active",
                     G_CALLBACK (gimp_image_window_notify_is_active),
                     NULL);
@@ -582,6 +608,17 @@ gimp_image_window_constructed (GObject *object)
   gtk_container_add (GTK_CONTAINER (private->top_stack),
                      private->easy_file_bar);
   private->show_menubar = TRUE;
+
+  /*  and in the Studio, with a second part at the other end  */
+  private->studio_start =
+    gimp_studio_header_start_new (gimp_get_user_context (private->gimp),
+                                  G_CALLBACK (gimp_image_window_studio_home),
+                                  window);
+  gtk_container_add (GTK_CONTAINER (private->top_stack),
+                     private->studio_start);
+  private->studio_end =
+    gimp_studio_header_end_new (gimp_get_user_context (private->gimp));
+  gtk_widget_set_visible (private->studio_end, FALSE);
 
   /* Create the menubar */
   private->menubar_model = gimp_ui_manager_get_model (menubar_manager,
@@ -646,6 +683,7 @@ gimp_image_window_constructed (GObject *object)
           gtk_widget_set_visible (icon, TRUE);
 
           gtk_header_bar_pack_start (GTK_HEADER_BAR (headerbar), private->top_stack);
+          gtk_header_bar_pack_end (GTK_HEADER_BAR (headerbar), private->studio_end);
           gtk_widget_set_visible (headerbar, TRUE);
 
           /* The image tabs already show the title, so leave the space
@@ -675,16 +713,19 @@ gimp_image_window_constructed (GObject *object)
           }
 #endif
         }
-      else
-        {
-          gtk_box_pack_start (GTK_BOX (private->main_vbox),
-                              private->top_stack, FALSE, FALSE, 0);
-        }
     }
 
   if (! gtk_widget_get_parent (private->top_stack))
-    gtk_box_pack_start (GTK_BOX (private->main_vbox),
-                        private->top_stack, FALSE, FALSE, 0);
+    {
+      GtkWidget *hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+      gtk_style_context_add_class (gtk_widget_get_style_context (hbox),
+                                   "studio-header-box");
+      gtk_box_pack_start (GTK_BOX (private->main_vbox), hbox, FALSE, FALSE, 0);
+      gtk_box_pack_start (GTK_BOX (hbox), private->top_stack, TRUE, TRUE, 0);
+      gtk_box_pack_end (GTK_BOX (hbox), private->studio_end, FALSE, FALSE, 0);
+      gtk_widget_set_visible (hbox, TRUE);
+    }
 
 #ifdef GDK_WINDOWING_QUARTZ
   menus_quartz_app_menu (private->gimp);
@@ -761,7 +802,16 @@ gimp_image_window_constructed (GObject *object)
                               gimp_image_window_drop_uri_list,
                               NULL);
 
-  gtk_paned_pack1 (GTK_PANED (private->right_hpane), private->notebook,
+  /*  The bar of the Studio is above the picture only, not above the panels  */
+  center = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  private->studio_bar =
+    gimp_studio_bar_new (gimp_get_user_context (private->gimp),
+                         menubar_manager, private->easy_panel);
+  gtk_box_pack_start (GTK_BOX (center), private->studio_bar, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (center), private->notebook, TRUE, TRUE, 0);
+  gtk_widget_set_visible (center, TRUE);
+
+  gtk_paned_pack1 (GTK_PANED (private->right_hpane), center,
                    TRUE, TRUE);
   g_signal_connect (private->notebook, "switch-page",
                     G_CALLBACK (gimp_image_window_switch_page),
@@ -784,6 +834,16 @@ gimp_image_window_constructed (GObject *object)
 
   gimp_image_window_apply_layout (window);
 
+  g_signal_connect_object (gimp_get_user_context (private->gimp),
+                           "image-changed",
+                           G_CALLBACK (gimp_image_window_studio_image_changed),
+                           window, G_CONNECT_SWAPPED);
+  g_signal_connect_object (config, "notify::studio-layout",
+                           G_CALLBACK (gimp_image_window_easy_layout_notify),
+                           window, G_CONNECT_SWAPPED);
+  g_signal_connect_object (config, "notify::studio-layers",
+                           G_CALLBACK (gimp_image_window_studio_layers_notify),
+                           window, G_CONNECT_SWAPPED);
   g_signal_connect_object (config, "notify::easy-layout",
                            G_CALLBACK (gimp_image_window_easy_layout_notify),
                            window, G_CONNECT_SWAPPED);
@@ -2283,6 +2343,15 @@ gimp_image_window_update_tabs (GimpImageWindow *window)
   private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
   config = GIMP_GUI_CONFIG (private->gimp->config);
 
+  /*  one design needs no tab, and the start page has none  */
+  if (private->layout == GIMP_LAYOUT_STUDIO &&
+      (g_list_length (private->shells) < 2 ||
+       (private->studio_home && gtk_widget_get_visible (private->studio_home))))
+    {
+      gtk_notebook_set_show_tabs (GTK_NOTEBOOK (private->notebook), FALSE);
+      return;
+    }
+
   /* Tab visibility. */
   gtk_notebook_set_show_tabs (GTK_NOTEBOOK (private->notebook),
                               config->single_window_mode &&
@@ -2326,6 +2395,12 @@ gimp_image_window_update_tool_options_bar (GimpImageWindow *window)
   GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
   GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
 
+  if (gimp_gui_config_get_layout (config) == GIMP_LAYOUT_STUDIO)
+    {
+      gtk_widget_set_visible (private->tool_options_bar, FALSE);
+      return;
+    }
+
   gtk_widget_set_visible (private->tool_options_bar,
                           gimp_image_window_is_easy (window) ||
                           (config->single_window_mode &&
@@ -2340,6 +2415,128 @@ gimp_image_window_is_easy (GimpImageWindow *window)
   GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
 
   return config->easy_layout && config->single_window_mode;
+}
+
+/*  The start page of the Studio is made when it is needed  */
+static void
+gimp_image_window_update_home (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpContext            *context = gimp_get_user_context (private->gimp);
+  gboolean                home;
+
+  home = (private->layout == GIMP_LAYOUT_STUDIO &&
+          (private->home_wanted || ! gimp_context_get_image (context)));
+
+  if (home && ! private->studio_home)
+    {
+      private->studio_home =
+        gimp_studio_home_new (context,
+                              G_CALLBACK (gimp_image_window_studio_back),
+                              window);
+      gtk_box_pack_start (GTK_BOX (private->main_vbox), private->studio_home,
+                          TRUE, TRUE, 0);
+    }
+
+  if (private->studio_home)
+    gtk_widget_set_visible (private->studio_home, home);
+
+  gtk_widget_set_visible (private->hbox, ! home);
+}
+
+/*  Ctrl+D makes a copy there, as in other programs for designs. Elsewhere it
+ *  selects nothing, as in Photoshop.
+ */
+static gboolean
+gimp_image_window_studio_key (GimpImageWindow *window,
+                              GdkEventKey     *event)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  GimpContext            *context = gimp_get_user_context (private->gimp);
+  GimpToolInfo           *tool    = gimp_context_get_tool (context);
+  GtkWidget              *focus   = gtk_window_get_focus (GTK_WINDOW (window));
+
+  if (private->layout != GIMP_LAYOUT_STUDIO                                  ||
+      gdk_keyval_to_lower (event->keyval) != GDK_KEY_d                       ||
+      (event->state & gimp_get_all_modifiers_mask ()) != gimp_get_primary_accelerator_mask () ||
+      GTK_IS_EDITABLE (focus)                                                ||
+      ! tool || strcmp (gimp_object_get_name (tool), "gimp-move-tool"))
+    return FALSE;
+
+  gimp_studio_duplicate (context);
+
+  return TRUE;
+}
+
+static void
+gimp_image_window_studio_home (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+
+  private->home_wanted = ! private->home_wanted;
+
+  gimp_image_window_update_home (window);
+  gimp_image_window_update_tabs (window);
+}
+
+static void
+gimp_image_window_studio_back (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+
+  private->home_wanted = FALSE;
+
+  gimp_image_window_update_home (window);
+  gimp_image_window_update_tabs (window);
+}
+
+/*  A picture that was opened while its place was hidden knows only now how much
+ *  of it there is
+ */
+static gboolean
+gimp_image_window_studio_fit_idle (gpointer data)
+{
+  GimpImageWindow  *window = data;
+  GimpDisplayShell *shell  = gimp_image_window_get_active_shell (window);
+
+  if (shell && shell->display && gimp_display_get_image (shell->display) &&
+      gtk_widget_get_mapped (shell->canvas))
+    gimp_display_shell_scale_fit_in (shell);
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+gimp_image_window_studio_image_changed (GimpImageWindow *window,
+                                        GimpImage       *image)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+  gboolean                was_home;
+
+  if (private->layout != GIMP_LAYOUT_STUDIO)
+    return;
+
+  was_home = private->studio_home &&
+             gtk_widget_get_visible (private->studio_home);
+
+  private->home_wanted = FALSE;
+
+  gimp_image_window_update_home (window);
+  gimp_image_window_update_tabs (window);
+
+  if (was_home && image)
+    g_idle_add_full (G_PRIORITY_LOW, gimp_image_window_studio_fit_idle,
+                     g_object_ref (window), g_object_unref);
+}
+
+static void
+gimp_image_window_studio_layers_notify (GimpImageWindow *window)
+{
+  GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
+
+  if (private->layout == GIMP_LAYOUT_STUDIO)
+    gtk_widget_set_visible (private->easy_layers,
+                            GIMP_GUI_CONFIG (private->gimp->config)->studio_layers);
 }
 
 /*  Where the picture is, for the animation  */
@@ -2435,7 +2632,9 @@ gimp_image_window_apply_layout (gpointer data)
   GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
   GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
   gboolean                easy    = gimp_image_window_is_easy (window);
+  gboolean                studio;
   gboolean                show_docks;
+  GList                  *list;
 
   show_docks = (config->single_window_mode && ! config->hide_docks && ! easy);
 
@@ -2460,10 +2659,25 @@ gimp_image_window_apply_layout (gpointer data)
         }
     }
 
-  private->easy = easy;
+  private->easy   = easy;
+  private->layout = gimp_gui_config_get_layout (config);
+  studio          = (private->layout == GIMP_LAYOUT_STUDIO);
+
+  if (studio)
+    gtk_style_context_add_class (gtk_widget_get_style_context (GTK_WIDGET (window)),
+                                 "studio");
+  else
+    gtk_style_context_remove_class (gtk_widget_get_style_context (GTK_WIDGET (window)),
+                                    "studio");
+
+  gimp_easy_panel_set_studio (private->easy_panel, studio);
 
   gtk_widget_set_visible (private->easy_panel, easy);
-  gtk_widget_set_visible (private->easy_layers, easy);
+  gtk_widget_set_visible (private->easy_layers,
+                          easy && (! studio || config->studio_layers));
+  gtk_widget_set_visible (private->studio_bar, studio);
+  gtk_widget_set_visible (private->studio_end, studio);
+  gimp_image_window_update_home (window);
   gtk_widget_set_visible (private->left_docks, show_docks);
   gtk_widget_set_visible (private->right_docks, show_docks);
 
@@ -2473,7 +2687,14 @@ gimp_image_window_apply_layout (gpointer data)
 
   gimp_image_window_set_show_menubar (window, private->show_menubar);
 
-  if (easy)
+  for (list = private->shells; list; list = g_list_next (list))
+    gimp_statusbar_set_studio (GIMP_STATUSBAR (GIMP_DISPLAY_SHELL (list->data)->statusbar),
+                               studio);
+
+  if (studio)
+    gtk_stack_set_visible_child (GTK_STACK (private->top_stack),
+                                 private->studio_start);
+  else if (easy)
     gtk_stack_set_visible_child (GTK_STACK (private->top_stack),
                                  private->easy_file_bar);
   else if (private->menubar && private->show_menubar)
@@ -2488,9 +2709,10 @@ gimp_image_window_easy_layout_notify (GimpImageWindow *window)
 {
   GimpImageWindowPrivate *private = GIMP_IMAGE_WINDOW_GET_PRIVATE (window);
   GimpDisplayShell       *shell;
+  GimpGuiConfig          *config  = GIMP_GUI_CONFIG (private->gimp->config);
   gdouble                 width, height;
 
-  if (gimp_image_window_is_easy (window) == private->easy)
+  if (gimp_gui_config_get_layout (config) == private->layout)
     return;
 
   shell = gimp_image_window_get_active_shell (window);
@@ -2498,8 +2720,8 @@ gimp_image_window_easy_layout_notify (GimpImageWindow *window)
     shell && gimp_image_window_image_is_visible (shell, &width, &height);
 
   private->was_fit = (private->all_visible &&
-                      (width  > 0.97 * shell->disp_width ||
-                       height > 0.97 * shell->disp_height));
+                      (width  > 0.94 * shell->disp_width ||
+                       height > 0.94 * shell->disp_height));
 
   /*  someone who works on a detail keeps it where it is  */
   if (shell && ! private->all_visible)

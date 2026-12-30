@@ -305,7 +305,13 @@ gimp_device_manager_set_current_device (GimpDeviceManager *manager,
                                        gimp_device_manager_tool_changed,
                                        manager);
 
-      gimp_device_info_restore_tool (private->current_device);
+      /*  In the Studio a click has to select, also the first one with this
+       *  mouse. It must not paint because the brush was used with it once.
+       */
+      if (gimp_gui_config_get_layout (config) == GIMP_LAYOUT_STUDIO)
+        gimp_device_info_save_tool (private->current_device);
+      else
+        gimp_device_info_restore_tool (private->current_device);
 
       g_signal_handlers_unblock_by_func (user_context,
                                          gimp_device_manager_tool_changed,
@@ -623,7 +629,13 @@ gimp_device_manager_config_notify (GimpGuiConfig     *config,
                                        gimp_device_manager_tool_changed,
                                        manager);
 
-      gimp_device_info_restore_tool (private->current_device);
+      /*  In the Studio a click has to select, also the first one with this
+       *  mouse. It must not paint because the brush was used with it once.
+       */
+      if (gimp_gui_config_get_layout (config) == GIMP_LAYOUT_STUDIO)
+        gimp_device_info_save_tool (private->current_device);
+      else
+        gimp_device_info_restore_tool (private->current_device);
 
       g_signal_handlers_unblock_by_func (user_context,
                                          gimp_device_manager_tool_changed,
