@@ -88,6 +88,13 @@ $gimpVersion = [regex]::Match($gimp, 'gimp-(\d+\.\d+)\.exe$').Groups[1].Value
 $null = New-Item "$env:APPDATA\GIMP\$gimpVersion" -ItemType Directory -Force
 [System.IO.File]::WriteAllText("$env:APPDATA\GIMP\$gimpVersion\gimprc", "(check-updates no)`n")
 
+# Its templates are there and open, with their pictures.
+$env:TEMPLATES_RESULT = "$Screenshots\templates.txt"
+$test = (Resolve-Path "$PSScriptRoot\..\..\..\design-templates\test-open.py").Path -replace '\\', '/'
+& $console --no-interface --quit --batch-interpreter=python-fu-eval --batch "exec(open('$test').read())" *> "$Screenshots\templates.log"
+$result = if (Test-Path $env:TEMPLATES_RESULT) { (Get-Content $env:TEMPLATES_RESULT -Raw).Trim() } else { 'nothing' }
+Assert ($result -like 'TEMPLATES OK*') "the templates open ($result)"
+
 
 # 2. THE NEW VERSION SAYS THAT IT WORKS
 $process = Start-Process $gimp -PassThru

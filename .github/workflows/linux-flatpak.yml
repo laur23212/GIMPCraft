@@ -36,7 +36,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: build/linux/flatpak
+          sparse-checkout: |
+            /build/linux/flatpak/
+            /design-templates/test-open.py
+          sparse-checkout-cone-mode: false
 
       - name: Install Flatpak
         run: |
@@ -89,6 +92,16 @@ jobs:
           # the same as the AppImage
           grep -x "$HOME/.config/GIMP/3.3" where.txt
           grep -x "$HOME/.local/share" where.txt
+
+      # on its own, this takes the newest release, which is an older one
+      - name: Open all templates
+        if: inputs.version
+        run: |
+          timeout 900 dbus-run-session -- flatpak run --env=TEMPLATES_RESULT="$PWD/templates.txt" "$APP" \
+            --no-interface --quit --batch-interpreter=python-fu-eval \
+            --batch "exec(open('$PWD/design-templates/test-open.py').read())" > templates.log 2>&1 || tail -40 templates.log
+          cat templates.txt
+          grep '^TEMPLATES OK' templates.txt
 
       - name: Open the window
         run: |
