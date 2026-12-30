@@ -100,13 +100,17 @@ get_small (GeglBuffer          *buffer,
   *width  = MAX (1, (gint) (area->width  * scale));
   *height = MAX (1, (gint) (area->height * scale));
 
+  /*  Never GEGL_BUFFER_FILTER_BOX: GEGL writes behind the end of its own memory
+   *  with it, when the picture is a little less than 2, 4, 8... times as large
+   *  as the small one. GIMPCraft crashes some time later then.
+   */
   pixels = g_new (gfloat, (gsize) *width * *height * n_components);
   gegl_buffer_get (buffer,
                    GEGL_RECTANGLE (floor (area->x * scale), floor (area->y * scale),
                                    *width, *height),
                    scale, format, pixels,
                    GEGL_AUTO_ROWSTRIDE,
-                   GEGL_ABYSS_NONE | GEGL_BUFFER_FILTER_BOX);
+                   GEGL_ABYSS_NONE);
 
   return pixels;
 }

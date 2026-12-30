@@ -1632,10 +1632,15 @@ gimp_drawable_filter_abort (GimpDrawableFilter *filter)
 {
   g_return_if_fail (GIMP_IS_DRAWABLE_FILTER (filter));
 
+  /*  the drawable may have the last reference, without an undo step  */
+  g_object_ref (filter);
+
   if (gimp_drawable_filter_remove_filter (filter))
     {
       gimp_drawable_filter_update_drawable (filter, NULL);
     }
+
+  g_object_unref (filter);
 }
 
 void

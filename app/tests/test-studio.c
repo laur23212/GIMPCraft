@@ -37,6 +37,11 @@
 #include "config/gimpguiconfig.h"
 
 #include "core/gimp.h"
+#include "core/gimpimage.h"
+#include "core/gimpimage-match-light.h"
+#include "core/gimpimage-undo.h"
+#include "core/gimplayer.h"
+#include "core/gimplayer-new.h"
 
 #include "operations/gimpmatchlight.h"
 
@@ -180,6 +185,68 @@ side (void)
   g_free (behind);
 }
 
+static GimpLayer *
+add_layer (GimpImage   *image,
+           gint         width,
+           gint         height,
+           const gchar *color)
+{
+  GimpLayer *layer = gimp_layer_new (image, width, height,
+                                     gimp_image_get_layer_format (image, TRUE),
+                                     "picture", 1.0, GIMP_LAYER_MODE_NORMAL);
+  GeglColor *fill  = gegl_color_new (color);
+
+  gegl_buffer_set_color (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
+                         NULL, fill);
+  g_object_unref (fill);
+  gimp_image_add_layer (image, layer, NULL, 0, FALSE);
+
+  return layer;
+}
+
+/*  Pictures of these sizes made GEGL write behind the end of its memory, and
+ *  GIMPCraft crashed after some of them. See get_small() in
+ *  gimpimage-match-light.c
+ */
+static void
+light_of_layers (void)
+{
+  const gint sizes[][2] =
+  {
+    { 318, 305 }, { 613, 631 }, { 564, 632 }, { 637, 445 }, { 1268, 252 },
+    { 160, 160 }, { 1, 634 }, { 400, 300 }
+  };
+  gint i, round;
+
+  for (round = 0; round < 4; round++)
+    for (i = 0; i < G_N_ELEMENTS (sizes); i++)
+      {
+        GimpImage *image = gimp_create_image (gimp, 1600, 1200, GIMP_RGB,
+                                              GIMP_PRECISION_U8_NON_LINEAR,
+                                              FALSE);
+        GimpLayer *layer;
+        gdouble    strength = 0.0;
+
+        add_layer (image, 1600, 1200, "rgb(0.2,0.25,0.4)");
+        layer = add_layer (image, sizes[i][0], sizes[i][1], "rgb(0.9,0.8,0.6)");
+        gimp_item_set_offset (GIMP_ITEM (layer), 100, 90);
+
+        /*  without undo steps, only the layer has the effect  */
+        if (round % 2)
+          gimp_image_undo_disable (image);
+
+        g_assert_true (gimp_layer_match_light (layer, -1.0));
+        g_assert_true (gimp_layer_match_light (layer, 40.0));
+        g_assert_true (gimp_layer_get_match_light_strength (layer, &strength));
+        g_assert_cmpfloat_with_epsilon (strength, 40.0, 0.01);
+
+        gimp_layer_unmatch_light (layer);
+        g_assert_false (gimp_layer_get_match_light_strength (layer, NULL));
+
+        g_object_unref (image);
+      }
+}
+
 int
 main (int    argc,
       char **argv)
@@ -198,6 +265,7 @@ main (int    argc,
   g_test_add_func ("/studio/themes",  themes);
   g_test_add_func ("/studio/light",   light);
   g_test_add_func ("/studio/side",    side);
+  g_test_add_func ("/studio/light-of-layers", light_of_layers);
 
   result = g_test_run ();
 

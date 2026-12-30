@@ -400,11 +400,13 @@ gimp_eek (const gchar *reason,
 #ifndef G_OS_WIN32
   /*  Whatever goes wrong below, for example because the crash was in the middle
    *  of getting memory: a program that is gone is better than one that hangs.
+   *  The short trace is written at once. The time is enough for a debugger,
+   *  see TRACE_SECONDS in gimputils.c.
    */
   if (use_handler)
     {
       signal (SIGALRM, SIG_DFL);
-      alarm (60);
+      alarm (20);
 
       write_short_trace (reason);
     }

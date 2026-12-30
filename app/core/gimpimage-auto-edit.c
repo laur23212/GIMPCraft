@@ -221,7 +221,9 @@ render_without (GimpImage    *image,
   return buffer;
 }
 
-/*  Not larger than @size, free the pixels  */
+/*  Not larger than @size, free the pixels. Without GEGL_BUFFER_FILTER_BOX, see
+ *  get_small() in gimpimage-match-light.c
+ */
 static gfloat *
 get_small (GeglBuffer *buffer,
            const Babl *format,
@@ -246,7 +248,7 @@ get_small (GeglBuffer *buffer,
                                    *width, *height),
                    *scale, format, pixels,
                    GEGL_AUTO_ROWSTRIDE,
-                   GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
+                   GEGL_ABYSS_CLAMP);
 
   return pixels;
 }
@@ -579,7 +581,7 @@ gimp_image_measure_auto_edit (GimpImage            *image,
   gegl_buffer_get (photo, GEGL_RECTANGLE (0, 0, w, h), scale,
                    babl_format ("R'G'B'A float"), pixels,
                    GEGL_AUTO_ROWSTRIDE,
-                   GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
+                   GEGL_ABYSS_CLAMP);
   gimp_photo_stats_get (pixels, w * h, &stats);
   gimp_auto_edit_get_values (edit, &stats, values);
 

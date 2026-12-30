@@ -180,7 +180,7 @@ easy_auto_measure (EasyAuto  *self,
 
   gegl_buffer_get (photo, GEGL_RECTANGLE (0, 0, w, h), scale, format, pixels,
                    GEGL_AUTO_ROWSTRIDE,
-                   GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
+                   GEGL_ABYSS_CLAMP);
   gimp_photo_stats_get (pixels, w * h, &self->stats);
   g_free (pixels);
 
@@ -197,7 +197,7 @@ easy_auto_measure (EasyAuto  *self,
                                        PREVIEW_SIZE, PREVIEW_SIZE),
                        (gdouble) PREVIEW_SIZE / size, format, *plain,
                        GEGL_AUTO_ROWSTRIDE,
-                       GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
+                       GEGL_ABYSS_CLAMP);
     }
 
   g_object_unref (photo);

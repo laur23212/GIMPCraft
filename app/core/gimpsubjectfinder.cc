@@ -109,6 +109,12 @@ extern "C"
 #define PART_CELLS      192     /* the first result is reduced to this        */
 #define PART_REACH      3       /* cells in which details may be added        */
 
+/*  More threads don't help, they wait for the memory: on a processor with 8
+ *  cores and 16 threads, 6 are as fast as all of them, for half of the work, and
+ *  4 are slower. The others are free for the rest of GIMPCraft.
+ */
+#define MAX_THREADS     6
+
 /*  What the network needs at its default size, on the processor  */
 #define NEEDED_MEMORY   (G_GUINT64_CONSTANT (4) << 30)
 
@@ -621,6 +627,8 @@ struct Network
 
     /*  leave the processor to the rest of GIMPCraft between two steps  */
     options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
+    options.SetIntraOpNumThreads (CLAMP ((gint) g_get_num_processors () - 1,
+                                         1, MAX_THREADS));
     options.DisableCpuMemArena ();
     options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
 

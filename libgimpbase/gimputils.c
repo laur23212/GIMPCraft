@@ -49,7 +49,6 @@
 #include <unistd.h>
 #include <errno.h>
 #ifndef G_OS_WIN32
-#include <poll.h>
 #include <signal.h>
 #endif
 
@@ -75,7 +74,7 @@
 
 
 /*  How long a debugger may take after a crash  */
-#define TRACE_SECONDS 25
+#define TRACE_SECONDS 12
 
 
 /**
@@ -1294,11 +1293,11 @@ gimp_stack_trace_print (const gchar   *prog_name,
   gchar    buffer[256];
   ssize_t  read_n;
   int      sync_fd[2];
-  int      out_fd[2];
+  int      out_fd;
+  char     out_name[] = "/tmp/gimpcraft-trace-XXXXXX";
   pid_t    fork_pid;
   pid_t    pid = getpid();
   gint     eintr_count = 0;
-  gint64   deadline;
 #if defined(G_OS_WIN32)
   DWORD    tid = GetCurrentThreadId ();
 #elif defined(SYS_gettid)
@@ -1315,7 +1314,15 @@ gimp_stack_trace_print (const gchar   *prog_name,
       return FALSE;
     }
 
-  if (pipe (out_fd) == -1)
+  /* The debugger writes to a file and not to a pipe: it stops this process
+   * while it writes. Nobody would empty the pipe, and as soon as it is full,
+   * with 64 kB, both would wait for each other for ever.
+   */
+  out_fd = mkstemp (out_name);
+
+  if (out_fd != -1)
+    unlink (out_name);
+  else
     {
       close (sync_fd[0]);
       close (sync_fd[1]);
@@ -1359,9 +1366,21 @@ gimp_stack_trace_print (const gchar   *prog_name,
       }
 
       /* Redirect the debugger output. */
-      dup2 (out_fd[1], STDOUT_FILENO);
-      close (out_fd[0]);
-      close (out_fd[1]);
+      dup2 (out_fd, STDOUT_FILENO);
+      close (out_fd);
+
+      /* A debugger that hangs must not take us with it. We are stopped and
+       * can't end it, so it has to do this itself. The alarm stays set in
+       * execvp(), and so do the signals which are blocked after a crash.
+       */
+      {
+        sigset_t signals;
+
+        sigemptyset (&signals);
+        sigprocmask (SIG_SETMASK, &signals, NULL);
+        signal (SIGALRM, SIG_DFL);
+        alarm (TRACE_SECONDS);
+      }
 
       /* The version of GDB was asked for here once. But that allocates
        * memory, and in the child of a program with threads this waits for
@@ -1398,41 +1417,15 @@ gimp_stack_trace_print (const gchar   *prog_name,
 #endif
       close (sync_fd[1]);
 
-      /* It is important to close the writing side of the pipe, otherwise
-       * the read() will wait forever without getting the information that
-       * writing is finished.
-       */
-      close (out_fd[1]);
+      /* What it wrote is there, also if it was ended before it was ready  */
+      while (waitpid (fork_pid, &status, 0) == -1 && errno == EINTR);
 
-      deadline = g_get_monotonic_time () + TRACE_SECONDS * G_USEC_PER_SEC;
+      lseek (out_fd, 0, SEEK_SET);
 
-      while (TRUE)
+      while ((read_n = read (out_fd, buffer, 255)) != 0)
         {
-          struct pollfd ready = { out_fd[0], POLLIN, 0 };
-          gint64        left  = deadline - g_get_monotonic_time ();
-
-          /*  a debugger that hangs must not take us with it  */
-          if (left <= 0 || poll (&ready, 1, left / 1000 + 1) == 0)
-            {
-              kill (fork_pid, SIGKILL);
-              break;
-            }
-
-          read_n = read (out_fd[0], buffer, 255);
-
-          if (read_n == 0)
-            break;
-
           if (read_n < 0)
             {
-              /* LLDB on macOS seems to trigger a few EINTR error (see
-               * !13), though read() finally ends up working later. So
-               * let's not make this error fatal, and instead try again.
-               * Yet to avoid infinite loop (in case the error really
-               * happens at every call), we abandon after a few
-               * consecutive errors.
-               * Note: macOS no longer runs through this code path
-               */
               if (errno == EINTR && eintr_count <= 5)
                 {
                   eintr_count++;
@@ -1471,19 +1464,18 @@ gimp_stack_trace_print (const gchar   *prog_name,
           if (trace)
             g_string_append (gtrace, (const gchar *) buffer);
         }
-      close (out_fd[0]);
 
 #ifdef PR_SET_PTRACER
       /* Clear ptrace permission set above */
       prctl (PR_SET_PTRACER, 0, 0, 0, 0);
 #endif
-
-      waitpid (fork_pid, &status, 0);
     }
   /* else if (fork_pid == (pid_t) -1)
    * Fork failed!
    * Just continue, maybe the backtrace() API will succeed.
    */
+
+  close (out_fd);
 
 #ifdef HAVE_EXECINFO_H
   if (! stack_printed)

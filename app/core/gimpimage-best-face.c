@@ -232,7 +232,7 @@ scene_init (Scene        *scene,
   gegl_buffer_get (photo, GEGL_RECTANGLE (0, 0, scene->width, scene->height),
                    scale, babl_format ("Y' float"), light,
                    GEGL_AUTO_ROWSTRIDE,
-                   GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
+                   GEGL_ABYSS_CLAMP);
 
   /*  a little blurry: nobody stands as still as a wall  */
   for (i = 0; i < 2; i++)
