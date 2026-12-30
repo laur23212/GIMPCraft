@@ -445,7 +445,8 @@ fi
 find "$USR_DIR/${LIB_DIR}/${LIB_SUBDIR}gtk-3.0/modules" -iname *canberra*.so -execdir ln -sf "{}" libcanberra-gtk-module.so \;
 ### FIXME: Ensure that LD is configured. See: https://github.com/probonopd/go-appimage/issues/49
 chmod +x "$APP_DIR/$LD_LINUX"
-exec_list=$(find "$USR_DIR/bin" "$USR_DIR/$LIB_DIR" ! -iname "*.so*" -type f -exec head -c 4 {} \; -exec echo " {}" \;  | grep ^.ELF)
+### libexec has the window that is shown after a crash. Without the bundled LD it does not start.
+exec_list=$(find "$USR_DIR/bin" "$USR_DIR/libexec" "$USR_DIR/$LIB_DIR" ! -iname "*.so*" -type f -exec head -c 4 {} \; -exec echo " {}" \;  | grep ^.ELF)
 for exec in $exec_list; do
   if ! echo "$exec" | grep -q 'ELF'; then
     patchelf --set-interpreter "./$LD_LINUX" "$exec" >/dev/null 2>&1 || continue
@@ -453,7 +454,7 @@ for exec in $exec_list; do
 done
 ### FIXME: Set DR_RPATH since it applies to shared modules, unlike DR_RUNPATH. See: #16860
 for exec in $exec_list; do
-  if ! echo "$exec" | grep -q 'ELF' && echo "${exec##*/}" | grep -q '^python'; then
+  if ! echo "$exec" | grep -q 'ELF' && echo "${exec##*/}" | grep -q '^python\|debug-tool'; then
     patchelf --force-rpath --set-rpath "$(patchelf --print-rpath "$exec")" "$exec"
   fi
 done

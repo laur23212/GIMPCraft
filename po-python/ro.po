@@ -4219,3 +4219,175 @@ msgstr "Conferință online"
 #: plug-ins/python/local-ai/ready_designs.py
 msgid "My templates"
 msgstr "Șabloanele mele"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Put a tropical beach behind the person"
+msgstr "Pune o plajă tropicală în spatele persoanei"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Make the hair dark red"
+msgstr "Fă părul roșu închis"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Blur the background a little"
+msgstr "Estompează puțin fundalul"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Make it warmer and sharper"
+msgstr "Fă-o mai caldă și mai clară"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Photo"
+msgstr "Fotografie"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Light"
+msgstr "Lumină"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Blur"
+msgstr "Estompare"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Sharpness"
+msgstr "Claritate"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Less grain"
+msgstr "Mai puțin zgomot"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Dark corners"
+msgstr "Colțuri întunecate"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Crop"
+msgstr "Decupare"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Turned"
+msgstr "Rotită"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Mirrored"
+msgstr "Oglindită"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Text"
+msgstr "Text"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Layer"
+msgstr "Strat"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "New background"
+msgstr "Fundal nou"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Hair color"
+msgstr "Culoarea părului"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Clothes"
+msgstr "Haine"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Lip color"
+msgstr "Culoarea buzelor"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Smooth skin"
+msgstr "Piele netedă"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Less redness"
+msgstr "Mai puțină roșeață"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Less shine"
+msgstr "Mai puțin luciu"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Fewer dark circles"
+msgstr "Cearcăne mai puține"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Brighter eyes"
+msgstr "Ochi mai luminoși"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Whiter teeth"
+msgstr "Dinți mai albi"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Background removed"
+msgstr "Fundal eliminat"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Background blurred"
+msgstr "Fundal estompat"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Erased"
+msgstr "Șters"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Shadow erased"
+msgstr "Umbră ștearsă"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Black and white"
+msgstr "Alb-negru"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Straightened"
+msgstr "Îndreptată"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Face"
+msgstr "Față"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Ask Qwen"
+msgstr "Întreabă-l pe Qwen"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "What should change?"
+msgstr "Ce să se schimbe?"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Say what you want, also several things at once. The AI runs on this computer, your picture is not uploaded. Ctrl+Z in the picture takes its changes back."
+msgstr "Spune ce vrei, și mai multe lucruri deodată. Inteligența artificială rulează pe acest calculator, imaginea ta nu este trimisă nicăieri. Ctrl+Z în imagine anulează schimbările."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Show or hide the assistant"
+msgstr "Arată sau ascunde asistentul"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Only for the button \"Ask Qwen\"."
+msgstr "Doar pentru butonul „Întreabă-l pe Qwen”."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "_Image"
+msgstr "_Imagine"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "The image in front, or 0"
+msgstr "Imaginea din față, sau 0"
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Working..."
+msgstr "Lucrez..."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Ask _Qwen..."
+msgstr "Întreabă-l pe _Qwen..."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "The AI is drawing..."
+msgstr "Inteligența artificială desenează..."
+
+#: plug-ins/python/local-ai/local-ai.py
+msgid "Changing the background..."
+msgstr "Schimb fundalul..."

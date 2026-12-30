@@ -36,13 +36,18 @@
 #include "core/gimpaicommand.h"
 #include "core/gimpchannel.h"
 #include "core/gimpchannel-select.h"
+#include "core/gimpcontext.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpfacefinder.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-ai-command.h"
+#include "core/gimpimage-assistant.h"
+#include "core/gimpimage-auto-edit.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer.h"
 #include "core/gimplayer-new.h"
+#include "core/gimplayermask.h"
 #include "core/gimpobjectfinder.h"
 #include "core/gimppickable.h"
 #include "core/gimpprojection.h"
@@ -547,6 +552,84 @@ what_is_missing (void)
   g_object_unref (image);
 }
 
+/*  What Qwen can ask for, see gimpimage-assistant.h  */
+static void
+assistant (void)
+{
+  GimpContext *context = gimp_get_user_context (gimp);
+  GimpImage   *image   = new_image (new_wall (SWITCH));
+  GeglColor   *color   = gegl_color_new ("#2b5fd9");
+  GError      *error   = NULL;
+  gchar       *text;
+  gchar      **jobs;
+  gint         i;
+
+  /*  nobody is in this picture: it says so, and changes nothing  */
+  g_assert_null (gimp_image_assistant_do (image, context, "hair-color", color,
+                                          1.0, 0, &error));
+  g_assert_nonnull (error);
+  g_clear_error (&error);
+  g_assert_null (gimp_image_assistant_do (image, context, "no-such-job", color,
+                                          1.0, 0, &error));
+  g_clear_error (&error);
+  g_assert_false (gimp_image_assistant_select (image, "object", NULL, 0, &error));
+  g_clear_error (&error);
+  g_assert_false (gimp_image_assistant_adjust (image, "light", "nonsense=1",
+                                               &error));
+  g_clear_error (&error);
+  g_assert_false (gimp_image_assistant_adjust (image, "hue", "nonsense=1",
+                                               &error));
+  g_clear_error (&error);
+  g_assert_cmpint (gimp_image_get_n_layers (image), ==, 1);
+
+  /*  each of the light settings goes on from the one before  */
+  g_assert_true (gimp_image_assistant_adjust (image, "light",
+                                              "exposure=0.5;contrast=10", NULL));
+  g_assert_true (gimp_image_assistant_adjust (image, "light",
+                                              "exposure=0.25", NULL));
+  g_assert_cmpint (gimp_image_get_n_layers (image), ==, 2);
+  {
+    GimpLightColorValues values;
+
+    gimp_image_get_auto_edit (image, NULL, &values);
+    g_assert_cmpfloat_with_epsilon (values.v[GIMP_LIGHT_EXPOSURE], 0.75, 0.001);
+    g_assert_cmpfloat_with_epsilon (values.v[GIMP_LIGHT_CONTRAST], 10.0, 0.001);
+  }
+
+  g_assert_true (gimp_image_assistant_adjust (image, "blur",
+                                              "std-dev-x=3;std-dev-y=3", NULL));
+  g_assert_cmpint (gimp_image_get_n_layers (image), ==, 3);
+  gimp_image_undo (image);
+  g_assert_cmpint (gimp_image_get_n_layers (image), ==, 2);
+
+  /*  what is in front is chosen by the selection, then the picture is behind it  */
+  select_box (image, 100, 100, 60, 60);
+  {
+    GimpLayer *sky = gimp_layer_new (image, 40, 30,
+                                     gimp_image_get_layer_format (image, FALSE),
+                                     "sky", 1.0, GIMP_LAYER_MODE_NORMAL);
+
+    g_assert_true (gimp_image_assistant_background (image, context, sky, NULL));
+    g_assert_cmpint (gimp_item_get_width (GIMP_ITEM (sky)), >=,
+                     gimp_image_get_width (image));
+    g_assert_nonnull (gimp_layer_get_mask (gimp_image_get_photo (image)));
+  }
+
+  /*  all of them end, whether they find something or not  */
+  text = gimp_image_assistant_get_jobs ();
+  jobs = g_strsplit (text, " ", -1);
+  g_assert_cmpint (g_strv_length (jobs), >, 40);
+
+  for (i = 0; jobs[i]; i++)
+    g_free (gimp_image_assistant_do (image, context, jobs[i], color, 1.0, 0,
+                                     NULL));
+
+  g_strfreev (jobs);
+  g_free (text);
+  g_object_unref (color);
+  g_object_unref (image);
+}
+
 int
 main (int    argc,
       char **argv)
@@ -567,6 +650,7 @@ main (int    argc,
   ADD_TEST (other_commands);
   ADD_TEST (green_hair);
   ADD_TEST (what_is_missing);
+  ADD_TEST (assistant);
 
   result = g_test_run ();
 

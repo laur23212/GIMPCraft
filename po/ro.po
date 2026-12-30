@@ -37871,9 +37871,6 @@ msgstr "Deschis"
 msgid "Dark"
 msgstr "Închis"
 
-#: app/display/gimplayoutchooser.c
-msgid "Always start with this layout"
-msgstr "Pornește mereu cu acest aspect"
 
 #: app/display/gimplayoutchooser.c
 msgid "You can change this at any time, with the button at the top right."
@@ -38839,3 +38836,86 @@ msgstr "De vânzare"
 #: app/widgets/gimpdesigns.c
 msgid "Price list"
 msgstr "Listă de prețuri"
+
+#: app/display/gimplayoutchooser.c
+msgid "Graphite"
+msgstr "Grafit"
+
+#: app/display/gimplayoutchooser.c
+msgid "Cherry"
+msgstr "Cireașă"
+
+#: app/display/gimplayoutchooser.c
+msgid "Gold"
+msgstr "Auriu"
+
+#: app/display/gimplayoutchooser.c
+msgid "Midnight"
+msgstr "Miezul nopții"
+
+#: app/display/gimplayoutchooser.c
+msgid "Coffee"
+msgstr "Cafea"
+
+#: app/display/gimplayoutchooser.c
+msgid "High contrast"
+msgstr "Contrast puternic"
+
+#: app/display/gimplayoutchooser.c
+msgid "Last used"
+msgstr "Ultimul"
+
+#: app/display/gimplayoutchooser.c
+msgid "Start with"
+msgstr "Pornește cu"
+
+#: app/display/gimplayoutchooser.c
+msgid "Layout and colors"
+msgstr "Aspect și culori"
+
+#: app/display/gimpeasyportrait.c
+msgid "If something was missed, paint roughly over it. To take something away, hold Ctrl and paint over it."
+msgstr "Dacă a rămas ceva pe dinafară, pictează aproximativ peste. Ca să scoți ceva, ține apăsat Ctrl și pictează peste."
+
+#: app/display/gimpaichat.c
+msgid "Less grain"
+msgstr "Mai puțin zgomot"
+
+#: app/display/gimpaichat.c
+msgctxt "undo-type"
+msgid "Select Object"
+msgstr "Selectează obiectul"
+
+#: app/display/gimpaichat.c
+msgid "Select hair"
+msgstr "Selectează părul"
+
+#: app/display/gimpaichat.c
+msgid "Select clothes"
+msgstr "Selectează hainele"
+
+#: app/display/gimpaichat.c
+msgid "Ask Qwen"
+msgstr "Întreabă-l pe Qwen"
+
+#: app/display/gimpaichat.c
+msgid "Done."
+msgstr "Gata."
+
+#: app/display/gimpaichat.c
+msgid "Say what should change, also several things at once. An AI on this computer does it with the tools of GIMPCraft"
+msgstr "Spune ce să se schimbe, și mai multe lucruri deodată. O inteligență artificială de pe acest calculator face asta cu instrumentele din GIMPCraft"
+
+#: app/display/gimpaichat.c
+msgid "Say what should change. It uses the tools here, nothing is made up"
+msgstr "Spune ce să se schimbe. Folosește instrumentele de aici, nu inventează nimic"
+
+#: app/display/gimpaichat.c
+msgctxt "edit-action"
+msgid "Ask _Qwen"
+msgstr "Întreabă-l pe _Qwen"
+
+#: app/display/gimpaichat.c
+msgctxt "edit-action"
+msgid "Say what should change, also several things at once. An AI on this computer does it with the tools of GIMPCraft"
+msgstr "Spune ce să se schimbe, și mai multe lucruri deodată. O inteligență artificială de pe acest calculator face asta cu instrumentele din GIMPCraft"

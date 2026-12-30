@@ -185,14 +185,17 @@ static gboolean
 run_face_job (const GimpAiCommand  *command,
               const FaceJob        *job,
               GimpImage            *image,
+              gint                  face,
               gchar               **message)
 {
   GimpLayer *layer;
   GeglColor *color  = NULL;
-  gint       face   = find_face (image);
   gint       radius = MIN (gimp_image_get_width  (image),
                            gimp_image_get_height (image)) / 90;
   gboolean   found  = FALSE;
+
+  if (face == GIMP_AI_COMMAND_FACE_SELECTED)
+    face = find_face (image);
 
   if (face >= GIMP_ALL_FACES)
     radius = RINT (0.06 * gimp_image_get_face_size (image, MAX (0, face)));
@@ -426,7 +429,7 @@ run_adjustment (const GimpAiCommand *command,
 
     default:
       layer = add_adjustment (image, _("Sharpen"), "gegl:unsharp-mask",
-                              "gimp-tool-sharpen");
+                              "gimp-effects");
       gegl_node_set (get_node (layer),
                      "std-dev", CLAMP (size / 1200.0, 0.8, 4.0),
                      "scale",   0.8 * command->amount,
@@ -552,6 +555,28 @@ gimp_ai_command_run (const GimpAiCommand  *command,
                      GimpImage            *image,
                      gchar               **message)
 {
+  return gimp_ai_command_run_on_face (command, image,
+                                      GIMP_AI_COMMAND_FACE_SELECTED, message);
+}
+
+gint
+gimp_ai_command_get_portrait_job (const GimpAiCommand *command)
+{
+  const FaceJob *job;
+
+  g_return_val_if_fail (command != NULL, -1);
+
+  job = get_face_job (command);
+
+  return job ? job->job : -1;
+}
+
+gboolean
+gimp_ai_command_run_on_face (const GimpAiCommand  *command,
+                             GimpImage            *image,
+                             gint                  face,
+                             gchar               **message)
+{
   const FaceJob *job;
   const gchar   *missing;
   GeglColor     *color;
@@ -573,7 +598,7 @@ gimp_ai_command_run (const GimpAiCommand  *command,
 
   if (job)
     {
-      success = run_face_job (command, job, image, message);
+      success = run_face_job (command, job, image, face, message);
       gimp_image_flush (image);
       return success;
     }

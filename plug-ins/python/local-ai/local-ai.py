@@ -16,7 +16,12 @@
 """Local AI: edit the image by describing the change, with a Qwen model on this computer.
 
 The model is one that is already installed (by Dafin, LM Studio, Ollama...): see qwen_engine.py.
-What it may do to the image is the list in gimp_ops.py.
+What it may do to the image is the list in gimp_ops.py and slow_ops.py.
+
+used_by: app/display/gimpaichat.c (the button "Ask Qwen"), by the names of the procedures and of READY_FILE
+rules:   while the window is there, one of SHOW_PROC_NAME and HIDE_PROC_NAME exists, so that the button knows.
+         A hidden window keeps the conversation and the model.
+agent:   claude-opus-5-6 | anthropic | 2026-12-30 | ask qwen | button, more tools
 """
 
 import base64
@@ -44,6 +49,7 @@ import local_downloads
 import easy_edit
 import picture_window
 import qwen_engine
+import slow_ops
 import templates
 import window_parts
 
@@ -52,23 +58,67 @@ def _(message): return GLib.dgettext(None, message)
 
 PROC_NAME = 'python-fu-local-ai'
 FEATURES_PROC_NAME = 'python-fu-local-ai-features'
-MAX_ROUNDS = 6
+SHOW_PROC_NAME = 'python-fu-local-ai-show'
+HIDE_PROC_NAME = 'python-fu-local-ai-hide'
+READY_FILE = 'chat-ready'       # is there while the assistant can be used
+MAX_ROUNDS = 8
 KEEP_MESSAGES = 12
 
-SYSTEM_PROMPT = """You are the assistant inside GIMPCraft, an image editor based on GIMP. You run on this computer.
-When the person asks for a change to the image, call the tools, then say in one short sentence what you did. \
-Make every change they asked for, in one go, and nothing else. Use moderate values unless they ask for a strong effect.
+SYSTEM_PROMPT = """You are the assistant inside GIMPCraft, an image editor. You run on this computer.
+When the person asks for changes, call the tools until all of them are done, one after the other, and nothing else. \
+Then say in one or two short, friendly sentences what you did. No technical words: many people here are beginners.
+First the background, then people and things, then light and colour. Use moderate values unless they ask for a strong effect.
 When they ask a question, answer it briefly without tools.
-You have only the tools listed. If something cannot be done with them (removing an object, making new pictures), \
-say so. For those two, tell them to select the area and choose Edit > AI Fill.
-Never say a change was made if its tool returned an error.
+Faces of people are found by themselves, those of animals are not: look at the picture and give a box.
+If a tool returns an error, try another way, or say what could not be done. Never say that something was done if its \
+tool returned an error. If something can't be done with the tools, say so.
 Answer in the language of the person's last message."""
+
+EXAMPLES = (N_("Put a tropical beach behind the person"), N_("Make the hair dark red"),
+            N_("Blur the background a little"), N_("Make it warmer and sharper"))
+
+# What is shown after each change
+DONE = {'edit_photo': N_("Photo"), 'select_thing': N_("Selection"), 'select': N_("Selection"), 'adjust_light': N_("Light"),
+        'adjust_color': N_("Colors"), 'blur': N_("Blur"), 'sharpen': N_("Sharpness"),
+        'reduce_noise': N_("Less grain"), 'vignette': N_("Dark corners"), 'crop': N_("Crop"), 'resize': N_("Size"),
+        'rotate': N_("Turned"), 'flip': N_("Mirrored"), 'add_text': N_("Text"), 'layer': N_("Layer"),
+        'new_background': N_("New background"), 'smile_with_teeth': N_("Smile"), 'draw_with_ai': N_("AI Fill")}
+DONE_JOBS = {'hair-color': N_("Hair color"), 'clothes-color': N_("Clothes"), 'recolor': N_("Another color"),
+             'lip-color': N_("Lip color"), 'smooth-skin': N_("Smooth skin"), 'less-redness': N_("Less redness"),
+             'less-shine': N_("Less shine"), 'less-dark-circles': N_("Fewer dark circles"),
+             'brighter-eyes': N_("Brighter eyes"), 'whiter-teeth': N_("Whiter teeth"),
+             'remove-background': N_("Background removed"), 'blur-background': N_("Background blurred"),
+             'color-background': N_("New background"), 'erase': N_("Erased"), 'erase-shadow': N_("Shadow erased"),
+             'black-and-white': N_("Black and white"), 'smile': N_("Smile"),
+             'straighten': N_("Straightened")}
+
+
+def what_was_done(name, arguments, result):
+    """A few words for the person"""
+    job = arguments.get('job', '') if isinstance(arguments, dict) else ''
+    text = _(DONE_JOBS.get(job) or (N_("Light") if job.startswith('improve') else N_("Look") if job.startswith('look-') else N_("Face") if job else DONE[name]))
+    more = result.get('picture') if isinstance(result, dict) else ''
+    return '✓ %s%s' % (text, ': ' + more if more else '')
+
+
+def mark_ready(own_dir, ready):
+    """The button in the program is only there while the assistant can be used"""
+    path = os.path.join(own_dir, READY_FILE)
+    try:
+        if ready and not os.path.exists(path):
+            os.makedirs(own_dir, exist_ok=True)
+            with open(path, 'w', encoding='ascii'):
+                pass
+        elif not ready and os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
 
 
 class Panel:
     """The window. GIMP is only called on the main thread, the model only on the worker thread."""
 
-    def __init__(self, image):
+    def __init__(self, image, plug_in=None):
         gi.require_version('GimpUi', '3.0')
         gi.require_version('Gtk', '3.0')
         from gi.repository import GimpUi, Gtk
@@ -83,29 +133,34 @@ class Panel:
         self.busy = False
         self.cancelled = False
         self.jobs = queue.Queue()
+        self.work = None
+        self.plug_in, self.procedure = plug_in, None
         threading.Thread(target=self._work, daemon=True).start()
 
-        self.window = Gtk.Window(title=_("Local AI"))
+        self.window = Gtk.Window(title=_("Ask Qwen"))
         self.window.set_role(PROC_NAME)
         window_parts.belong(self.window)
-        self.window.set_default_size(420, 560)
+        self.window.set_default_size(380, 520)
         self.window.connect('destroy', self._on_destroy)
+        self.window.connect('key-press-event', self._on_key)
+        self.window.connect('focus-in-event', lambda *_args: self._show_choices() and False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=12)
         self.window.add(box)
 
         grid = Gtk.Grid(row_spacing=6, column_spacing=6)
         box.pack_start(grid, False, False, 0)
-        self.image_combo = GimpUi.ImageComboBox.new(None, None)
-        self.image_combo.set_hexpand(True)
-        if image:
-            self.image_combo.set_active(image.get_id())
+        self.image_combo = Gtk.ComboBoxText(hexpand=True)
+        self.image_ids = []
         self.model_combo = Gtk.ComboBoxText(hexpand=True)
         self.model_combo.connect('changed', self._on_model_changed)
-        for cell in self.model_combo.get_cells():
+        for cell in self.model_combo.get_cells() + self.image_combo.get_cells():
             cell.set_property('ellipsize', 3)
         for row, (text, widget) in enumerate(((_("_Image:"), self.image_combo),
                                               (_("_Model:"), self.model_combo))):
             label = Gtk.Label(label=text, use_underline=True, xalign=0, mnemonic_widget=widget)
+            widget.set_no_show_all(True)
+            label.set_no_show_all(True)
+            widget.bind_property('visible', label, 'visible', GObject.BindingFlags.SYNC_CREATE)
             grid.attach(label, 0, row, 1, 1)
             grid.attach(widget, 1, row, 1, 1)
 
@@ -117,6 +172,15 @@ class Panel:
         scrolled.add(self.log)
         box.pack_start(scrolled, True, True, 0)
 
+        self.examples = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=2,
+                                    row_spacing=4, column_spacing=4)
+        for text in EXAMPLES:
+            button = Gtk.Button()
+            button.add(Gtk.Label(label=_(text), wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=22))
+            button.connect('clicked', self._on_example, _(text))
+            self.examples.add(button)
+        box.pack_start(self.examples, False, False, 0)
+
         self.status = Gtk.Label(xalign=0, wrap=True)
         box.pack_start(self.status, False, False, 0)
         self.progress = Gtk.ProgressBar(no_show_all=True)
@@ -124,18 +188,104 @@ class Panel:
 
         row = Gtk.Box(spacing=6)
         box.pack_start(row, False, False, 0)
-        self.entry = Gtk.Entry(hexpand=True, placeholder_text=_("For example: make it warmer and sharper"))
+        self.entry = Gtk.Entry(hexpand=True, placeholder_text=_("What should change?"))
         self.entry.connect('activate', self._on_send)
         self.button = Gtk.Button(label=_("_Send"), use_underline=True)
         self.button.connect('clicked', self._on_button)
         row.pack_start(self.entry, True, True, 0)
         row.pack_start(self.button, False, False, 0)
 
+        self._show_choices(image.get_id() if image else 0)
+        self._place()
         self.window.show_all()
+        self._tell_button()
         self.entry.grab_focus()
-        self._note(_("Describe a change or ask a question. The AI runs on this computer and nothing is "
-                     "uploaded. Edit > Undo takes its changes back."))
+        self._note(_("Say what you want, also several things at once. The AI runs on this computer, your picture is not "
+                     "uploaded. Ctrl+Z in the picture takes its changes back."))
         self._look_for_models()
+
+    # -- The window -----------------------------------------------------------
+
+    def _show_choices(self, image_id=0):
+        """What there is only one of needs no choice. Images are opened and closed while the window is there."""
+        images = Gimp.get_images()
+        ids = [image.get_id() for image in images]
+        before = image_id or int(self.image_combo.get_active_id() or 0)
+        if ids != self.image_ids:
+            self.image_ids = ids
+            self.image_combo.remove_all()
+            for image in images:
+                self.image_combo.append(str(image.get_id()), image.get_name())
+        if ids:
+            self.image_combo.set_active_id(str(before if before in ids else ids[0]))
+        self.image_combo.set_visible(len(ids) > 1)
+        self.model_combo.set_visible(len(self.models) > 1)
+
+    def _place(self):
+        """At the right edge the first time, then where the person has put it"""
+        from gi.repository import Gdk
+        area = Gdk.Display.get_default().get_monitor_at_point(0, 0).get_workarea()
+        width, height = 380, min(520, area.height - 80)
+        x, y = area.x + area.width - width - 24, area.y + area.height - height - 56
+        try:
+            x, y, width, height = map(int, self._settings()['place'])
+        except (KeyError, TypeError, ValueError):
+            pass
+        self.window.resize(max(300, width), max(320, height))
+        monitor = Gdk.Display.get_default().get_monitor_at_point(x, y).get_workarea()
+        self.window.move(min(max(x, monitor.x), monitor.x + monitor.width - 200),
+                         min(max(y, monitor.y), monitor.y + monitor.height - 200))
+
+    def _remember_place(self):
+        if self.window.get_visible():
+            self._save_settings(place=[*self.window.get_position(), *self.window.get_size()])
+
+    def _tell_button(self):
+        """The button in the program looks which of the two procedures there is"""
+        if not self.plug_in:
+            return False
+        name = HIDE_PROC_NAME if self.window.get_visible() else SHOW_PROC_NAME
+        if self.procedure != name:
+            if self.procedure:
+                self.plug_in.remove_temp_procedure(self.procedure)
+            procedure = Gimp.Procedure.new(self.plug_in, name, Gimp.PDBProcType.TEMPORARY, self._on_button_of_program, None)
+            procedure.set_documentation(_("Show or hide the assistant"), _("Only for the button \"Ask Qwen\"."), name)
+            procedure.set_attribution('GIMPCraft', 'GIMPCraft', '2026')
+            procedure.add_int_argument('image-id', _("_Image"), _("The image in front, or 0"), 0, 2 ** 31 - 1, 0,
+                                       GObject.ParamFlags.READWRITE)
+            self.plug_in.add_temp_procedure(procedure)
+            self.procedure = name
+        return False
+
+    def _on_button_of_program(self, procedure, config, _data):
+        image_id = config.get_property('image-id')
+        if procedure.get_name() == HIDE_PROC_NAME:
+            self.hide()
+        else:
+            self._show_choices(image_id)
+            self._place()
+            self.window.show()
+            self.window.present()
+            self.entry.grab_focus()
+            GLib.idle_add(self._tell_button)        # not while this procedure is running
+        return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
+
+    def hide(self):
+        self._remember_place()
+        self.window.hide()
+        GLib.idle_add(self._tell_button)
+
+    def _on_key(self, _window, event):
+        from gi.repository import Gdk
+        if event.keyval == Gdk.KEY_Escape and self.plug_in:
+            self.hide()
+            return True
+        return False
+
+    def _on_example(self, _button, text):
+        if not self.busy:
+            self.entry.set_text(text)
+            self._on_send(None)
 
     # -- Worker thread --------------------------------------------------------
 
@@ -196,12 +346,25 @@ class Panel:
     def _config_path(self):
         return os.path.join(self.own_dir, 'settings.json')
 
-    def _saved_model(self):
+    def _settings(self):
         try:
             with open(self._config_path(), encoding='utf-8') as f:
-                return json.load(f).get('model', '')
-        except (OSError, ValueError, AttributeError):
-            return ''
+                saved = json.load(f)
+            return saved if isinstance(saved, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _save_settings(self, **changes):
+        try:
+            settings = {**self._settings(), **changes}
+            os.makedirs(self.own_dir, exist_ok=True)
+            with open(self._config_path(), 'w', encoding='utf-8') as f:
+                json.dump(settings, f)
+        except OSError:
+            pass
+
+    def _saved_model(self):
+        return self._settings().get('model', '')
 
     def _look_for_models(self):
         def job():
@@ -221,6 +384,8 @@ class Panel:
         if pick:
             self.model_combo.set_active_id(pick.key)
             self._note(_("Using %s, which is already on this computer.") % pick.label)
+        self._show_choices()
+        mark_ready(self.own_dir, bool(pick) and (pick.kind != 'gguf' or bool(engines)))
         if not pick:
             self._offer_download(True, not engines)
         elif pick.kind == 'gguf' and not engines:
@@ -263,22 +428,20 @@ class Panel:
         key = combo.get_active_id()
         if not key or self.busy:
             return
-        try:
-            os.makedirs(self.own_dir, exist_ok=True)
-            with open(self._config_path(), 'w', encoding='utf-8') as f:
-                json.dump({'model': key}, f)
-        except OSError:
-            pass
+        self._save_settings(model=key)
 
     # -- Conversation ---------------------------------------------------------
 
     def _image(self):
-        ok, image_id = self.image_combo.get_active()
-        return Gimp.Image.get_by_id(image_id) if ok and image_id > 0 else None
+        self._show_choices()
+        image_id = int(self.image_combo.get_active_id() or 0)
+        return Gimp.Image.get_by_id(image_id) if image_id else None
 
     def _on_button(self, _button):
         if self.busy:
             self.cancelled = True
+            if self.work and self.work.filler:
+                self.work.filler.stop()
             # Off the main thread: ending the model can take a few seconds.
             threading.Thread(target=self.runner.stop, daemon=True).start()
         else:
@@ -293,6 +456,7 @@ class Panel:
             self._look_for_models()
             return
         image = self._image()
+        self.examples.hide()
         self.entry.set_text('')
         self._say(_("You"), text)
         self._run(lambda: self._converse(model, image, text), self._show_answer, _("Thinking..."))
@@ -309,27 +473,36 @@ class Panel:
             content = text + '\n\n[No image is open.]'
         # Only the words are kept for later turns: an old picture or state would mislead the model.
         turn = [{'role': 'user', 'content': content}]
-        if image and self.runner.can_see:
+        if image and not self.runner.can_see:
+            turn[0]['content'] += '\n[You can not see the picture.]'
+        elif image:
             picture = self._on_main(self._picture, image)
             if picture:
                 turn[0]['content'] = [{'type': 'text', 'text': content},
                                       {'type': 'image_url', 'image_url': {'url': picture}}]
-        done = []
         answer = ''
+        self.work = slow_ops.Work(self._on_main, self._show_status, lambda: self.cancelled,
+                                  lambda: self.runner.stop() if model.kind == 'gguf' else None)
         for _round in range(MAX_ROUNDS):
+            # What an AI has drawn needed the memory of this one
+            self.runner.ensure(model, lambda _what: self._show_status(_("Loading the AI model...")))
+            self._show_status(_("Thinking..."))
             message = self.runner.chat([{'role': 'system', 'content': SYSTEM_PROMPT}] + self.messages + turn,
-                                       gimp_ops.TOOLS if image else None)
+                                       gimp_ops.TOOLS + slow_ops.TOOLS if image else None)
             answer = message['content']
             calls = message.get('tool_calls') or []
             if not calls or not image:
                 break
             turn.append({'role': 'assistant', 'content': answer, 'tool_calls': calls})
-            for call, (worked, result) in zip(calls, self._on_main(self._run_tools, image, calls)):
+            for call in calls:
+                if self.cancelled:
+                    raise qwen_engine.Cancelled()
+                name, arguments = call['function']['name'], self._arguments(call)
+                worked, result = self._run_tool(image, name, arguments)
                 turn.append({'role': 'tool', 'tool_call_id': call.get('id', ''),
                              'content': json.dumps(result, ensure_ascii=False)})
-                name = call['function']['name']
                 if worked and name not in gimp_ops.READ_ONLY:
-                    done.append('%s %s' % (name, call['function'].get('arguments') or ''))
+                    self._on_main(self._note, what_was_done(name, arguments, result))
             if self.cancelled:
                 raise qwen_engine.Cancelled()
         else:
@@ -337,28 +510,36 @@ class Panel:
         self.messages += [{'role': 'user', 'content': text}, {'role': 'assistant', 'content': answer}]
         self.messages = self.messages[-KEEP_MESSAGES:]
         self.runner.idle()
-        return answer, done
+        return answer
 
-    def _run_tools(self, image, calls):
-        if not image.is_valid():
+    @staticmethod
+    def _arguments(call):
+        arguments = call['function'].get('arguments') or {}
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except ValueError:
+                arguments = None
+        return arguments
+
+    def _run_tool(self, image, name, arguments):
+        """On the worker thread. Each one is a step for Undo."""
+        if not self._on_main(image.is_valid):
             raise qwen_engine.LocalAiError(_("The image was closed."))
-        results = []
-        image.undo_group_start()
-        Gimp.context_push()
-        try:
-            for call in calls:
-                arguments = call['function'].get('arguments') or {}
-                if isinstance(arguments, str):
-                    try:
-                        arguments = json.loads(arguments)
-                    except ValueError:
-                        arguments = None
-                results.append(gimp_ops.run(image, call['function']['name'], arguments))
-        finally:
-            Gimp.context_pop()
-            image.undo_group_end()
-            Gimp.displays_flush()
-        return results
+        self._show_status(_("Working..."))
+        if name in slow_ops.SLOW:
+            return slow_ops.run(image, name, arguments, self.work)
+
+        def run():
+            image.undo_group_start()
+            Gimp.context_push()
+            try:
+                return gimp_ops.run(image, name, arguments)
+            finally:
+                Gimp.context_pop()
+                image.undo_group_end()
+                Gimp.displays_flush()
+        return self._on_main(run)
 
     @staticmethod
     def _picture(image):
@@ -371,10 +552,7 @@ class Panel:
     def _show_answer(self, result, error):
         if error:
             return
-        answer, done = result
-        for line in done:
-            self._note(line)
-        self._say('Qwen', answer or _("Done."))
+        self._say('Qwen', result or _("Done."))
 
     # -- The text area --------------------------------------------------------
 
@@ -392,6 +570,8 @@ class Panel:
 
     def _on_destroy(self, _window):
         self.cancelled = True
+        if self.work and self.work.filler:
+            self.work.filler.stop()
         self.runner.stop()
         self.Gtk.main_quit()
 
@@ -400,7 +580,18 @@ def local_ai(procedure, run_mode, image, drawables, config, data):
     if run_mode != Gimp.RunMode.INTERACTIVE:
         return procedure.new_return_values(Gimp.PDBStatusType.CALLING_ERROR,
                                            GLib.Error('This procedure only works interactively.'))
-    panel = Panel(image)
+    for name in (SHOW_PROC_NAME, HIDE_PROC_NAME):      # from the menu, while it is there already
+        other = Gimp.get_pdb().lookup_procedure(name)
+        if other:
+            if name == SHOW_PROC_NAME:
+                config = other.create_config()
+                config.set_property('image-id', image.get_id() if image else 0)
+                other.run(config)
+            return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
+    plug_in = procedure.get_plug_in()
+    plug_in.set_pdb_error_handler(Gimp.PDBErrorHandler.PLUGIN)      # the assistant is told, no window for the person
+    plug_in.persistent_enable()                 # to hear the button while the window is there
+    panel = Panel(image, plug_in)
     panel.Gtk.main()
     return procedure.new_return_values(Gimp.PDBStatusType.SUCCESS, GLib.Error())
 
@@ -418,6 +609,8 @@ def features(procedure, config, data):
         elif action == 'remove':
             local_downloads.remove(own_dir, feature)
         needed, installed, name = local_downloads.status(own_dir, feature)
+        if feature == 'chat':
+            mark_ready(own_dir, needed == 0)
     except (qwen_engine.LocalAiError, OSError, ValueError) as error:
         return procedure.new_return_values(Gimp.PDBStatusType.EXECUTION_ERROR,
                                            GLib.Error.new_literal(Gimp.PlugIn.error_quark(), str(error), 0))
@@ -482,7 +675,7 @@ class LocalAi(Gimp.PlugIn):
                                     _("Runs a Qwen model on this computer. A model that Dafin, LM Studio, "
                                       "Ollama or Hugging Face tools already installed is used as it is."),
                                     name)
-        procedure.set_menu_label(_("_Local AI (Qwen)..."))
+        procedure.set_menu_label(_("Ask _Qwen..."))
         procedure.set_attribution('GIMPCraft', 'GIMPCraft', '2026')
         procedure.add_menu_path('<Image>/Filters')
         return procedure

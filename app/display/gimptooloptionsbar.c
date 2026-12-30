@@ -45,6 +45,8 @@
 #include "widgets/gimpuimanager.h"
 #include "widgets/gimpviewablebox.h"
 
+#include "gimpaichat.h"
+#include "gimplayoutchooser.h"
 #include "gimptooloptionsbar.h"
 
 #include "gimp-intl.h"
@@ -99,6 +101,7 @@ struct _GimpToolOptionsBar
   /*  Easy Mode  */
   GtkWidget     *toggle;
   GtkWidget     *studio;
+  GtkWidget     *colors;
   GtkWidget     *toggle_label;
   GtkWidget     *tool_name;
   GList         *expert_widgets;  /*  not shown then  */
@@ -813,6 +816,19 @@ gimp_tool_options_bar_constructed (GObject *object)
   gtk_box_pack_end (GTK_BOX (bar), bar->studio, FALSE, FALSE, 0);
   gtk_widget_set_visible (bar->studio, TRUE);
 
+  bar->colors = gtk_menu_button_new ();
+  gtk_widget_set_can_focus (bar->colors, FALSE);
+  gtk_widget_set_valign (bar->colors, GTK_ALIGN_CENTER);
+  gtk_widget_set_tooltip_text (bar->colors, _("Another layout, or other colors"));
+  atk_object_set_name (gtk_widget_get_accessible (bar->colors),
+                       _("Layout and colors"));
+  gtk_button_set_relief (GTK_BUTTON (bar->colors), GTK_RELIEF_NONE);
+  gtk_container_add (GTK_CONTAINER (bar->colors),
+                     gtk_image_new_from_icon_name ("gimp-palette",
+                                                   GTK_ICON_SIZE_MENU));
+  gtk_box_pack_end (GTK_BOX (bar), bar->colors, FALSE, FALSE, 6);
+  gtk_widget_show_all (bar->colors);
+
   /*  Let the window shrink below the width of the options  */
   scrolled = gtk_scrolled_window_new (NULL, NULL);
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
@@ -848,6 +864,7 @@ gimp_tool_options_bar_new (GimpContext   *context,
                            GimpUIManager *ui_manager)
 {
   GimpToolOptionsBar *bar;
+  GtkWidget          *popover;
 
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
   g_return_val_if_fail (GIMP_IS_UI_MANAGER (ui_manager), NULL);
@@ -856,6 +873,20 @@ gimp_tool_options_bar_new (GimpContext   *context,
 
   bar->context = g_object_ref (context);
   g_set_weak_pointer (&bar->ui_manager, ui_manager);
+
+  popover = gtk_popover_new (bar->colors);
+  gtk_style_context_add_class (gtk_widget_get_style_context (popover),
+                               "studio-popover");
+  gtk_container_add (GTK_CONTAINER (popover),
+                     gimp_layout_chooser_new (bar->context->gimp, FALSE));
+  gtk_menu_button_set_popover (GTK_MENU_BUTTON (bar->colors), popover);
+  gtk_box_pack_end (GTK_BOX (bar), gimp_ai_chat_button_new (context->gimp),
+                    FALSE, FALSE, 0);
+
+  /*  it would be above what was just opened  */
+  g_object_bind_property (bar->colors, "active",
+                          bar->colors, "has-tooltip",
+                          G_BINDING_INVERT_BOOLEAN);
 
   /*  The tool options manager connects the options to the user context
    *  in its own handler, so run after it.
@@ -930,6 +961,7 @@ gimp_tool_options_bar_set_studio (GimpToolOptionsBar *bar)
   gtk_widget_set_visible (GTK_WIDGET (bar), TRUE);
   gtk_widget_set_visible (bar->toggle, FALSE);
   gtk_widget_set_visible (bar->studio, FALSE);
+  gtk_widget_set_visible (bar->colors, FALSE);
   gtk_widget_set_visible (bar->tool_name, FALSE);
   bar->in_studio = TRUE;
 

@@ -44,6 +44,7 @@
 #include "dialogs/extensions-dialog.h"
 
 #include "display/gimpcanvas-style.h"
+#include "display/gimpaichat.h"
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplay-foreach.h"
 #include "display/gimpdisplayshell.h"
@@ -697,6 +698,7 @@ gui_restore_after_callback (Gimp               *gimp,
                     gimp);
 
   gimp_autosave_init (gimp);
+  gimp_ai_chat_init (gimp);
 
   gimp_devices_restore (gimp);
   controller_manager = gimp_get_controller_manager (gimp);
@@ -811,6 +813,7 @@ gui_exit_callback (Gimp     *gimp,
 
   gimp_displays_delete (gimp);
   gimp_autosave_exit (gimp);
+  gimp_ai_chat_exit (gimp);
 
   if (gui_config->save_accels)
     menus_save (gimp, FALSE);

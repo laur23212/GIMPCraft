@@ -19,7 +19,9 @@
  *
  * exports: gimp_object_finder_reduce(), gimp_object_finder_prepare(),
  *          gimp_object_finder_find(), gimp_object_finder_is_available()
+ *          gimp_object_finder_ask(), gimp_object_finder_render()
  * used_by: app/tools/gimppaintselecttool.c → gimp_paint_select_tool_select
+ *          app/core/gimppersonparts.cc — hair and clothes
  *          app/tools/gimpselectpreview.c
  * rules:   returns NULL when there is no network, callers need a fallback
  *          any thread can call it, but only one at a time is served. It keeps
@@ -61,6 +63,21 @@ GeglBuffer * gimp_object_finder_find_between
                                          const gdouble       *points,
                                          gint                 n_on,
                                          gint                 n_away);
+
+
+/*  For who wants to decide alone: all three answers, as they are  */
+#define GIMP_OBJECT_FINDER_ANSWERS   3
+#define GIMP_OBJECT_FINDER_MASK_SIZE 256
+
+gboolean     gimp_object_finder_ask     (GeglBuffer          *reduced,
+                                         const GeglRectangle *extent,
+                                         const gdouble       *points,
+                                         gint                 n_on,
+                                         gint                 n_away,
+                                         gfloat              *scores,
+                                         gfloat              *masks);
+GeglBuffer * gimp_object_finder_render  (GeglBuffer          *colors,
+                                         const gfloat        *mask);
 
 
 G_END_DECLS

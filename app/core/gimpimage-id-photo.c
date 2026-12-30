@@ -222,7 +222,7 @@ gimp_image_new_id_sheet (GimpImage *image)
   top  = (short_side - rows    * height - (rows    - 1) * gap) / 2;
 
   /*  all layers as one, in the size of the print  */
-  copy = gimp_image_duplicate (image);
+  copy = gimp_image_duplicate_to_read (image);
   gimp_image_undo_disable (copy);
   gimp_image_make_rgb (copy);
   gimp_image_scale (copy, width, height, GIMP_INTERPOLATION_NOHALO, NULL);

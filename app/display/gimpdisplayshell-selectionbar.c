@@ -101,6 +101,7 @@ typedef struct
 static const BarButton buttons[] =
 {
   { WHEN_ALWAYS,   "edit",   "edit-ai-fill",                     N_("AI Fill"),     NULL },
+  { WHEN_ALWAYS,   "edit",   "edit-ask-qwen",                    N_("Ask Qwen"),    NULL },
   { WHEN_NOTHING_SELECTED, "select", "select-subject",      N_("Select Subject"),    NULL },
   { WHEN_NOTHING_SELECTED, "tools",  "tools-object-select", N_("Select Object"),     NULL },
   { WHEN_NOTHING_SELECTED, "select", "select-subject",      N_("Remove Background"),
@@ -224,6 +225,11 @@ selection_bar_create (GimpDisplayShell *shell)
                               button, "sensitive",
                               G_BINDING_SYNC_CREATE);
 
+      /*  what is not installed is not there, but can come later  */
+      g_signal_connect_object (action, "notify::visible",
+                               G_CALLBACK (gimp_display_shell_selection_bar_update),
+                               shell, G_CONNECT_SWAPPED);
+      g_object_set_data (G_OBJECT (button), "bar-action", action);
       g_object_set_data (G_OBJECT (button), "bar-button",
                          (gpointer) &buttons[i]);
       g_signal_connect (button, "clicked",
@@ -319,9 +325,12 @@ selection_bar_show_buttons (GimpDisplayShell *shell)
     {
       const BarButton *item = g_object_get_data (list->data, "bar-button");
 
+      GimpAction      *action = g_object_get_data (list->data, "bar-action");
+
       gtk_widget_set_visible (list->data,
-                              item->when == WHEN_ALWAYS ||
-                              (item->when == WHEN_NOTHING_SELECTED) == empty);
+                              gimp_action_get_visible (action) &&
+                              (item->when == WHEN_ALWAYS ||
+                               (item->when == WHEN_NOTHING_SELECTED) == empty));
     }
 
   g_list_free (children);

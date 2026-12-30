@@ -1516,3 +1516,107 @@ gimp_object_finder_find (GeglBuffer          *colors,
 
   return NULL;
 }
+
+/**
+ * gimp_object_finder_ask:
+ * @reduced: what gimp_object_finder_reduce() returned
+ * @extent:  the extent of the image it was made of, for the @points
+ * @points:  x and y of points on the object, then of points which are not on it
+ * @n_on:    the number of points on it
+ * @n_away:  the number of the others
+ * @scores:  (out): how sure the network is, three values
+ * @masks:   (out): three masks of 256 x 256, positive values are on the object
+ *
+ * The same image is only looked at once, as long as nothing else is in between.
+ *
+ * Returns: %FALSE if there is no network.
+ **/
+gboolean
+gimp_object_finder_ask (GeglBuffer          *reduced,
+                        const GeglRectangle *extent,
+                        const gdouble       *points,
+                        gint                 n_on,
+                        gint                 n_away,
+                        gfloat              *scores,
+                        gfloat              *masks)
+{
+  gboolean success = FALSE;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (reduced), FALSE);
+  g_return_val_if_fail (points != NULL && n_on > 0 && n_away >= 0, FALSE);
+
+#ifdef HAVE_ONNXRUNTIME
+  G_LOCK (network);
+
+  Network *network = get_network ();
+
+  if (network)
+    {
+      try
+        {
+          static GeglBuffer *asked = NULL;    /*  the last one, if it is still there  */
+          static gchar      *digest;
+          Prompt             prompt;
+          Answer             answer;
+
+          /*  to compare all pixels for each question takes longer than to answer  */
+          if (reduced != asked ||
+              g_strcmp0 (digest, network->looks[LOOK_WHOLE].digest))
+            {
+              View view;
+
+              whole_view (reduced, view);
+              encode (*network, view, LOOK_WHOLE);
+
+              g_free (digest);
+              digest = g_strdup (network->looks[LOOK_WHOLE].digest);
+              g_set_weak_pointer (&asked, reduced);
+            }
+
+          for (gint i = 0; i < n_on + n_away; i++)
+            {
+              prompt.points.push_back ((points[2 * i]     - extent->x) *
+                                       INPUT_SIZE / extent->width);
+              prompt.points.push_back ((points[2 * i + 1] - extent->y) *
+                                       INPUT_SIZE / extent->height);
+            }
+          prompt.n_away = n_away;
+
+          decode (*network, LOOK_WHOLE, prompt, answer);
+
+          std::copy (answer.scores, answer.scores + N_MASKS, scores);
+          std::copy (answer.masks.begin (), answer.masks.end (), masks);
+
+          success = TRUE;
+        }
+      catch (const std::exception &e)
+        {
+          g_printerr ("Object selection: %s\n", e.what ());
+        }
+    }
+
+  G_UNLOCK (network);
+#endif
+
+  return success;
+}
+
+/*  A mask of 256 x 256 in the size of @colors, with its outline at the edges  */
+GeglBuffer *
+gimp_object_finder_render (GeglBuffer   *colors,
+                           const gfloat *mask)
+{
+  g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
+
+#ifdef HAVE_ONNXRUNTIME
+  View view;
+
+  view.area    = *gegl_buffer_get_extent (colors);
+  view.scale_x = (gdouble) INPUT_SIZE / view.area.width;
+  view.scale_y = (gdouble) INPUT_SIZE / view.area.height;
+
+  return render_mask (colors, view, FloatVector (mask, mask + MASK_PIXELS), TRUE);
+#else
+  return NULL;
+#endif
+}

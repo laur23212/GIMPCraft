@@ -48,6 +48,16 @@ typedef struct
 
 gboolean    gimp_subject_finder_is_supported (void);
 
+/*  Where the model is, or will be when it is downloaded. For all versions of
+ *  GIMPCraft, it is large
+ */
+#define GIMP_SUBJECT_MODEL_FILE "ben2-base-fp16.onnx"
+#define GIMP_SUBJECT_MODEL_SIZE G_GINT64_CONSTANT (222932053)
+
+gchar     * gimp_subject_finder_get_place    (void);
+/*  NULL if it is not there  */
+gchar     * gimp_subject_finder_get_model    (void);
+
 GimpAsync * gimp_subject_finder_find_async   (GeglBuffer        *colors,
                                               GeglBuffer        *guide,
                                               const gchar       *model,

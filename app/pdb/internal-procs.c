@@ -30,13 +30,14 @@
 #include "internal-procs.h"
 
 
-/* 804 procedures registered total */
+/* 809 procedures registered total */
 
 void
 internal_procs_init (GimpPDB *pdb)
 {
   g_return_if_fail (GIMP_IS_PDB (pdb));
 
+  register_assistant_procs (pdb);
   register_brush_select_procs (pdb);
   register_brush_procs (pdb);
   register_brushes_procs (pdb);

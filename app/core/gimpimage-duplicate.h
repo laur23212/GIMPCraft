@@ -18,4 +18,7 @@
 #pragma once
 
 
-GimpImage * gimp_image_duplicate (GimpImage *image);
+GimpImage * gimp_image_duplicate          (GimpImage *image);
+
+/*  Only to look at the pixels: nobody has to wait for it  */
+GimpImage * gimp_image_duplicate_to_read  (GimpImage *image);

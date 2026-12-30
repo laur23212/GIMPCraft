@@ -61,7 +61,8 @@ For invitations, menus, posts, posters and everything else that begins with a pa
 - Drawn flowers, frames and backgrounds that you drag onto the page, and give other colors
 - **Grab** lifts the main subject out of a photo and fills the place where it was
 - **Match Light** gives a picture the light and the colors of the design behind it
-- Six color themes, each light, gray and dark
+
+Twelve color themes, each light, gray and dark, are for all three layouts: click on the palette at the top right, or on **Layout** in the Studio.
 
 ### Easy Mode and Classic
 
@@ -98,6 +99,7 @@ For invitations, menus, posts, posters and everything else that begins with a pa
 ### Portraits
 
 - Skin, eyes, teeth, makeup, dark circles, hair and lips, for each face on its own
+- Hair, also long hair on the shoulders, and clothes are found with one click and get another color
 - Eye direction: the eyes look into the camera, or where you drag them
 - Change the area of every effect: larger, smaller, moved, with a sharp or a soft edge
 - Fun Faces: moods, and things to wear that you can drag, resize and turn
@@ -130,6 +132,8 @@ GIMPCraft works without any of these. If you want them, tick them in **Edit > Op
 | Remove from Photo with AI | The same for difficult places, an AI draws what could be there | 2.0 GB |
 | AI Fill and AI Reimagine | Draws what you describe, or a whole layer in another style (FLUX.2 klein 4B) | 7.2 GB |
 | Local AI assistant | Edits the picture when you ask for it in a chat, and writes the words for **Create with AI** (Qwen3.5 4B) | 2.8 GB |
+
+Once the assistant is installed, or if a Qwen of LM Studio, Ollama or Dafin is on the computer, an **Ask Qwen** button appears in all three layouts. It opens and closes the chat. You can ask for several things at once, like "put a tropical beach behind her, dye her hair blue and make it warmer". Qwen does it with the tools of GIMPCraft, as layers that you can change or delete. For a new background it looks for a free photo on the internet, and only a smile with teeth or something completely new needs AI Fill.
 
 Your photos are not uploaded. The large image model is fastest on a graphics card with 8 GB of memory. It also runs on integrated graphics or on the processor alone, where one picture can take from some minutes to an hour or more; you can go on working meanwhile. AI drawings still get letters, hands and small faces wrong at times, so make a few results and compare.
 

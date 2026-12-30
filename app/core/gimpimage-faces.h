@@ -109,11 +109,14 @@ gboolean         gimp_image_paint_face_mask   (GimpImage      *image,
                                                gint            face,
                                                gint            portrait_job);
 
-/*  Selects the hair of a face, or of everyone, in one step to undo. Returns FALSE
- *  if none was found, or if objects can't be found on this computer. Takes some
- *  seconds
+/*  Selects the hair or the clothes of a face, or of everyone, in one step to undo.
+ *  Returns FALSE if none was found, or if objects can't be found on this computer.
+ *  Takes some seconds
  */
 gboolean         gimp_image_select_hair       (GimpImage      *image,
+                                               gint            face,
+                                               const gchar    *undo_desc);
+gboolean         gimp_image_select_clothes    (GimpImage      *image,
                                                gint            face,
                                                const gchar    *undo_desc);
 

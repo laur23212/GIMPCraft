@@ -80,7 +80,15 @@ static const ThemeInfo themes[] =
   { "Ocean",     N_("Ocean"),     0x0b74d1, 0x14c3b2 },
   { "Forest",    N_("Forest"),    0x1f7a4d, 0xa3c644 },
   { "Rose",      N_("Rose"),      0xd6336c, 0xff9e7a },
-  { "Sunset",    N_("Sunset"),    0xd9480f, 0xffc145 }
+  { "Sunset",    N_("Sunset"),    0xd9480f, 0xffc145 },
+
+  /*  calm around the picture, for work with colors  */
+  { "Graphite",  N_("Graphite"),  0x3c3c3c, 0xb4b4b4 },
+  { "Cherry",    N_("Cherry"),    0xc92a3a, 0x5a5a5a },
+  { "Gold",      N_("Gold"),      0xb8820f, 0x4a4a4a },
+  { "Midnight",  N_("Midnight"),  0x16203a, 0x5b7cff },
+  { "Coffee",    N_("Coffee"),    0x4a3428, 0xd8a878 },
+  { "Contrast",  N_("High contrast"), 0x000000, 0xffffff }
 };
 
 static const struct
@@ -95,6 +103,19 @@ schemes[] =
   { GIMP_THEME_DARK,  N_("Dark")  }
 };
 
+static const struct
+{
+  GimpStartLayout  start;
+  const gchar     *name;
+}
+starts[] =
+{
+  { GIMP_START_LAYOUT_LAST,    N_("Last used") },
+  { GIMP_START_LAYOUT_STUDIO,  N_("Studio")    },
+  { GIMP_START_LAYOUT_EASY,    N_("Easy Mode") },
+  { GIMP_START_LAYOUT_CLASSIC, N_("Classic")   }
+};
+
 typedef struct
 {
   GimpGuiConfig *config;
@@ -102,7 +123,7 @@ typedef struct
   GtkWidget     *layouts[G_N_ELEMENTS (layouts)];
   GtkWidget     *themes[G_N_ELEMENTS (themes)];
   GtkWidget     *schemes[G_N_ELEMENTS (schemes)];
-  GtkWidget     *start;
+  GtkWidget     *starts[G_N_ELEMENTS (starts)];
   gboolean       updating;
 } Chooser;
 
@@ -299,7 +320,6 @@ chooser_sync (Chooser *chooser)
   GimpLayoutKind   layout = gimp_gui_config_get_layout (chooser->config);
   GimpThemeScheme  scheme;
   const gchar     *theme;
-  gboolean         always = FALSE;
   gint             i;
 
   theme = gimp_gui_config_get_theme (chooser->config, &scheme);
@@ -318,22 +338,10 @@ chooser_sync (Chooser *chooser)
     gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (chooser->schemes[i]),
                                   schemes[i].scheme == scheme);
 
-  switch (chooser->config->start_layout)
-    {
-    case GIMP_START_LAYOUT_LAST:
-      break;
-    case GIMP_START_LAYOUT_CLASSIC:
-      always = (layout == GIMP_LAYOUT_CLASSIC);
-      break;
-    case GIMP_START_LAYOUT_EASY:
-      always = (layout == GIMP_LAYOUT_EASY);
-      break;
-    case GIMP_START_LAYOUT_STUDIO:
-      always = (layout == GIMP_LAYOUT_STUDIO);
-      break;
-    }
-
-  gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (chooser->start), always);
+  for (i = 0; i < G_N_ELEMENTS (starts); i++)
+    gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (chooser->starts[i]),
+                                  starts[i].start ==
+                                  chooser->config->start_layout);
 
   chooser->updating = FALSE;
 }
@@ -402,29 +410,39 @@ chooser_scheme_toggled (GtkWidget *button,
 }
 
 static void
-chooser_start_toggled (GtkToggleButton *button,
-                       Chooser         *chooser)
+chooser_start_toggled (GtkWidget *button,
+                       Chooser   *chooser)
 {
-  GimpStartLayout start = GIMP_START_LAYOUT_LAST;
+  gint i;
 
   if (chooser->updating)
     return;
 
-  if (gtk_toggle_button_get_active (button))
-    switch (gimp_gui_config_get_layout (chooser->config))
-      {
-      case GIMP_LAYOUT_CLASSIC:
-        start = GIMP_START_LAYOUT_CLASSIC;
-        break;
-      case GIMP_LAYOUT_EASY:
-        start = GIMP_START_LAYOUT_EASY;
-        break;
-      case GIMP_LAYOUT_STUDIO:
-        start = GIMP_START_LAYOUT_STUDIO;
-        break;
-      }
+  for (i = 0; i < G_N_ELEMENTS (starts); i++)
+    if (chooser->starts[i] == button)
+      g_object_set (chooser->config, "start-layout", starts[i].start, NULL);
 
-  g_object_set (chooser->config, "start-layout", start, NULL);
+  chooser_sync (chooser);
+}
+
+/*  A few choices side by side, at the end of @row  */
+static GtkWidget *
+chooser_add_choice (Chooser     *chooser,
+                    GtkWidget   *row,
+                    const gchar *text)
+{
+  GtkWidget *label  = gtk_label_new (text);
+  GtkWidget *choice = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+  gtk_box_pack_start (GTK_BOX (chooser->box), row, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (row), label, FALSE, FALSE, 0);
+
+  gtk_style_context_add_class (gtk_widget_get_style_context (choice),
+                               "linked");
+  gtk_widget_set_valign (choice, GTK_ALIGN_CENTER);
+  gtk_box_pack_end (GTK_BOX (row), choice, FALSE, FALSE, 0);
+
+  return choice;
 }
 
 static void
@@ -511,12 +529,24 @@ gimp_layout_chooser_new (Gimp     *gimp,
       chooser->layouts[i] = button;
     }
 
-  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
-  gtk_box_pack_start (GTK_BOX (chooser->box), row, FALSE, FALSE, 0);
+  choice = chooser_add_choice (chooser,
+                               gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6),
+                               _("Colors"));
 
-  label = gtk_label_new (_("Colors"));
-  gtk_widget_set_margin_end (label, 6);
-  gtk_box_pack_start (GTK_BOX (row), label, FALSE, FALSE, 0);
+  for (i = 0; i < G_N_ELEMENTS (schemes); i++)
+    {
+      GtkWidget *button =
+        gtk_toggle_button_new_with_label (gettext (schemes[i].name));
+
+      g_signal_connect (button, "toggled",
+                        G_CALLBACK (chooser_scheme_toggled), chooser);
+      gtk_box_pack_start (GTK_BOX (choice), button, FALSE, FALSE, 0);
+      chooser->schemes[i] = button;
+    }
+
+  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_box_set_homogeneous (GTK_BOX (row), TRUE);
+  gtk_box_pack_start (GTK_BOX (chooser->box), row, FALSE, FALSE, 0);
 
   for (i = 0; i < G_N_ELEMENTS (themes); i++)
     {
@@ -536,32 +566,25 @@ gimp_layout_chooser_new (Gimp     *gimp,
       gtk_container_add (GTK_CONTAINER (button), area);
       g_signal_connect (button, "toggled",
                         G_CALLBACK (chooser_theme_toggled), chooser);
-      gtk_box_pack_start (GTK_BOX (row), button, FALSE, FALSE, 0);
+      gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
+      gtk_box_pack_start (GTK_BOX (row), button, TRUE, TRUE, 0);
       chooser->themes[i] = button;
     }
 
-  choice = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_style_context_add_class (gtk_widget_get_style_context (choice),
-                               "linked");
-  gtk_widget_set_valign (choice, GTK_ALIGN_CENTER);
+  choice = chooser_add_choice (chooser,
+                               gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6),
+                               _("Start with"));
 
-  for (i = 0; i < G_N_ELEMENTS (schemes); i++)
+  for (i = 0; i < G_N_ELEMENTS (starts); i++)
     {
       GtkWidget *button =
-        gtk_toggle_button_new_with_label (gettext (schemes[i].name));
+        gtk_toggle_button_new_with_label (gettext (starts[i].name));
 
       g_signal_connect (button, "toggled",
-                        G_CALLBACK (chooser_scheme_toggled), chooser);
+                        G_CALLBACK (chooser_start_toggled), chooser);
       gtk_box_pack_start (GTK_BOX (choice), button, FALSE, FALSE, 0);
-      chooser->schemes[i] = button;
+      chooser->starts[i] = button;
     }
-  gtk_box_pack_end (GTK_BOX (row), choice, FALSE, FALSE, 0);
-
-  chooser->start =
-    gtk_check_button_new_with_label (_("Always start with this layout"));
-  g_signal_connect (chooser->start, "toggled",
-                    G_CALLBACK (chooser_start_toggled), chooser);
-  gtk_box_pack_start (GTK_BOX (chooser->box), chooser->start, FALSE, FALSE, 0);
 
   if (large)
     {

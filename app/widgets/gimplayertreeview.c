@@ -1436,6 +1436,10 @@ gimp_layer_tree_view_renderer_update (GimpViewRenderer  *renderer,
   GimpLayerMask         *mask;
   GtkTreeIter           *iter;
 
+  /*  the mask is gone, for example because its layer was undone  */
+  if (! renderer->viewable)
+    return;
+
   mask = GIMP_LAYER_MASK (renderer->viewable);
 
   iter = _gimp_container_view_lookup (view, (GimpViewable *)

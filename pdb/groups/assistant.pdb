@@ -1,0 +1,206 @@
+# GIMP - The GNU Image Manipulation Program
+# Copyright (C) 1995 Spencer Kimball and Peter Mattis
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# assistant.pdb — The tools of Easy Mode, for the assistant on this computer.
+# related: app/core/gimpimage-assistant.c — does the work
+#          plug-ins/python/local-ai/gimp_ops.py — calls these
+
+sub assistant_select {
+    $blurb = 'Select a person, a thing, or a part of a person.';
+
+    $help = <<'HELP';
+Looks for it in the photo and selects it, with soft edges. This can take a
+minute. An object needs a box around it, in pixels of the image. The people are
+counted from the left, 0 is everyone.
+HELP
+
+    $author = $copyright = 'GIMPCraft';
+    $date = '2026';
+    $since = '3.4';
+
+    @inargs = (
+	{ name => 'image', type => 'image',
+	  desc => 'The image' },
+	{ name => 'what', type => 'string', non_empty => 1,
+	  desc => 'subject, hair, clothes or object' },
+	{ name => 'x', type => 'int32',
+	  desc => 'The left side of the box' },
+	{ name => 'y', type => 'int32',
+	  desc => 'The top of the box' },
+	{ name => 'width', type => '0 <= int32',
+	  desc => 'Its width, 0 if there is no box' },
+	{ name => 'height', type => '0 <= int32',
+	  desc => 'Its height, 0 if there is no box' },
+	{ name => 'person', type => '0 <= int32',
+	  desc => 'Whose hair or clothes, 0 for everyone' }
+    );
+
+    %invoke = (
+	headers => [ qw("core/gimpimage-assistant.h") ],
+	code => <<'CODE'
+{
+  GeglRectangle box = { x, y, width, height };
+
+  success = gimp_image_assistant_select (image, what,
+                                         width > 0 && height > 0 ? &box : NULL,
+                                         person, error);
+}
+CODE
+    );
+}
+
+sub assistant_do {
+    $blurb = 'Do one of the jobs of Easy Mode.';
+
+    $help = <<'HELP';
+Colors the hair, changes a face, blurs the background and more, always as a layer
+or a mask that can be taken away again. What the job needs is selected first, if
+nothing is selected.
+HELP
+
+    $author = $copyright = 'GIMPCraft';
+    $date = '2026';
+    $since = '3.4';
+
+    @inargs = (
+	{ name => 'image', type => 'image',
+	  desc => 'The image' },
+	{ name => 'job', type => 'string', non_empty => 1,
+	  desc => 'One of the names that gimp-assistant-get-jobs returns' },
+	{ name => 'color', type => 'geglcolor',
+	  desc => 'The color, only used by jobs about one' },
+	{ name => 'amount', type => '-2 <= double <= 2',
+	  desc => '1 is the usual, less than 0 is the opposite' },
+	{ name => 'person', type => '0 <= int32',
+	  desc => 'Counted from the left, 0 for everyone' }
+    );
+
+    @outargs = (
+	{ name => 'message', type => 'string',
+	  desc => 'What to tell afterwards' }
+    );
+
+    %invoke = (
+	headers => [ qw("core/gimpimage-assistant.h") ],
+	code => <<'CODE'
+{
+  message = gimp_image_assistant_do (image, context, job, color, amount, person,
+                                     error);
+  success = (message != NULL);
+}
+CODE
+    );
+}
+
+sub assistant_adjust {
+    $blurb = 'Change light, colors or sharpness.';
+
+    $help = <<'HELP';
+Adds a layer that changes what is selected, or the photo and its background.
+Light is the same as on the page "Adjust" of Easy Mode.
+HELP
+
+    $author = $copyright = 'GIMPCraft';
+    $date = '2026';
+    $since = '3.4';
+
+    @inargs = (
+	{ name => 'image', type => 'image',
+	  desc => 'The image' },
+	{ name => 'kind', type => 'string', non_empty => 1,
+	  desc => 'light, hue, blur, sharpen, grain or vignette' },
+	{ name => 'settings', type => 'string',
+	  desc => 'The settings of its operation, name=number;name=number' }
+    );
+
+    %invoke = (
+	headers => [ qw("core/gimpimage-assistant.h") ],
+	code => <<'CODE'
+{
+  success = gimp_image_assistant_adjust (image, kind, settings, error);
+}
+CODE
+    );
+}
+
+sub assistant_background {
+    $blurb = 'Put a picture behind the subject of the photo.';
+
+    $help = <<'HELP';
+Finds the subject if it is not selected or cut out yet, and hides what is behind
+it. The picture covers all of the image, and the subject gets its light.
+HELP
+
+    $author = $copyright = 'GIMPCraft';
+    $date = '2026';
+    $since = '3.4';
+
+    @inargs = (
+	{ name => 'image', type => 'image',
+	  desc => 'The image' },
+	{ name => 'picture', type => 'layer',
+	  desc => 'A new layer that is not in the image yet' }
+    );
+
+    %invoke = (
+	headers => [ qw("core/gimpimage-assistant.h") ],
+	code => <<'CODE'
+{
+  success = gimp_image_assistant_background (image, context, picture, error);
+}
+CODE
+    );
+}
+
+sub assistant_get_jobs {
+    $blurb = 'The names of the jobs for gimp-assistant-do.';
+
+    $help = 'With spaces between them.';
+
+    $author = $copyright = 'GIMPCraft';
+    $date = '2026';
+    $since = '3.4';
+
+    @outargs = (
+	{ name => 'jobs', type => 'string',
+	  desc => 'The names' }
+    );
+
+    %invoke = (
+	headers => [ qw("core/gimpimage-assistant.h") ],
+	code => <<'CODE'
+{
+  jobs = gimp_image_assistant_get_jobs ();
+}
+CODE
+    );
+}
+
+
+@procs = qw(assistant_select
+            assistant_do
+            assistant_adjust
+            assistant_background
+            assistant_get_jobs);
+
+%exports = (app => [@procs], lib => []);
+
+$desc = 'Assistant';
+$doc_title = 'gimpassistant';
+$doc_short_desc = 'The tools of Easy Mode in words.';
+$doc_long_desc = 'What an assistant can do in a photo.';
+
+1;

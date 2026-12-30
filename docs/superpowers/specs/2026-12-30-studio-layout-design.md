@@ -33,7 +33,13 @@ licenses are in `design-templates/fonts`.
 
 - `easy-layout` and `studio-layout` in `gimprc`. Older versions only know the
   first and show Easy Mode. Ask with `gimp_gui_config_get_layout()`.
-- The Studio has its own theme settings, so the others keep their colors.
+- The Studio has its own theme settings, so the others keep their colors. Classic
+  and Easy Mode share theirs.
+- `gimplayoutchooser.c` is the same choice everywhere: in the welcome window, in
+  the "Layout" button of the Studio, and behind the palette button in the others.
+- Six themes are made by `tools/generate-themes.py` from the gray of GIMPCraft.
+  Graphite, Cherry and Gold keep it, because colors around a photo change how one
+  sees the photo.
 - `gimp_image_window_apply_layout()` still decides what is visible.
 - Drawings are layers marked "sticker" by the parasite `gimpcraft-photo-job`, so
   the bar does not offer to smooth the skin of a lemon.

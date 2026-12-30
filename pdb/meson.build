@@ -2,6 +2,7 @@ pdbgen_backup = false
 pdbgen_groups = false
 
 pdb_names = [
+  'assistant',
   'brush_select',
   'brush',
   'brushes',

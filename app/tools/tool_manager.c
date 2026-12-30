@@ -63,6 +63,9 @@ struct _GimpToolManager
 
   GimpImage     *image;
 
+  GimpToolInfo  *wanted_tool;     /*  chosen while GIMP was busy  */
+  guint          wanted_id;
+
   GQuark         image_clean_handler_id;
   GQuark         image_dirty_handler_id;
   GQuark         image_saving_handler_id;
@@ -180,6 +183,8 @@ tool_manager_exit (Gimp *gimp)
   g_return_if_fail (tool_manager != NULL);
 
   user_context = gimp_get_user_context (gimp);
+
+  g_clear_handle_id (&tool_manager->wanted_id, g_source_remove);
 
   g_signal_handlers_disconnect_by_func (user_context,
                                         tool_manager_tool_changed,
@@ -760,6 +765,26 @@ tool_manager_set_active_tool_group (GimpToolManager *tool_manager,
     }
 }
 
+/*  A tool that was chosen in the wrong moment comes a little later  */
+static gboolean
+tool_manager_wanted_timeout (gpointer data)
+{
+  GimpToolManager *tool_manager = data;
+  GimpToolInfo    *tool_info;
+
+  if (tool_manager->gimp->busy)
+    return G_SOURCE_CONTINUE;
+
+  tool_info = tool_manager->wanted_tool;
+
+  tool_manager->wanted_tool = NULL;
+  tool_manager->wanted_id   = 0;
+
+  gimp_context_set_tool (gimp_get_user_context (tool_manager->gimp), tool_info);
+
+  return G_SOURCE_REMOVE;
+}
+
 static void
 tool_manager_tool_changed (GimpContext     *user_context,
                            GimpToolInfo    *tool_info,
@@ -799,10 +824,18 @@ tool_manager_tool_changed (GimpContext     *user_context,
           g_signal_handlers_unblock_by_func (user_context,
                                              tool_manager_tool_changed,
                                              tool_manager);
+
+          tool_manager->wanted_tool = tool_info;
+          if (! tool_manager->wanted_id)
+            tool_manager->wanted_id =
+              g_timeout_add (30, tool_manager_wanted_timeout, tool_manager);
         }
 
       return;
     }
+
+  /*  this one is newer  */
+  g_clear_handle_id (&tool_manager->wanted_id, g_source_remove);
 
   g_return_if_fail (tool_manager->tool_stack == NULL);
 

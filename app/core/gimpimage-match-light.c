@@ -116,7 +116,7 @@ static GeglBuffer *
 render_behind (GimpLayer *layer)
 {
   GimpImage    *image = gimp_item_get_image (GIMP_ITEM (layer));
-  GimpImage    *copy  = gimp_image_duplicate (image);
+  GimpImage    *copy  = gimp_image_duplicate_to_read (image);
   GimpViewable *top   = GIMP_VIEWABLE (layer);
   GeglBuffer   *buffer;
   GList        *layers;

@@ -8,6 +8,7 @@ libapppdb_sources = [
   'gimpprocedure.c',
 ]
 libappinternalprocs_sources = [
+  'assistant-cmds.c',
   'brush-cmds.c',
   'brush-select-cmds.c',
   'brushes-cmds.c',

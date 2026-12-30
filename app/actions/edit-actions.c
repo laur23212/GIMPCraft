@@ -181,6 +181,17 @@ static const GimpActionEntry edit_actions[] =
     GIMP_HELP_EDIT_CLEAR }
 };
 
+static const GimpToggleActionEntry edit_toggle_actions[] =
+{
+  { "edit-ask-qwen", "gimp-chat",
+    NC_("edit-action", "Ask _Qwen"), NULL, { NULL },
+    NC_("edit-action", "Say what should change, also several things at once. An "
+                       "AI on this computer does it with the tools of GIMPCraft"),
+    edit_ask_qwen_cmd_callback,
+    FALSE,
+    GIMP_HELP_EDIT_ASK_QWEN }
+};
+
 static const GimpEnumActionEntry edit_paste_actions[] =
 {
   { "edit-paste", GIMP_ICON_EDIT_PASTE,
@@ -287,6 +298,12 @@ edit_actions_setup (GimpActionGroup *group)
   gimp_action_group_add_actions (group, "edit-action",
                                  edit_actions,
                                  G_N_ELEMENTS (edit_actions));
+
+  gimp_action_group_add_toggle_actions (group, "edit-action",
+                                        edit_toggle_actions,
+                                        G_N_ELEMENTS (edit_toggle_actions));
+  /*  until there is an assistant, see app/display/gimpaichat.c  */
+  gimp_action_group_set_action_visible (group, "edit-ask-qwen", FALSE);
 
   gimp_action_group_add_enum_actions (group, "edit-action",
                                       edit_paste_actions,

@@ -80,7 +80,6 @@
 
 
 #define STEPS_PARASITE "gimpcraft-steps"
-#define STATS_SIZE     320
 
 
 typedef struct
@@ -930,26 +929,7 @@ play_light (GimpImage *image,
     return;
 
   if (edit >= 0 && edit < GIMP_AUTO_EDIT_N)
-    {
-      GimpPhotoStats  stats;
-      GeglBuffer     *photo  = gimp_image_render_plain_photo (image);
-      gint            width  = gegl_buffer_get_width  (photo);
-      gint            height = gegl_buffer_get_height (photo);
-      gdouble         scale  = MIN (1.0, (gdouble) STATS_SIZE / MAX (width, height));
-      gint            w      = MAX (1, (gint) (width  * scale));
-      gint            h      = MAX (1, (gint) (height * scale));
-      gfloat         *pixels = g_new (gfloat, w * h * 4);
-
-      gegl_buffer_get (photo, GEGL_RECTANGLE (0, 0, w, h), scale,
-                       babl_format ("R'G'B'A float"), pixels,
-                       GEGL_AUTO_ROWSTRIDE,
-                       GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
-      gimp_photo_stats_get (pixels, w * h, &stats);
-      gimp_auto_edit_get_values (edit, &stats, &values);
-
-      g_free (pixels);
-      g_object_unref (photo);
-    }
+    gimp_image_measure_auto_edit (image, edit, &values);
 
   added = gimp_image_set_auto_edit (image, edit, &values);
   if (added)

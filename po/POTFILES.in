@@ -163,6 +163,7 @@ app/core/gimpgradient-save.c
 app/core/gimpgrid.c
 app/core/gimpgrouplayer.c
 app/core/gimpimage-ai-command.c
+app/core/gimpimage-assistant.c
 app/core/gimpimage-auto-edit.c
 app/core/gimpimage-editable.c
 app/core/gimpimage-pixel-check.c
@@ -314,6 +315,7 @@ app/display/gimpdisplayshell-title.c
 app/display/gimpdisplayshell-tool-events.c
 app/display/gimpdisplayshell-utils.c
 app/display/gimpairesults.c
+app/display/gimpaichat.c
 app/display/gimpairun.c
 app/display/gimpaismile.c
 app/display/gimpeasyauto.c

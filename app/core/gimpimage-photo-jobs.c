@@ -279,7 +279,7 @@ settings_changed (GimpLayer *layer)
 GeglBuffer *
 gimp_image_render_photo (GimpImage *image)
 {
-  GimpImage  *copy = gimp_image_duplicate (image);
+  GimpImage  *copy = gimp_image_duplicate_to_read (image);
   GeglBuffer *buffer;
   GList      *layers;
   GList      *list;
@@ -631,6 +631,54 @@ gimp_portrait_layer_adjust_area (GimpLayer  *layer,
   gimp_drawable_update (GIMP_DRAWABLE (mask), 0, 0, -1, -1);
 }
 
+/*  Where two masks of the same size are not the same  */
+static gboolean
+get_difference (GeglBuffer    *a,
+                GeglBuffer    *b,
+                GeglRectangle *area)
+{
+  GeglBufferIterator *iter;
+  const Babl         *format = babl_format ("Y float");
+  gint                x1 = G_MAXINT, y1 = G_MAXINT;
+  gint                x2 = G_MININT, y2 = G_MININT;
+
+  iter = gegl_buffer_iterator_new (a, NULL, 0, format,
+                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 2);
+  gegl_buffer_iterator_add (iter, b, NULL, 0, format,
+                            GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+
+  while (gegl_buffer_iterator_next (iter))
+    {
+      const GeglRectangle *roi = &iter->items[0].roi;
+      const gfloat        *pa  = iter->items[0].data;
+      const gfloat        *pb  = iter->items[1].data;
+      gint                 x, y;
+
+      for (y = 0; y < roi->height; y++, pa += roi->width, pb += roi->width)
+        {
+          if (! memcmp (pa, pb, roi->width * sizeof (gfloat)))
+            continue;
+
+          for (x = 0; x < roi->width; x++)
+            if (pa[x] != pb[x])
+              {
+                x1 = MIN (x1, roi->x + x);
+                x2 = MAX (x2, roi->x + x + 1);
+              }
+
+          y1 = MIN (y1, roi->y + y);
+          y2 = MAX (y2, roi->y + y + 1);
+        }
+    }
+
+  if (x2 <= x1)
+    return FALSE;
+
+  gegl_rectangle_set (area, x1, y1, x2 - x1, y2 - y1);
+
+  return TRUE;
+}
+
 void
 gimp_portrait_layer_set_area (GimpLayer *layer,
                               gboolean   everywhere)
@@ -653,18 +701,25 @@ gimp_portrait_layer_set_area (GimpLayer *layer,
   else
     {
       GimpLayerMask *new_mask;
+      GeglRectangle  area;
 
       new_mask = gimp_layer_create_mask (layer, GIMP_ADD_MASK_SELECTION, NULL);
 
-      gimp_drawable_push_undo (GIMP_DRAWABLE (mask), C_("undo-type", "Choose Area"),
-                               NULL, 0, 0,
-                               gimp_item_get_width  (GIMP_ITEM (mask)),
-                               gimp_item_get_height (GIMP_ITEM (mask)));
-      gimp_gegl_buffer_copy (gimp_drawable_get_buffer (GIMP_DRAWABLE (new_mask)),
-                             NULL, GEGL_ABYSS_NONE,
-                             gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
-                             NULL);
-      gimp_drawable_update (GIMP_DRAWABLE (mask), 0, 0, -1, -1);
+      /*  only that, or a stroke of the brush computes the whole photo again  */
+      if (get_difference (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                          gimp_drawable_get_buffer (GIMP_DRAWABLE (new_mask)),
+                          &area))
+        {
+          gimp_drawable_push_undo (GIMP_DRAWABLE (mask),
+                                   C_("undo-type", "Choose Area"), NULL,
+                                   area.x, area.y, area.width, area.height);
+          gimp_gegl_buffer_copy (gimp_drawable_get_buffer (GIMP_DRAWABLE (new_mask)),
+                                 &area, GEGL_ABYSS_NONE,
+                                 gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                                 &area);
+          gimp_drawable_update (GIMP_DRAWABLE (mask),
+                                area.x, area.y, area.width, area.height);
+        }
 
       g_object_ref_sink (new_mask);
       g_object_unref (new_mask);

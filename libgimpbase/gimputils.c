@@ -48,6 +48,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <errno.h>
+#ifndef G_OS_WIN32
+#include <poll.h>
+#include <signal.h>
+#endif
 
 /* For thread IDs. */
 #include <sys/types.h>
@@ -68,6 +72,10 @@
 #include "gimpversion-private.h"
 
 #include "libgimp/libgimp-intl.h"
+
+
+/*  How long a debugger may take after a crash  */
+#define TRACE_SECONDS 25
 
 
 /**
@@ -1290,6 +1298,7 @@ gimp_stack_trace_print (const gchar   *prog_name,
   pid_t    fork_pid;
   pid_t    pid = getpid();
   gint     eintr_count = 0;
+  gint64   deadline;
 #if defined(G_OS_WIN32)
   DWORD    tid = GetCurrentThreadId ();
 #elif defined(SYS_gettid)
@@ -1354,14 +1363,12 @@ gimp_stack_trace_print (const gchar   *prog_name,
       close (out_fd[0]);
       close (out_fd[1]);
 
-      /* Run GDB if version 7.0 or over. Why I do such a check is that
-       * it turns out older versions may not only fail, but also have
-       * very undesirable side effects like terminating the debugged
-       * program, at least on FreeBSD where GDB 6.1 is apparently
-       * installed by default on the stable release at day of writing.
-       * See bug 793514. */
-      if (! gimp_utils_gdb_available (7, 0) ||
-          execvp (args[0], args) == -1)
+      /* The version of GDB was asked for here once. But that allocates
+       * memory, and in the child of a program with threads this waits for
+       * ever when another thread was just doing the same: the program did
+       * not end, it froze. Versions before 7.0 are older than 2009.
+       */
+      if (execvp (args[0], args) == -1)
         {
           /* LLDB as alternative if the GDB call failed or if it was in
            * a too-old version. */
@@ -1397,8 +1404,25 @@ gimp_stack_trace_print (const gchar   *prog_name,
        */
       close (out_fd[1]);
 
-      while ((read_n = read (out_fd[0], buffer, 255)) != 0)
+      deadline = g_get_monotonic_time () + TRACE_SECONDS * G_USEC_PER_SEC;
+
+      while (TRUE)
         {
+          struct pollfd ready = { out_fd[0], POLLIN, 0 };
+          gint64        left  = deadline - g_get_monotonic_time ();
+
+          /*  a debugger that hangs must not take us with it  */
+          if (left <= 0 || poll (&ready, 1, left / 1000 + 1) == 0)
+            {
+              kill (fork_pid, SIGKILL);
+              break;
+            }
+
+          read_n = read (out_fd[0], buffer, 255);
+
+          if (read_n == 0)
+            break;
+
           if (read_n < 0)
             {
               /* LLDB on macOS seems to trigger a few EINTR error (see

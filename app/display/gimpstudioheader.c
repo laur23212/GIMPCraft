@@ -45,6 +45,7 @@
 #include "widgets/gimpdesigns.h"
 #include "widgets/gimpuimanager.h"
 
+#include "gimpaichat.h"
 #include "gimplayoutchooser.h"
 #include "gimpstudioheader.h"
 #include "gimpstudiohome.h"
@@ -437,6 +438,9 @@ gimp_studio_header_end_new (GimpContext *context)
   g_signal_connect_object (context, "image-changed",
                            G_CALLBACK (header_name_image_changed), label, 0);
   header_name_image_changed (context, gimp_context_get_image (context), label);
+
+  gtk_box_pack_start (GTK_BOX (box), gimp_ai_chat_button_new (context->gimp),
+                      FALSE, FALSE, 0);
 
   button = header_popover_new (gtk_label_new (_("Layout")),
                                gimp_layout_chooser_new (context->gimp, FALSE));

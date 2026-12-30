@@ -57,6 +57,7 @@
 #include "widgets/gimpwidgets-utils.h"
 #include "widgets/gimpwindowstrategy.h"
 
+#include "display/gimpaichat.h"
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
 #include "display/gimpdisplayshell-fillbox.h"
@@ -587,6 +588,17 @@ edit_reimagine_object_cmd_callback (GimpAction *action,
   return_if_no_display (display, data);
 
   remove_object_start (display, TRUE);
+}
+
+void
+edit_ask_qwen_cmd_callback (GimpAction *action,
+                            GVariant   *value,
+                            gpointer    data)
+{
+  Gimp *gimp;
+  return_if_no_gimp (gimp, data);
+
+  gimp_ai_chat_set_open (gimp, g_variant_get_boolean (value));
 }
 
 void

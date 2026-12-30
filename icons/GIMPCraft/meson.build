@@ -3,6 +3,7 @@
 # background, collage, download, elements, face-fun, hair, instant-photo, lips, more, pictures,
 # portrait, qr-code, share, templates and tooth.
 icons = [
+  'scalable/gimp-palette-symbolic.svg',
   'scalable/gimp-templates-symbolic.svg',
   'scalable/gimp-pictures-symbolic.svg',
   'scalable/gimp-more-symbolic.svg',
@@ -17,6 +18,7 @@ icons = [
   'scalable/folder-new-symbolic.svg',
   'scalable/gimp-anchor-symbolic.svg',
   'scalable/gimp-channels-symbolic.svg',
+  'scalable/gimp-chat-symbolic.svg',
   'scalable/gimp-close-symbolic.svg',
   'scalable/gimp-clothes-symbolic.svg',
   'scalable/gimp-collage-symbolic.svg',

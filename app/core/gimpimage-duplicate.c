@@ -92,6 +92,19 @@ static void          gimp_image_duplicate_restore_selection  (GimpImage   *image
 GimpImage *
 gimp_image_duplicate (GimpImage *image)
 {
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+
+  gimp_set_busy_until_idle (image->gimp);
+
+  return gimp_image_duplicate_to_read (image);
+}
+
+/*  While GIMP is busy it takes no clicks and no other tool. That is right for a
+ *  copy which someone asked for, but not for one that nobody sees.
+ */
+GimpImage *
+gimp_image_duplicate_to_read (GimpImage *image)
+{
   GimpImage    *new_image;
   GList        *active_layers;
   GList        *active_channels;
@@ -100,8 +113,6 @@ gimp_image_duplicate (GimpImage *image)
   GeglBuffer   *selection;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
-
-  gimp_set_busy_until_idle (image->gimp);
 
   /*  Create a new image  */
   new_image = gimp_create_image (image->gimp,

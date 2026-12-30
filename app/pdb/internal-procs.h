@@ -24,6 +24,7 @@ void   internal_procs_init                (GimpPDB *pdb);
 
 /* Forward declarations for registering PDB procs */
 
+void   register_assistant_procs           (GimpPDB *pdb);
 void   register_brush_select_procs        (GimpPDB *pdb);
 void   register_brush_procs               (GimpPDB *pdb);
 void   register_brushes_procs             (GimpPDB *pdb);

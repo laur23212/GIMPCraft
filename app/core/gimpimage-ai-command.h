@@ -17,7 +17,8 @@
 /* gimpimage-ai-command.h — Does what gimpaicommand.c has understood.
  *
  * exports: see below
- * used_by: app/display/gimpdisplayshell-fillbox.c, gimpreimaginebox.c
+ * used_by: app/display/gimpdisplayshell-fillbox.c, gimpreimaginebox.c,
+ *          app/core/gimpimage-assistant.c
  * agent:   claude-opus-5-6 | anthropic | 2026-12-26 | smart commands | created
  */
 
@@ -46,4 +47,17 @@ gboolean   gimp_ai_command_is_large    (const GimpAiCommand *command,
  */
 gboolean   gimp_ai_command_run         (const GimpAiCommand *command,
                                         GimpImage           *image,
+                                        gchar              **message);
+
+/*  The same, but for one face, or for GIMP_ALL_FACES. The usual is the one whose
+ *  head is selected
+ */
+#define GIMP_AI_COMMAND_FACE_SELECTED (-3)
+
+/*  The kind of its portrait layer, or -1 if it is not about a face  */
+gint       gimp_ai_command_get_portrait_job
+                                       (const GimpAiCommand *command);
+gboolean   gimp_ai_command_run_on_face (const GimpAiCommand *command,
+                                        GimpImage           *image,
+                                        gint                 face,
                                         gchar              **message);

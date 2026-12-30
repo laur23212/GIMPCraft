@@ -67,6 +67,9 @@
 #include "gimp-intl.h"
 
 
+/*  the photo is measured at this size  */
+#define STATS_SIZE    320
+
 /*  Which edit it is, for the layer with the light  */
 #define EDIT_PARASITE "gimpcraft-auto-edit"
 
@@ -195,7 +198,7 @@ static GeglBuffer *
 render_without (GimpImage    *image,
                 LeaveOutFunc  leave_out)
 {
-  GimpImage  *copy = gimp_image_duplicate (image);
+  GimpImage  *copy = gimp_image_duplicate_to_read (image);
   GeglBuffer *buffer;
   GList      *layers;
   GList      *list;
@@ -549,6 +552,39 @@ gimp_auto_edit_get_values (GimpAutoEdit          edit,
 
       v[i] = CLAMP (v[i] + e->add[i], -limit, limit);
     }
+}
+
+void
+gimp_image_measure_auto_edit (GimpImage            *image,
+                              GimpAutoEdit          edit,
+                              GimpLightColorValues *values)
+{
+  GimpPhotoStats  stats;
+  GeglBuffer     *photo;
+  gfloat         *pixels;
+  gdouble         scale;
+  gint            w, h;
+
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+  g_return_if_fail (edit < GIMP_AUTO_EDIT_N);
+  g_return_if_fail (values != NULL);
+
+  photo  = gimp_image_render_plain_photo (image);
+  scale  = MIN (1.0, (gdouble) STATS_SIZE / MAX (gegl_buffer_get_width (photo),
+                                                 gegl_buffer_get_height (photo)));
+  w      = MAX (1, (gint) (gegl_buffer_get_width  (photo) * scale));
+  h      = MAX (1, (gint) (gegl_buffer_get_height (photo) * scale));
+  pixels = g_new (gfloat, w * h * 4);
+
+  gegl_buffer_get (photo, GEGL_RECTANGLE (0, 0, w, h), scale,
+                   babl_format ("R'G'B'A float"), pixels,
+                   GEGL_AUTO_ROWSTRIDE,
+                   GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BOX);
+  gimp_photo_stats_get (pixels, w * h, &stats);
+  gimp_auto_edit_get_values (edit, &stats, values);
+
+  g_free (pixels);
+  g_object_unref (photo);
 }
 
 GimpLayer *

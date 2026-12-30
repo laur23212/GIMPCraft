@@ -33,6 +33,7 @@ python_plugins += {
     'local-ai/picture_window.py',
     'local-ai/qr_code.py',
     'local-ai/ready_designs.py',
+    'local-ai/slow_ops.py',
     'local-ai/templates.py',
     'local-ai/window_parts.py',
   ],
@@ -56,6 +57,9 @@ if not meson.is_cross_build() and python.found()
        suite: 'plug-ins', timeout: 120)
   test('local-ai-downloads', python,
        args: files('test-local-downloads.py'),
+       suite: 'plug-ins', timeout: 120)
+  test('local-ai-assistant-jobs', python,
+       args: files('test-assistant-jobs.py'),
        suite: 'plug-ins', timeout: 120)
   test('local-ai-design-ai', python,
        args: files('test-design-ai.py'),

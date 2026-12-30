@@ -1,0 +1,30 @@
+/* Dark variant, made by tools/generate-themes.py. */
+
+@define-color fg-color               rgb(203,210,228);
+@define-color bg-color               rgb(37,45,66);
+@define-color border-color           rgb(28,34,50);
+@define-color dimmed-fg-color        rgb(171,176,192);
+@define-color disabled-fg-color      rgb(102,106,115);
+@define-color disabled-button-color  rgb(80,97,143);
+@define-color hover-color            rgb(50,61,90);
+@define-color widget-bg-color        rgb(46,56,82);
+@define-color selected-color         rgb(62,80,139);
+@define-color extreme-bg-color       rgb(32,39,57);
+@define-color extreme-selected-color rgb(62,80,139);
+@define-color strong-border-color    rgb(27,32,48);
+@define-color stronger-border-color  rgb(22,27,40);
+@define-color edge-border-color      rgb(22,27,40);
+@define-color scrollbar-slider-color rgb(59,72,106);
+@define-color scrollbar-trough-color rgb(33,40,58);
+@define-color ruler-color            rgba(30,36,53,1.0);
+@define-color panel-tabs-color       rgb(30,36,53);
+@define-color canvas-surround-color  rgb(18,22,32);
+@define-color tool-active-bg-color   rgb(193,200,217);
+@define-color tool-active-fg-color   rgb(28,29,32);
+@define-color field-bg-color         rgb(28,34,50);
+@define-color accent-color           rgb(72,104,232);
+@define-color header-start-color     rgb(44,70,160);
+@define-color header-end-color       rgb(20,28,66);
+
+@import url("../Default/common-dark.css");
+@import url("../GIMPCraft/common.css");

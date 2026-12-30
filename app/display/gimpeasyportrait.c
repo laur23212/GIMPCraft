@@ -244,7 +244,7 @@ static const gchar *area_titles[] =
 
 /*  private functions  */
 
-/*  It is found next to a face, clothes are only painted  */
+/*  It belongs to one face, clothes may belong together  */
 static inline gboolean
 is_hair (const PortraitJob *job)
 {
@@ -1131,12 +1131,13 @@ easy_portrait_start (EasyPortrait *portrait)
   easy_portrait_paint (portrait, TRUE);
 }
 
-/*  Looks for the hair of the chosen person, or of everyone, and colors it  */
+/*  Looks for the hair or the clothes of the chosen person, or of everyone  */
 static void
-easy_portrait_find_hair (EasyPortrait *portrait)
+easy_portrait_find_area (EasyPortrait *portrait)
 {
   GimpImage   *image = portrait->image;
   const gchar *title = gettext (portrait->job->title);
+  gboolean     found;
 
   if (gimp_image_get_n_faces (image) == 0)
     return;
@@ -1144,14 +1145,23 @@ easy_portrait_find_hair (EasyPortrait *portrait)
   gimp_set_busy (portrait->context->gimp);
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD, title);
 
-  if (gimp_image_select_hair (image, portrait->face, title))
+  if (is_hair (portrait->job))
+    found = gimp_image_select_hair (image, portrait->face, title);
+  else
+    found = gimp_image_select_clothes (image, portrait->face, title);
+
+  if (found)
     {
       g_clear_handle_id (&portrait->selection_id, g_source_remove);
       easy_portrait_add_layer (portrait);
       easy_portrait_set_hint (portrait,
+                              portrait->job->colors ?
                               _("Choose a color. If something was missed, paint "
                                 "roughly over it. To take something away, hold "
-                                "Ctrl and paint over it."));
+                                "Ctrl and paint over it.") :
+                              _("If something was missed, paint roughly over "
+                                "it. To take something away, hold Ctrl and "
+                                "paint over it."));
     }
 
   gimp_image_undo_group_end (image);
@@ -1217,8 +1227,8 @@ easy_portrait_open (EasyPortrait      *portrait,
     {
       gimp_selection_bar_set_quiet (image, TRUE);
 
-      if (is_hair (job) && gimp_channel_is_empty (gimp_image_get_mask (image)))
-        easy_portrait_find_hair (portrait);
+      if (gimp_channel_is_empty (gimp_image_get_mask (image)))
+        easy_portrait_find_area (portrait);
 
       if (gimp_channel_is_empty (gimp_image_get_mask (image)))
         easy_portrait_set_hint (portrait, gettext (job->how));
@@ -1446,8 +1456,9 @@ easy_portrait_reset (GtkWidget    *button,
     {
       easy_portrait_own_layer (portrait);
 
-      /*  the open one can be empty, then it is not found  */
-      gimp_image_remove_layer (image, portrait->layer, TRUE, NULL);
+      /*  the open one can be empty, then it is not found. Undo can have taken it  */
+      if (gimp_item_is_attached (GIMP_ITEM (portrait->layer)))
+        gimp_image_remove_layer (image, portrait->layer, TRUE, NULL);
       g_clear_object (&portrait->layer);
       remove_layers (image, job, portrait->face);
 
@@ -1615,6 +1626,20 @@ easy_portrait_face_chosen (gpointer data)
 
   if (! portrait->image || (job && job->how && ! is_hair (job)))
     {
+      /*  the clothes of somebody else were found, and nothing was done with them
+       *  yet
+       */
+      if (portrait->image && portrait->layer && portrait->added &&
+          portrait->added ==
+          gimp_undo_stack_peek (gimp_image_get_undo_stack (portrait->image)))
+        {
+          easy_portrait_close (portrait);
+          gimp_image_undo (portrait->image);
+          easy_portrait_open (portrait, job, card);
+          gimp_image_flush (portrait->image);
+          return;
+        }
+
       easy_portrait_update_face (portrait);
       if (portrait->image && ! portrait->painting)
         easy_portrait_choose_area_tool (portrait);

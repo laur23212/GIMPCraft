@@ -49,6 +49,7 @@
 #include "gimpcontainer.h"
 #include "gimpcontext.h"
 #include "gimpdrawable.h"
+#include "gimpdrawable-filters.h"
 #include "gimpfacefinder.h"
 #include "gimpimage.h"
 #include "gimpimage-duplicate.h"
@@ -56,6 +57,7 @@
 #include "gimpimage-photo-jobs.h"
 #include "gimpimage-undo.h"
 #include "gimpobjectfinder.h"
+#include "gimppersonparts.h"
 #include "gimpchannel.h"
 #include "gimpchannel-combine.h"
 #include "gimpchannel-select.h"
@@ -231,16 +233,59 @@ faces_get (GimpImage *image)
   return faces;
 }
 
+/*  The photo itself, if nothing else is below the effects  */
+static GeglBuffer *
+get_only_photo (GimpImage *image)
+{
+  GimpContainer *layers = gimp_image_get_layers (image);
+  GimpLayer     *layer  = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FACES);
+  gint           index;
+  gint           x, y;
+
+  index = (layer ?
+           gimp_item_get_index (GIMP_ITEM (layer)) + 1 :
+           gimp_image_get_portrait_index (image));
+
+  if (index != gimp_container_get_n_children (layers) - 1)
+    return NULL;
+
+  layer = GIMP_LAYER (gimp_container_get_last_child (layers));
+  gimp_item_get_offset (GIMP_ITEM (layer), &x, &y);
+
+  if (gimp_viewable_get_children (GIMP_VIEWABLE (layer))         ||
+      gimp_layer_get_mask (layer)                                ||
+      gimp_drawable_has_visible_filters (GIMP_DRAWABLE (layer))  ||
+      ! gimp_item_get_visible (GIMP_ITEM (layer))                ||
+      gimp_layer_get_opacity (layer) < GIMP_OPACITY_OPAQUE       ||
+      gimp_layer_get_mode (layer) != GIMP_LAYER_MODE_NORMAL      ||
+      ! gimp_image_get_component_visible (image, GIMP_CHANNEL_RED)   ||
+      ! gimp_image_get_component_visible (image, GIMP_CHANNEL_GREEN) ||
+      ! gimp_image_get_component_visible (image, GIMP_CHANNEL_BLUE)  ||
+      gimp_image_get_base_type (image) != GIMP_RGB               ||
+      x != 0 || y != 0                                           ||
+      gimp_item_get_width  (GIMP_ITEM (layer)) != gimp_image_get_width  (image) ||
+      gimp_item_get_height (GIMP_ITEM (layer)) != gimp_image_get_height (image))
+    return NULL;
+
+  /*  the pixels are shared until one of them is changed  */
+  return gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)));
+}
+
 /*  Everything which is below the effects  */
 static GeglBuffer *
 render_below (GimpImage *image)
 {
-  GimpImage  *copy = gimp_image_duplicate (image);
+  GimpImage  *copy;
   GimpLayer  *layer;
-  GeglBuffer *buffer;
+  GeglBuffer *buffer = get_only_photo (image);
   GList      *layers;
   GList      *list;
   gint        index;
+
+  if (buffer)
+    return buffer;
+
+  copy = gimp_image_duplicate_to_read (image);
 
   gimp_image_undo_disable (copy);
 
@@ -1745,11 +1790,10 @@ gimp_image_paint_face_mask (GimpImage *image,
   return painted;
 }
 
-/*  Points in the hair, and then others which are not: the nose, the chin and what
- *  is below it. x and y are those of @face, from a point of its mesh
+/*  Points in the hair, x and y are those of @face, from a point of its mesh. The
+ *  second three are for short hair.
  */
-#define N_HAIR_POINTS 3
-#define N_AWAY_POINTS 3
+#define N_HAIR_POINTS 6
 
 static void
 get_hair_points (const GimpFace *face,
@@ -1761,35 +1805,35 @@ get_hair_points (const GimpFace *face,
     gdouble right;
     gdouble down;
   }
-  places[N_HAIR_POINTS + N_AWAY_POINTS] =
+  places[N_HAIR_POINTS] =
   {
     { 10, 0.0, -0.36 }, { 103, -0.12, -0.24 }, { 332, 0.12, -0.24 },
-    {  1, 0.0,  0.0  }, { 152,  0.0,  -0.10 }, { 152, 0.0,   0.80 }
+    { 10, 0.0, -0.06 }, { 103, -0.08, -0.02 }, { 332, 0.08, -0.02 }
   };
   GimpFaceFrame frame;
   gint          i, c;
 
   gimp_face_get_frame (face, &frame);
 
-  for (i = 0; i < N_HAIR_POINTS + N_AWAY_POINTS; i++)
+  for (i = 0; i < N_HAIR_POINTS; i++)
     for (c = 0; c < 2; c++)
       points[2 * i + c] = (face->points[places[i].index][c] +
                            places[i].right * frame.right[c] +
                            places[i].down  * frame.down[c]);
 }
 
-gboolean
-gimp_image_select_hair (GimpImage   *image,
-                        gint         face,
-                        const gchar *undo_desc)
+/*  Selects the hair or the clothes of one person, or of everyone  */
+static gboolean
+select_part (GimpImage      *image,
+             gint            face,
+             GimpPersonPart  part,
+             const gchar    *undo_desc)
 {
   Faces       *faces;
   GimpChannel *selection;
   gint         n     = gimp_image_get_n_faces (image);
   gboolean     found = FALSE;
-  gint         i, k;
-
-  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+  gint         i;
 
   faces     = faces_get (image);
   selection = gimp_image_get_mask (image);
@@ -1799,81 +1843,50 @@ gimp_image_select_hair (GimpImage   *image,
 
   for (i = 0; i < n; i++)
     {
-      const GimpFace *f = &g_array_index (faces->faces, GimpFace, i);
-      GimpFaceFrame   frame;
-      GeglRectangle   area;
-      GeglBuffer     *part;
-      GeglBuffer     *mask;
-      gdouble         points[2 * (N_HAIR_POINTS + N_AWAY_POINTS)];
-      gfloat          nose, hair = 0.0f;
+      GeglRectangle  area;
+      GeglBuffer    *mask;
 
       if (face != GIMP_ALL_FACES && face != i)
         continue;
 
-      gimp_face_get_frame (f, &frame);
-      get_hair_points (f, points);
-
-      /*  the head, and long hair  */
-      area.x      = floor (frame.x - 3.4 * frame.size);
-      area.y      = floor (frame.y - 2.6 * frame.size);
-      area.width  = ceil (6.8 * frame.size);
-      area.height = ceil (7.2 * frame.size);
-
-      if (! gegl_rectangle_intersect (&area, &area,
-                                      gegl_buffer_get_extent (faces->below)))
-        continue;
-
-      for (k = 0; k < N_HAIR_POINTS + N_AWAY_POINTS; k++)
-        {
-          points[2 * k]     = CLAMP (points[2 * k], area.x + 1,
-                                     area.x + area.width - 2) - area.x;
-          points[2 * k + 1] = CLAMP (points[2 * k + 1], area.y + 1,
-                                     area.y + area.height - 2) - area.y;
-        }
-
-      part = gegl_buffer_new (GEGL_RECTANGLE (0, 0, area.width, area.height),
-                              gegl_buffer_get_format (faces->below));
-      gimp_gegl_buffer_copy (faces->below, &area, GEGL_ABYSS_NONE,
-                             part, GEGL_RECTANGLE (0, 0, 0, 0));
-
-      mask = gimp_object_finder_find_between (part, points,
-                                              N_HAIR_POINTS, N_AWAY_POINTS);
-      g_object_unref (part);
+      mask = gimp_person_part_find (faces->below, faces->faces, i, part, &area);
 
       if (! mask)
         continue;
 
-      /*  a mask with the nose in it is the whole head  */
-      gegl_buffer_sample (mask, points[2 * N_HAIR_POINTS],
-                          points[2 * N_HAIR_POINTS + 1], NULL, &nose,
-                          babl_format ("Y float"), GEGL_SAMPLER_NEAREST,
-                          GEGL_ABYSS_NONE);
-      for (k = 0; k < N_HAIR_POINTS; k++)
-        {
-          gfloat value;
-
-          gegl_buffer_sample (mask, points[2 * k], points[2 * k + 1], NULL,
-                              &value, babl_format ("Y float"),
-                              GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
-          hair = MAX (hair, value);
-        }
-
-      if (nose < 0.5f && hair > 0.5f)
-        {
-          if (! found)
-            gimp_channel_select_buffer (selection, undo_desc, mask,
-                                        area.x, area.y, GIMP_CHANNEL_OP_REPLACE,
-                                        FALSE, 0.0, 0.0);
-          else
-            gimp_channel_combine_buffer (selection, mask,
-                                         GIMP_CHANNEL_OP_ADD, area.x, area.y);
-          found = TRUE;
-        }
+      if (! found)
+        gimp_channel_select_buffer (selection, undo_desc, mask,
+                                    area.x, area.y, GIMP_CHANNEL_OP_REPLACE,
+                                    FALSE, 0.0, 0.0);
+      else
+        gimp_channel_combine_buffer (selection, mask,
+                                     GIMP_CHANNEL_OP_ADD, area.x, area.y);
+      found = TRUE;
 
       g_object_unref (mask);
     }
 
   return found;
+}
+
+gboolean
+gimp_image_select_hair (GimpImage   *image,
+                        gint         face,
+                        const gchar *undo_desc)
+{
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+
+  return select_part (image, face, GIMP_PERSON_HAIR, undo_desc);
+}
+
+gboolean
+gimp_image_select_clothes (GimpImage   *image,
+                           gint         face,
+                           const gchar *undo_desc)
+{
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+
+  return select_part (image, face, GIMP_PERSON_CLOTHES, undo_desc);
 }
 
 /*  Every place belongs to the nearest face, compared with how large they are  */
@@ -2016,7 +2029,7 @@ gimp_image_layer_has_hair (GimpImage *image,
 {
   Faces         *faces;
   GimpLayerMask *mask;
-  gdouble        points[2 * (N_HAIR_POINTS + N_AWAY_POINTS)];
+  gdouble        points[2 * N_HAIR_POINTS];
   gint           off_x, off_y;
   gint           i;
 

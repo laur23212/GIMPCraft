@@ -117,6 +117,7 @@
         <item><attribute name="action">app.edit-remove-object</attribute></item>
         <item><attribute name="action">app.edit-reimagine-object</attribute></item>
         <item><attribute name="action">app.edit-ai-fill</attribute></item>
+        <item><attribute name="action">app.edit-ask-qwen</attribute></item>
       </section>
       <section>
         <attribute name="section-name" translatable="no">Stroke</attribute>

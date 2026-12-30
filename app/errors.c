@@ -24,6 +24,14 @@
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
+#ifndef G_OS_WIN32
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/stat.h>
+#ifdef HAVE_EXECINFO_H
+#include <execinfo.h>
+#endif
+#endif
 
 #include <gio/gio.h>
 #include <glib/gstdio.h>
@@ -79,6 +87,9 @@ static void    gimp_error_log_func               (const gchar        *domain,
                                                   const gchar        *message,
                                                   gpointer            data) G_GNUC_NORETURN;
 
+#ifndef G_OS_WIN32
+static void    write_short_trace                 (const gchar        *reason);
+#endif
 static G_GNUC_NORETURN void  gimp_eek            (const gchar        *reason,
                                                   const gchar        *message,
                                                   gboolean            use_handler);
@@ -115,6 +126,15 @@ errors_init (Gimp               *gimp,
   g_mkdir_with_parents (backtrace_file, S_IRUSR | S_IWUSR | S_IXUSR);
   g_free (backtrace_file);
   backtrace_file = g_strdup (_backtrace_file);
+
+#if ! defined (G_OS_WIN32) && defined (HAVE_EXECINFO_H)
+  {
+    /*  the first call loads a library, that can't be done in a crash  */
+    void *functions[2];
+
+    backtrace (functions, G_N_ELEMENTS (functions));
+  }
+#endif
 
   log_domain_handler = gimp_log_set_handler (FALSE,
                                              G_LOG_LEVEL_WARNING |
@@ -310,6 +330,38 @@ gimp_message_log_func (const gchar    *log_domain,
     }
 }
 
+#ifndef G_OS_WIN32
+/*  Which functions were running. It needs no debugger and no memory, so this is
+ *  what is left of a crash on most computers.
+ */
+static void
+write_short_trace (const gchar *reason)
+{
+#ifdef HAVE_EXECINFO_H
+  void *functions[64];
+  int   n;
+  int   fd;
+
+  if (! backtrace_file)
+    return;
+
+  fd = open (backtrace_file, O_WRONLY | O_CREAT | O_APPEND, S_IRUSR | S_IWUSR);
+
+  if (fd < 0)
+    return;
+
+  n = backtrace (functions, G_N_ELEMENTS (functions));
+
+  if (write (fd, "GIMPCraft " GIMPCRAFT_VERSION ": ", strlen ("GIMPCraft " GIMPCRAFT_VERSION ": ")) > 0 &&
+      write (fd, reason, strlen (reason)) > 0 &&
+      write (fd, "\n\n", 2) > 0)
+    backtrace_symbols_fd (functions, n, fd);
+
+  close (fd);
+#endif
+}
+#endif
+
 static void
 gimp_error_log_func (const gchar    *domain,
                      GLogLevelFlags  flags,
@@ -343,6 +395,19 @@ gimp_eek (const gchar *reason,
    * locked before the process crashed.
    */
   debug_policy = config->debug_policy;
+#endif
+
+#ifndef G_OS_WIN32
+  /*  Whatever goes wrong below, for example because the crash was in the middle
+   *  of getting memory: a program that is gone is better than one that hangs.
+   */
+  if (use_handler)
+    {
+      signal (SIGALRM, SIG_DFL);
+      alarm (60);
+
+      write_short_trace (reason);
+    }
 #endif
 
   /* Let's just always output on stdout at least so that there is a
@@ -398,7 +463,7 @@ gimp_eek (const gchar *reason,
           /* On Win32, the trace has already been processed by ExcHnl
            * and is waiting for us in a text file.
            */
-          fd = g_fopen (backtrace_file, "w");
+          fd = g_fopen (backtrace_file, "a");
           if (fd)
             {
               has_backtrace =

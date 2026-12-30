@@ -27,7 +27,7 @@
  * rules:   the image may be changed or closed at any time while this runs
  *          never hold a reference to the display: "disconnect" would not come
  *          MODEL_URL has a revision, so that the file never changes. A new model
- *          needs another MODEL_FILE, MODEL_SIZE and MODEL_SHA256
+ *          needs another GIMP_SUBJECT_MODEL_FILE, _SIZE and MODEL_SHA256
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | select-subject | created
  */
 
@@ -74,8 +74,7 @@
 #define MODEL_URL    "https://huggingface.co/PramaLLC/BEN2/resolve/" \
                      "e48a20765fb421d19dcdb0bf3cc61e802ca5ec8f/"     \
                      "BEN2_Base.onnx"
-#define MODEL_FILE   "ben2-base-fp16.onnx"
-#define MODEL_SIZE   G_GINT64_CONSTANT (222932053)
+#define MODEL_SIZE   GIMP_SUBJECT_MODEL_SIZE
 #define MODEL_SHA256 "22cea62108ff53b7ccc20f7a008bf30494228d84b1687f29ecbe76936a998101"
 
 #define PULSE_INTERVAL 150  /* ms */
@@ -117,9 +116,7 @@ static Job *running = NULL;
 static gchar *
 select_subject_get_model (void)
 {
-  /*  for all versions of GIMPCraft, it is large  */
-  return g_build_filename (g_get_user_data_dir (), "GIMPCraft", "models",
-                           MODEL_FILE, NULL);
+  return gimp_subject_finder_get_place ();
 }
 
 static void

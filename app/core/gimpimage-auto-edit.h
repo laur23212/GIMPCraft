@@ -77,6 +77,11 @@ void         gimp_auto_edit_get_values      (GimpAutoEdit                edit,
                                              const GimpPhotoStats       *stats,
                                              GimpLightColorValues       *values);
 
+/*  What the edit does to this photo. Looks at all of it  */
+void         gimp_image_measure_auto_edit   (GimpImage                  *image,
+                                             GimpAutoEdit                edit,
+                                             GimpLightColorValues       *values);
+
 /*  Returns the layer. @edit is -1 if the settings were only made by hand  */
 GimpLayer  * gimp_image_get_auto_edit       (GimpImage                  *image,
                                              gint                       *edit,

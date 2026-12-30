@@ -17,7 +17,8 @@
 
 /* gimpsubjectfinder.cc — Finds the subject of a photo, with soft hair.
  *
- * exports: gimp_subject_finder_is_supported(), gimp_subject_finder_find_async(),
+ * exports: gimp_subject_finder_get_model(), _get_place(),
+ *          gimp_subject_finder_is_supported(), gimp_subject_finder_find_async(),
  *          gimp_subject_result_free()
  * used_by: app/dialogs/select-subject.c, app/tests/test-subject-finder.c
  * related: app/core/gimponnx.cc — loads ONNX Runtime
@@ -1271,6 +1272,28 @@ gboolean
 gimp_subject_finder_is_supported (void)
 {
   return gimp_onnx_init ();
+}
+
+gchar *
+gimp_subject_finder_get_place (void)
+{
+  return g_build_filename (g_get_user_data_dir (), "GIMPCraft", "models",
+                           GIMP_SUBJECT_MODEL_FILE, NULL);
+}
+
+/*  Its checksum was compared when it got this name  */
+gchar *
+gimp_subject_finder_get_model (void)
+{
+  gchar    *path = gimp_subject_finder_get_place ();
+  GStatBuf  info;
+
+  if (g_stat (path, &info) == 0 && info.st_size == GIMP_SUBJECT_MODEL_SIZE)
+    return path;
+
+  g_free (path);
+
+  return NULL;
 }
 
 /**

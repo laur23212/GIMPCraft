@@ -514,6 +514,9 @@ static const Job retouch_jobs[] =
   { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
     N_("AI Fill"),
     N_("Say or show with a picture what should be there, an AI draws it") },
+  { JOB_ACTION, "edit-ask-qwen", "gimp-chat",
+    N_("Ask Qwen"),
+    N_("Say what should change. It uses the tools here, nothing is made up") },
   { JOB_TOOL, "gimp-remove-tool", "gimp-tool-remove",
     N_("Remove something small"), N_("Wires, litter, what is left over"),
     N_("Paint over it completely, then let go."),
@@ -695,6 +698,9 @@ static const Job reimagine_jobs[] =
   { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
     N_("AI Fill"),
     N_("Say or show with a picture what should be there, an AI draws it") },
+  { JOB_ACTION, "edit-ask-qwen", "gimp-chat",
+    N_("Ask Qwen"),
+    N_("Say what should change. It uses the tools here, nothing is made up") },
   { JOB_END }
 };
 
@@ -842,6 +848,9 @@ static const Job studio_ai_jobs[] =
   { JOB_ACTION, "edit-ai-fill", "gimp-tool-bucket-fill",
     N_("AI Fill"),
     N_("Say or show with a picture what should be there, an AI draws it") },
+  { JOB_ACTION, "edit-ask-qwen", "gimp-chat",
+    N_("Ask Qwen"),
+    N_("Say what should change. It uses the tools here, nothing is made up") },
   { JOB_PAGE, "reimagine", "gimp-reimagine",
     N_("Reimagine"), N_("The whole picture in another style") },
   { JOB_ACTION, "layers-make-editable", "gimp-tool-text",
@@ -2289,6 +2298,14 @@ easy_panel_add_card (EasyPanel *panel,
       g_object_bind_property (easy_find_action (panel->gimp, job->name),
                               "sensitive",
                               card, "sensitive",
+                              G_BINDING_SYNC_CREATE);
+
+      /*  what is not installed is not there  */
+      gtk_widget_show_all (card);
+      gtk_widget_set_no_show_all (card, TRUE);
+      g_object_bind_property (easy_find_action (panel->gimp, job->name),
+                              "visible",
+                              card, "visible",
                               G_BINDING_SYNC_CREATE);
 
       if (! strcmp (job->name, "file-open-as-layers"))
