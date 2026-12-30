@@ -87,6 +87,10 @@ test_delete_old_versions (void)
   gchar       *current = g_build_filename (folder,
                                            "GIMPCraft-2.1.0-x86_64.AppImage",
                                            NULL);
+  /*  with the separators of the system, "/" and "\" mixed is another path  */
+  gchar       *old     = g_build_filename (folder,
+                                           "GIMPCraft-1.2.0-x86_64.AppImage",
+                                           NULL);
   gchar       *entry   = g_build_filename (folder, "gimpcraft.desktop", NULL);
   const gchar *folders[] = { folder, "/does/not/exist", NULL };
   gchar       *text;
@@ -99,8 +103,7 @@ test_delete_old_versions (void)
   write_in (folder, "GIMPCraft-1.2.0-x86_64.AppImage.previous", "123");
   write_in (folder, "GIMPCraft-9.0.0-x86_64.AppImage", "newer");
   write_in (folder, "photo.jpg", "photo");
-  text = g_strdup_printf ("[Desktop Entry]\nExec=%s/GIMPCraft-1.2.0-x86_64.AppImage %%U\n",
-                          folder);
+  text = g_strdup_printf ("[Desktop Entry]\nExec=%s %%U\n", old);
   write_in (folder, "gimpcraft.desktop", text);
   g_free (text);
 
@@ -127,6 +130,7 @@ test_delete_old_versions (void)
   g_rmdir (folder);
 
   g_free (entry);
+  g_free (old);
   g_free (current);
   g_free (folder);
 }
