@@ -1318,7 +1318,7 @@ prefs_dialog_new (Gimp       *gimp,
   vbox2 = prefs_frame_new (_("Document History"), GTK_CONTAINER (vbox), FALSE);
 
   prefs_switch_add (object, "save-document-history",
-                    _("_Keep record of used files in the Recent Documents list"),
+                    _("Show _recent files"),
                     GTK_BOX (vbox2),
                     size_group, NULL);
 

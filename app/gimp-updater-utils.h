@@ -84,6 +84,24 @@ gboolean   gimp_updater_is_asset      (const gchar          *name,
 gchar   ** gimp_updater_clean_environment
                                       (gchar               **envp,
                                        const gchar          *appdir);
+/* Whether this is the name of an AppImage of an older GIMPCraft, or of what an
+ * update kept of it
+ */
+gboolean   gimp_updater_is_old_version
+                                      (const gchar          *name,
+                                       const gchar          *current);
+/* The ones next to @appimage, which is not one of them: a list of paths, and
+ * how much they take together
+ */
+GList    * gimp_updater_find_old_versions
+                                      (const gchar          *appimage,
+                                       const gchar          *current,
+                                       gint64               *size);
+/* Menu entries in @folders which start one of them start @appimage from then on */
+void       gimp_updater_delete_old_versions
+                                      (GList                *paths,
+                                       const gchar          *appimage,
+                                       const gchar * const  *folders);
 gchar    * gimp_updater_sums_lookup   (const gchar          *sums,
                                        const gchar          *file_name);
 

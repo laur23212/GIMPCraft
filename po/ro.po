@@ -38919,3 +38919,19 @@ msgstr "Întreabă-l pe _Qwen"
 msgctxt "edit-action"
 msgid "Say what should change, also several things at once. An AI on this computer does it with the tools of GIMPCraft"
 msgstr "Spune ce să se schimbe, și mai multe lucruri deodată. O inteligență artificială de pe acest calculator face asta cu instrumentele din GIMPCraft"
+
+#: app/gimp-updater.c
+msgid "Older Versions"
+msgstr "Versiuni mai vechi"
+
+#: app/gimp-updater.c
+msgid "These older versions of GIMPCraft are still on your computer. They take %s and are not needed any more. Your pictures and settings stay.\n\n%s"
+msgstr "Aceste versiuni mai vechi de GIMPCraft sunt încă pe calculatorul tău. Ocupă %s și nu mai sunt necesare. Pozele și setările tale rămân.\n\n%s"
+
+#: app/dialogs/welcome-dialog.c app/dialogs/preferences-dialog.c
+msgid "Show _recent files"
+msgstr "Arată fișierele _recente"
+
+#: app/config/gimprc-blurbs.h
+msgid "Show the files that were opened and saved last, and remember them for the next time."
+msgstr "Arată fișierele deschise și salvate ultima dată și le ține minte pentru data viitoare."

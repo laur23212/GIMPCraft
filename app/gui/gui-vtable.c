@@ -177,6 +177,9 @@ static gboolean       gui_recent_list_add_file      (Gimp                *gimp,
                                                      GFile               *file,
                                                      const gchar         *mime_type);
 static void           gui_recent_list_load          (Gimp                *gimp);
+static void           gui_recent_list_switched      (GObject             *config,
+                                                     const GParamSpec    *pspec,
+                                                     Gimp                *gimp);
 
 static GMountOperation
                     * gui_get_mount_operation       (Gimp                *gimp,
@@ -232,6 +235,8 @@ gui_vtable_init (Gimp *gimp)
   gimp->gui.pdb_dialog_close          = gui_pdb_dialog_close;
   gimp->gui.recent_list_add_file      = gui_recent_list_add_file;
   gimp->gui.recent_list_load          = gui_recent_list_load;
+  g_signal_connect_object (gimp->config, "notify::save-document-history",
+                           G_CALLBACK (gui_recent_list_switched), gimp, 0);
   gimp->gui.get_mount_operation       = gui_get_mount_operation;
   gimp->gui.query_profile_policy      = gui_query_profile_policy;
   gimp->gui.query_rotation_policy     = gui_query_rotation_policy;
@@ -918,6 +923,46 @@ gui_recent_list_compare (gconstpointer a,
           gtk_recent_info_get_modified ((GtkRecentInfo *) b));
 }
 
+/*  Somebody has switched the recent files on or off. Then the desktop must not
+ *  show them either
+ */
+static void
+gui_recent_list_switched (GObject          *config,
+                          const GParamSpec *pspec,
+                          Gimp             *gimp)
+{
+  if (! gimp->config->save_document_history)
+    {
+      GtkRecentManager *manager = gtk_recent_manager_get_default ();
+      GList            *items   = gtk_recent_manager_get_items (manager);
+      GList            *list;
+
+      for (list = items; list; list = list->next)
+        {
+          GtkRecentInfo *info  = list->data;
+          gint           n_apps = 0;
+          gchar        **apps  = gtk_recent_info_get_applications (info, NULL);
+
+          n_apps = apps ? g_strv_length (apps) : 0;
+
+          /*  the ones of other programs are theirs  */
+          if (n_apps == 1 &&
+              gtk_recent_info_has_application (info,
+                                               "GNU Image Manipulation Program"))
+            gtk_recent_manager_remove_item (manager,
+                                            gtk_recent_info_get_uri (info),
+                                            NULL);
+
+          g_strfreev (apps);
+          gtk_recent_info_unref (info);
+        }
+
+      g_list_free (items);
+    }
+
+  gui_recent_list_load (gimp);
+}
+
 static void
 gui_recent_list_load (Gimp *gimp)
 {
@@ -928,6 +973,12 @@ gui_recent_list_load (Gimp *gimp)
 
   gimp_container_freeze (gimp->documents);
   gimp_container_clear (gimp->documents);
+
+  if (! gimp->config->save_document_history)
+    {
+      gimp_container_thaw (gimp->documents);
+      return;
+    }
 
   items = gtk_recent_manager_get_items (gtk_recent_manager_get_default ());
 

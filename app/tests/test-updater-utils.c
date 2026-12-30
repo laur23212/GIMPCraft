@@ -37,6 +37,101 @@
 
 
 static void
+test_old_versions (void)
+{
+  const gchar *old[]   = { "GIMPCraft-1.2.0-x86_64.AppImage",
+                           "GIMPCraft-1.10.0-x86_64.AppImage.previous",
+                           "GIMPCraft-1.3.0-update4-x86_64.AppImage", NULL };
+  const gchar *other[] = { "GIMPCraft-2.3.1-x86_64.AppImage",
+                           "GIMPCraft-2.10.0-x86_64.AppImage",
+                           "GIMPCraft-Setup-1.2.0-x64.exe",
+                           "GIMPCraft-x86_64.AppImage", "GIMPCraft.AppImage",
+                           "GIMPCraft-1.2.0-photo.xcf", "GIMPCraft-1.2.0.AppImage",
+                           "Dafin-1.2.0-x86_64.AppImage",
+                           "GIMPCraft-1..2-x86_64.AppImage", "", NULL };
+
+  for (gint i = 0; old[i]; i++)
+    g_assert_true (gimp_updater_is_old_version (old[i], "2.3.1"));
+  for (gint i = 0; other[i]; i++)
+    g_assert_false (gimp_updater_is_old_version (other[i], "2.3.1"));
+}
+
+static void
+write_in (const gchar *folder,
+          const gchar *name,
+          const gchar *text)
+{
+  gchar *path = g_build_filename (folder, name, NULL);
+
+  g_assert_true (g_file_set_contents (path, text, -1, NULL));
+  g_free (path);
+}
+
+static gboolean
+is_in (const gchar *folder,
+       const gchar *name)
+{
+  gchar    *path  = g_build_filename (folder, name, NULL);
+  gboolean  there = g_file_test (path, G_FILE_TEST_EXISTS);
+
+  g_unlink (path);
+  g_free (path);
+
+  return there;
+}
+
+static void
+test_delete_old_versions (void)
+{
+  gchar       *folder  = g_dir_make_tmp ("gimpcraft-old-XXXXXX", NULL);
+  gchar       *current = g_build_filename (folder,
+                                           "GIMPCraft-2.1.0-x86_64.AppImage",
+                                           NULL);
+  gchar       *entry   = g_build_filename (folder, "gimpcraft.desktop", NULL);
+  const gchar *folders[] = { folder, "/does/not/exist", NULL };
+  gchar       *text;
+  gchar       *wanted;
+  GList       *paths;
+  gint64       size;
+
+  write_in (folder, "GIMPCraft-2.1.0-x86_64.AppImage", "this runs");
+  write_in (folder, "GIMPCraft-1.2.0-x86_64.AppImage", "12345");
+  write_in (folder, "GIMPCraft-1.2.0-x86_64.AppImage.previous", "123");
+  write_in (folder, "GIMPCraft-9.0.0-x86_64.AppImage", "newer");
+  write_in (folder, "photo.jpg", "photo");
+  text = g_strdup_printf ("[Desktop Entry]\nExec=%s/GIMPCraft-1.2.0-x86_64.AppImage %%U\n",
+                          folder);
+  write_in (folder, "gimpcraft.desktop", text);
+  g_free (text);
+
+  paths = gimp_updater_find_old_versions (current, "2.3.1", &size);
+  g_assert_cmpint (g_list_length (paths), ==, 2);
+  g_assert_cmpint (size, ==, 8);
+
+  gimp_updater_delete_old_versions (paths, current, folders);
+  g_list_free_full (paths, g_free);
+
+  /*  the menu starts the one that is left  */
+  wanted = g_strdup_printf ("[Desktop Entry]\nExec=%s %%U\n", current);
+  g_assert_true (g_file_get_contents (entry, &text, NULL, NULL));
+  g_assert_cmpstr (text, ==, wanted);
+  g_free (wanted);
+  g_free (text);
+
+  g_assert_false (is_in (folder, "GIMPCraft-1.2.0-x86_64.AppImage"));
+  g_assert_false (is_in (folder, "GIMPCraft-1.2.0-x86_64.AppImage.previous"));
+  g_assert_true (is_in (folder, "GIMPCraft-2.1.0-x86_64.AppImage"));
+  g_assert_true (is_in (folder, "GIMPCraft-9.0.0-x86_64.AppImage"));
+  g_assert_true (is_in (folder, "photo.jpg"));
+  g_assert_true (is_in (folder, "gimpcraft.desktop"));
+  g_rmdir (folder);
+
+  g_free (entry);
+  g_free (current);
+  g_free (folder);
+}
+
+static void
 test_versions (void)
 {
   const gchar *invalid[] = { "", "v", "1.a", "1..2", "release", "1.2-rc1",
@@ -429,6 +524,8 @@ main (int    argc,
 {
   g_test_init (&argc, &argv, NULL);
 
+  g_test_add_func ("/updater/old-versions", test_old_versions);
+  g_test_add_func ("/updater/old-versions/delete", test_delete_old_versions);
   g_test_add_func ("/updater/versions",         test_versions);
   g_test_add_func ("/updater/downloads-prefix", test_downloads_prefix);
   g_test_add_func ("/updater/release",          test_release);

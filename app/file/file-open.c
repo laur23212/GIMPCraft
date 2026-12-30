@@ -29,6 +29,8 @@
 
 #include "gegl/gimp-babl.h"
 
+#include "config/gimpcoreconfig.h"
+
 #include "core/gimp.h"
 #include "core/gimp-data-factories.h"
 #include "core/gimpcontext.h"
@@ -556,8 +558,11 @@ file_open_with_proc_and_display (Gimp                *gimp,
 
           if (any_file && g_file_equal (file, any_file))
             {
-              /*  no need to save a thumbnail if there's a good one already  */
-              if (! gimp_imagefile_check_thumbnail (imagefile))
+              /*  no need to save a thumbnail if there's a good one already,
+               *  or if there is no list of recent files to show it in
+               */
+              if (gimp->config->save_document_history &&
+                  ! gimp_imagefile_check_thumbnail (imagefile))
                 {
                   gimp_imagefile_save_thumbnail (imagefile, mime_type, image,
                                                  NULL);

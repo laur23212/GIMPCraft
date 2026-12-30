@@ -403,6 +403,184 @@ gimp_updater_parse_release (const gchar  *json,
 }
 
 /**
+ * gimp_updater_is_old_version:
+ * @name:    the name of a file, without its folder
+ * @current: the version that runs
+ *
+ * Returns: whether @name is an AppImage of GIMPCraft with a version older than
+ *          @current, like "GIMPCraft-1.2.0-x86_64.AppImage".
+ **/
+gboolean
+gimp_updater_is_old_version (const gchar *name,
+                             const gchar *current)
+{
+  const gchar *prefix = "GIMPCraft-";
+  gchar       *text;
+  gchar       *version;
+  gsize        length;
+  gboolean     old    = FALSE;
+
+  g_return_val_if_fail (name != NULL, FALSE);
+  g_return_val_if_fail (current != NULL, FALSE);
+
+  if (! g_str_has_prefix (name, prefix) ||
+      ! (g_str_has_suffix (name, ".AppImage") ||
+         g_str_has_suffix (name, ".AppImage.previous")))
+    return FALSE;
+
+  name   += strlen (prefix);
+  length  = strspn (name, "0123456789.");
+
+  if (name[length] != '-')
+    return FALSE;
+
+  text    = g_strndup (name, length);
+  version = gimp_updater_parse_version (text);
+
+  if (version)
+    old = gimp_updater_version_cmp (version, current) < 0;
+
+  g_free (version);
+  g_free (text);
+
+  return old;
+}
+
+/**
+ * gimp_updater_find_old_versions:
+ * @appimage:                           the file that runs
+ * @current:                            its version
+ * @size: (out) (optional): what they take, in bytes
+ *
+ * Returns: (element-type filename) (transfer full): older AppImages of GIMPCraft
+ *          in the same folder. Links are left alone, and so is everything that
+ *          another user has put there.
+ **/
+GList *
+gimp_updater_find_old_versions (const gchar *appimage,
+                                const gchar *current,
+                                gint64      *size)
+{
+  gchar       *folder;
+  gchar       *own;
+  GDir        *dir;
+  const gchar *name;
+  GList       *paths = NULL;
+  gint64       total = 0;
+
+  g_return_val_if_fail (appimage != NULL, NULL);
+  g_return_val_if_fail (current != NULL, NULL);
+
+  folder = g_path_get_dirname (appimage);
+  own    = g_path_get_basename (appimage);
+  dir    = g_dir_open (folder, 0, NULL);
+
+  while (dir && (name = g_dir_read_name (dir)))
+    {
+      gchar    *path = g_build_filename (folder, name, NULL);
+      GStatBuf  info;
+
+      if (strcmp (name, own) != 0                      &&
+          gimp_updater_is_old_version (name, current)  &&
+          g_lstat (path, &info) == 0                   &&
+#ifndef G_OS_WIN32
+          info.st_uid == getuid ()                     &&
+#endif
+          (info.st_mode & S_IFMT) == S_IFREG)
+        {
+          paths  = g_list_insert_sorted (paths, path,
+                                         (GCompareFunc) g_strcmp0);
+          total += info.st_size;
+        }
+      else
+        {
+          g_free (path);
+        }
+    }
+
+  if (dir)
+    g_dir_close (dir);
+
+  g_free (own);
+  g_free (folder);
+
+  if (size)
+    *size = total;
+
+  return paths;
+}
+
+static void
+replace_in_menu_entries (const gchar *folder,
+                         const gchar *old,
+                         const gchar *new)
+{
+  GDir        *dir = g_dir_open (folder, 0, NULL);
+  const gchar *name;
+
+  if (! dir)
+    return;
+
+  while ((name = g_dir_read_name (dir)))
+    {
+      gchar    *path = g_build_filename (folder, name, NULL);
+      gchar    *text = NULL;
+      GStatBuf  info;
+
+      if (g_str_has_suffix (name, ".desktop")       &&
+          g_lstat (path, &info) == 0                &&
+          (info.st_mode & S_IFMT) == S_IFREG        &&
+          g_file_get_contents (path, &text, NULL, NULL) &&
+          strstr (text, old))
+        {
+          gchar **parts    = g_strsplit (text, old, -1);
+          gchar  *replaced = g_strjoinv (new, parts);
+
+          /*  an entry on the desktop must stay executable  */
+          g_file_set_contents_full (path, replaced, -1,
+                                    G_FILE_SET_CONTENTS_CONSISTENT,
+                                    info.st_mode & 0777, NULL);
+          g_free (replaced);
+          g_strfreev (parts);
+        }
+
+      g_free (text);
+      g_free (path);
+    }
+
+  g_dir_close (dir);
+}
+
+/**
+ * gimp_updater_delete_old_versions:
+ * @paths: (element-type filename): from gimp_updater_find_old_versions()
+ * @appimage: the file that runs
+ * @folders:  (array zero-terminated=1): where menu entries are
+ **/
+void
+gimp_updater_delete_old_versions (GList               *paths,
+                                  const gchar         *appimage,
+                                  const gchar * const *folders)
+{
+  GList *list;
+  gint   i;
+
+  g_return_if_fail (appimage != NULL);
+  g_return_if_fail (folders != NULL);
+
+  /*  the longer names first: "x.AppImage" is the beginning of
+   *  "x.AppImage.previous"
+   */
+  for (list = g_list_last (paths); list; list = g_list_previous (list))
+    {
+      for (i = 0; folders[i]; i++)
+        replace_in_menu_entries (folders[i], list->data, appimage);
+
+      g_unlink (list->data);
+    }
+}
+
+/**
  * gimp_updater_sums_lookup:
  * @sums:      the contents of a SHA256SUMS file.
  * @file_name: the file to look for.

@@ -296,7 +296,8 @@ home_fill_recent (Home *home)
                          (GtkCallback) gtk_widget_destroy, NULL);
 
   for (list = GIMP_LIST (home->context->gimp->documents)->queue->head;
-       list && n < N_RECENT;
+       list && n < N_RECENT &&
+       home->context->gimp->config->save_document_history;
        list = g_list_next (list))
     {
       GFile     *file = gimp_imagefile_get_file (list->data);

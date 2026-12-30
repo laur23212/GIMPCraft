@@ -932,6 +932,10 @@ welcome_dialog_create_personalize_page (Gimp       *gimp,
                     _("Use tool _groups"),
                     GTK_BOX (vbox), size_group, NULL);
 
+  prefs_switch_add (object, "save-document-history",
+                    _("Show _recent files"),
+                    GTK_BOX (vbox), size_group, NULL);
+
   g_clear_object (&size_group);
 }
 
@@ -989,6 +993,9 @@ welcome_dialog_create_creation_page (Gimp       *gimp,
   /* Recent Files */
   vbox = prefs_frame_new (_("Recent Images"), GTK_CONTAINER (main_vbox),
                           TRUE);
+  g_object_bind_property (config,                       "save-document-history",
+                          gtk_widget_get_parent (vbox), "visible",
+                          G_BINDING_SYNC_CREATE);
 
   view = gimp_container_list_view_new (gimp->documents,
                                        gimp_get_user_context (gimp),

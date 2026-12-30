@@ -400,9 +400,8 @@ bund_usr "$UNIX_PREFIX" "bin/libgvc*" --rename "bin/dot"
 bund_usr "$UNIX_PREFIX" "lib/graphviz/config*"
 bund_usr "$UNIX_PREFIX" "lib/graphviz/libgvplugin_dot*"
 bund_usr "$UNIX_PREFIX" "lib/graphviz/libgvplugin_pango*"
-#### Needed for GTK inspector
-bund_usr "$UNIX_PREFIX" "lib/libEGL*"
-bund_usr "$UNIX_PREFIX" "lib/libGL*"
+#### GIMPCraft: libEGL and libGL are only for the GTK inspector, and bring 200 MB
+#### of graphics drivers with them (Mesa, LLVM). Those of the system do as well.
 ### Introspected plug-ins
 bund_usr "$GIMP_PREFIX" "lib/girepository-*/*.typelib"
 conf_app GI_TYPELIB_PATH "${LIB_DIR}/${LIB_SUBDIR}girepository-*"
@@ -415,9 +414,9 @@ conf_app PYTHONDONTWRITEBYTECODE "1" --no-expand
 for stub_lib in libpthread.so.0 libdl.so.2 librt.so.1 libutil.so.1 libanl.so.1; do
   bund_usr "$UNIX_PREFIX" "lib/$stub_lib"
 done
-#### JavaScript plug-ins support
-bund_usr "$UNIX_PREFIX" "bin/gjs*"
-bund_usr "$UNIX_PREFIX" "lib/gjs/girepository-*/Gjs*.typelib" --dest "${LIB_DIR}/${LIB_SUBDIR}girepository-1.0"
+#### GIMPCraft: no JavaScript, only the examples of the "goat exercises" use it.
+#### It takes 40 MB, and the examples another 15.
+rm -rf "$USR_DIR/${LIB_DIR}/${LIB_SUBDIR}"gimp/*/extensions/org.gimp.extension.goat-exercises
 bund_usr "$UNIX_PREFIX" "lib/girepository-*/GioUnix*.typelib"
 ####FIXME: lua crashes with loop: See: #11895
 #bund_usr "$UNIX_PREFIX" "bin/luajit" --rename "lua"
@@ -432,6 +431,13 @@ bund_usr "$GIMP_PREFIX" 'bin/gimp*'
 bund_usr "$GIMP_PREFIX" "bin/gimp-debug-tool*" --dest "libexec"
 bund_usr "$GIMP_PREFIX" "bin/gegl"
 bund_usr "$GIMP_PREFIX" "share/applications/*.desktop"
+### GIMPCraft: without what only a debugger reads. The names of the functions stay,
+### they are what a crash record shows. Before the tool changes the files.
+find "$USR_DIR" -type f \( -perm -u+x -o -name '*.so*' \) | while IFS= read -r file; do
+  if [ "$(head -c 4 "$file" | tail -c 3)" = 'ELF' ]; then
+    strip --strip-debug "$file"
+  fi
+done
 ### FIXME: go-appimagetool have too polluted output so we save as log. See: https://github.com/probonopd/go-appimage/issues/314
 "$bundler" -s deploy $(echo "$USR_DIR/share/applications/*.desktop") > appimagetool.log 2>&1 || { cat appimagetool.log; exit 1; }
 ### FIXME: Undo the mess which breaks babl and GEGL etc. See: https://github.com/probonopd/go-appimage/issues/315
@@ -459,7 +465,7 @@ for exec in $exec_list; do
   fi
 done
 ### FIXME: resource:// protocol seems broken on Debian 13. Remove this when update to Debian 14(?). See: #15552
-for LIB_PATH in $(find "$USR_DIR" \( -name "libgtk-3.so*" -o -name "libgjs*.so*" \) 2>/dev/null); do
+for LIB_PATH in $(find "$USR_DIR" -name "libgtk-3.so*" 2>/dev/null); do
   if gresource list "$LIB_PATH" >/dev/null 2>&1; then
     gresource list "$LIB_PATH" | while read -r resource_path; do
       extract_dir="$USR_DIR/share"
@@ -469,8 +475,7 @@ for LIB_PATH in $(find "$USR_DIR" \( -name "libgtk-3.so*" -o -name "libgjs*.so*"
     done
   fi
 done
-conf_app G_RESOURCE_OVERLAYS "/org/gtk/libgtk=\${APPDIR}/usr/share/org/gtk/libgtk:/org/gnome/gjs=\${APPDIR}/usr/share/org/gnome/gjs" --no-expand
-conf_app GJS_PATH "\${APPDIR}/usr/share/org/gnome/gjs/modules/scripts:\${APPDIR}/usr/share/org/gnome/gjs/modules/core" --no-expand
+conf_app G_RESOURCE_OVERLAYS "/org/gtk/libgtk=\${APPDIR}/usr/share/org/gtk/libgtk" --no-expand
 ### We can't set LD_LIBRARY_PATH partly to not break patchelf trick so we need 'ln' for Lua
 #cd $APP_DIR
 #lua_cpath_tweaked="$(echo $LUA_CPATH | sed -e 's|$HERE/||' -e 's|/?.so||')/lgi"

@@ -719,7 +719,7 @@ gimp_core_config_class_init (GimpCoreConfigClass *klass)
                             "save-document-history",
                             "Save document history",
                             SAVE_DOCUMENT_HISTORY_BLURB,
-                            TRUE,
+                            FALSE,
                             GIMP_PARAM_STATIC_STRINGS);
 
   GIMP_CONFIG_PROP_COLOR (object_class, PROP_QUICK_MASK_COLOR,

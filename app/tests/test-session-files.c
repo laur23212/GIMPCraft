@@ -52,6 +52,9 @@
 #define DAY  (24 * 60 * 60)
 
 
+#define PICTURES "config/local-ai/create/pictures/"
+
+
 static Gimp  *gimp = NULL;
 static gchar *root = NULL;
 
@@ -96,6 +99,11 @@ make_leftovers (void)
   make ("config/local-ai/llama-server.log", 0);
   make ("config/tmp/plug-in-mail-image/old.png", 3);
   make ("config/CrashLog/gimp-crash-1.txt", 90);
+  make (PICTURES "0293a50967e919082bba9a69.jpg", 0);
+  make (PICTURES "search-0293a50967e919082bba.json", 0);
+  make ("user-cache/GIMPCraft/pictures/127a10fa29983a98a5f9b349.png", 0);
+  make ("config/local-ai/models/large.safetensors.part", 5);
+  make ("user-data/GIMPCraft/models/subject.onnx.part", 5);
 }
 
 static void
@@ -108,6 +116,11 @@ assert_leftovers (gboolean there)
   g_assert_cmpint (is_there ("config/local-ai/llama-server.log"), ==, there);
   g_assert_cmpint (is_there ("config/tmp/plug-in-mail-image/old.png"), ==, there);
   g_assert_cmpint (is_there ("config/CrashLog/gimp-crash-1.txt"), ==, there);
+  g_assert_cmpint (is_there (PICTURES "0293a50967e919082bba9a69.jpg"), ==, there);
+  g_assert_cmpint (is_there (PICTURES "search-0293a50967e919082bba.json"), ==, there);
+  g_assert_cmpint (is_there ("user-cache/GIMPCraft/pictures/127a10fa29983a98a5f9b349.png"), ==, there);
+  g_assert_cmpint (is_there ("config/local-ai/models/large.safetensors.part"), ==, there);
+  g_assert_cmpint (is_there ("user-data/GIMPCraft/models/subject.onnx.part"), ==, there);
 }
 
 static void
@@ -156,6 +169,12 @@ the_rest_stays (void)
     "config/local-ai/engine/llama-server",
     "config/local-ai/models/model.gguf",
     "config/local-ai/fill.json",
+    "user-data/GIMPCraft/models/subject.onnx",
+    /* still being downloaded */
+    "config/local-ai/models/other.gguf.part",
+    /* not made by a plug-in */
+    PICTURES "my-photo.jpg",
+    "config/local-ai/create/pixabay-key",
     "config/brushes/fill-ab12_xyz/brush.gbr",
     /* may still be sent, or reported */
     "config/tmp/plug-in-mail-image/new.png",
@@ -308,6 +327,8 @@ main (int    argc,
                           g_random_int ());
   set_folder ("GIMP3_DIRECTORY", "config");
   set_folder ("GIMP3_CACHEDIR",  "cache");
+  set_folder ("XDG_CACHE_HOME",  "user-cache");
+  set_folder ("XDG_DATA_HOME",   "user-data");
   set_folder ("TMPDIR",          "tmp");
   set_folder ("TEMP",            "tmp");
 

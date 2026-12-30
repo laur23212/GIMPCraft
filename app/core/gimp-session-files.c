@@ -69,6 +69,7 @@
 
 /* The mail program may still need the attachment after GIMP has quit. */
 #define MAIL_MAX_AGE    (1  * 24 * 60 * 60) /* seconds */
+#define PART_MAX_AGE    (3  * 24 * 60 * 60) /* seconds */
 #define CRASH_MAX_AGE   (30 * 24 * 60 * 60) /* seconds */
 
 
@@ -506,6 +507,35 @@ match_old_mail (const gchar    *name,
   return S_ISREG (info->st_mode) && is_older_than (info, MAIL_MAX_AGE);
 }
 
+/* Pictures from the internet, and copies of the ones of the user which a plug-in
+ * could read. The images have their own copies. See photo_sources.py and
+ * design_builder.py.
+ */
+static gboolean
+match_picture (const gchar    *name,
+               const gchar    *path,
+               const GStatBuf *info)
+{
+  return (S_ISREG (info->st_mode)                                       &&
+          (strspn (name, "0123456789abcdef") >= 20                      ||
+           (g_str_has_prefix (name, "search-") &&
+            g_str_has_suffix (name, ".json"))                           ||
+           strcmp (name, "sheet.png") == 0));
+}
+
+/* A download that was stopped can go on later, but not for ever: these are
+ * hundreds of megabytes.
+ */
+static gboolean
+match_old_part (const gchar    *name,
+                const gchar    *path,
+                const GStatBuf *info)
+{
+  return (S_ISREG (info->st_mode)         &&
+          g_str_has_suffix (name, ".part") &&
+          is_older_than (info, PART_MAX_AGE));
+}
+
 static gboolean
 match_old_crash (const gchar    *name,
                  const gchar    *path,
@@ -514,7 +544,7 @@ match_old_crash (const gchar    *name,
   return (S_ISREG (info->st_mode)            &&
           strstr (name, "-crash-")           &&
           g_str_has_suffix (name, ".txt")    &&
-          is_older_than (info, CRASH_MAX_AGE));
+          (info->st_size == 0 || is_older_than (info, CRASH_MAX_AGE)));
 }
 
 static void
@@ -553,6 +583,25 @@ clean_config (gboolean exiting)
       g_unlink (path);
       g_free (path);
     }
+
+  folder = g_build_filename (gimp_directory (), "local-ai", "create",
+                             "pictures", NULL);
+  delete_matching (folder, match_picture);
+  g_free (folder);
+
+  folder = g_build_filename (g_get_user_cache_dir (), "GIMPCraft",
+                             "pictures", NULL);
+  delete_matching (folder, match_picture);
+  g_free (folder);
+
+  folder = g_build_filename (gimp_directory (), "local-ai", "models", NULL);
+  delete_matching (folder, match_old_part);
+  g_free (folder);
+
+  folder = g_build_filename (g_get_user_data_dir (), "GIMPCraft", "models",
+                             NULL);
+  delete_matching (folder, match_old_part);
+  g_free (folder);
 
   folder = g_build_filename (gimp_directory (), "tmp", "plug-in-mail-image", NULL);
   delete_matching (folder, match_old_mail);

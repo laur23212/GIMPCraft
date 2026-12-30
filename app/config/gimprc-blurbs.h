@@ -450,8 +450,8 @@ _("When enabled, the same tool and tool options will be used for all " \
   "changes.")
 
 #define SAVE_DOCUMENT_HISTORY_BLURB \
-_("Keep a permanent record of all opened and saved files in the Recent " \
-  "Documents list.")
+_("Show the files that were opened and saved last, and remember them for the " \
+  "next time.")
 
 #define SAVE_SESSION_INFO_BLURB \
 _("Save the positions and sizes of the main dialogs when GIMP exits.")

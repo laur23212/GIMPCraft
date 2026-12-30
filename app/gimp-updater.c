@@ -192,6 +192,7 @@ static void       gimp_updater_show_dialog       (const gchar   *name);
 
 #ifdef __linux__
 static gchar    * gimp_updater_get_appimage      (void);
+static gboolean   gimp_updater_clean_up          (gpointer       data);
 #endif
 static gboolean   gimp_updater_helper_running    (gint64        *pid);
 static gboolean   gimp_updater_exit              (Gimp          *gimp,
@@ -391,6 +392,11 @@ gimp_updater_started_ok (gpointer data)
       g_object_unref (task);
     }
   g_free (path);
+
+#ifdef __linux__
+  if (the_updater)
+    g_timeout_add_seconds (1, gimp_updater_clean_up, NULL);
+#endif
 
   return G_SOURCE_REMOVE;
 }
@@ -1759,6 +1765,151 @@ gimp_updater_get_appimage (void)
     }
 
   return NULL;
+}
+
+static gchar *
+gimp_updater_get_names (GList *paths)
+{
+  GString *names = g_string_new (NULL);
+
+  for (; paths; paths = g_list_next (paths))
+    {
+      gchar *name = g_path_get_basename (paths->data);
+
+      g_string_append_printf (names, "%s%s", names->len ? "\n" : "", name);
+      g_free (name);
+    }
+
+  return g_string_free (names, FALSE);
+}
+
+static void
+gimp_updater_old_versions_response (GtkWidget   *dialog,
+                                    gint         response,
+                                    GimpUpdater *updater)
+{
+  GList *paths = g_object_get_data (G_OBJECT (dialog), "paths");
+
+  if (response == GTK_RESPONSE_OK)
+    {
+      gchar       *menu    = g_build_filename (g_get_user_data_dir (),
+                                               "applications", NULL);
+      const gchar *folders[] =
+        {
+          menu, g_get_user_special_dir (G_USER_DIRECTORY_DESKTOP), NULL
+        };
+
+      gimp_updater_delete_old_versions (paths,
+                                        g_object_get_data (G_OBJECT (dialog),
+                                                           "appimage"),
+                                        folders);
+      g_free (menu);
+    }
+  else
+    {
+      /* These are not asked about again, only newer ones. */
+      gchar *names = gimp_updater_get_names (paths);
+
+      gimp_updater_set_state (updater, "kept-versions", names);
+      gimp_updater_save_state (updater);
+      g_free (names);
+    }
+
+  gtk_widget_destroy (dialog);
+}
+
+static void
+gimp_updater_free_paths (gpointer paths)
+{
+  g_list_free_full (paths, g_free);
+}
+
+/* What this version replaced is deleted now that it works. AppImages which the
+ * user has downloaded before are theirs: asks once.
+ */
+static gboolean
+gimp_updater_clean_up (gpointer data)
+{
+  GimpUpdater *updater = the_updater;
+  gchar       *appimage;
+  gchar       *previous;
+  gchar       *names;
+  gchar       *kept;
+  GList       *paths;
+  gint64       size = 0;
+
+  if (! updater)
+    return G_SOURCE_REMOVE;
+
+  /* Another question is open: waits, two at once can't be answered. */
+  if (gtk_grab_get_current ())
+    return G_SOURCE_CONTINUE;
+
+  appimage = gimp_updater_get_appimage ();
+  if (! appimage)
+    return G_SOURCE_REMOVE;
+
+  previous = g_strconcat (appimage, ".previous", NULL);
+  g_unlink (previous);
+  g_free (previous);
+
+  paths = gimp_updater_find_old_versions (appimage, GIMPCRAFT_VERSION, &size);
+  names = gimp_updater_get_names (paths);
+  kept  = gimp_updater_get_state (updater, "kept-versions");
+
+  if (paths && g_strcmp0 (names, kept) != 0)
+    {
+      GtkWidget *dialog;
+      GtkWidget *label;
+      gchar     *takes = g_format_size (size);
+      gchar     *text;
+
+      dialog = gimp_dialog_new (_("Older Versions"),
+                                "gimp-old-versions-dialog",
+                                NULL, 0, NULL, NULL,
+
+                                _("_Keep"),   GTK_RESPONSE_CANCEL,
+                                _("_Delete"), GTK_RESPONSE_OK,
+
+                                NULL);
+      gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_OK);
+      gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
+
+      text = g_strdup_printf (_("These older versions of GIMPCraft are still on "
+                                "your computer. They take %s and are not needed "
+                                "any more. Your pictures and settings stay.\n\n"
+                                "%s"),
+                              takes, names);
+      label = gtk_label_new (text);
+      gtk_label_set_line_wrap (GTK_LABEL (label), TRUE);
+      gtk_label_set_max_width_chars (GTK_LABEL (label), 60);
+      gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+      g_object_set (label, "margin", 12, NULL);
+      gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))),
+                          label, TRUE, TRUE, 0);
+      gtk_widget_show (label);
+      g_free (text);
+      g_free (takes);
+
+      g_object_set_data_full (G_OBJECT (dialog), "paths", paths,
+                              gimp_updater_free_paths);
+      g_object_set_data_full (G_OBJECT (dialog), "appimage",
+                              g_strdup (appimage), g_free);
+      g_signal_connect_object (dialog, "response",
+                               G_CALLBACK (gimp_updater_old_versions_response),
+                               updater, 0);
+      gtk_window_present (GTK_WINDOW (dialog));
+    }
+  else
+    {
+      gimp_updater_free_paths (paths);
+    }
+
+  g_free (names);
+  g_free (kept);
+  g_free (appimage);
+
+  return G_SOURCE_REMOVE;
 }
 
 static void

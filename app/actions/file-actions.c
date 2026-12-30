@@ -53,6 +53,9 @@
 
 /*  local function prototypes  */
 
+static void    file_actions_history_switched    (GObject          *config,
+                                                 const GParamSpec *pspec,
+                                                 GimpActionGroup  *group);
 static void    file_actions_last_opened_update  (GimpContainer   *container,
                                                  GimpImagefile   *unused,
                                                  GimpActionGroup *group);
@@ -263,6 +266,11 @@ file_actions_setup (GimpActionGroup *group)
                            G_CALLBACK (file_actions_last_opened_reorder),
                            group, 0);
 
+  g_signal_connect_object (group->gimp->config,
+                           "notify::save-document-history",
+                           G_CALLBACK (file_actions_history_switched),
+                           group, 0);
+
   file_actions_last_opened_update (group->gimp->documents, NULL, group);
 
   /*  also listen to image adding/removal so we catch the case where
@@ -386,6 +394,14 @@ file_actions_update (GimpActionGroup *group,
 /*  private functions  */
 
 static void
+file_actions_history_switched (GObject          *config,
+                               const GParamSpec *pspec,
+                               GimpActionGroup  *group)
+{
+  file_actions_last_opened_update (group->gimp->documents, NULL, group);
+}
+
+static void
 file_actions_last_opened_update (GimpContainer   *container,
                                  GimpImagefile   *unused,
                                  GimpActionGroup *group)
@@ -394,7 +410,9 @@ file_actions_last_opened_update (GimpContainer   *container,
   gint i;
   gint n = GIMP_GUI_CONFIG (group->gimp->config)->last_opened_size;
 
-  num_documents = gimp_container_get_n_children (container);
+  /*  without the list, the submenu is not there either  */
+  num_documents = (group->gimp->config->save_document_history ?
+                   gimp_container_get_n_children (container) : 0);
 
   for (i = 0; i < n; i++)
     {

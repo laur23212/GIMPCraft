@@ -24,6 +24,8 @@
 
 #include "actions-types.h"
 
+#include "config/gimpcoreconfig.h"
+
 #include "core/gimp.h"
 
 #include "widgets/gimpactiongroup.h"
@@ -485,6 +487,9 @@ dialogs_actions_update (GimpActionGroup *group,
   gimp_action_group_set_action_label (group, "dialogs-toolbox", toolbox_label);
   gimp_action_group_set_action_tooltip (group, "dialogs-toolbox", toolbox_tooltip);
 
+  /*  File > Open Recent is only there if something in it is  */
+  gimp_action_group_set_action_visible (group, "dialogs-document-history",
+                                        gimp->config->save_document_history);
   gimp_action_group_set_action_visible (group, "dialogs-update",
                                         gimp_updater_is_supported ());
 
