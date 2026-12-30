@@ -30,6 +30,10 @@ typedef enum
   GIMP_DESIGN_SELL,
   GIMP_DESIGN_EVENT,
   GIMP_DESIGN_SOCIAL,
+  GIMP_DESIGN_VIDEO,
+  GIMP_DESIGN_WORK,
+  GIMP_DESIGN_BRAND,
+  GIMP_DESIGN_WALL,
   GIMP_DESIGN_OWN,
   GIMP_DESIGN_N_PURPOSES
 } GimpDesignPurpose;
@@ -49,5 +53,10 @@ const gchar      * gimp_design_purpose_get_name (GimpDesignPurpose  purpose);
 
 GFile            * gimp_design_get_file         (const GimpDesign  *design);
 GFile            * gimp_design_get_preview      (const GimpDesign  *design);
+GimpImage        * gimp_design_open             (const GimpDesign  *design,
+                                                 GimpContext       *context,
+                                                 GObject           *monitor,
+                                                 GimpPDBStatusType *status,
+                                                 GError           **error);
 gboolean           gimp_design_matches          (const GimpDesign  *design,
                                                  const gchar       *text);

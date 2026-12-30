@@ -536,6 +536,7 @@ template_gallery_add (TemplateGallery *gallery,
 
   g_object_set_data_full (G_OBJECT (child), "file", g_object_ref (file),
                           g_object_unref);
+  g_object_set_data (G_OBJECT (child), "design", (gpointer) design);
   g_object_set_data (G_OBJECT (child), "purpose",
                      GINT_TO_POINTER (design ? design->purpose : GIMP_DESIGN_OWN));
 
@@ -768,6 +769,7 @@ template_gallery_response (GtkWidget       *dialog,
   GtkFlowBoxChild   *child  = template_gallery_get_selected (gallery);
   GError            *error  = NULL;
   GimpPDBStatusType  status = GIMP_PDB_EXECUTION_ERROR;
+  const GimpDesign  *design;
   GimpImage         *image;
   GFile             *file;
 
@@ -811,13 +813,20 @@ template_gallery_response (GtkWidget       *dialog,
       return;
     }
 
-  /*  as a new image, so that saving never overwrites the template  */
+  design = g_object_get_data (G_OBJECT (child), "design");
+
   gtk_widget_set_sensitive (dialog, FALSE);
 
-  image = file_open_with_display (gallery->context->gimp, gallery->context,
-                                  NULL, file, TRUE,
-                                  G_OBJECT (gimp_widget_get_monitor (dialog)),
-                                  &status, &error);
+  /*  as a new image, so that saving never overwrites the template  */
+  if (design)
+    image = gimp_design_open (design, gallery->context,
+                              G_OBJECT (gimp_widget_get_monitor (dialog)),
+                              &status, &error);
+  else
+    image = file_open_with_display (gallery->context->gimp, gallery->context,
+                                    NULL, file, TRUE,
+                                    G_OBJECT (gimp_widget_get_monitor (dialog)),
+                                    &status, &error);
 
   gtk_widget_set_sensitive (dialog, TRUE);
 

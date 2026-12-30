@@ -46,12 +46,22 @@ licenses are in `design-templates/fonts`.
 - Match Light is a layer effect (`gimp:match-light`), so it can be changed or
   taken away. The math is in `gimpmatchlight.c` and moves only a part of the way:
   a black cat stays black in the snow.
-- Design files are ordinary XCF files, any layout opens them.
+- Design files are XCF files, compressed with xz. Their larger pictures are WebP
+  files in `design-templates/pictures`, which makes all of them together a
+  quarter of the size. `gimp_design_open()` in `gimpdesigns.c` puts them in, and
+  so does `ready_designs.py` for Easy Mode. A design that somebody saves has
+  everything in it.
 
 ## Make the pictures again
 
 - `design-templates/make-wedding-templates.py`, `make-social-templates.py`: need
   `gimp-console`. `botanica.py` draws, `studio-page.py` puts it on a page.
+- `design-templates/make-more-templates.py`: all since 2.3.1, with `more-page.py`
+  and the drawings in `things.py`. It needs the photos in a folder, `PHOTOS`;
+  they are listed in `design-templates/pictures/SOURCES.md`.
+- Then `design-templates/make-small.py`, which moves the pictures out of the XCF.
+- A new template also needs a line in `gimpdesigns.c`, `ready_designs.py` and
+  `design-templates/meson.build`.
 - `tools/generate-botanica-stickers.py`, `tools/generate-studio-backgrounds.py`.
 
 ## What a lifelong Canva user complained about

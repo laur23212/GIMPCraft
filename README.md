@@ -57,7 +57,8 @@ For invitations, menus, posts, posters and everything else that begins with a pa
 
 ![A post for a bakery, made from a template in the Studio, with drawings to add on the left](docs/img/studio.webp)
 
-- Wedding sets that belong together: invitation, menu, table number, place card and more, drawn for GIMPCraft
+- More than 260 templates: weddings, birthdays, posters, posts, video thumbnails, menus, slides, class rules, logos. All were drawn for GIMPCraft, and the photos in them are [real ones that everybody may use](design-templates/pictures/SOURCES.md)
+- Wedding sets that belong together: invitation, menu, table number, place card and more
 - Drawn flowers, frames and backgrounds that you drag onto the page, and give other colors
 - **Grab** lifts the main subject out of a photo and fills the place where it was
 - **Match Light** gives a picture the light and the colors of the design behind it
@@ -157,6 +158,8 @@ Easy Mode is also an Android app, made for fingers and with the same effects as 
 | **Android** 8 and newer | Open the `.apk` from the [Android release](https://github.com/laur23212/GIMPCraft/releases?q=android). Android asks once if you allow this. |
 
 If Windows says that it does not know the publisher, choose **More info > Run anyway**. Each release has a `SHA256SUMS` file if you want to compare the download.
+
+GIMPCraft keeps its place small: after an update it offers to delete the older versions next to it, it cleans up its temporary files, and it only remembers recent files if you turn that on in Preferences.
 
 ## How it is made
 

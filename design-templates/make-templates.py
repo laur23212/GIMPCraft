@@ -6,6 +6,7 @@
 #
 # with MAKE_TEMPLATES set to the path of this file.
 
+import lzma
 import os
 import gi
 gi.require_version('Gimp', '3.0')
@@ -29,6 +30,14 @@ def font(name):
 
 def color(value):
     return Gegl.Color.new(value)
+
+
+# As NAME.xcf.xz, a tenth of the size
+def save_small(image, path):
+    Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path(path), None)
+    with open(path, 'rb') as file, open(path + '.xz', 'wb') as small:
+        small.write(lzma.compress(file.read(), preset=9 | lzma.PRESET_EXTREME))
+    os.remove(path)
 
 
 class Design:
@@ -135,8 +144,7 @@ class Design:
         self.image.set_selected_layers([self.image.get_layers()[0]])
 
         path = os.path.join(folder, name)
-        Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, self.image,
-                       Gio.File.new_for_path(path + '.xcf'), None)
+        save_small(self.image, path + '.xcf')
 
         copy = self.image.duplicate()
         copy.flatten()

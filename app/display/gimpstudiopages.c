@@ -811,26 +811,23 @@ design_clicked (GtkWidget   *button,
   GimpPDBStatusType  status;
   GError            *error   = NULL;
   GimpImage         *image;
-  GFile             *file;
-
-  file = gimp_design_get_file (design);
 
   gimp_set_busy (context->gimp);
-  /*  as a new image, so that saving never overwrites the template  */
-  image = file_open_with_display (context->gimp, context, NULL, file, TRUE,
-                                  G_OBJECT (gimp_widget_get_monitor (button)),
-                                  &status, &error);
+  image = gimp_design_open (design, context,
+                            G_OBJECT (gimp_widget_get_monitor (button)),
+                            &status, &error);
   gimp_unset_busy (context->gimp);
 
   if (! image && status != GIMP_PDB_CANCEL)
     gimp_message (context->gimp, G_OBJECT (button), GIMP_MESSAGE_ERROR,
                   _("Opening '%s' failed:\n\n%s"),
-                  gimp_file_get_utf8_name (file), error ? error->message : "");
+                  gettext (design->name), error ? error->message : "");
 
   if (image)
     {
       g_object_set_data (G_OBJECT (image), NAME_KEY,
                          (gpointer) gettext (design->name));
+      /*  the title of the window looks at the name again  */
       gimp_image_clean_all (image);
     }
 
@@ -839,20 +836,18 @@ design_clicked (GtkWidget   *button,
     gimp_display_close (display);
 
   g_clear_error (&error);
-  g_object_unref (file);
 }
 
-static void
-design_map (GtkWidget *image)
+static gboolean
+design_load (gpointer data)
 {
+  GtkWidget        *image  = data;
   const GimpDesign *design = g_object_get_data (G_OBJECT (image), "design");
   gint              width  = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (image), "width"));
   gint              height = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (image), "height"));
   gint              scale  = gtk_widget_get_scale_factor (image);
   GFile            *file   = gimp_design_get_preview (design);
   GdkPixbuf        *pixbuf;
-
-  g_signal_handlers_disconnect_by_func (image, design_map, NULL);
 
   pixbuf = gdk_pixbuf_new_from_file_at_scale (g_file_peek_path (file),
                                               width  > 0 ? width  * scale : -1,
@@ -869,6 +864,22 @@ design_map (GtkWidget *image)
       cairo_surface_destroy (surface);
       g_object_unref (pixbuf);
     }
+
+  return G_SOURCE_REMOVE;
+}
+
+/*  Only what is seen is drawn, and there are hundreds of them: the others are
+ *  read when somebody scrolls to them.
+ */
+static gboolean
+design_draw (GtkWidget *image)
+{
+  g_signal_handlers_disconnect_by_func (image, design_draw, NULL);
+
+  g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, design_load,
+                   g_object_ref (image), g_object_unref);
+
+  return FALSE;
 }
 
 GtkWidget *
@@ -903,7 +914,7 @@ gimp_studio_design_button_new (GimpContext      *context,
   g_object_set_data (G_OBJECT (image), "design", (gpointer) design);
   g_object_set_data (G_OBJECT (image), "width",  GINT_TO_POINTER (width));
   g_object_set_data (G_OBJECT (image), "height", GINT_TO_POINTER (height));
-  g_signal_connect_after (image, "map", G_CALLBACK (design_map), NULL);
+  g_signal_connect (image, "draw", G_CALLBACK (design_draw), NULL);
 
   button = gtk_button_new ();
   gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);

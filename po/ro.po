@@ -38935,3 +38935,751 @@ msgstr "Arată fișierele _recente"
 #: app/config/gimprc-blurbs.h
 msgid "Show the files that were opened and saved last, and remember them for the next time."
 msgstr "Arată fișierele deschise și salvate ultima dată și le ține minte pentru data viitoare."
+
+#: app/widgets/gimpdesigns.c
+msgid "Game review"
+msgstr "Recenzie de joc"
+
+#: app/widgets/gimpdesigns.c
+msgid "One against the other"
+msgstr "Unul contra celuilalt"
+
+#: app/widgets/gimpdesigns.c
+msgid "Top ten"
+msgstr "Top zece"
+
+#: app/widgets/gimpdesigns.c
+msgid "Let’s play"
+msgstr "Hai să jucăm"
+
+#: app/widgets/gimpdesigns.c
+msgid "Did you hear that?"
+msgstr "Ai auzit și tu?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Is it worth it?"
+msgstr "Merită banii?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Old camera, new phone"
+msgstr "Cameră veche, telefon nou"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thirty days"
+msgstr "Treizeci de zile"
+
+#: app/widgets/gimpdesigns.c
+msgid "How to fix it"
+msgstr "Cum se repară"
+
+#: app/widgets/gimpdesigns.c
+msgid "About a film"
+msgstr "Despre un film"
+
+#: app/widgets/gimpdesigns.c
+msgid "Podcast talk"
+msgstr "Discuție de podcast"
+
+#: app/widgets/gimpdesigns.c
+msgid "Travel diary"
+msgstr "Jurnal de călătorie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Taste test"
+msgstr "Test de gust"
+
+#: app/widgets/gimpdesigns.c
+msgid "Happy birthday to you"
+msgstr "La mulți ani ție"
+
+#: app/widgets/gimpdesigns.c
+msgid "A city by night"
+msgstr "Un oraș noaptea"
+
+#: app/widgets/gimpdesigns.c
+msgid "Morning light"
+msgstr "Lumina dimineții"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ask me anything"
+msgstr "Întreabă-mă orice"
+
+#: app/widgets/gimpdesigns.c
+msgid "First sip"
+msgstr "Prima gură"
+
+#: app/widgets/gimpdesigns.c
+msgid "I have a new post"
+msgstr "Am o postare nouă"
+
+#: app/widgets/gimpdesigns.c
+msgid "To be read"
+msgstr "De citit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday story"
+msgstr "Story de ziua cuiva"
+
+#: app/widgets/gimpdesigns.c
+msgid "Rest is work too"
+msgstr "Și odihna e muncă"
+
+#: app/widgets/gimpdesigns.c
+msgid "A small reminder"
+msgstr "Un mic memento"
+
+#: app/widgets/gimpdesigns.c
+msgid "Notes from my desk"
+msgstr "Notițe de la birou"
+
+#: app/widgets/gimpdesigns.c
+msgid "New episode"
+msgstr "Episod nou"
+
+#: app/widgets/gimpdesigns.c
+msgid "No excuses"
+msgstr "Fără scuze"
+
+#: app/widgets/gimpdesigns.c
+msgid "A small cup"
+msgstr "O ceașcă mică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Daily coffee"
+msgstr "Cafeaua zilnică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Win this"
+msgstr "Câștigă asta"
+
+#: app/widgets/gimpdesigns.c
+msgid "Scrapbook"
+msgstr "Album cu decupaje"
+
+#: app/widgets/gimpdesigns.c
+msgid "A month in photos"
+msgstr "O lună în poze"
+
+#: app/widgets/gimpdesigns.c
+msgid "Three faces"
+msgstr "Trei chipuri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sunday drive"
+msgstr "Plimbare de duminică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Walk it off"
+msgstr "Mergi pe jos"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pasta Thursday"
+msgstr "Joia pastelor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Spritz o’clock"
+msgstr "Ora de spritz"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ripe today"
+msgstr "Coapte azi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Handmade soap"
+msgstr "Săpun făcut în casă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Come and lift something"
+msgstr "Hai la sală"
+
+#: app/widgets/gimpdesigns.c
+msgid "Big sale"
+msgstr "Reduceri mari"
+
+#: app/widgets/gimpdesigns.c
+msgid "Weekend sale"
+msgstr "Reduceri de weekend"
+
+#: app/widgets/gimpdesigns.c
+msgid "Served cold"
+msgstr "Servit rece"
+
+#: app/widgets/gimpdesigns.c
+msgid "Just listed"
+msgstr "Tocmai scoasă la vânzare"
+
+#: app/widgets/gimpdesigns.c
+msgid "We are open"
+msgstr "Suntem deschiși"
+
+#: app/widgets/gimpdesigns.c
+msgid "Kind of cool"
+msgstr "Destul de cool"
+
+#: app/widgets/gimpdesigns.c
+msgid "Open, come in"
+msgstr "Deschis, intrați"
+
+#: app/widgets/gimpdesigns.c
+msgid "Closed for today"
+msgstr "Închis pe azi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Reserved table"
+msgstr "Masă rezervată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Close the gate"
+msgstr "Închide poarta"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bistro menu"
+msgstr "Meniu de bistro"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bar menu"
+msgstr "Meniu de bar"
+
+#: app/widgets/gimpdesigns.c
+msgid "Honey label"
+msgstr "Etichetă de miere"
+
+#: app/widgets/gimpdesigns.c
+msgid "Coffee on the street"
+msgstr "Cafea pe stradă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Grand opening"
+msgstr "Marea deschidere"
+
+#: app/widgets/gimpdesigns.c
+msgid "Unplugged"
+msgstr "Concert acustic"
+
+#: app/widgets/gimpdesigns.c
+msgid "Nevermore"
+msgstr "Niciodată"
+
+#: app/widgets/gimpdesigns.c
+msgid "In bloom"
+msgstr "În floare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Live tonight"
+msgstr "Live diseară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Kyoto"
+msgstr "Kyoto"
+
+#: app/widgets/gimpdesigns.c
+msgid "A talk about birds"
+msgstr "Despre păsări"
+
+#: app/widgets/gimpdesigns.c
+msgid "On air"
+msgstr "În direct la radio"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wild animals"
+msgstr "Animale sălbatice"
+
+#: app/widgets/gimpdesigns.c
+msgid "Look up"
+msgstr "Privește cerul"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wild flowers"
+msgstr "Flori sălbatice"
+
+#: app/widgets/gimpdesigns.c
+msgid "Slow photos"
+msgstr "Poze fără grabă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Write it down"
+msgstr "Scrie-o pe hârtie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plant something"
+msgstr "Plantează ceva"
+
+#: app/widgets/gimpdesigns.c
+msgid "Spring fair"
+msgstr "Târg de primăvară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bake sale"
+msgstr "Târg de prăjituri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Stand-up comedy"
+msgstr "Seară de stand-up"
+
+#: app/widgets/gimpdesigns.c
+msgid "Book club"
+msgstr "Club de carte"
+
+#: app/widgets/gimpdesigns.c
+msgid "Boo!"
+msgstr "Bau!"
+
+#: app/widgets/gimpdesigns.c
+msgid "Carols by candlelight"
+msgstr "Colinde la lumânări"
+
+#: app/widgets/gimpdesigns.c
+msgid "Egg hunt"
+msgstr "Vânătoare de ouă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Lost cat"
+msgstr "Pisică pierdută"
+
+#: app/widgets/gimpdesigns.c
+msgid "Comic birthday"
+msgstr "Zi de naștere ca în benzi desenate"
+
+#: app/widgets/gimpdesigns.c
+msgid "Animal party"
+msgstr "Petrecerea animalelor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cherry picnic"
+msgstr "Picnic cu cireșe"
+
+#: app/widgets/gimpdesigns.c
+msgid "Party in the forest"
+msgstr "Petrecere în pădure"
+
+#: app/widgets/gimpdesigns.c
+msgid "Mimosa for 8 March"
+msgstr "Mimoză de 8 Martie"
+
+#: app/widgets/gimpdesigns.c
+msgid "First day of spring"
+msgstr "Mărțișor"
+
+#: app/widgets/gimpdesigns.c
+msgid "You are sunshine"
+msgstr "Ești o rază de soare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Tea at four"
+msgstr "Ceai la ora patru"
+
+#: app/widgets/gimpdesigns.c
+msgid "Figs and wine"
+msgstr "Smochine și vin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cocktail evening"
+msgstr "Seară de cocktailuri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Disco birthday"
+msgstr "Zi de naștere disco"
+
+#: app/widgets/gimpdesigns.c
+msgid "Football birthday"
+msgstr "Zi de naștere cu fotbal"
+
+#: app/widgets/gimpdesigns.c
+msgid "Striped birthday"
+msgstr "Zi de naștere în dungi"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pink bows"
+msgstr "Fundițe roz"
+
+#: app/widgets/gimpdesigns.c
+msgid "Midsummer supper"
+msgstr "Cină de Sânziene"
+
+#: app/widgets/gimpdesigns.c
+msgid "Graduation"
+msgstr "Absolvire"
+
+#: app/widgets/gimpdesigns.c
+msgid "Hello, little one"
+msgstr "Bun venit, puiule"
+
+#: app/widgets/gimpdesigns.c
+msgid "We moved"
+msgstr "Ne-am mutat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Still you"
+msgstr "Tot pe tine te-aș alege"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thank you with wild flowers"
+msgstr "Mulțumesc cu flori sălbatice"
+
+#: app/widgets/gimpdesigns.c
+msgid "A little thank you"
+msgstr "Un mic mulțumesc"
+
+#: app/widgets/gimpdesigns.c
+msgid "Easter wreath"
+msgstr "Coroniță de Paște"
+
+#: app/widgets/gimpdesigns.c
+msgid "Winter wreath"
+msgstr "Coroniță de iarnă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Merry and bright"
+msgstr "Crăciun vesel"
+
+#: app/widgets/gimpdesigns.c
+msgid "Hello, new year"
+msgstr "Bun venit, An Nou"
+
+#: app/widgets/gimpdesigns.c
+msgid "Letter with poppies"
+msgstr "Scrisoare cu maci"
+
+#: app/widgets/gimpdesigns.c
+msgid "Winter letter"
+msgstr "Scrisoare de iarnă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Orange invitation"
+msgstr "Invitație cu portocale"
+
+#: app/widgets/gimpdesigns.c
+msgid "Orange menu"
+msgstr "Meniu cu portocale"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thank you with oranges"
+msgstr "Mulțumim cu portocale"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding by the sea"
+msgstr "Nuntă la mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding with wild flowers"
+msgstr "Nuntă cu flori sălbatice"
+
+#: app/widgets/gimpdesigns.c
+msgid "In our class"
+msgstr "În clasa noastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Science project"
+msgstr "Proiect la științe"
+
+#: app/widgets/gimpdesigns.c
+msgid "A big plan"
+msgstr "Un plan mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Three numbers"
+msgstr "Trei cifre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Quiet places"
+msgstr "Locuri liniștite"
+
+#: app/widgets/gimpdesigns.c
+msgid "A quote on a slide"
+msgstr "Un citat pe un slide"
+
+#: app/widgets/gimpdesigns.c
+msgid "Résumé with a photo"
+msgstr "CV cu poză"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plain résumé"
+msgstr "CV simplu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Diploma"
+msgstr "Diplomă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Certificate"
+msgstr "Certificat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Star of the week"
+msgstr "Steaua săptămânii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plan for the week"
+msgstr "Planul săptămânii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plan for the month"
+msgstr "Planul lunii"
+
+#: app/widgets/gimpdesigns.c
+msgid "To-do list"
+msgstr "Listă de treburi"
+
+#: app/widgets/gimpdesigns.c
+msgid "What goes where"
+msgstr "Ce unde se aruncă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Magazine cover with a face"
+msgstr "Copertă de revistă cu un chip"
+
+#: app/widgets/gimpdesigns.c
+msgid "Food magazine cover"
+msgstr "Copertă de revistă culinară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bakery logo"
+msgstr "Logo de brutărie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Radio logo"
+msgstr "Logo de radio"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plant shop logo"
+msgstr "Logo de florărie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Architect logo"
+msgstr "Logo de arhitect"
+
+#: app/widgets/gimpdesigns.c
+msgid "Soft round logo"
+msgstr "Logo rotunjit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Signature logo"
+msgstr "Logo semnătură"
+
+#: app/widgets/gimpdesigns.c
+msgid "Business card with flowers"
+msgstr "Carte de vizită cu flori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Business card with hills"
+msgstr "Carte de vizită cu dealuri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Business card with a letter"
+msgstr "Carte de vizită cu o literă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Handwritten business card"
+msgstr "Carte de vizită scrisă de mână"
+
+#: app/widgets/gimpdesigns.c
+msgid "Tenth coffee is free"
+msgstr "A zecea cafea e gratis"
+
+#: app/widgets/gimpdesigns.c
+msgid "Slow down"
+msgstr "Ia-o încet"
+
+#: app/widgets/gimpdesigns.c
+msgid "Go to the mountains"
+msgstr "Mergi la munte"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sea you soon"
+msgstr "Pe curând la mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "But first, coffee"
+msgstr "Întâi cafeaua"
+
+#: app/widgets/gimpdesigns.c
+msgid "Good boy"
+msgstr "Cățel cuminte"
+
+#: app/widgets/gimpdesigns.c
+msgid "Read more books"
+msgstr "Citește mai mult"
+
+#: app/widgets/gimpdesigns.c
+msgid "I saw that"
+msgstr "Am văzut"
+
+#: app/widgets/gimpdesigns.c
+msgid "Loud"
+msgstr "Tare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Rain again"
+msgstr "Iar plouă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Kitchen rules"
+msgstr "Regulile bucătăriei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Night train"
+msgstr "Tren de noapte"
+
+#: app/widgets/gimpdesigns.c
+msgid "Front page"
+msgstr "Prima pagină"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wanted poster"
+msgstr "Afiș „Căutat”"
+
+#: app/widgets/gimpdesigns.c
+msgid "The Delta"
+msgstr "Delta"
+
+#: app/widgets/gimpdesigns.c
+msgid "Embroidered invitation"
+msgstr "Invitație cu cusături tradiționale"
+
+#: app/widgets/gimpdesigns.c
+msgid "Embroidered thank you"
+msgstr "Mulțumim cu cusături tradiționale"
+
+#: app/widgets/gimpdesigns.c
+msgid "Blue tiles invitation"
+msgstr "Invitație cu faianță albastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Blue tiles menu"
+msgstr "Meniu cu faianță albastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with blue tiles"
+msgstr "Număr de masă cu faianță albastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "House in Tuscany"
+msgstr "Casa din Toscana"
+
+#: app/widgets/gimpdesigns.c
+msgid "Black and gold invitation"
+msgstr "Invitație negru cu auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Black and gold menu"
+msgstr "Meniu negru cu auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Black and gold place card"
+msgstr "Card de loc negru cu auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Camellia invitation"
+msgstr "Invitație cu o camelie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Save the date with a white flower"
+msgstr "Salvați data, cu o floare albă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding newspaper"
+msgstr "Ziarul nunții"
+
+#: app/widgets/gimpdesigns.c
+msgid "Boarding pass"
+msgstr "Bilet de îmbarcare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seventies wedding"
+msgstr "Nuntă ca în anii ’70"
+
+#: app/widgets/gimpdesigns.c
+msgid "Winter wedding"
+msgstr "Nuntă de iarnă"
+
+#: app/widgets/gimpdesigns.c
+msgid "The day in small pictures"
+msgstr "Ziua în desene mici"
+
+#: app/widgets/gimpdesigns.c
+msgid "Will you be my bridesmaid?"
+msgstr "Vrei să fii domnișoara mea de onoare?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Just married"
+msgstr "Proaspăt căsătoriți"
+
+#: app/widgets/gimpdesigns.c
+msgid "Phones away, please"
+msgstr "Fără telefoane, vă rugăm"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cards and gifts"
+msgstr "Felicitări și cadouri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Photos for the guest book"
+msgstr "Poze pentru cartea de oaspeți"
+
+#: app/widgets/gimpdesigns.c
+msgid "Slide"
+msgstr "Slide"
+
+#: app/widgets/gimpdesigns.c
+msgid "Magazine cover"
+msgstr "Copertă de revistă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Label"
+msgstr "Etichetă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Videos"
+msgstr "Videoclipuri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Work and school"
+msgstr "Muncă și școală"
+
+#: app/widgets/gimpdesigns.c
+msgid "Logos and business cards"
+msgstr "Logouri și cărți de vizită"
+
+#: app/widgets/gimpdesigns.c
+msgid "For the wall"
+msgstr "Pentru perete"
+
+#: app/widgets/gimpdesigns.c
+msgid "wedding marriage bride groom married engagement"
+msgstr "nuntă căsătorie mireasă mire miri logodnă invitație"
+
+#: app/widgets/gimpdesigns.c
+msgid "birthday party invitation greeting card present love baby"
+msgstr "zi de naștere aniversare petrecere invitație felicitare cadou dragoste botez bebeluș"
+
+#: app/widgets/gimpdesigns.c
+msgid "photo picture collage album family"
+msgstr "poză fotografie imagine colaj album familie"
+
+#: app/widgets/gimpdesigns.c
+msgid "sale shop business price menu restaurant cafe advertisement"
+msgstr "reducere magazin afacere preț meniu restaurant cafenea reclamă"
+
+#: app/widgets/gimpdesigns.c
+msgid "event poster flyer concert festival show"
+msgstr "eveniment afiș poster fluturaș concert festival spectacol"
+
+#: app/widgets/gimpdesigns.c
+msgid "instagram facebook post story quote"
+msgstr "instagram facebook postare story citat"
+
+#: app/widgets/gimpdesigns.c
+msgid "video youtube thumbnail channel"
+msgstr "video youtube miniatură thumbnail canal"
+
+#: app/widgets/gimpdesigns.c
+msgid "school class teacher job document presentation plan calendar"
+msgstr "școală clasă profesor învățătoare muncă serviciu document prezentare plan calendar"
+
+#: app/widgets/gimpdesigns.c
+msgid "logo brand company business card"
+msgstr "logo siglă marcă firmă carte de vizită"
+
+#: app/widgets/gimpdesigns.c
+msgid "poster picture print room"
+msgstr "poster afiș tablou cameră perete"
