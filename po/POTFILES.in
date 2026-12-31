@@ -170,6 +170,10 @@ app/core/gimpimage-pixel-check.c
 app/core/gimpimage-best-face.c
 app/core/gimpimage-frames.c
 app/core/gimpimage-faces.c
+app/core/gimpimage-mouth.c
+app/core/gimpimage-showcase.c
+app/core/gimpimage-split.c
+app/core/gimpsplitlayouts.c
 app/core/gimpimage-id-photo.c
 app/core/gimpimage-blend.c
 app/core/gimpimage-petals.c
@@ -279,6 +283,7 @@ app/dialogs/scale-dialog.c
 app/dialogs/reimagine-dialog.c
 app/dialogs/remove-object.c
 app/dialogs/select-subject.c
+app/dialogs/take-apart.c
 app/dialogs/steps-dialog.c
 app/dialogs/stroke-dialog.c
 app/dialogs/template-options-dialog.c
@@ -321,6 +326,7 @@ app/display/gimpaismile.c
 app/display/gimpeasyauto.c
 app/display/gimpeasyblur.c
 app/display/gimpeasyfaces.c
+app/display/gimpmouthbox.c
 app/display/gimpeasygaze.c
 app/display/gimpeasylooks.c
 app/display/gimpeasypanel.c
@@ -330,6 +336,7 @@ app/display/gimpeasynames.c
 app/display/gimpeasypetals.c
 app/display/gimpeasyphotos.c
 app/display/gimpeasysomeone.c
+app/display/gimpeasysplit.c
 app/display/gimpeasyportrait.c
 app/display/gimpeasystickers-craft.h
 app/display/gimpeasystickers-data.h
@@ -347,6 +354,8 @@ app/display/gimpstudiobar.c
 app/display/gimpstudioheader.c
 app/display/gimpstudiohome.c
 app/display/gimpstudiopages.c
+app/display/gimpstudiopictures.c
+app/display/gimpstudioshowcase.c
 app/display/gimptooloptionsbar.c
 app/display/gimptoolcompass.c
 app/display/gimptoolfocus.c

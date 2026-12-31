@@ -1652,36 +1652,45 @@ gimp_segmentation_snap_to_edges (GeglBuffer *colors,
                (x + tile / 2) / tile] = TRUE;
       }
 
-  for (gint ty = 0; ty < tiles_y; ty++)
-    for (gint tx = 0; tx < tiles_x; tx++)
-      {
-        FloatVector samples[2];
-        gint        step;
+  std::vector<gint> tiles;
 
-        if (! used[(gsize) ty * tiles_x + tx])
-          continue;
+  for (gint t = 0; t < tiles_x * tiles_y; t++)
+    if (used[t])
+      tiles.push_back (t);
 
-        step = MAX (1, tile / 48);
+  /*  every tile only looks at its own pixels  */
+  gegl_parallel_distribute_range (
+    tiles.size (), 1.0,
+    [&] (gint offset, gint size)
+    {
+      const gint step = MAX (1, tile / 48);
 
-        for (gint y = MAX (0, (ty - 1) * tile);
-             y < MIN (level.height, (ty + 1) * tile);
-             y += step)
-          for (gint x = MAX (0, (tx - 1) * tile);
-               x < MIN (level.width, (tx + 1) * tile);
-               x += step)
-            {
-              gsize i = (gsize) y * level.width + x;
+      for (gint n = offset; n < offset + size; n++)
+        {
+          const gint  tx = tiles[n] % tiles_x;
+          const gint  ty = tiles[n] / tiles_x;
+          FloatVector samples[2];
 
-              /*  close to the outline, nobody knows  */
-              if (distance[i] > radius / 2 && distance[i] <= 2 * radius)
-                samples[level.object[i]].insert (samples[level.object[i]].end (),
-                                                 &level.colors[3 * i],
-                                                 &level.colors[3 * i] + 3);
-            }
+          for (gint y = MAX (0, (ty - 1) * tile);
+               y < MIN (level.height, (ty + 1) * tile);
+               y += step)
+            for (gint x = MAX (0, (tx - 1) * tile);
+                 x < MIN (level.width, (tx + 1) * tile);
+                 x += step)
+              {
+                gsize i = (gsize) y * level.width + x;
 
-        models[2 * ((gsize) ty * tiles_x + tx) + 0].estimate (samples[0]);
-        models[2 * ((gsize) ty * tiles_x + tx) + 1].estimate (samples[1]);
-      }
+                /*  close to the outline, nobody knows  */
+                if (distance[i] > radius / 2 && distance[i] <= 2 * radius)
+                  samples[level.object[i]].insert (samples[level.object[i]].end (),
+                                                   &level.colors[3 * i],
+                                                   &level.colors[3 * i] + 3);
+              }
+
+          models[2 * (gsize) tiles[n] + 0].estimate (samples[0]);
+          models[2 * (gsize) tiles[n] + 1].estimate (samples[1]);
+        }
+    });
 
   /*  the local models are turned into a bias, there is no global one  */
   FloatVector bias (level.object.size (), 0.0f);
@@ -1690,35 +1699,40 @@ gimp_segmentation_snap_to_edges (GeglBuffer *colors,
 
   neutral.estimate (FloatVector (3, 0.0f));
 
-  for (gint y = 0; y < level.height; y++)
-    for (gint x = 0; x < level.width; x++)
-      {
-        gsize  i = (gsize) y * level.width + x;
-        gfloat position;
-        gfloat d;
-
-        if (distance[i] == 0 || distance[i] > radius)
-          continue;
-
-        active[i] = 1;
-
-        const ColorModel *m = &models[2 * ((gsize) ((y + tile / 2) / tile) *
-                                           tiles_x + (x + tile / 2) / tile)];
-
-        if (! m[0].empty () && ! m[1].empty ())
+  gegl_parallel_distribute_range (
+    level.height, 65536.0 / level.width,
+    [&] (gint offset, gint size)
+    {
+      for (gint y = offset; y < offset + size; y++)
+        for (gint x = 0; x < level.width; x++)
           {
-            d = (m[0].cost (&level.colors[3 * i]) -
-                 m[1].cost (&level.colors[3 * i]));
+            gsize  i = (gsize) y * level.width + x;
+            gfloat position;
+            gfloat d;
 
-            bias[i] = - CLAMP (d, -MAX_UNARY, MAX_UNARY);
+            if (distance[i] == 0 || distance[i] > radius)
+              continue;
+
+            active[i] = 1;
+
+            const ColorModel *m = &models[2 * ((gsize) ((y + tile / 2) / tile) *
+                                               tiles_x + (x + tile / 2) / tile)];
+
+            if (! m[0].empty () && ! m[1].empty ())
+              {
+                d = (m[0].cost (&level.colors[3 * i]) -
+                     m[1].cost (&level.colors[3 * i]));
+
+                bias[i] = - CLAMP (d, -MAX_UNARY, MAX_UNARY);
+              }
+
+            /*  without any edge, stay where the user has drawn  */
+            position = (gfloat) distance[i] / radius;
+            position = 2.0f * position * position;
+
+            bias[i] += level.object[i] ? - position : position;
           }
-
-        /*  without any edge, stay where the user has drawn  */
-        position = (gfloat) distance[i] / radius;
-        position = 2.0f * position * position;
-
-        bias[i] += level.object[i] ? - position : position;
-      }
+    });
 
   level_cut (level, active, neutral, neutral, bias.data ());
 

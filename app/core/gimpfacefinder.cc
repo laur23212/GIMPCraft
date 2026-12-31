@@ -33,6 +33,7 @@
 #include "config.h"
 
 #include <algorithm>
+#include <mutex>
 #include <cmath>
 #include <map>
 #include <stdexcept>
@@ -64,6 +65,7 @@ extern "C"
 
 #define DETECT_SIZE  640     /* pixels, what YuNet sees                       */
 #define DETECT_SCORE 0.6f
+#define ANIMAL_SCORE 0.42f   /* it was made for people                        */
 #define OVERLAP      0.3f    /* more than this is the same face               */
 #define MESH_SIZE    192     /* pixels, what the face mesh sees               */
 #define MESH_SCALE   1.5f    /* of the box around the face                    */
@@ -88,6 +90,7 @@ struct Box
   gfloat score;
   gfloat x, y, width, height;
   gfloat eyes[2][2];
+  gfloat mouth[2][2];             /*  its corners, the left one is first  */
 };
 
 struct Network
@@ -141,6 +144,8 @@ get_network (void)
 {
   static Network  *network = NULL;
   static gboolean  tried   = FALSE;
+  static std::mutex           lock;
+  std::lock_guard<std::mutex> guard (lock);
 
   if (tried)
     return network;
@@ -181,70 +186,82 @@ read_part (GeglBuffer          *photo,
   const gdouble sx     = (gdouble) part.width  / width;
   const gdouble sy     = (gdouble) part.height / height;
   Picture       result;
-  FloatVector   rows ((gsize) part.width * ROWS * 4);
-  FloatVector   line ((gsize) width * 3);
-  FloatVector   weights ((gsize) height);
 
   result.width  = width;
   result.height = height;
   result.pixels.assign ((gsize) width * height * 3, 0.0f);
 
-  for (gint top = 0; top < part.height; top += ROWS)
+  /*  every row of the result has its own rows of the photo  */
+  gegl_parallel_distribute_range (
+    height, 65536.0 / (part.width * MAX (1.0, sy)),
+    [&] (gint offset, gint size)
     {
-      const gint n = MIN (ROWS, part.height - top);
+      const gint  first = CLAMP ((gint) floor (offset * sy), 0, part.height - 1);
+      const gint  last  = CLAMP ((gint) ceil ((offset + size) * sy),
+                                 first + 1, part.height);
+      FloatVector rows ((gsize) part.width * ROWS * 4);
+      FloatVector line ((gsize) width * 3);
+      FloatVector weights ((gsize) height);
 
-      gegl_buffer_get (photo,
-                       GEGL_RECTANGLE (part.x, part.y + top, part.width, n),
-                       1.0, format, rows.data (),
-                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-
-      for (gint r = 0; r < n; r++)
+      for (gint top = first; top < last; top += ROWS)
         {
-          const gfloat *in = rows.data () + (gsize) r * part.width * 4;
-          const gint    y  = top + r;
+          const gint n = MIN (ROWS, last - top);
 
-          for (gint x = 0; x < width; x++)
+          gegl_buffer_get (photo,
+                           GEGL_RECTANGLE (part.x, part.y + top, part.width, n),
+                           1.0, format, rows.data (),
+                           GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+          for (gint r = 0; r < n; r++)
             {
-              const gdouble low  = x * sx;
-              const gdouble high = low + sx;
-              gfloat        sum[3] = { 0.0f, 0.0f, 0.0f };
+              const gfloat *in = rows.data () + (gsize) r * part.width * 4;
+              const gint    y  = top + r;
 
-              for (gint i = (gint) low; i < part.width && i < high; i++)
+              for (gint x = 0; x < width; x++)
                 {
-                  const gfloat *p = in + 4 * i;
-                  const gfloat  w = (MIN (high, i + 1.0) -
-                                     MAX (low, (gdouble) i)) / sx;
-                  const gfloat  a = CLAMP (p[3], 0.0f, 1.0f);
+                  const gdouble low  = x * sx;
+                  const gdouble high = low + sx;
+                  gfloat        sum[3] = { 0.0f, 0.0f, 0.0f };
 
-                  /*  what was cut out is gray  */
+                  for (gint i = (gint) low; i < part.width && i < high; i++)
+                    {
+                      const gfloat *p = in + 4 * i;
+                      const gfloat  w = (MIN (high, i + 1.0) -
+                                         MAX (low, (gdouble) i)) / sx;
+                      const gfloat  a = CLAMP (p[3], 0.0f, 1.0f);
+
+                      /*  what was cut out is gray  */
+                      for (gint c = 0; c < 3; c++)
+                        sum[c] += w * (CLAMP (p[c], 0.0f, 1.0f) * a +
+                                       0.5f * (1.0f - a));
+                    }
+
                   for (gint c = 0; c < 3; c++)
-                    sum[c] += w * (CLAMP (p[c], 0.0f, 1.0f) * a +
-                                   0.5f * (1.0f - a));
+                    line[3 * x + c] = sum[c];
                 }
 
-              for (gint c = 0; c < 3; c++)
-                line[3 * x + c] = sum[c];
-            }
+              for (gint o = MAX (offset, (gint) (y / sy));
+                   o < offset + size && o * sy < y + 1.0; o++)
+                {
+                  const gfloat  w   = (MIN ((o + 1) * sy, y + 1.0) -
+                                       MAX (o * sy, (gdouble) y));
+                  gfloat       *out = (result.pixels.data () +
+                                       (gsize) o * width * 3);
 
-          for (gint o = (gint) (y / sy); o < height && o * sy < y + 1.0; o++)
-            {
-              const gfloat  w   = (MIN ((o + 1) * sy, y + 1.0) -
-                                   MAX (o * sy, (gdouble) y));
-              gfloat       *out = result.pixels.data () + (gsize) o * width * 3;
+                  if (w <= 0.0f)
+                    continue;
 
-              if (w <= 0.0f)
-                continue;
-
-              weights[o] += w;
-              for (gint i = 0; i < width * 3; i++)
-                out[i] += w * line[i];
+                  weights[o] += w;
+                  for (gint i = 0; i < width * 3; i++)
+                    out[i] += w * line[i];
+                }
             }
         }
-    }
 
-  for (gint y = 0; y < height; y++)
-    for (gint i = 0; i < width * 3; i++)
-      result.pixels[(gsize) y * width * 3 + i] /= MAX (weights[y], 1e-6f);
+      for (gint y = offset; y < offset + size; y++)
+        for (gint i = 0; i < width * 3; i++)
+          result.pixels[(gsize) y * width * 3 + i] /= MAX (weights[y], 1e-6f);
+    });
 
   return result;
 }
@@ -297,23 +314,28 @@ blur (Picture &picture,
     {
       FloatVector from = picture.pixels;
 
-      for (gint y = 0; y < picture.height; y++)
-        for (gint x = 0; x < picture.width; x++)
-          for (gint c = 0; c < 3; c++)
-            {
-              gfloat value = 0.0f;
-
-              for (gint i = -radius; i <= radius; i++)
+      gegl_parallel_distribute_range (
+        picture.height, 16.0,
+        [&] (gint offset, gint size)
+        {
+          for (gint y = offset; y < offset + size; y++)
+            for (gint x = 0; x < picture.width; x++)
+              for (gint c = 0; c < 3; c++)
                 {
-                  const gint px = axis ? x : CLAMP (x + i, 0, picture.width  - 1);
-                  const gint py = axis ? CLAMP (y + i, 0, picture.height - 1) : y;
+                  gfloat value = 0.0f;
 
-                  value += kernel[i + radius] *
-                           from[((gsize) py * picture.width + px) * 3 + c];
+                  for (gint i = -radius; i <= radius; i++)
+                    {
+                      const gint px = axis ? x : CLAMP (x + i, 0, picture.width  - 1);
+                      const gint py = axis ? CLAMP (y + i, 0, picture.height - 1) : y;
+
+                      value += kernel[i + radius] *
+                               from[((gsize) py * picture.width + px) * 3 + c];
+                    }
+
+                  picture.pixels[((gsize) y * picture.width + x) * 3 + c] = value / sum;
                 }
-
-              picture.pixels[((gsize) y * picture.width + x) * 3 + c] = value / sum;
-            }
+        });
     }
 }
 
@@ -369,7 +391,8 @@ static void
 detect (Network          *network,
         const Picture    &picture,
         gfloat            scale,
-        std::vector<Box> &boxes)
+        std::vector<Box> &boxes,
+        gfloat            min_score = DETECT_SCORE)
 {
   FloatVector input ((gsize) 3 * DETECT_SIZE * DETECT_SIZE);
 
@@ -402,7 +425,7 @@ detect (Network          *network,
           const gfloat *k     = kps  + 10 * i;
           Box           box;
 
-          if (! (score > DETECT_SCORE))
+          if (! (score > min_score))
             continue;
 
           box.score  = score;
@@ -415,6 +438,8 @@ detect (Network          *network,
             {
               box.eyes[eye][0] = (k[2 * eye]     + col) * unit;
               box.eyes[eye][1] = (k[2 * eye + 1] + row) * unit;
+              box.mouth[eye][0] = (k[2 * eye + 6] + col) * unit;
+              box.mouth[eye][1] = (k[2 * eye + 7] + row) * unit;
             }
 
           boxes.push_back (box);
@@ -618,6 +643,8 @@ find_faces (Network    *network,
   if (extent.width < 16 || extent.height < 16)
     return faces;
 
+  Picture whole;
+
   /*  all of it, the same without the squares of bad photos, and very near faces  */
   for (gint pass = 0; pass < 3; pass++)
     {
@@ -625,9 +652,12 @@ find_faces (Network    *network,
       const gfloat  scale   = (gfloat) MAX (extent.width, extent.height) / size;
       const gint    width   = CLAMP ((gint) lrintf (extent.width  / scale), 1, size);
       const gint    height  = CLAMP ((gint) lrintf (extent.height / scale), 1, size);
-      Picture       picture = read_part (photo, extent, width, height);
+      Picture       picture = (pass == 1 ? whole :
+                               read_part (photo, extent, width, height));
 
-      if (pass == 1)
+      if (pass == 0)
+        whole = picture;
+      else if (pass == 1)
         blur (picture, 2.5f);
 
       detect (network, picture, scale, boxes);
@@ -680,6 +710,51 @@ find_faces (Network    *network,
   return faces;
 }
 
+/*  The one the network is most sure of, whether it is a person or not  */
+static gboolean
+find_mouth (Network    *network,
+            GeglBuffer *photo,
+            gdouble     corners[2][2])
+{
+  const GeglRectangle extent = *gegl_buffer_get_extent (photo);
+  std::vector<Box>    boxes;
+
+  if (extent.width < 16 || extent.height < 16)
+    return FALSE;
+
+  /*  smaller is better for a face that fills the photo  */
+  for (gint size = DETECT_SIZE; size >= DETECT_SIZE / 4; size /= 2)
+    {
+      const gfloat scale  = (gfloat) MAX (extent.width, extent.height) / size;
+      const gint   width  = CLAMP ((gint) lrintf (extent.width  / scale), 1, size);
+      const gint   height = CLAMP ((gint) lrintf (extent.height / scale), 1, size);
+
+      detect (network, read_part (photo, extent, width, height), scale, boxes,
+              ANIMAL_SCORE);
+    }
+
+  const Box *best = NULL;
+
+  for (const Box &box : boxes)
+    if (MIN (box.width, box.height) >= MIN_SIZE && (! best || box.score > best->score))
+      best = &box;
+
+  if (! best)
+    return FALSE;
+
+  for (gint i = 0; i < 2; i++)
+    {
+      corners[i][0] = extent.x + best->mouth[i][0];
+      corners[i][1] = extent.y + best->mouth[i][1];
+    }
+
+  g_debug ("mouth: %.0f,%.0f to %.0f,%.0f, face %.0fx%.0f, sure %.2f",
+           corners[0][0], corners[0][1], corners[1][0], corners[1][1],
+           best->width, best->height, best->score);
+
+  return corners[1][0] - corners[0][0] > 4.0;
+}
+
 #endif /* HAVE_ONNXRUNTIME */
 
 
@@ -727,4 +802,41 @@ gimp_face_finder_find (GeglBuffer *photo)
 #endif
 
   return faces;
+}
+
+/**
+ * gimp_face_finder_find_mouth:
+ * @photo:   where to look
+ * @corners: (out): the left and the right end of the mouth, in pixels of @photo
+ *
+ * Also for animals, which gimp_face_finder_find() does not find. The place is only
+ * a good start then.
+ *
+ * Returns: %FALSE if there is nothing like a face.
+ **/
+gboolean
+gimp_face_finder_find_mouth (GeglBuffer *photo,
+                             gdouble     corners[2][2])
+{
+  gboolean found = FALSE;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (photo), FALSE);
+
+#ifdef HAVE_ONNXRUNTIME
+  Network *network = get_network ();
+
+  if (network)
+    {
+      try
+        {
+          found = find_mouth (network, photo, corners);
+        }
+      catch (const std::exception &e)
+        {
+          g_printerr ("Face finder: %s\n", e.what ());
+        }
+    }
+#endif
+
+  return found;
 }

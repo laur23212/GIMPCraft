@@ -20,7 +20,6 @@
  * exports: see gimpimage-photo-jobs.h
  * used_by: app/display/gimpeasypanel.c, app/tests/test-photo-jobs.c
  * related: app/operations/gimpportrait.h, app/operations/gimpphotolook.h,
- *          app/core/gimpimage-frames.c (the frames of a collage)
  * rules:   see gimpimage-photo-jobs.h. From top to bottom: texts and other
  *          things of the user, the border, the look, the portrait layers, the
  *          new background, the photo, the blurred edge.
@@ -297,7 +296,7 @@ gimp_image_render_photo (GimpImage *image)
 
   g_list_free (layers);
 
-  gimp_pickable_flush (GIMP_PICKABLE (gimp_image_get_projection (copy)));
+  gimp_projection_draw_now (gimp_image_get_projection (copy), NULL);
   buffer = gegl_buffer_dup (gimp_pickable_get_buffer (GIMP_PICKABLE (gimp_image_get_projection (copy))));
 
   g_object_unref (copy);
@@ -790,6 +789,38 @@ gimp_image_set_photo_look (GimpImage   *image,
 }
 
 /*  The layer at the bottom that shows something and was not added by a job  */
+GList *
+gimp_image_get_photo_edits (GimpImage *image,
+                            GimpLayer *photo)
+{
+  static const gchar * const jobs[] =
+  {
+    GIMP_PHOTO_JOB_PORTRAIT, GIMP_PHOTO_JOB_CLOTHES, GIMP_PHOTO_JOB_FACES,
+    GIMP_PHOTO_JOB_BETTER_FACE, GIMP_PHOTO_JOB_BACKGROUND
+  };
+  GList *edits = NULL;
+  GList *list;
+  gint   i;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+  g_return_val_if_fail (GIMP_IS_LAYER (photo), NULL);
+
+  if (photo != gimp_image_get_photo (image))
+    return NULL;
+
+  for (list = gimp_image_get_layer_iter (image);
+       list && list->data != photo;
+       list = g_list_next (list))
+    for (i = 0; i < G_N_ELEMENTS (jobs); i++)
+      if (gimp_layer_has_photo_job (list->data, jobs[i]))
+        {
+          edits = g_list_prepend (edits, list->data);
+          break;
+        }
+
+  return g_list_reverse (edits);
+}
+
 GimpLayer *
 gimp_image_get_photo (GimpImage *image)
 {
@@ -1440,45 +1471,4 @@ gimp_image_add_border (GimpImage   *image,
                         TRUE);
 
   gimp_image_undo_group_end (image);
-}
-
-void
-gimp_collage_get_rect (gint           n_photos,
-                       gint           index,
-                       gint           size,
-                       GeglRectangle *rect)
-{
-  /*  how many photos are in each row  */
-  static const gint rows[GIMP_COLLAGE_MAX_PHOTOS][3] =
-  {
-    { 1 }, { 2 }, { 1, 2 }, { 2, 2 }, { 2, 3 }, { 3, 3 },
-    { 2, 3, 2 }, { 3, 2, 3 }, { 3, 3, 3 }
-  };
-  const gint *row;
-  gint        n_rows = 0;
-  gint        r      = 0;
-  gint        gap    = MAX (1, size / 60);
-  gint        x1, x2, y1, y2;
-
-  g_return_if_fail (n_photos > 0 && n_photos <= GIMP_COLLAGE_MAX_PHOTOS);
-  g_return_if_fail (index >= 0 && index < n_photos);
-  g_return_if_fail (rect != NULL);
-
-  row = rows[n_photos - 1];
-
-  while (n_rows < 3 && row[n_rows] > 0)
-    n_rows++;
-
-  while (index >= row[r])
-    index -= row[r++];
-
-  x1 = gap + (size - gap) * index       / row[r];
-  x2 =       (size - gap) * (index + 1) / row[r];
-  y1 = gap + (size - gap) * r           / n_rows;
-  y2 =       (size - gap) * (r + 1)     / n_rows;
-
-  rect->x      = x1;
-  rect->y      = y1;
-  rect->width  = x2 - x1;
-  rect->height = y2 - y1;
 }

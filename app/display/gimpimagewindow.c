@@ -2431,7 +2431,7 @@ gimp_image_window_update_home (GimpImageWindow *window)
   if (home && ! private->studio_home)
     {
       private->studio_home =
-        gimp_studio_home_new (context,
+        gimp_studio_home_new (context, private->easy_panel,
                               G_CALLBACK (gimp_image_window_studio_back),
                               window);
       gtk_box_pack_start (GTK_BOX (private->main_vbox), private->studio_home,

@@ -126,6 +126,9 @@ gimp_text_undo_constructed (GObject *object)
         {
           text_undo->text = gimp_config_duplicate (GIMP_CONFIG (layer->text));
         }
+
+      gimp_item_get_offset (GIMP_ITEM (layer),
+                            &text_undo->offset_x, &text_undo->offset_y);
       break;
 
     case GIMP_UNDO_TEXT_LAYER_CONVERT:
@@ -237,6 +240,10 @@ gimp_text_undo_pop (GimpUndo            *undo,
       else
         {
           GimpText *text;
+          gint      now_x, now_y;
+          gint      x, y;
+
+          gimp_item_get_offset (GIMP_ITEM (layer), &now_x, &now_y);
 
           text = (layer->text ?
                   gimp_config_duplicate (GIMP_CONFIG (layer->text)) : NULL);
@@ -251,10 +258,21 @@ gimp_text_undo_pop (GimpUndo            *undo,
             g_object_unref (text_undo->text);
 
           text_undo->text = text;
+
+          /*  other words can have moved it  */
+          gimp_item_get_offset (GIMP_ITEM (layer), &x, &y);
+          if (x != text_undo->offset_x || y != text_undo->offset_y)
+            gimp_item_translate (GIMP_ITEM (layer),
+                                 text_undo->offset_x - x,
+                                 text_undo->offset_y - y,
+                                 FALSE);
+
+          text_undo->offset_x = now_x;
+          text_undo->offset_y = now_y;
         }
 
       /*  only for other words: when a layer is scaled, it has its new place  */
-      if (words && layer->text)
+      if (words && layer->text && text_undo->pspec)
         {
           gchar *now = g_strconcat (layer->text->text   ? layer->text->text   : "",
                                     layer->text->markup ? layer->text->markup : "",

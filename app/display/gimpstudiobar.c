@@ -53,6 +53,7 @@
 #include "core/gimpimage-auto-edit.h"
 #include "core/gimpimage-match-light.h"
 #include "core/gimpimage-photo-jobs.h"
+#include "core/gimpimage-showcase.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimpitemundo.h"
 #include "core/gimplayer.h"
@@ -80,6 +81,7 @@
 #include "gimpeasypanel.h"
 #include "gimpstudiobar.h"
 #include "gimpstudiopages.h"
+#include "gimpstudioshowcase.h"
 #include "gimptooloptionsbar.h"
 
 #include "gimp-intl.h"
@@ -109,6 +111,7 @@ typedef enum
   ITEM_STYLE,        /*  "name" is the tag of the markup  */
   ITEM_ALIGN,
   ITEM_CASE,
+  ITEM_REPLACE,      /*  by another picture, the look stays  */
   ITEM_PAGE,         /*  "name" is a page of the panel    */
   ITEM_ACTION,
   ITEM_BACKGROUND,   /*  takes it away                    */
@@ -151,6 +154,8 @@ static const BarItem bar_items[] =
   { ITEM_PAGE,       CHOSEN_TEXT, "studio-text", NULL, N_("Effects"),
     N_("Neon, gold, shadows and more") },
 
+  { ITEM_REPLACE,    CHOSEN_IMAGE | CHOSEN_STICKER, NULL, NULL, N_("Replace"),
+    N_("Another picture in this place, with the same look") },
   { ITEM_PAGE,       CHOSEN_IMAGE, "studio-photo", NULL, N_("Edit Photo"),
     N_("Light, colors, faces, filters and repairs") },
   { ITEM_BACKGROUND, CHOSEN_IMAGE, NULL, NULL, N_("Remove Background"),
@@ -224,6 +229,7 @@ typedef struct
   GtkWidget   *items;         /*  for what is chosen             */
   GtkWidget   *tool_items;    /*  while another tool is in use   */
   GtkWidget   *done;
+  GtkWidget   *showcase;      /*  while a picture is replaced    */
 
   GimpImage   *image;
   GimpLayer   *layer;         /*  not owned, only to compare     */
@@ -632,6 +638,32 @@ studio_bar_page_clicked (GtkWidget *widget,
   const BarItem *item = g_object_get_data (G_OBJECT (widget), "item");
 
   gimp_easy_panel_open (bar->easy_panel, item->name);
+}
+
+static void
+studio_bar_replace_clicked (GtkWidget *widget,
+                            StudioBar *bar)
+{
+  GimpLayer *layer = studio_bar_get_layer (bar);
+
+  if (layer && gimp_showcase_is_possible (layer))
+    {
+      GimpLayer *picture = gimp_showcase_find_picture (layer);
+
+      /*  the paper was chosen, but it is the picture on it that is meant  */
+      if (picture != layer)
+        {
+          GList *layers = g_list_prepend (NULL, picture);
+
+          layer = picture;
+          gimp_image_set_selected_layers (bar->image, layers);
+          gimp_image_flush (bar->image);
+          g_list_free (layers);
+        }
+
+      gimp_studio_showcase_start (bar->context, layer);
+      gimp_easy_panel_open (bar->easy_panel, "studio-uploads");
+    }
 }
 
 static void
@@ -1129,6 +1161,12 @@ studio_bar_item_new (StudioBar     *bar,
                         G_CALLBACK (studio_bar_page_clicked), bar);
       break;
 
+    case ITEM_REPLACE:
+      widget = studio_bar_button_new (item, FALSE);
+      g_signal_connect (widget, "clicked",
+                        G_CALLBACK (studio_bar_replace_clicked), bar);
+      break;
+
     case ITEM_BACKGROUND:
       widget = studio_bar_button_new (item, FALSE);
       g_signal_connect (widget, "clicked",
@@ -1368,6 +1406,8 @@ studio_bar_update_idle (gpointer data)
   studio_bar_sync (bar);
 
   gtk_stack_set_visible_child (GTK_STACK (bar->stack),
+                               gimp_studio_showcase_is_active (bar->image) ?
+                               bar->showcase :
                                moves ? bar->items :
                                        gtk_widget_get_parent (bar->done));
 
@@ -1508,6 +1548,11 @@ gimp_studio_bar_new (GimpContext   *context,
   g_signal_connect (bar->done, "clicked",
                     G_CALLBACK (studio_bar_done_clicked), bar);
   gtk_box_pack_start (GTK_BOX (hbox), bar->done, FALSE, FALSE, 0);
+
+  bar->showcase = gimp_studio_showcase_tools_new (easy_panel);
+  gtk_container_add (GTK_CONTAINER (bar->stack), bar->showcase);
+  gimp_studio_showcase_watch (G_OBJECT (bar->box),
+                              (GimpStudioShowcaseFunc) studio_bar_queue_update, bar);
 
   gtk_widget_show_all (bar->stack);
 

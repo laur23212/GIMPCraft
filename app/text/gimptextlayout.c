@@ -125,6 +125,7 @@ gimp_text_layout_new (GimpText     *text,
   PangoContext         *context;
   PangoFontDescription *font_desc;
   PangoAlignment        alignment = PANGO_ALIGN_LEFT;
+  gdouble               border;
   gint                  size;
 
   g_return_val_if_fail (GIMP_IS_TEXT (text), NULL);
@@ -195,6 +196,12 @@ gimp_text_layout_new (GimpText     *text,
     case GIMP_TEXT_BOX_DYNAMIC:
       break;
     case GIMP_TEXT_BOX_FIXED:
+      /*  the outline is inside of the box too, or it is cut  */
+      border = MAX (text->border, 0);
+      if (text->outline != GIMP_TEXT_OUTLINE_NONE &&
+          text->outline_direction != GIMP_TEXT_OUTLINE_DIRECTION_INNER)
+        border += text->outline_width;
+
       if (! PANGO_GRAVITY_IS_VERTICAL (pango_context_get_base_gravity (context)))
         /*  gimp_text_layout_render() scales the horizontal axis by
          *  xres / yres, so a line laid out to the box width would be
@@ -203,16 +210,18 @@ gimp_text_layout_new (GimpText     *text,
          */
         pango_layout_set_width (layout->layout,
                                 pango_units_from_double
-                                (gimp_units_to_pixels (text->box_width,
-                                                       text->box_unit,
-                                                       xres) *
+                                (MAX (gimp_units_to_pixels (text->box_width,
+                                                            text->box_unit,
+                                                            xres) -
+                                      2 * border, 1.0) *
                                  yres / xres));
       else
         pango_layout_set_width (layout->layout,
                                 pango_units_from_double
-                                (gimp_units_to_pixels (text->box_height,
-                                                       text->box_unit,
-                                                       yres)));
+                                (MAX (gimp_units_to_pixels (text->box_height,
+                                                            text->box_unit,
+                                                            yres) -
+                                      2 * border, 1.0)));
       break;
     }
 

@@ -168,9 +168,10 @@ smile_box_update (SmileBox *box)
 
   if (! working)
     smile_box_set_hint (box,
-                        _("Drawn by the AI on this computer, as a new layer. For "
-                          "an animal that is small in the photo, choose its face "
-                          "above, or select its head first."));
+                        _("This changes the whole face and takes a few minutes. "
+                          "It is drawn on this computer, as a new layer. For an "
+                          "animal that is small in the photo, select its head "
+                          "first."));
 }
 
 static void
@@ -374,9 +375,9 @@ gimp_ai_smile_new (GimpContext *context)
   box->buttons = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
   gtk_box_pack_start (GTK_BOX (vbox), box->buttons, FALSE, FALSE, 0);
 
-  box->people = smile_box_add_row (box, _("Smile with teeth"),
+  box->people = smile_box_add_row (box, _("Smile with teeth, drawn by the AI"),
                                    people, G_N_ELEMENTS (people));
-  smile_box_add_row (box, _("Animal with human teeth"),
+  smile_box_add_row (box, _("Animal with human teeth, drawn by the AI"),
                      animals, G_N_ELEMENTS (animals));
 
   box->working = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);

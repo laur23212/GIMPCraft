@@ -55,6 +55,7 @@
 #include "widgets/gimpview.h"
 #include "widgets/gimpwidgets-utils.h"
 
+#include "gimpeasypanel.h"
 #include "gimpeasywidgets.h"
 #include "gimplayoutchooser.h"
 #include "gimpstudiohome.h"
@@ -97,9 +98,16 @@ static const GimpStudioFormat formats[] =
     1000, 1000, 96.0, 0x6741d9 }
 };
 
+/*  not among those above, because a design cannot be copied to this "size"  */
+static const GimpStudioFormat collage =
+{
+  N_("Photo collage"), N_("Split screens"), "gimp-split", 1080, 1350, 96.0, 0x7048e8
+};
+
 typedef struct
 {
   GimpContext *context;
+  GtkWidget   *easy_panel;
   GtkWidget   *box;
   GtkWidget   *back;
   GtkWidget   *search;
@@ -256,6 +264,9 @@ home_format_clicked (GtkWidget *button,
 
   gimp_studio_new_page (home->context, format->width, format->height,
                         format->resolution, gettext (format->name));
+
+  if (format == &collage)
+    gimp_easy_panel_open (home->easy_panel, "split");
 }
 
 static void
@@ -596,6 +607,7 @@ home_free (Home *home)
 
 GtkWidget *
 gimp_studio_home_new (GimpContext *context,
+                      GtkWidget   *easy_panel,
                       GCallback    back,
                       gpointer     back_data)
 {
@@ -621,8 +633,9 @@ gimp_studio_home_new (GimpContext *context,
 
   home = g_new0 (Home, 1);
 
-  home->context = g_object_ref (context);
-  home->box     = gtk_scrolled_window_new (NULL, NULL);
+  home->context    = g_object_ref (context);
+  home->easy_panel = easy_panel;
+  home->box        = gtk_scrolled_window_new (NULL, NULL);
   gtk_widget_set_name (home->box, "gimp-studio-home");
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (home->box),
                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
@@ -688,8 +701,10 @@ gimp_studio_home_new (GimpContext *context,
   box = home_shelf_new (home, body, _("Design something, from an empty page"),
                         NULL);
 
-  for (i = 0; i < G_N_ELEMENTS (formats); i++)
+  for (i = 0; i <= G_N_ELEMENTS (formats); i++)
     {
+      const GimpStudioFormat *format = (i == 0) ? &collage : &formats[i - 1];
+
       GtkWidget *button = gtk_button_new ();
       GtkWidget *vbox   = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
       GtkWidget *area   = gtk_drawing_area_new ();
@@ -704,18 +719,18 @@ gimp_studio_home_new (GimpContext *context,
       gtk_widget_set_halign (area, GTK_ALIGN_CENTER);
       gtk_widget_set_margin_bottom (area, 6);
       g_signal_connect (area, "draw",
-                        G_CALLBACK (home_draw_icon), (gpointer) &formats[i]);
+                        G_CALLBACK (home_draw_icon), (gpointer) format);
       gtk_box_pack_start (GTK_BOX (vbox), area, FALSE, FALSE, 0);
 
-      label = gtk_label_new (gettext (formats[i].name));
+      label = gtk_label_new (gettext (format->name));
       gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
 
-      label = gtk_label_new (gettext (formats[i].text));
+      label = gtk_label_new (gettext (format->text));
       gtk_style_context_add_class (gtk_widget_get_style_context (label),
                                    "studio-row-text");
       gtk_box_pack_start (GTK_BOX (vbox), label, FALSE, FALSE, 0);
 
-      g_object_set_data (G_OBJECT (button), "format", (gpointer) &formats[i]);
+      g_object_set_data (G_OBJECT (button), "format", (gpointer) format);
       g_signal_connect (button, "clicked",
                         G_CALLBACK (home_format_clicked), home);
       gtk_box_pack_start (GTK_BOX (box), button, FALSE, FALSE, 0);

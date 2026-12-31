@@ -32,6 +32,7 @@
 #include "config.h"
 
 #include <algorithm>
+#include <mutex>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -131,6 +132,8 @@ get_network (void)
 {
   static Network  *network = NULL;
   static gboolean  tried   = FALSE;
+  static std::mutex           lock;
+  std::lock_guard<std::mutex> guard (lock);
 
   if (tried)
     return network;

@@ -199,7 +199,7 @@ def _commons(words, count, wait=time.sleep):
         'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': 6, 'gsrlimit': count,
         'gsrsearch': words + ' filetype:bitmap haslicense:unrestricted filew:>1600',
         'prop': 'imageinfo', 'iiprop': 'url|size|mime|extmetadata', 'iiurlwidth': 500,
-        'iiextmetadatafilter': 'Artist|LicenseShortName'})
+        'iiextmetadatafilter': 'Artist|LicenseShortName|Categories|ImageDescription'})
     for attempt in range(2):
         reply = _get_json(query)
         if 'error' not in reply:
@@ -216,6 +216,9 @@ def _commons(words, count, wait=time.sleep):
         license = _clean((meta.get('LicenseShortName') or {}).get('value')).lower()
         if info.get('mime') not in ('image/jpeg', 'image/png') or not info.get('thumburl') or \
            not (license.startswith('cc0') or license.startswith('public domain') or license.startswith('pd')):
+            continue
+        about = ' '.join(_clean((meta.get(name) or {}).get('value'), 2000) for name in ('Categories', 'ImageDescription'))
+        if ANIMALS_TOGETHER.search(about):
             continue
         title = re.sub(r'\.\w+$', '', page.get('title', '').partition(':')[2])
         creator = _clean((meta.get('Artist') or {}).get('value'), 40)
@@ -248,6 +251,9 @@ def _openverse(words, count):
         match = re.match(r'https://upload\.wikimedia\.org/wikipedia/commons/(\w/\w\w)/([^/?]+\.(?:jpe?g|png))$',
                          item.get('url') or '', re.I)
         if not match or item.get('license') not in ('cc0', 'pdm'):
+            continue
+        # The title of two dogs can be harmless when the photo is not
+        if NOT_FOR_ALL.search(' '.join(str(tag.get('name') or '') for tag in item.get('tags') or [])):
             continue
         width = int(item.get('width') or 0)
         info = {'width': width, 'url': item['url'],
@@ -483,7 +489,11 @@ def _sources(kind, words, count, keys, typed):
 # The websites have such pictures between flowers and saints, also when they are asked to leave them out.
 NOT_FOR_ALL = re.compile(r"\b(nudes?|nudity|naked|nackte?r?|akt|nue?s?|desnud[oa]s?|erotic\w*|topless|breasts?|bathers?|"
                          r"odalisques?|venus|leda|danae|susanna|genitals?|penis|vulva|sex|sexual\w*|porn\w*|corpses?|"
-                         r"beheading|decapitat\w*)\b", re.I)
+                         r"beheading|decapitat\w*|mating|copulat\w*|coitus|intercourse|humping)\b", re.I)
+
+
+# In a long description the words above can mean anything, these cannot
+ANIMALS_TOGETHER = re.compile(r"\b(mating|copulat\w*|coitus|humping|sexual\w*|porn\w*)\b", re.I)
 
 
 def _is_good(picture):
@@ -521,7 +531,7 @@ def search(words, kind='photo', count=12, cache=None, keys=None, language='', mu
     if not words:
         return []
     path = cache and os.path.join(cache, 'search-%s.json' % hashlib.sha256(
-        ('%s %s %d %s %s %d 4' % (kind, words.lower(), count, language, ' '.join(sorted(keys)), museums)).encode()).hexdigest()[:20])
+        ('%s %s %d %s %s %d 5' % (kind, words.lower(), count, language, ' '.join(sorted(keys)), museums)).encode()).hexdigest()[:20])
     if path and os.path.isfile(path) and time.time() - os.path.getmtime(path) < CACHE_SECONDS:
         try:
             with open(path, encoding='utf-8') as file:

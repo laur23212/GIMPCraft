@@ -10,6 +10,7 @@ if onnxruntime.found()
     'face-mesh.onnx',
     'object-decoder.onnx',
     'object-encoder.onnx',
+    'subject-guess.bin',
     'text-detector.onnx',
     'text-reader.onnx',
     'LICENSE.MediaPipe',

@@ -41,9 +41,16 @@ void        gimp_studio_new_page            (GimpContext       *context,
                                              gint               height,
                                              gdouble            resolution,
                                              const gchar       *name);
+/*  Selects it and shows its handles, so that it can be dragged at once  */
+void        gimp_studio_choose_layer        (GimpContext       *context,
+                                             GimpImage         *image,
+                                             GimpLayer         *layer);
 /*  Puts a picture on the page, not larger than the page  */
 /*  What a click on the button adds can also be dragged to a place on the page  */
 void        gimp_studio_make_draggable      (GtkWidget         *button,
+                                             GimpContext       *context);
+/*  Where it was dropped, if what is added came later than that  */
+void        gimp_studio_move_to_drop        (GtkWidget         *button,
                                              GimpContext       *context);
 /*  Of the file, of the template that it began with, or "Untitled design". Free it  */
 gchar     * gimp_studio_get_design_name     (GimpImage         *image);

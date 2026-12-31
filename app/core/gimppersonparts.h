@@ -17,8 +17,8 @@
 
 /* gimppersonparts.h — Finds the hair and the clothes of a person.
  *
- * exports: gimp_person_part_find()
- * used_by: app/core/gimpimage-faces.c → gimp_image_select_person_part()
+ * exports: gimp_person_part_find(), gimp_person_parts_prepare(), gimp_person_parts_exit()
+ * used_by: app/core/gimpimage-faces.c → gimp_image_select_person_part(), gimp_image_prepare_person_parts()
  * related: app/core/gimpobjectfinder.h — says what belongs together
  * rules:   rather too little than too much: what is missing can be painted
  * agent:   claude-opus-5-6 | anthropic | 2026-12-30 | long hair, clothes | created
@@ -45,6 +45,13 @@ GeglBuffer * gimp_person_part_find (GeglBuffer     *photo,
                                     gint            face,
                                     GimpPersonPart  part,
                                     GeglRectangle  *area);
+
+/*  Looks for hair and clothes of all the faces in the background, so that
+ *  gimp_person_part_find() is fast later. @photo must not change.
+ */
+void         gimp_person_parts_prepare (GeglBuffer *photo,
+                                        GArray     *faces);
+void         gimp_person_parts_exit    (void);
 
 
 G_END_DECLS

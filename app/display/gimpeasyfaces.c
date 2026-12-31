@@ -50,6 +50,7 @@
 #include "gimpaismile.h"
 #include "gimpeasyfaces.h"
 #include "gimpeasywidgets.h"
+#include "gimpmouthbox.h"
 
 #include "gimp-intl.h"
 
@@ -93,6 +94,7 @@ typedef struct
   GtkWidget     *box;
   GtkWidget     *status;
   GtkWidget     *content;
+  GtkWidget     *mouths;      /*  pictures, also for animals             */
   GtkWidget     *smile;       /*  drawn by the AI, also for animals      */
   GtkWidget     *chooser;
   GList         *buttons;
@@ -1042,6 +1044,9 @@ gimp_easy_faces_new (GimpContext *context)
   g_signal_connect (faces->strength_adj, "value-changed",
                     G_CALLBACK (easy_faces_strength_changed),
                     faces);
+
+  faces->mouths = gimp_mouth_box_new (context);
+  gtk_box_pack_start (GTK_BOX (faces->box), faces->mouths, FALSE, FALSE, 6);
 
   faces->smile = gimp_ai_smile_new (context);
   gtk_box_pack_start (GTK_BOX (faces->box), faces->smile, FALSE, FALSE, 6);

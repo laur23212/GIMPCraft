@@ -17,7 +17,8 @@
 
 /* gimpfacefinder.h — Finds faces in photos, and where everything in them is.
  *
- * exports: gimp_face_finder_is_available(), gimp_face_finder_find()
+ * exports: gimp_face_finder_is_available(), gimp_face_finder_find(),
+ *          gimp_face_finder_find_mouth()
  * used_by: app/core/gimpimage-faces.c
  * related: app/core/gimpfaceeffects.h — GimpFace
  * rules:   only call it from the main thread, it takes some tenths of a second
@@ -37,6 +38,10 @@ gboolean   gimp_face_finder_is_available (void);
 
 /*  an array of GimpFace, from left to right  */
 GArray   * gimp_face_finder_find         (GeglBuffer *photo);
+
+/*  the ends of the mouth of a person or an animal, FALSE if there is none  */
+gboolean   gimp_face_finder_find_mouth   (GeglBuffer *photo,
+                                          gdouble     corners[2][2]);
 
 
 G_END_DECLS

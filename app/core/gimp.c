@@ -74,6 +74,7 @@
 #include "gimppalette.h"
 #include "gimpparasitelist.h"
 #include "gimppattern.h"
+#include "gimppersonparts.h"
 #include "gimptemplate.h"
 #include "gimptoolinfo.h"
 #include "gimptoolpreset.h"
@@ -593,6 +594,7 @@ gimp_real_exit (Gimp     *gimp,
   if (gimp->be_verbose)
     g_print ("EXIT: %s\n", G_STRFUNC);
 
+  gimp_person_parts_exit ();
   gimp_plug_in_manager_exit (gimp->plug_in_manager);
   gimp_extension_manager_exit (gimp->extension_manager);
   gimp_modules_unload (gimp);

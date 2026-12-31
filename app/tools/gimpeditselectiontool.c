@@ -40,6 +40,7 @@
 #include "core/gimpboundary.h"
 #include "core/gimpgrouplayer.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-guides.h"
 #include "core/gimpimage-item-list.h"
 #include "core/gimpimage-undo.h"
@@ -108,6 +109,7 @@ struct _GimpEditSelectionTool
   GList              *delayed_items;   /*  Items that are transformed later  */
 
   gboolean            first_move;      /*  Don't push undos after the first  */
+  gboolean            started;         /*  The undo group is open            */
 
   gboolean            propagate_release;
 
@@ -151,6 +153,8 @@ static void       gimp_edit_selection_tool_calc_coords         (GimpEditSelectio
                                                                 GimpImage             *image,
                                                                 gdouble                x,
                                                                 gdouble                y);
+static void       gimp_edit_selection_tool_begin               (GimpEditSelectionTool *edit_select,
+                                                                GimpImage             *image);
 static void       gimp_edit_selection_tool_start_undo_group    (GimpEditSelectionTool *edit_select,
                                                                 GimpImage             *image);
 
@@ -226,7 +230,6 @@ gimp_edit_selection_tool_start (GimpTool          *parent_tool,
   GimpImage             *image;
   GList                 *selected_items;
   GList                 *iter;
-  GList                 *list;
   gint                   off_x       = G_MAXINT;
   gint                   off_y       = G_MAXINT;
 
@@ -266,8 +269,6 @@ gimp_edit_selection_tool_start (GimpTool          *parent_tool,
     gimp_display_shell_set_show_selection (shell, FALSE);
 
   edit_select->edit_mode = edit_mode;
-
-  gimp_edit_selection_tool_start_undo_group (edit_select, image);
 
   /* Remember starting point for use in constrained movement */
   edit_select->start_x = coords->x;
@@ -386,15 +387,6 @@ gimp_edit_selection_tool_start (GimpTool          *parent_tool,
     edit_select->center_y = y + h / 2.0;
   }
 
-  for (list = edit_select->live_items; list; list = g_list_next (list))
-    {
-      GimpItem *item = list->data;
-
-      gimp_viewable_preview_freeze (GIMP_VIEWABLE (item));
-
-      gimp_item_start_transform (item, TRUE);
-    }
-
   g_list_free (selected_items);
 
   /*  only the frame that moves, not also the one where it was  */
@@ -444,31 +436,31 @@ gimp_edit_selection_tool_button_release (GimpTool              *tool,
 
   tool_manager_pop_tool (display->gimp);
 
-  /* move the items -- whether there has been movement or not!
-   * (to ensure that there's something on the undo stack)
-   */
-  gimp_image_item_list_translate (image,
-                                  edit_select->delayed_items,
-                                  edit_select->cuml_x,
-                                  edit_select->cuml_y,
-                                  TRUE);
-
-  for (list = edit_select->live_items; list; list = g_list_next (list))
+  if (edit_select->started)
     {
-      GimpItem *item = list->data;
+      gimp_image_item_list_translate (image,
+                                      edit_select->delayed_items,
+                                      edit_select->cuml_x,
+                                      edit_select->cuml_y,
+                                      TRUE);
 
-      gimp_item_end_transform (item, TRUE);
+      for (list = edit_select->live_items; list; list = g_list_next (list))
+        {
+          GimpItem *item = list->data;
 
-      gimp_viewable_preview_thaw (GIMP_VIEWABLE (item));
-    }
+          gimp_item_end_transform (item, TRUE);
 
-  gimp_image_undo_group_end (image);
+          gimp_viewable_preview_thaw (GIMP_VIEWABLE (item));
+        }
 
-  if (release_type == GIMP_BUTTON_RELEASE_CANCEL ||
-      (edit_select->cuml_x == 0 && edit_select->cuml_y == 0))
-    {
-      /* Operation cancelled or no movement - undo the undo-group! */
-      gimp_image_undo (image);
+      gimp_image_undo_group_end (image);
+
+      if (release_type == GIMP_BUTTON_RELEASE_CANCEL ||
+          (edit_select->cuml_x == 0 && edit_select->cuml_y == 0))
+        {
+          /* Operation cancelled or back at its place - undo the undo-group! */
+          gimp_image_undo (image);
+        }
     }
 
   gimp_image_flush (image);
@@ -532,6 +524,8 @@ gimp_edit_selection_tool_update_motion (GimpEditSelectionTool *edit_select,
       GList  *selected_items;
       GList  *list;
       GError *error = NULL;
+
+      gimp_edit_selection_tool_begin (edit_select, image);
 
       selected_items = gimp_edit_selection_tool_get_selected_items (edit_select, image);
 
@@ -1022,6 +1016,14 @@ gimp_edit_selection_tool_get_selected_items (GimpEditSelectionTool *edit_select,
 
     case GIMP_TRANSLATE_MODE_LAYER:
       selected_items = g_list_copy (gimp_image_get_selected_layers (image));
+
+      /*  the color of the hair goes where the hair goes  */
+      if (selected_items && ! selected_items->next)
+        {
+          GList *edits = gimp_image_get_photo_edits (image, selected_items->data);
+
+          selected_items = g_list_concat (selected_items, edits);
+        }
       break;
 
     case GIMP_TRANSLATE_MODE_MASK:
@@ -1110,6 +1112,32 @@ gimp_edit_selection_tool_start_undo_group (GimpEditSelectionTool *edit_select,
                                GIMP_UNDO_GROUP_MASK :
                                GIMP_UNDO_GROUP_ITEM_DISPLACE,
                                undo_desc);
+}
+
+/*  A click that moves nothing is not a step to undo. It must not begin one
+ *  either: that would throw away all that can be redone
+ */
+static void
+gimp_edit_selection_tool_begin (GimpEditSelectionTool *edit_select,
+                                GimpImage             *image)
+{
+  GList *list;
+
+  if (edit_select->started)
+    return;
+
+  edit_select->started = TRUE;
+
+  gimp_edit_selection_tool_start_undo_group (edit_select, image);
+
+  for (list = edit_select->live_items; list; list = g_list_next (list))
+    {
+      GimpItem *item = list->data;
+
+      gimp_viewable_preview_freeze (GIMP_VIEWABLE (item));
+
+      gimp_item_start_transform (item, TRUE);
+    }
 }
 
 static gint

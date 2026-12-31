@@ -973,6 +973,75 @@ popover.studio-popover label.studio-row-text,
   background-color: @selected-color;
 }
 
+/*  what a click will do now  */
+#gimp-easy-panel label.studio-note {
+  padding:          8px 10px;
+  border-radius:    8px;
+  color:            @fg-color;
+  background-color: alpha(@accent-color, 0.22);
+}
+
+/*  how a new picture can look  */
+popover.studio-popover button.studio-look {
+  padding: 5px;
+}
+
+popover.studio-popover button.studio-look:checked {
+  background-color: alpha(@accent-color, 0.3);
+}
+
+popover.studio-popover image.studio-look-picture {
+  background-color: #e9e2d0;
+}
+
+/*  topics and kinds of the picture search  */
+#gimp-easy-panel button.studio-chip {
+  min-height:       24px;
+  padding:          0px 7px;
+  border:           1px solid @border-color;
+  border-radius:    13px;
+  background-image: none;
+  background-color: @widget-bg-color;
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.studio-chip label {
+  font-size: 90%;
+}
+
+#gimp-easy-panel button.studio-chip:hover {
+  background-color: @selected-color;
+}
+
+#gimp-easy-panel button.studio-chip:checked {
+  border-color:     @accent-color;
+  background-color: alpha(@accent-color, 0.3);
+}
+
+#gimp-easy-panel flowboxchild {
+  padding: 0px;
+}
+
+/*  a small button on a picture  */
+#gimp-easy-panel button.studio-on-thumb {
+  min-width:        26px;
+  min-height:       26px;
+  padding:          0px;
+  border:           none;
+  border-radius:    13px;
+  background-image: none;
+  background-color: rgba(0,0,0,0.6);
+  box-shadow:       none;
+}
+
+#gimp-easy-panel button.studio-on-thumb image {
+  color: white;
+}
+
+#gimp-easy-panel button.studio-on-thumb:hover {
+  background-color: @accent-color;
+}
+
 entry.studio-search,
 entry.studio-hero-search {
   min-height:       32px;

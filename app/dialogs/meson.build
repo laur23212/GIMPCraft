@@ -58,6 +58,7 @@ libappdialogs_sources = [
   'reimagine-dialog.c',
   'remove-object.c',
   'select-subject.c',
+  'take-apart.c',
   'steps-dialog.c',
   'stroke-dialog.c',
   'template-options-dialog.c',

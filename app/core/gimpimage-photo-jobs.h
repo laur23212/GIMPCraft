@@ -56,6 +56,11 @@ void        gimp_layer_set_photo_job       (GimpLayer     *layer,
 gboolean    gimp_layer_has_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
 gboolean    gimp_layer_is_decoration       (GimpLayer     *layer);
+/*  The layers which change something at one place in @photo, like the hair. They
+ *  go where it goes. Empty if @photo is not the photo. Free the list
+ */
+GList     * gimp_image_get_photo_edits     (GimpImage     *image,
+                                            GimpLayer     *photo);
 GimpLayer * gimp_image_find_photo_job      (GimpImage     *image,
                                             const gchar   *job);
 gint        gimp_image_get_portrait_index  (GimpImage     *image);
@@ -146,10 +151,3 @@ void        gimp_image_add_border          (GimpImage     *image,
                                             GimpContext   *context,
                                             gboolean       instant_photo);
 
-/*  The place of photo @index of @n_photos, in a square of @size pixels  */
-#define GIMP_COLLAGE_MAX_PHOTOS 9
-
-void        gimp_collage_get_rect          (gint           n_photos,
-                                            gint           index,
-                                            gint           size,
-                                            GeglRectangle *rect);

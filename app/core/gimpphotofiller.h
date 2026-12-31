@@ -57,6 +57,12 @@ GimpAsync * gimp_photo_filler_fill_async   (GeglBuffer    *photo,
                                             gint           mask_y,
                                             const gchar   *model,
                                             const gchar   *folder);
+void        gimp_photo_filler_prepare      (const gchar   *model);
+GimpPhotoFill *
+            gimp_photo_filler_fill         (GeglBuffer    *photo,
+                                            GeglBuffer    *mask,
+                                            const gchar   *model,
+                                            GimpAsync     *async);
 gdouble     gimp_photo_filler_get_progress (GimpAsync     *async);
 
 void        gimp_photo_fill_free           (GimpPhotoFill *fill);

@@ -15,19 +15,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* gimpimage-editable.c — Makes layers and texts out of a flat picture.
+/* gimpimage-editable.c — Takes a flat picture apart into texts and elements.
  *
- * exports: see gimpimage-editable.h
- * used_by: see gimpimage-editable.h
- * rules:   see gimpimage-editable.h
- * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | editable pictures | created
- */
-
-/* The picture is taken apart from the top to the bottom. First the texts: read
- * them, find the font that looks most alike, write them again on a layer, and
- * fill the place where they were. Then the elements, the small ones first: cut
- * one out, fill its place, and go on with what that looks like. What is left at
- * the end is the background.
+ * exports: gimp_image_make_editable(), gimp_editable_look_async(),
+ *          gimp_editable_apply(), gimp_editable_free()
+ * used_by: app/dialogs/take-apart.c
+ * related: app/text/gimpfontmatch.c — which font it is
+ *          app/core/gimppaper.c — what is behind everything, if it is plain
+ * rules:   everything that takes long is in look(), which runs in a thread and
+ *          only has the pixels. The image is only touched by apply()
+ * agent:   claude-opus-5-6 | anthropic | 2026-12-31 | fast-studio | in a thread
+ *
+ * The texts are read, written again with the font that is most like it, and taken
+ * out. Then there are two kinds of pictures. Most posters are drawn on something
+ * plain: whatever is different from that is an element, which is exact to the pixel
+ * and leaves nothing behind. In a photo, a neural network is asked what is at many
+ * places. Another one draws what was behind.
  */
 
 #include "config.h"
@@ -38,7 +41,6 @@
 #include <cairo.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <gegl.h>
-#include <pango/pangocairo.h>
 
 #include "libgimpbase/gimpbase.h"
 #include "libgimpcolor/gimpcolor.h"
@@ -46,15 +48,17 @@
 
 #include "core-types.h"
 
+#include "gegl/gimp-gegl-loops.h"
+
 #include "text/gimpfont.h"
+#include "text/gimpfontmatch.h"
 #include "text/gimptext.h"
 #include "text/gimptextlayer.h"
-#include "text/gimptextlayout.h"
-#include "text/gimptextlayout-render.h"
 
 #include "gimp.h"
+#include "gimp-parallel.h"
 #include "gimpasync.h"
-#include "gimpchannel.h"
+#include "gimpcancelable.h"
 #include "gimpcontainer.h"
 #include "gimpcontext.h"
 #include "gimpdatafactory.h"
@@ -67,9 +71,9 @@
 #include "gimplayer.h"
 #include "gimplayer-new.h"
 #include "gimpobjectfinder.h"
+#include "gimppaper.h"
 #include "gimpphotofiller.h"
 #include "gimppickable.h"
-#include "gimpprogress.h"
 #include "gimpprojection.h"
 #include "gimptextfinder.h"
 #include "gimpwaitable.h"
@@ -78,17 +82,19 @@
 
 
 #define MIN_CONFIDENCE  0.6     /*  of a text, others stay pixels          */
-#define MATCH_HEIGHT    40      /*  pixels, to compare letters             */
-#define MATCH_WIDTH     640
-#define MIN_ALIKE       0.35    /*  of a written text and the picture      */
+#define MIN_ALIKE       0.6     /*  of a written text and the picture      */
 #define N_COLORS        6
-#define MAX_POINTS      5       /*  in an element                          */
-#define MAX_ELEMENTS    8
-#define PERSON_VOTES    1000
-#define GRID            9       /*  points along the longer side           */
+#define MAX_ELEMENTS    30
+#define MAX_POINTS      5       /*  for the outline of an element          */
+#define GRID            14      /*  points along the longer side           */
+#define MIN_SCORE       0.72f   /*  how certain the network is             */
+#define MIN_STABLE      0.86f   /*  how clear the outline is               */
+#define MAX_CLOSE       4       /*  so many small things are seen closer   */
 #define FILL_SIZE       420     /*  pixels, larger gaps are guessed rougher */
 #define UNEVENNESS      0.06f
 #define ROUGHNESS       0.027f  /*  more than this is no smooth surface    */
+#define MASK_SIZE       GIMP_OBJECT_FINDER_MASK_SIZE
+#define MASK_PIXELS     (MASK_SIZE * MASK_SIZE)
 
 
 /*  R'G'B'A float, of the whole picture  */
@@ -97,29 +103,91 @@ typedef struct
   gfloat      *pixels;
   gint         width;
   gint         height;
-  const gchar *fill_model;
 } Picture;
 
-/*  How the letters look, from 0 to 1  */
 typedef struct
 {
-  gfloat *mask;
-  gint    width;
-  gint    height;
-} Letters;
+  gchar    *text;
+  GimpFont *font;
+  gfloat    rgb[4];
+  gdouble   size;
+  gdouble   space;
+  gdouble   angle;           /*  degrees                                  */
+  gdouble   x, y;            /*  the middle of its letters                */
+  gint      width, height;   /*  of its letters, if they were not turned  */
+
+  /*  only while it is looking: where the old letters are  */
+  GeglRectangle  area;
+  guchar        *hole;
+} Text;
 
 typedef struct
 {
-  guchar           *mask;         /*  of the reduced picture           */
-  gint              votes;
-  gint              area;
-  gdouble           points[2 * MAX_POINTS];    /*  from 0 to 1         */
-  gint              n_points;
-  GimpObjectExtent  extent;
+  GeglRectangle  area;
+  guchar        *inside;     /*  what surely belongs to it, in the area    */
+  guchar        *hole;       /*  everything it changes: soft edges, shadow */
+  gint           band;       /*  how wide the edge may be                  */
+  gint           size;       /*  pixels inside                             */
+  gint           level;      /*  after which others it is cut out          */
+  gboolean       scenery;    /*  it stays, but there may be things in it   */
+  gfloat        *old;
+  GeglBuffer    *pixels;     /*  the result                                */
+  gchar         *name;       /*  what is written there, or NULL            */
 } Element;
+
+/*  what the network sees at a place, in its own small picture  */
+typedef struct
+{
+  gfloat  *mask;             /*  positive inside                       */
+  gint     area;
+  gfloat   rating;
+  gint     votes;
+  gdouble  points[2 * MAX_POINTS];   /*  from 0 to 1  */
+  gint     n_points;
+  gboolean person;
+} Guess;
+
+struct _GimpEditable
+{
+  gint             width;
+  gint             height;
+  GPtrArray       *texts;
+  GPtrArray       *elements;
+  GeglBuffer      *background;
+
+  /*  only while it is looking  */
+  Picture          picture;
+  GimpFontMatcher *matcher;
+  gchar           *fill_model;
+  gint            *percent;
+  GimpAsync       *async;
+  GArray          *unread;    /*  Line: texts in a font that is not here     */
+  guchar          *invented;  /*  what the network has drawn                 */
+};
+
+typedef struct
+{
+  GeglRectangle  area;
+  gchar         *text;
+  gint           group;
+} Line;
 
 
 /*  private functions  */
+
+static inline gboolean
+canceled (GimpEditable *editable)
+{
+  return editable->async && gimp_async_is_canceled (editable->async);
+}
+
+static void
+set_percent (GimpEditable *editable,
+             gdouble       percent)
+{
+  if (editable->percent)
+    g_atomic_int_set (editable->percent, (gint) percent);
+}
 
 static inline gfloat *
 at (const Picture *picture,
@@ -263,9 +331,6 @@ is_smooth (const Picture       *picture,
   smooth = (n == 0 || (values[(gsize) n * 994 / 1000] < ROUGHNESS &&
                        uneven < UNEVENNESS));
 
-  g_debug ("%s: %.3f %.3f", G_STRFUNC,
-           n ? values[(gsize) n * 994 / 1000] : 0.0, uneven);
-
   g_free (values);
   g_free (inner);
   g_free (ring);
@@ -286,93 +351,244 @@ picture_to_buffer (const Picture *picture)
   return buffer;
 }
 
-/*  Lets the neural network draw it. FALSE if that did not work  */
-static gboolean
-dream_hole (Picture             *picture,
-            const guchar        *hole,
-            const GeglRectangle *rect)
+/*  How much of the picture is behind each hole is guessed by the neural network,
+ *  or from the texture without it. All holes at once: that takes as long as one.
+ */
+static void
+draw_holes (GimpEditable *editable,
+            const guchar *holes)
 {
-  GeglBuffer          *photo = picture_to_buffer (picture);
-  GeglBuffer          *mask;
-  gfloat              *values;
-  GimpAsync           *async;
-  const GimpPhotoFill *fill;
-  gboolean             done  = FALSE;
-  gsize                n     = (gsize) rect->width * rect->height;
-  gsize                i;
-  gint                 x, y, c;
+  Picture       *picture = &editable->picture;
+  GeglRectangle  whole   = { 0, 0, picture->width, picture->height };
+  gsize          n       = (gsize) picture->width * picture->height;
+  gboolean       done    = FALSE;
+  gsize          i;
+  gint           c;
 
-  values = g_new (gfloat, n);
+  if (! memchr (holes, 1, n))
+    return;
+
+  if (! editable->invented)
+    editable->invented = g_new0 (guchar, n);
   for (i = 0; i < n; i++)
-    values[i] = hole[i];
+    editable->invented[i] |= holes[i];
 
-  mask = gegl_buffer_new (GEGL_RECTANGLE (0, 0, picture->width, picture->height),
-                          babl_format ("Y float"));
-  gegl_buffer_set (mask, rect, 0, babl_format ("Y float"), values,
-                   GEGL_AUTO_ROWSTRIDE);
-  g_free (values);
-
-  async = gimp_photo_filler_fill_async (photo, mask, 0, 0,
-                                        picture->fill_model, NULL);
-  g_object_unref (photo);
-  g_object_unref (mask);
-
-  gimp_waitable_wait (GIMP_WAITABLE (async));
-
-  fill = gimp_async_is_finished (async) ? gimp_async_get_result (async) : NULL;
-
-  if (fill && fill->status == GIMP_PHOTO_FILL_DONE)
+  if (editable->fill_model)
     {
-      gfloat *pixels = g_new (gfloat, n * 4);
+      GeglBuffer    *photo = picture_to_buffer (picture);
+      GeglBuffer    *mask  = gegl_buffer_new (&whole, babl_format ("Y u8"));
+      guchar        *bytes = g_new (guchar, n);
+      GimpPhotoFill *fill;
 
-      gegl_buffer_get (fill->pixels, rect, 1.0, babl_format ("R'G'B'A float"),
-                       pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-      done = TRUE;
+      for (i = 0; i < n; i++)
+        bytes[i] = holes[i] ? 255 : 0;
+      gegl_buffer_set (mask, NULL, 0, babl_format ("Y u8"), bytes,
+                       GEGL_AUTO_ROWSTRIDE);
+      g_free (bytes);
 
+      fill = gimp_photo_filler_fill (photo, mask, editable->fill_model,
+                                     editable->async);
+      g_object_unref (photo);
+      g_object_unref (mask);
+
+      if (fill && fill->status == GIMP_PHOTO_FILL_DONE)
+        {
+          gfloat *row = g_new (gfloat, (gsize) picture->width * 4);
+          gint    x, y;
+
+          for (y = 0; y < picture->height; y++)
+            {
+              gegl_buffer_get (fill->pixels,
+                               GEGL_RECTANGLE (0, y, picture->width, 1), 1.0,
+                               babl_format ("R'G'B'A float"), row,
+                               GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+              for (x = 0; x < picture->width; x++)
+                {
+                  const gfloat *p = row + 4 * x;
+                  gfloat       *d = at (picture, x, y);
+
+                  if (holes[(gsize) y * picture->width + x])
+                    for (c = 0; c < 3; c++)
+                      d[c] = CLAMP (p[c] * p[3] + d[c] * (1.0f - p[3]), 0.0f, 1.0f);
+                }
+            }
+
+          g_free (row);
+          done = TRUE;
+        }
+
+      gimp_photo_fill_free (fill);
+    }
+
+  if (! done && ! canceled (editable))
+    {
+      /*  smaller, that is enough for a guess  */
+      gint    factor = MAX (1, (MAX (picture->width, picture->height) +
+                                FILL_SIZE - 1) / FILL_SIZE);
+      gint    w      = (picture->width  + factor - 1) / factor;
+      gint    h      = (picture->height + factor - 1) / factor;
+      gfloat *small  = g_new0 (gfloat, (gsize) w * h * 4);
+      gfloat *weight = g_new0 (gfloat, (gsize) w * h);
+      guchar *gap    = g_new0 (guchar, (gsize) w * h);
+      gint    x, y;
+
+      for (y = 0; y < picture->height; y++)
+        for (x = 0; x < picture->width; x++)
+          {
+            gsize to = (gsize) (y / factor) * w + x / factor;
+
+            if (holes[(gsize) y * picture->width + x])
+              {
+                gap[to] = 1;
+                continue;
+              }
+
+            for (c = 0; c < 4; c++)
+              small[4 * to + c] += at (picture, x, y)[c];
+            weight[to] += 1.0f;
+          }
+
+      for (i = 0; i < (gsize) w * h; i++)
+        for (c = 0; c < 4; c++)
+          small[4 * i + c] /= MAX (weight[i], 1.0f);
+
+      if (memchr (gap, 0, (gsize) w * h))
+        gimp_inpaint_fill (small, gap, w, h, 3, 1);
+
+      for (y = 0; y < picture->height; y++)
+        for (x = 0; x < picture->width; x++)
+          {
+            gfloat  sx = CLAMP ((x + 0.5f) / factor - 0.5f, 0.0f, w - 1.0f);
+            gfloat  sy = CLAMP ((y + 0.5f) / factor - 0.5f, 0.0f, h - 1.0f);
+            gint    x0 = sx;
+            gint    y0 = sy;
+            gint    x1 = MIN (x0 + 1, w - 1);
+            gint    y1 = MIN (y0 + 1, h - 1);
+            gfloat *d  = at (picture, x, y);
+
+            if (! holes[(gsize) y * picture->width + x])
+              continue;
+
+            sx -= x0;
+            sy -= y0;
+
+            for (c = 0; c < 3; c++)
+              d[c] = CLAMP ((small[4 * ((gsize) y0 * w + x0) + c] * (1.0f - sx) +
+                             small[4 * ((gsize) y0 * w + x1) + c] * sx) * (1.0f - sy) +
+                            (small[4 * ((gsize) y1 * w + x0) + c] * (1.0f - sx) +
+                             small[4 * ((gsize) y1 * w + x1) + c] * sx) * sy,
+                            0.0f, 1.0f);
+          }
+
+      g_free (small);
+      g_free (weight);
+      g_free (gap);
+    }
+}
+
+/*  Something may touch the hole at one side, and it is plain everywhere else. Adds
+ *  what is not plain to @other, and returns whether that is possible.
+ */
+static gboolean
+is_mostly_plain (const Picture       *picture,
+                 const guchar        *hole,
+                 const GeglRectangle *rect,
+                 guchar              *other)
+{
+  gsize     n      = (gsize) rect->width * rect->height;
+  guchar   *inner  = g_memdup2 (hole, n);
+  guchar   *ring   = g_memdup2 (hole, n);
+  gfloat   *values = g_new (gfloat, n);
+  gfloat    middle[3];
+  gint      count  = 0;
+  gint      good   = 0;
+  gboolean  plain  = FALSE;
+  gint      x, y, c;
+  gsize     i;
+
+  grow (inner, rect->width, rect->height, 2);
+  grow (ring,  rect->width, rect->height, 14);
+
+  for (c = 0; c < 3; c++)
+    {
+      count = 0;
+
+      for (i = 0; i < n; i++)
+        if (ring[i] && ! inner[i])
+          values[count++] = at (picture, rect->x + i % rect->width,
+                                rect->y + i / rect->width)[c];
+
+      if (count < 50)
+        break;
+
+      qsort (values, count, sizeof (gfloat), compare_floats);
+      middle[c] = values[count / 2];
+    }
+
+  if (count >= 50)
+    {
       for (y = 0; y < rect->height; y++)
         for (x = 0; x < rect->width; x++)
           {
-            const gfloat *p = pixels + 4 * ((gsize) y * rect->width + x);
-            gfloat       *d = at (picture, rect->x + x, rect->y + y);
+            const gfloat *p = at (picture, rect->x + x, rect->y + y);
+            gboolean      same;
 
-            if (! hole[(gsize) y * rect->width + x])
-              continue;
+            i    = (gsize) y * rect->width + x;
+            same = (fabsf (p[0] - middle[0]) < 0.09f &&
+                    fabsf (p[1] - middle[1]) < 0.09f &&
+                    fabsf (p[2] - middle[2]) < 0.09f);
 
-            for (c = 0; c < 3; c++)
-              d[c] = CLAMP (p[c] * p[3] + d[c] * (1.0f - p[3]), 0.0f, 1.0f);
+            if (ring[i] && ! inner[i])
+              good += same;
+
+            other[i] = hole[i] || (inner[i] && ! hole[i]) || ! same;
           }
 
-      g_free (pixels);
-    }
-  else if (fill)
-    {
-      g_printerr ("%s: %s\n", G_STRFUNC, fill->message ? fill->message : "no fill");
+      plain = good > 0.72 * count;
     }
 
-  g_object_unref (async);
+  if (plain)
+    grow (other, rect->width, rect->height, 2);
 
-  return done;
+  g_free (inner);
+  g_free (ring);
+  g_free (values);
+
+  return plain && memchr (other, 0, n);
 }
 
-/*  Guesses what is behind the hole. @hole is as large as @rect. Returns TRUE if
- *  it is a plain surface, then there is not much to guess.
+/*  Where it is plain around the hole it is filled now, and FALSE is returned.
+ *  Otherwise the hole is added to @later.
  */
 static gboolean
-fill_hole (Picture             *picture,
-           const guchar        *hole,
-           const GeglRectangle *rect)
+fill_or_wait (Picture             *picture,
+              const guchar        *hole,
+              const GeglRectangle *rect,
+              guchar              *later)
 {
-  gsize    n      = (gsize) rect->width * rect->height;
-  gfloat  *pixels;
-  gboolean smooth = is_smooth (picture, hole, rect);
-  gint     x, y, c;
-  gsize    i;
+  gsize   n = (gsize) rect->width * rect->height;
+  guchar *unknown;
+  gfloat *pixels;
+  gint    x, y;
 
   if (! memchr (hole, 1, n))
-    return smooth;
-
-  if (! smooth && picture->fill_model && dream_hole (picture, hole, rect))
     return FALSE;
+
+  unknown = g_memdup2 (hole, n);
+
+  if (! is_smooth (picture, hole, rect) &&
+      ! is_mostly_plain (picture, hole, rect, unknown))
+    {
+      g_free (unknown);
+
+      for (y = 0; y < rect->height; y++)
+        for (x = 0; x < rect->width; x++)
+          if (hole[(gsize) y * rect->width + x])
+            later[(gsize) (rect->y + y) * picture->width + rect->x + x] = 1;
+
+      return TRUE;
+    }
 
   pixels = g_new (gfloat, n * 4);
 
@@ -381,102 +597,18 @@ fill_hole (Picture             *picture,
             at (picture, rect->x, rect->y + y),
             4 * rect->width * sizeof (gfloat));
 
-  /*  inpainting works with premultiplied colors  */
-  for (i = 0; i < n; i++)
-    for (c = 0; c < 3; c++)
-      pixels[4 * i + c] *= pixels[4 * i + 3];
-
-  if (smooth)
-    {
-      gimp_inpaint_membrane (pixels, hole, rect->width, rect->height);
-    }
-  else
-    {
-      gint factor = MAX (1, (MAX (rect->width, rect->height) + FILL_SIZE - 1) / FILL_SIZE);
-
-      if (factor == 1)
-        {
-          gimp_inpaint_fill (pixels, hole, rect->width, rect->height, 3, 1);
-        }
-      else
-        {
-          gint    w      = (rect->width  + factor - 1) / factor;
-          gint    h      = (rect->height + factor - 1) / factor;
-          gfloat *small  = g_new0 (gfloat, (gsize) w * h * 4);
-          gfloat *weight = g_new0 (gfloat, (gsize) w * h);
-          guchar *gap    = g_new0 (guchar, (gsize) w * h);
-
-          for (y = 0; y < rect->height; y++)
-            for (x = 0; x < rect->width; x++)
-              {
-                gsize from = (gsize) y * rect->width + x;
-                gsize to   = (gsize) (y / factor) * w + x / factor;
-
-                if (hole[from])
-                  {
-                    gap[to] = 1;
-                    continue;
-                  }
-
-                for (c = 0; c < 4; c++)
-                  small[4 * to + c] += pixels[4 * from + c];
-                weight[to] += 1.0f;
-              }
-
-          for (i = 0; i < (gsize) w * h; i++)
-            for (c = 0; c < 4; c++)
-              small[4 * i + c] /= MAX (weight[i], 1.0f);
-
-          gimp_inpaint_fill (small, gap, w, h, 3, 1);
-
-          for (y = 0; y < rect->height; y++)
-            for (x = 0; x < rect->width; x++)
-              {
-                gsize  to = (gsize) y * rect->width + x;
-                gfloat sx = CLAMP ((x + 0.5f) / factor - 0.5f, 0.0f, w - 1.0f);
-                gfloat sy = CLAMP ((y + 0.5f) / factor - 0.5f, 0.0f, h - 1.0f);
-                gint   x0 = sx;
-                gint   y0 = sy;
-                gint   x1 = MIN (x0 + 1, w - 1);
-                gint   y1 = MIN (y0 + 1, h - 1);
-
-                if (! hole[to])
-                  continue;
-
-                sx -= x0;
-                sy -= y0;
-
-                for (c = 0; c < 4; c++)
-                  pixels[4 * to + c] =
-                    ((small[4 * ((gsize) y0 * w + x0) + c] * (1.0f - sx) +
-                      small[4 * ((gsize) y0 * w + x1) + c] * sx) * (1.0f - sy) +
-                     (small[4 * ((gsize) y1 * w + x0) + c] * (1.0f - sx) +
-                      small[4 * ((gsize) y1 * w + x1) + c] * sx) * sy);
-              }
-
-          g_free (small);
-          g_free (weight);
-          g_free (gap);
-        }
-    }
+  gimp_inpaint_membrane (pixels, unknown, rect->width, rect->height);
+  g_free (unknown);
 
   for (y = 0; y < rect->height; y++)
     for (x = 0; x < rect->width; x++)
-      {
-        const gfloat *p = pixels + 4 * ((gsize) y * rect->width + x);
-        gfloat       *d = at (picture, rect->x + x, rect->y + y);
-
-        if (! hole[(gsize) y * rect->width + x])
-          continue;
-
-        for (c = 0; c < 3; c++)
-          d[c] = p[3] > 1e-4f ? CLAMP (p[c] / p[3], 0.0f, 1.0f) : 0.0f;
-        d[3] = CLAMP (p[3], 0.0f, 1.0f);
-      }
+      if (hole[(gsize) y * rect->width + x])
+        memcpy (at (picture, rect->x + x, rect->y + y),
+                pixels + 4 * ((gsize) y * rect->width + x), 3 * sizeof (gfloat));
 
   g_free (pixels);
 
-  return smooth;
+  return FALSE;
 }
 
 
@@ -774,6 +906,65 @@ separate_letters (const gfloat *pixels,
   return mask;
 }
 
+/*  The tails of the line above reach into the box, and the tops of the one below.
+ *  They come in from the edge, and do not go far.
+ */
+static void
+drop_neighbors (gfloat *mask,
+                gint    width,
+                gint    height)
+{
+  gsize   n    = (gsize) width * height;
+  guchar *seen = g_new0 (guchar, n);
+  gint   *todo = g_new (gint, n);
+  gint    start;
+
+  for (start = 0; start < 2 * width; start++)
+    {
+      gint first = 0;
+      gint last  = 0;
+      gint x1    = width;
+      gint x2    = 0;
+      gint y1    = height;
+      gint y2    = 0;
+      gint k     = start < width ? start : (height - 1) * width + start - width;
+
+      if (seen[k] || mask[k] < 0.3f)
+        continue;
+
+      todo[last++] = k;
+      seen[k]      = 1;
+
+      while (first < last)
+        {
+          gint x, y;
+
+          k = todo[first++];
+          x = k % width;
+          y = k / width;
+
+          x1 = MIN (x1, x);
+          x2 = MAX (x2, x);
+          y1 = MIN (y1, y);
+          y2 = MAX (y2, y);
+
+#define VISIT(j) if (! seen[j] && mask[j] >= 0.3f) { seen[j] = 1; todo[last++] = (j); }
+          if (x > 0)          VISIT (k - 1)
+          if (x < width - 1)  VISIT (k + 1)
+          if (y > 0)          VISIT (k - width)
+          if (y < height - 1) VISIT (k + width)
+#undef VISIT
+        }
+
+      if (y2 - y1 + 1 < 0.45 * height && x2 - x1 + 1 < 0.5 * width)
+        while (last > 0)
+          mask[todo[--last]] = 0.0f;
+    }
+
+  g_free (todo);
+  g_free (seen);
+}
+
 /*  Without what is empty around them. Returns FALSE if there is nothing  */
 static gboolean
 crop_letters (const gfloat  *mask,
@@ -820,653 +1011,6 @@ crop_letters (const gfloat  *mask,
   return x2 >= x1 && y2 >= y1;
 }
 
-/*  Makes them @width wide and @height high  */
-static Letters
-resize_letters (const gfloat        *mask,
-                gint                 mask_width,
-                const GeglRectangle *rect,
-                gint                 width,
-                gint                 height)
-{
-  Letters letters = { g_new (gfloat, (gsize) width * height), width, height };
-  gint    x, y, i, j;
-
-  for (y = 0; y < height; y++)
-    for (x = 0; x < width; x++)
-      {
-        gdouble left   = (gdouble) x       * rect->width  / width;
-        gdouble right  = (gdouble) (x + 1) * rect->width  / width;
-        gdouble top    = (gdouble) y       * rect->height / height;
-        gdouble bottom = (gdouble) (y + 1) * rect->height / height;
-        gdouble sum    = 0.0;
-
-        for (j = top; j < bottom && j < rect->height; j++)
-          for (i = left; i < right && i < rect->width; i++)
-            sum += (mask[(gsize) (rect->y + j) * mask_width + rect->x + i] *
-                    (MIN (right,  i + 1.0) - MAX (left, (gdouble) i)) *
-                    (MIN (bottom, j + 1.0) - MAX (top,  (gdouble) j)));
-
-        letters.mask[y * width + x] = sum / ((right - left) * (bottom - top));
-      }
-
-  return letters;
-}
-
-/*  Writes the text with a font, only to look at it. Free the mask  */
-static gfloat *
-write_text (GimpImage   *image,
-            GimpFont    *font,
-            const gchar *string,
-            gdouble      size,
-            gdouble      space,
-            gint        *width,
-            gint        *height)
-{
-  GimpText       *text;
-  GimpTextLayout *layout;
-  gfloat         *mask = NULL;
-
-  text = g_object_new (GIMP_TYPE_TEXT,
-                       "text",           string,
-                       "font",           font,
-                       "font-size",      size,
-                       "font-size-unit", gimp_unit_pixel (),
-                       "letter-spacing", space,
-                       NULL);
-  layout = gimp_text_layout_new (text, image, 72.0, 72.0, NULL);
-
-  if (layout && gimp_text_layout_get_size (layout, width, height) &&
-      *width < 32000 && *height < 8000)
-    {
-      cairo_surface_t *surface = cairo_image_surface_create (CAIRO_FORMAT_A8,
-                                                             *width, *height);
-      cairo_t         *cr      = cairo_create (surface);
-      const guchar    *data;
-      gint             stride;
-      gint             x, y;
-
-      gimp_text_layout_render (layout, cr, text->base_dir, FALSE);
-      cairo_destroy (cr);
-      cairo_surface_flush (surface);
-
-      data   = cairo_image_surface_get_data (surface);
-      stride = cairo_image_surface_get_stride (surface);
-      mask   = g_new (gfloat, (gsize) *width * *height);
-
-      for (y = 0; data && y < *height; y++)
-        for (x = 0; x < *width; x++)
-          mask[(gsize) y * *width + x] = data[(gsize) y * stride + x] / 255.0f;
-
-      cairo_surface_destroy (surface);
-    }
-
-  g_clear_object (&layout);
-  g_object_unref (text);
-
-  return mask;
-}
-
-/*  1 is the same, less is worse  */
-static gdouble
-compare_font (GimpImage     *image,
-              GimpFont      *font,
-              const gchar   *string,
-              const Letters *letters,
-              gdouble        ratio)
-{
-  GeglRectangle  rect;
-  Letters        other;
-  gfloat        *mask;
-  gdouble        both  = 0.0;
-  gdouble        any   = 0.0;
-  gdouble        score = -1.0;
-  gdouble        wrong;
-  gint           width, height;
-  gint           i;
-
-  /*  capital letters are about 0.7 of the size  */
-  mask = write_text (image, font, string, letters->height * 1.4, 0.0,
-                     &width, &height);
-
-  if (mask && crop_letters (mask, width, height, &rect))
-    {
-      wrong = fabs (log ((gdouble) rect.width / rect.height / ratio));
-
-      /*  much wider or narrower, there is no need to look closer  */
-      if (wrong < 0.35)
-        {
-          other = resize_letters (mask, width, &rect,
-                                  letters->width, letters->height);
-
-          for (i = 0; i < letters->width * letters->height; i++)
-            {
-              both += MIN (letters->mask[i], other.mask[i]);
-              any  += MAX (letters->mask[i], other.mask[i]);
-            }
-
-          score = both / MAX (any, 1.0) - 0.8 * wrong;
-          g_free (other.mask);
-        }
-    }
-
-  g_free (mask);
-
-  return score;
-}
-
-/*  Could these be the letters of the text? Tries only a few fonts  */
-static gdouble
-look_like_letters (GimpImage           *image,
-                   const gchar         *string,
-                   const gfloat        *mask,
-                   gint                 width,
-                   const GeglRectangle *rect,
-                   GList               *used)
-{
-  GimpContainer *fonts = gimp_data_factory_get_container (image->gimp->font_factory);
-  gint           n     = gimp_container_get_n_children (fonts);
-  gdouble        ratio = (gdouble) rect->width / rect->height;
-  gdouble        best  = -1.0;
-  Letters        letters;
-  gint           i;
-
-  letters = resize_letters (mask, width, rect,
-                            CLAMP (MATCH_HEIGHT * rect->width / rect->height,
-                                   4, MATCH_WIDTH),
-                            MATCH_HEIGHT);
-
-  for (i = 0; i < n; i += MAX (1, n / 40))
-    best = MAX (best,
-                compare_font (image,
-                              (GimpFont *) gimp_container_get_child_by_index (fonts, i),
-                              string, &letters, ratio));
-
-  for (; used; used = g_list_next (used))
-    best = MAX (best, compare_font (image, used->data, string, &letters, ratio));
-
-  g_free (letters.mask);
-
-  return best;
-}
-
-/*  @used are the fonts of the lines before, a poster has only a few  */
-static GimpFont *
-find_font (GimpImage     *image,
-           GimpContext   *context,
-           const gchar   *string,
-           const Letters *letters,
-           gdouble        ratio,
-           GList        **used)
-{
-  GimpContainer *fonts;
-  GimpFont      *best       = NULL;
-  gdouble        best_score = -1.0;
-  GList         *list;
-  gint           i;
-
-  fonts = gimp_data_factory_get_container (image->gimp->font_factory);
-
-  for (i = 0; i < gimp_container_get_n_children (fonts); i++)
-    {
-      GimpFont *font  = (GimpFont *) gimp_container_get_child_by_index (fonts, i);
-      gdouble   score = compare_font (image, font, string, letters, ratio);
-
-      if (score > best_score)
-        {
-          best_score = score;
-          best       = font;
-        }
-    }
-
-  for (list = *used; list && best; list = g_list_next (list))
-    if (compare_font (image, list->data, string, letters, ratio) > best_score - 0.04)
-      {
-        best = list->data;
-        break;
-      }
-
-  if (! best)
-    best = gimp_context_get_font (context);
-
-  if (! g_list_find (*used, best))
-    *used = g_list_append (*used, best);
-
-  g_debug ("%s: '%s' is %s, %.2f", G_STRFUNC, string,
-           gimp_object_get_name (best), best_score);
-
-  return best;
-}
-
-/*  The letters of a layer, where they are in it  */
-static gboolean
-get_layer_letters (GimpLayer     *layer,
-                   GeglRectangle *rect)
-{
-  gint      width  = gimp_item_get_width  (GIMP_ITEM (layer));
-  gint      height = gimp_item_get_height (GIMP_ITEM (layer));
-  gfloat   *alpha  = g_new (gfloat, (gsize) width * height);
-  gboolean  found;
-
-  gegl_buffer_get (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
-                   GEGL_RECTANGLE (0, 0, width, height), 1.0,
-                   babl_format ("A float"), alpha,
-                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-  found = crop_letters (alpha, width, height, rect);
-  g_free (alpha);
-
-  return found;
-}
-
-/*  Finds the size, the space between the letters, and the place, for which the
- *  written text covers the letters of the picture best. @found gets where its
- *  letters are then.
- */
-static gdouble
-fit_text (GimpImage           *image,
-          GimpFont            *font,
-          const gchar         *string,
-          const gfloat        *mask,
-          gint                 width,
-          gint                 height,
-          const GeglRectangle *rect,
-          gdouble             *size,
-          gdouble             *space,
-          GeglRectangle       *found)
-{
-  GeglRectangle  real;
-  gfloat        *test;
-  gdouble        sizes[6];
-  gdouble        by_height = rect->height;
-  gdouble        by_width  = rect->height;
-  gdouble        best      = -1.0;
-  gdouble        sum       = 0.0;
-  gint           n_letters = g_utf8_strlen (string, -1);
-  gint           test_width, test_height;
-  gint           pass, i, x, y;
-
-  for (pass = 0; pass < 3; pass++)
-    {
-      test = write_text (image, font, string, by_height, 0.0,
-                         &test_width, &test_height);
-      if (test && crop_letters (test, test_width, test_height, &real))
-        by_height = CLAMP (by_height * rect->height / real.height, 1.0, 8000.0);
-      g_free (test);
-
-      test = write_text (image, font, string, by_width, 0.0,
-                         &test_width, &test_height);
-      if (test && crop_letters (test, test_width, test_height, &real))
-        by_width = CLAMP (by_width * rect->width / real.width, 1.0, 8000.0);
-      g_free (test);
-    }
-
-  *size  = by_height;
-  *space = 0.0;
-  *found = *rect;
-
-  for (i = 0; i < width * height; i++)
-    sum += mask[i];
-
-  /*  most people choose a round size  */
-  sizes[0] = RINT (by_width);
-  sizes[1] = RINT (by_height);
-  sizes[2] = RINT (by_width  * 10.0) / 10.0;
-  sizes[3] = RINT (by_height * 10.0) / 10.0;
-  sizes[4] = sizes[1] + 1.0;
-  sizes[5] = MAX (1.0, sizes[1] - 1.0);
-
-  for (i = 0; i < 2 * G_N_ELEMENTS (sizes); i++)
-    {
-      gdouble try_size  = MAX (1.0, sizes[i / 2]);
-      gdouble try_space = 0.0;
-      gdouble weight    = 0.0;
-      gint    left, top;
-      gint    dx, dy;
-
-      if (fabs (try_size / by_height - 1.0) > MAX (0.06, 2.0 / rect->height))
-        continue;
-
-      test = write_text (image, font, string, try_size, 0.0,
-                         &test_width, &test_height);
-
-      if (test && i % 2 && n_letters > 1 &&
-          crop_letters (test, test_width, test_height, &real))
-        {
-          /*  a little more or less space makes it as wide  */
-          try_space = (gdouble) (rect->width - real.width) / (n_letters - 1);
-          g_free (test);
-
-          if (abs (rect->width - real.width) < 2 ||
-              fabs (try_space) > 0.4 * try_size)
-            continue;
-
-          test = write_text (image, font, string, try_size, try_space,
-                             &test_width, &test_height);
-        }
-
-      if (! test || ! crop_letters (test, test_width, test_height, &real))
-        {
-          g_free (test);
-          continue;
-        }
-
-      for (y = 0; y < real.height; y++)
-        for (x = 0; x < real.width; x++)
-          weight += test[(gsize) (real.y + y) * test_width + real.x + x];
-
-      left = rect->x + (rect->width  - real.width)  / 2;
-      top  = rect->y + (rect->height - real.height) / 2;
-
-      for (dy = -2; dy <= 2; dy++)
-        for (dx = -2; dx <= 2; dx++)
-          {
-            gdouble both = 0.0;
-            gdouble score;
-
-            for (y = MAX (0, - top - dy); y < real.height && top + dy + y < height; y++)
-              for (x = MAX (0, - left - dx); x < real.width && left + dx + x < width; x++)
-                both += MIN (test[(gsize) (real.y + y) * test_width + real.x + x],
-                             mask[(gsize) (top + dy + y) * width + left + dx + x]);
-
-            score = both / MAX (sum + weight - both, 1.0);
-
-            if (try_space != 0.0)
-              score -= 0.01;
-            if (try_size != RINT (try_size))
-              score -= 0.005;
-
-            if (score > best)
-              {
-                best   = score;
-                *size  = try_size;
-                *space = try_space;
-                *found = *GEGL_RECTANGLE (left + dx, top + dy,
-                                          real.width, real.height);
-              }
-          }
-
-      g_free (test);
-    }
-
-  g_debug ("%s: '%s' size %.1f space %.2f, %.2f", G_STRFUNC, string,
-           *size, *space, best);
-
-  return best;
-}
-
-/*  Reads the pixels along the line, writes the text again, and takes the old
- *  letters away. NULL if this does not look like letters.
- */
-static GimpLayer *
-make_text (GimpImage          *image,
-           GimpContext        *context,
-           Picture            *picture,
-           const GimpTextLine *line,
-           GList             **used)
-{
-  gboolean       turned  = fabs (line->angle) > 1.5;
-  gdouble        c       = turned ? cos (gimp_deg_to_rad (line->angle)) : 1.0;
-  gdouble        s       = turned ? sin (gimp_deg_to_rad (line->angle)) : 0.0;
-  gint           width;
-  gint           height;
-  gfloat        *pixels;
-  gfloat        *mask;
-  gfloat         rgb[4]  = { 0.0f, 0.0f, 0.0f, 1.0f };
-  GeglRectangle  rect;
-  GeglRectangle  area;
-  GeglRectangle  real;
-  GeglRectangle  ink;
-  Letters        letters;
-  GimpFont      *font;
-  GimpText      *text;
-  GimpLayer     *layer;
-  GeglColor     *color;
-  guchar        *hole;
-  gdouble        left, top;
-  gdouble        size;
-  gdouble        space;
-  gdouble        score;
-  gboolean       found;
-  gdouble        middle_x, middle_y;
-  gint           reach;
-  gint           x, y, i;
-
-  /*  a line that is hardly turned gets a box that is a little higher  */
-  width  = MAX (4, (gint) ceil (line->width));
-  height = MAX (4, (gint) ceil (line->height +
-                                (turned ? 0.0 :
-                                 line->width * fabs (sin (gimp_deg_to_rad (line->angle))))));
-  left   = line->x - (width  * c - height * s) / 2.0;
-  top    = line->y - (width  * s + height * c) / 2.0;
-
-  if (! turned)
-    {
-      left = RINT (left);
-      top  = RINT (top);
-    }
-
-  pixels = g_new (gfloat, (gsize) width * height * 4);
-
-  for (y = 0; y < height; y++)
-    for (x = 0; x < width; x++)
-      {
-        gdouble px = left + (x + 0.5) * c - (y + 0.5) * s - 0.5;
-        gdouble py = top  + (x + 0.5) * s + (y + 0.5) * c - 0.5;
-        gint    x0 = floor (px + 1e-6);
-        gint    y0 = floor (py + 1e-6);
-        gfloat  fx = MAX (0.0, px - x0);
-        gfloat  fy = MAX (0.0, py - y0);
-        gint    xa = CLAMP (x0,     0, picture->width  - 1);
-        gint    xb = CLAMP (x0 + 1, 0, picture->width  - 1);
-        gint    ya = CLAMP (y0,     0, picture->height - 1);
-        gint    yb = CLAMP (y0 + 1, 0, picture->height - 1);
-
-        for (i = 0; i < 4; i++)
-          pixels[4 * ((gsize) y * width + x) + i] =
-            ((at (picture, xa, ya)[i] * (1.0f - fx) +
-              at (picture, xb, ya)[i] * fx) * (1.0f - fy) +
-             (at (picture, xa, yb)[i] * (1.0f - fx) +
-              at (picture, xb, yb)[i] * fx) * fy);
-      }
-
-  mask  = separate_letters (pixels, width, height, rgb);
-  found = (crop_letters (mask, width, height, &rect) &&
-           rect.height >= 5 && rect.width >= 3);
-  score = found ? look_like_letters (image, line->text, mask, width, &rect, *used) : -1.0;
-
-  /*  something else is there too, like a photo. Then it is one of its colors  */
-  if (score < 0.45)
-    {
-      gdouble colors[N_COLORS][3];
-
-      find_colors (pixels, (gsize) width * height, colors);
-
-      for (i = 0; i < N_COLORS; i++)
-        {
-          gfloat        *other = separate_color (pixels, width, height, colors[i]);
-          GeglRectangle  other_rect;
-          gdouble        other_score = -1.0;
-
-          if (crop_letters (other, width, height, &other_rect) &&
-              other_rect.height >= 5 && other_rect.width >= 3)
-            other_score = look_like_letters (image, line->text, other, width,
-                                             &other_rect, *used);
-
-          if (other_score > score)
-            {
-              score  = other_score;
-              rect   = other_rect;
-              rgb[0] = colors[i][0];
-              rgb[1] = colors[i][1];
-              rgb[2] = colors[i][2];
-              g_free (mask);
-              mask   = other;
-              found  = TRUE;
-            }
-          else
-            {
-              g_free (other);
-            }
-        }
-    }
-
-  if (found)
-    {
-      gdouble exact[3];
-
-      measure_color (pixels, width, height, mask, rgb);
-
-      for (i = 0; i < 3; i++)
-        exact[i] = rgb[i];
-      refine_letters (pixels, width, height, exact, mask);
-      found = crop_letters (mask, width, height, &rect);
-    }
-
-  g_free (pixels);
-
-  if (! found)
-    {
-      g_free (mask);
-      return NULL;
-    }
-
-  letters = resize_letters (mask, width, &rect,
-                            CLAMP (MATCH_HEIGHT * rect.width / rect.height,
-                                   4, MATCH_WIDTH),
-                            MATCH_HEIGHT);
-  font    = find_font (image, context, line->text, &letters,
-                       (gdouble) rect.width / rect.height, used);
-  g_free (letters.mask);
-
-  score = fit_text (image, font, line->text, mask, width, height, &rect,
-                    &size, &space, &real);
-
-  /*  it would look different, so it stays as it is  */
-  if (score < MIN_ALIKE)
-    {
-      g_free (mask);
-      return NULL;
-    }
-
-  color = gegl_color_new (NULL);
-  gegl_color_set_pixel (color, babl_format ("R'G'B'A float"), rgb);
-  text = g_object_new (GIMP_TYPE_TEXT,
-                       "text",           line->text,
-                       "font",           font,
-                       "font-size",      size,
-                       "font-size-unit", gimp_unit_pixel (),
-                       "letter-spacing", space,
-                       "color",          color,
-                       NULL);
-  g_object_unref (color);
-
-  layer = gimp_text_layer_new (image, text);
-  g_object_unref (text);
-
-  if (! layer || ! get_layer_letters (layer, &ink))
-    {
-      g_clear_object (&layer);
-      g_free (mask);
-      return NULL;
-    }
-
-  /*  the letters exactly where they were  */
-  middle_x = left + (real.x + real.width / 2.0) * c - (real.y + real.height / 2.0) * s;
-  middle_y = top  + (real.x + real.width / 2.0) * s + (real.y + real.height / 2.0) * c;
-
-  gimp_item_set_offset (GIMP_ITEM (layer),
-                        RINT (middle_x - ink.width  / 2.0) - ink.x,
-                        RINT (middle_y - ink.height / 2.0) - ink.y);
-  gimp_layer_set_composite_space (layer, GIMP_LAYER_COLOR_SPACE_RGB_NON_LINEAR, FALSE);
-  gimp_image_add_layer (image, layer, NULL, 0, TRUE);
-
-  if (turned)
-    {
-      GimpMatrix3 matrix;
-
-      gimp_matrix3_identity (&matrix);
-      gimp_matrix3_translate (&matrix, -middle_x, -middle_y);
-      gimp_matrix3_rotate (&matrix, gimp_deg_to_rad (line->angle));
-      gimp_matrix3_translate (&matrix, middle_x, middle_y);
-      gimp_item_transform (GIMP_ITEM (layer), context, &matrix,
-                           GIMP_TRANSFORM_FORWARD, GIMP_INTERPOLATION_CUBIC,
-                           GIMP_TRANSFORM_RESIZE_ADJUST, NULL);
-    }
-
-  /*  The old letters, with their soft edges and what JPEG has done around them.
-   *  There is some space around the hole, to see what goes on there.
-   */
-  reach = MAX (3, (gint) RINT (rect.height * 0.06));
-
-  {
-    gdouble half_x = (fabs (width * c) + fabs (height * s)) / 2.0 + reach + 24;
-    gdouble half_y = (fabs (width * s) + fabs (height * c)) / 2.0 + reach + 24;
-
-    area.x      = floor (line->x - half_x);
-    area.y      = floor (line->y - half_y);
-    area.width  = ceil (2.0 * half_x) + 1;
-    area.height = ceil (2.0 * half_y) + 1;
-  }
-
-  gegl_rectangle_intersect (&area, &area,
-                            GEGL_RECTANGLE (0, 0, picture->width, picture->height));
-  hole = g_new0 (guchar, (gsize) area.width * area.height);
-
-  for (y = 0; y < area.height; y++)
-    for (x = 0; x < area.width; x++)
-      {
-        gdouble px = area.x + x + 0.5 - left;
-        gdouble py = area.y + y + 0.5 - top;
-        gint    u  = floor (  px * c + py * s);
-        gint    v  = floor (- px * s + py * c);
-
-        if (u >= 0 && v >= 0 && u < width && v < height &&
-            mask[(gsize) v * width + u] > 0.25f)
-          hole[(gsize) y * area.width + x] = 1;
-      }
-
-  grow (hole, area.width, area.height, reach);
-  fill_hole (picture, hole, &area);
-
-  g_free (hole);
-  g_free (mask);
-
-  return layer;
-}
-
-
-/*  elements  */
-
-static void
-element_free (Element *element)
-{
-  g_free (element->mask);
-  g_free (element);
-}
-
-static gint
-compare_elements (gconstpointer a,
-                  gconstpointer b)
-{
-  const Element *x = *(const Element **) a;
-  const Element *y = *(const Element **) b;
-
-  return x->area - y->area;
-}
-
-static gint
-count_both (const Element *a,
-            const Element *b,
-            gint           n)
-{
-  gint both = 0;
-  gint i;
-
-  for (i = 0; i < n; i++)
-    both += a->mask[i] && b->mask[i];
-
-  return both;
-}
-
 /*  Without the holes in it: something in front was there, and is gone now  */
 static void
 close_holes (guchar *mask,
@@ -1510,405 +1054,1265 @@ close_holes (guchar *mask,
   g_free (todo);
 }
 
-/*  Points everywhere, and asks what is there. What several points agree about is
- *  a thing. From small to large.
- */
-static GPtrArray *
-find_elements (GeglBuffer   *reduced,
-               const gdouble *texts,
-               gint           n_texts,
-               GimpProgress *progress,
-               gdouble       from,
-               gdouble       to)
+/*  The letters of a layer, where they are in it  */
+static gboolean
+get_layer_letters (GimpLayer     *layer,
+                   GeglRectangle *rect)
 {
-  GPtrArray *elements = g_ptr_array_new_with_free_func ((GDestroyNotify) element_free);
-  gint       width    = gegl_buffer_get_width  (reduced);
-  gint       height   = gegl_buffer_get_height (reduced);
-  gint       n        = width * height;
-  gint       columns  = MAX (3, GRID * width  / MAX (width, height));
-  gint       rows     = MAX (3, GRID * height / MAX (width, height));
-  GArray    *faces;
-  gint       n_people;
-  gint       i, j, k;
+  gint      width  = gimp_item_get_width  (GIMP_ITEM (layer));
+  gint      height = gimp_item_get_height (GIMP_ITEM (layer));
+  gfloat   *alpha  = g_new (gfloat, (gsize) width * height);
+  gboolean  found;
 
-  if (gimp_face_finder_is_available ())
-    faces = gimp_face_finder_find (reduced);
-  else
-    faces = g_array_new (FALSE, FALSE, sizeof (GimpFace));
-  n_people = faces->len;
+  gegl_buffer_get (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
+                   GEGL_RECTANGLE (0, 0, width, height), 1.0,
+                   babl_format ("A float"), alpha,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+  found = crop_letters (alpha, width, height, rect);
+  g_free (alpha);
 
-  /*  also behind each text: it may be a button  */
-  for (i = 0; i < n_people + n_texts + columns * rows; i++)
-    {
-      gboolean    person    = i < n_people;
-      gint        text      = i - n_people;
-      gint        place     = text - n_texts;
-      gdouble     points[2 * MAX_POINTS] = { 0.0, };
-      gint        n_points  = 1;
-      GeglBuffer *found;
-      Element    *element;
-      gfloat     *mask;
-      gint        edge = 0;
-      gint        x, y;
-
-      if (person)
-        {
-          /*  the face, the chest and the shoulders, if they are in the picture.
-           *  In distances of the eyes: to the right, and down.
-           */
-          const gdouble body[MAX_POINTS][2] = { { 0.0, 0.8 }, { 0.0, 5.5 },
-                                                { -2.8, 5.0 }, { 2.8, 5.0 },
-                                                { 0.0, 2.9 } };
-          GimpFaceFrame frame;
-
-          gimp_face_get_frame (&g_array_index (faces, GimpFace, i), &frame);
-          n_points = 0;
-
-          for (j = 0; j < MAX_POINTS; j++)
-            {
-              x = frame.x + body[j][0] * frame.right[0] + body[j][1] * frame.down[0];
-              y = frame.y + body[j][0] * frame.right[1] + body[j][1] * frame.down[1];
-
-              if (x >= 0 && x < width && y >= 0 && y < height * 0.95)
-                {
-                  points[2 * n_points]     = x;
-                  points[2 * n_points + 1] = y;
-                  n_points++;
-                }
-            }
-        }
-      else if (place < 0)
-        {
-          points[0] = texts[2 * text]     * width;
-          points[1] = texts[2 * text + 1] * height;
-        }
-      else
-        {
-          points[0] = (place % columns + 0.5) * width  / columns;
-          points[1] = (place / columns + 0.5) * height / rows;
-        }
-
-      if (progress)
-        gimp_progress_set_value (progress,
-                                 from + (to - from) * i /
-                                 (n_people + n_texts + columns * rows));
-
-      found = gimp_object_finder_find (reduced, reduced, NULL, points, n_points,
-                                       person ? GIMP_OBJECT_LARGEST : GIMP_OBJECT_WHOLE,
-                                       FALSE);
-      if (! found)
-        continue;
-
-      mask = g_new (gfloat, n);
-      gegl_buffer_get (found, GEGL_RECTANGLE (0, 0, width, height), 1.0,
-                       babl_format ("Y float"), mask,
-                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-      g_object_unref (found);
-
-      element = g_new0 (Element, 1);
-      element->mask     = g_new (guchar, n);
-      element->votes    = person ? PERSON_VOTES : 1;
-      element->n_points = n_points;
-      element->extent   = person ? GIMP_OBJECT_LARGEST : GIMP_OBJECT_WHOLE;
-
-      for (j = 0; j < n_points; j++)
-        {
-          element->points[2 * j]     = points[2 * j]     / width;
-          element->points[2 * j + 1] = points[2 * j + 1] / height;
-        }
-
-      for (y = 0; y < height; y++)
-        for (x = 0; x < width; x++)
-          {
-            gint index = y * width + x;
-
-            element->mask[index] = mask[index] > 0.5f;
-          }
-
-      if (person)
-        close_holes (element->mask, width, height);
-
-      for (y = 0; y < height; y++)
-        for (x = 0; x < width; x++)
-          {
-            gint index = y * width + x;
-
-            element->area += element->mask[index];
-
-            if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
-              edge += element->mask[index];
-          }
-
-      g_free (mask);
-
-      /*  Too small to be meant, or it goes on outside of the picture. A person
-       *  may stand at the edge.
-       */
-      if (element->area < n * 0.004 ||
-          element->area > n * (person ? 0.8 : 0.55) ||
-          edge > (person ? 0.45 : 0.05) * 2 * (width + height))
-        {
-          element_free (element);
-          continue;
-        }
-
-      for (j = 0; j < elements->len; j++)
-        {
-          Element *other = g_ptr_array_index (elements, j);
-          gint     both  = count_both (element, other, n);
-
-          if (both > 0.75 * (element->area + other->area - both))
-            {
-              other->votes++;
-              break;
-            }
-        }
-
-      if (j < elements->len)
-        element_free (element);
-      else
-        g_ptr_array_add (elements, element);
-    }
-
-  g_array_unref (faces);
-
-  g_ptr_array_sort (elements, compare_elements);
-
-  /*  A part of a thing stays with it, unless it is an element of its own. What
-   *  covers a part of another thing is not clear enough.
-   */
-  for (i = 0; i < (gint) elements->len; i++)
-    {
-      Element  *element = g_ptr_array_index (elements, i);
-      gboolean  drop    = (element->votes < 2 && element->area > n * 0.03);
-
-      /*  nobody wants to move the face or the coat of a person  */
-      for (j = 0; j < elements->len && ! drop; j++)
-        {
-          Element *person = g_ptr_array_index (elements, j);
-
-          if (element->votes < PERSON_VOTES && person->votes >= PERSON_VOTES &&
-              count_both (element, person, n) > 0.3 * element->area)
-            drop = TRUE;
-        }
-
-      for (j = i + 1; j < elements->len && ! drop; j++)
-        {
-          Element *larger = g_ptr_array_index (elements, j);
-          gint     both   = count_both (element, larger, n);
-
-          if (element->votes >= PERSON_VOTES)
-            break;
-
-          if (both > 0.85 * element->area)
-            drop = (element->votes < 2 || element->area < 0.06 * larger->area ||
-                    element->area > 0.85 * larger->area);
-          else if (both > 0.15 * element->area)
-            drop = element->votes <= larger->votes;
-        }
-
-      if (drop)
-        g_ptr_array_remove_index (elements, i--);
-    }
-
-  while (elements->len > MAX_ELEMENTS)
-    {
-      gint least = 0;
-
-      for (k = 1; k < elements->len; k++)
-        if (((Element *) g_ptr_array_index (elements, k))->votes <
-            ((Element *) g_ptr_array_index (elements, least))->votes)
-          least = k;
-
-      g_ptr_array_remove_index (elements, least);
-    }
-
-  return elements;
+  return found;
 }
 
-/*  Cuts the element out of the picture, and fills its place. The edge of what
- *  the network has found is not exact to the pixel. But when it is known what is
- *  behind it, each pixel of the edge tells how much of it belongs to it.
+/*  How well the written letters cover those of the picture, at the best place
+ *  near @left, @top, which gets it
  */
-static GimpLayer *
-cut_element (GimpImage     *image,
-             Picture       *picture,
-             const Element *element,
-             GeglBuffer    *reduced,
-             const gchar   *name)
+static gdouble
+cover (const gfloat *test,
+       gint          test_width,
+       gint          test_height,
+       const gfloat *mask,
+       gint          width,
+       gint          height,
+       gdouble       sum,
+       gint          reach,
+       gint         *left,
+       gint         *top)
 {
-  GeglRectangle  extent = { 0, 0, picture->width, picture->height };
-  GeglRectangle  area;
-  GeglBuffer    *colors;
-  GeglBuffer    *found;
-  GimpLayer     *layer;
-  gdouble        points[2 * MAX_POINTS];
-  gfloat        *mask;
-  guchar        *inside;
-  guchar        *hole;
-  guchar        *core;
-  gfloat        *old;
-  gfloat        *cut;
-  gfloat        *near;
-  gboolean       smooth;
-  gsize          n;
-  gint           band;
-  gint           x1 = picture->width, y1 = picture->height, x2 = -1, y2 = -1;
-  gint           x, y, c, pass;
-  gsize          i;
+  gdouble weight = 0.0;
+  gdouble best   = -1.0;
+  gint    best_x = *left;
+  gint    best_y = *top;
+  gint    step   = MAX (1, test_height / 60);
+  gint    x, y, dx, dy;
 
-  for (c = 0; c < element->n_points; c++)
+  for (y = 0; y < test_height; y++)
+    for (x = 0; x < test_width; x++)
+      weight += test[(gsize) y * test_width + x];
+
+  for (dy = -reach; dy <= reach; dy++)
+    for (dx = -reach; dx <= reach; dx++)
+      {
+        gint    x0   = *left + dx;
+        gint    y0   = *top  + dy;
+        gdouble both = 0.0;
+        gdouble score;
+
+        for (y = MAX (0, - y0); y < test_height && y0 + y < height; y += step)
+          for (x = MAX (0, - x0); x < test_width && x0 + x < width; x++)
+            both += MIN (test[(gsize) y * test_width + x],
+                         mask[(gsize) (y0 + y) * width + x0 + x]);
+
+        both *= step;
+        score = both / MAX (sum + weight - both, 1.0);
+
+        if (score > best)
+          {
+            best   = score;
+            best_x = x0;
+            best_y = y0;
+          }
+      }
+
+  *left = best_x;
+  *top  = best_y;
+
+  return best;
+}
+
+/*  Finds the size, the space between the letters, and the place, for which the
+ *  written text covers the letters of the picture best. @found gets where its
+ *  letters are then.
+ */
+static gdouble
+fit_text (GimpFontMatcher     *matcher,
+          GimpFont            *font,
+          const gchar         *string,
+          const gfloat        *mask,
+          gint                 width,
+          gint                 height,
+          const GeglRectangle *rect,
+          gdouble             *size,
+          gdouble             *space,
+          GeglRectangle       *found)
+{
+  gfloat  *test;
+  gdouble  by_height = rect->height;
+  gdouble  by_width  = rect->height;
+  gdouble  sizes[6];
+  gdouble  best      = -1.0;
+  gdouble  sum       = 0.0;
+  gint     n_letters = g_utf8_strlen (string, -1);
+  gint     w, h;
+  gint     pass, i;
+
+  for (pass = 0; pass < 3; pass++)
     {
-      points[2 * c]     = element->points[2 * c]     * picture->width;
-      points[2 * c + 1] = element->points[2 * c + 1] * picture->height;
+      test = gimp_font_matcher_write (matcher, font, string, by_height, 0.0, &w, &h);
+      if (test)
+        by_height = CLAMP (by_height * rect->height / h, 1.0, 8000.0);
+      g_free (test);
+
+      test = gimp_font_matcher_write (matcher, font, string, by_width, 0.0, &w, &h);
+      if (test)
+        by_width = CLAMP (by_width * rect->width / w, 1.0, 8000.0);
+      g_free (test);
     }
 
-  colors = picture_to_buffer (picture);
-  found  = gimp_object_finder_find (colors, reduced, NULL,
-                                    points, element->n_points,
-                                    element->extent, TRUE);
-  g_object_unref (colors);
+  *size  = by_height;
+  *space = 0.0;
+  *found = *rect;
 
-  if (! found)
-    return NULL;
+  for (i = 0; i < width * height; i++)
+    sum += mask[i];
 
-  n    = (gsize) picture->width * picture->height;
-  mask = g_new (gfloat, n);
-  gegl_buffer_get (found, &extent, 1.0, babl_format ("Y float"), mask,
-                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-  g_object_unref (found);
+  /*  most people choose a round size  */
+  sizes[0] = RINT (by_width);
+  sizes[1] = RINT (by_height);
+  sizes[2] = RINT (by_width  * 10.0) / 10.0;
+  sizes[3] = RINT (by_height * 10.0) / 10.0;
+  sizes[4] = sizes[1] + 1.0;
+  sizes[5] = MAX (1.0, sizes[1] - 1.0);
 
-  for (y = 0; y < picture->height; y++)
-    for (x = 0; x < picture->width; x++)
-      if (mask[(gsize) y * picture->width + x] > 0.5f)
+  for (i = 0; i < 2 * G_N_ELEMENTS (sizes); i++)
+    {
+      gdouble try_size  = MAX (1.0, sizes[i / 2]);
+      gdouble try_space = 0.0;
+      gdouble score;
+      gint    left, top;
+
+      if (fabs (try_size / by_height - 1.0) > MAX (0.06, 2.0 / rect->height))
+        continue;
+
+      test = gimp_font_matcher_write (matcher, font, string, try_size, 0.0, &w, &h);
+
+      if (test && i % 2 && n_letters > 1)
         {
-          x1 = MIN (x1, x);
-          x2 = MAX (x2, x);
-          y1 = MIN (y1, y);
-          y2 = MAX (y2, y);
+          /*  a little more or less space makes it as wide  */
+          try_space = (gdouble) (rect->width - w) / (n_letters - 1);
+          g_free (test);
+
+          if (abs (rect->width - w) < 2 || fabs (try_space) > 0.4 * try_size)
+            continue;
+
+          test = gimp_font_matcher_write (matcher, font, string, try_size,
+                                          try_space, &w, &h);
         }
 
-  band = CLAMP (MAX (picture->width, picture->height) / 320, 3, 12);
+      if (! test)
+        continue;
 
-  if (x2 < x1 || (gsize) (x2 - x1 + 1) * (y2 - y1 + 1) < 64)
+      left  = rect->x + (rect->width  - w) / 2;
+      top   = rect->y + (rect->height - h) / 2;
+      score = cover (test, w, h, mask, width, height, sum, 2, &left, &top);
+      g_free (test);
+
+      if (try_space != 0.0)
+        score -= 0.01;
+      if (try_size != RINT (try_size))
+        score -= 0.005;
+
+      if (score > best)
+        {
+          best   = score;
+          *size  = try_size;
+          *space = try_space;
+          *found = *GEGL_RECTANGLE (left, top, w, h);
+        }
+    }
+
+  return best;
+}
+
+static void
+text_free (Text *text)
+{
+  g_free (text->text);
+  g_clear_object (&text->font);
+  g_free (text->hole);
+  g_free (text);
+}
+
+/*  Reads the pixels along the line, and finds out how to write the text again. NULL
+ *  if this does not look like letters. @alike: how much it does
+ */
+static Text *
+look_along (GimpEditable       *editable,
+            const GimpTextLine *line,
+            GList              *used,
+            gdouble            *alike)
+{
+  Picture       *picture = &editable->picture;
+  gboolean       turned  = fabs (line->angle) > 1.5;
+  gdouble        c       = turned ? cos (gimp_deg_to_rad (line->angle)) : 1.0;
+  gdouble        s       = turned ? sin (gimp_deg_to_rad (line->angle)) : 0.0;
+  gint           width;
+  gint           height;
+  gfloat        *pixels;
+  gfloat        *mask;
+  gfloat         rgb[4]  = { 0.0f, 0.0f, 0.0f, 1.0f };
+  GeglRectangle  rect;
+  GeglRectangle  area;
+  GeglRectangle  real;
+  GimpFont      *font    = NULL;
+  Text          *text;
+  guchar        *hole;
+  gdouble        left, top;
+  gdouble        size;
+  gdouble        space;
+  gdouble        score   = -1.0;
+  gboolean       found;
+  gint           reach;
+  gint           x, y, i;
+
+  /*  a line that is hardly turned gets a box that is a little higher  */
+  width  = MAX (4, (gint) ceil (line->width));
+  height = MAX (4, (gint) ceil (line->height +
+                                (turned ? 0.0 :
+                                 line->width * fabs (sin (gimp_deg_to_rad (line->angle))))));
+  left   = line->x - (width  * c - height * s) / 2.0;
+  top    = line->y - (width  * s + height * c) / 2.0;
+
+  if (! turned)
+    {
+      left = RINT (left);
+      top  = RINT (top);
+    }
+
+  pixels = g_new (gfloat, (gsize) width * height * 4);
+
+  for (y = 0; y < height; y++)
+    for (x = 0; x < width; x++)
+      {
+        gdouble px = left + (x + 0.5) * c - (y + 0.5) * s - 0.5;
+        gdouble py = top  + (x + 0.5) * s + (y + 0.5) * c - 0.5;
+        gint    x0 = floor (px + 1e-6);
+        gint    y0 = floor (py + 1e-6);
+        gfloat  fx = MAX (0.0, px - x0);
+        gfloat  fy = MAX (0.0, py - y0);
+        gint    xa = CLAMP (x0,     0, picture->width  - 1);
+        gint    xb = CLAMP (x0 + 1, 0, picture->width  - 1);
+        gint    ya = CLAMP (y0,     0, picture->height - 1);
+        gint    yb = CLAMP (y0 + 1, 0, picture->height - 1);
+
+        for (i = 0; i < 4; i++)
+          pixels[4 * ((gsize) y * width + x) + i] =
+            ((at (picture, xa, ya)[i] * (1.0f - fx) +
+              at (picture, xb, ya)[i] * fx) * (1.0f - fy) +
+             (at (picture, xa, yb)[i] * (1.0f - fx) +
+              at (picture, xb, yb)[i] * fx) * fy);
+      }
+
+  *alike = -1.0;
+
+  mask = separate_letters (pixels, width, height, rgb);
+  drop_neighbors (mask, width, height);
+  found = (crop_letters (mask, width, height, &rect) &&
+           rect.height >= 5 && rect.width >= 3);
+  if (found)
+    font = gimp_font_matcher_find (editable->matcher, line->text, mask, width,
+                                   &rect, used, &score);
+
+  /*  something else is there too, like a photo. Then it is one of its colors  */
+  if (score < 0.6)
+    {
+      gdouble colors[N_COLORS][3];
+
+      find_colors (pixels, (gsize) width * height, colors);
+
+      for (i = 0; i < N_COLORS; i++)
+        {
+          gfloat        *other = separate_color (pixels, width, height, colors[i]);
+          GimpFont      *other_font  = NULL;
+          GeglRectangle  other_rect;
+          gdouble        other_score = -1.0;
+
+          drop_neighbors (other, width, height);
+
+          if (crop_letters (other, width, height, &other_rect) &&
+              other_rect.height >= 5 && other_rect.width >= 3)
+            other_font = gimp_font_matcher_find (editable->matcher, line->text,
+                                                 other, width, &other_rect,
+                                                 used, &other_score);
+
+          if (other_font && other_score > score)
+            {
+              score  = other_score;
+              font   = other_font;
+              rect   = other_rect;
+              rgb[0] = colors[i][0];
+              rgb[1] = colors[i][1];
+              rgb[2] = colors[i][2];
+              g_free (mask);
+              mask   = other;
+              found  = TRUE;
+            }
+          else
+            {
+              g_free (other);
+            }
+        }
+    }
+
+  if (found && font)
+    {
+      gdouble exact[3];
+
+      measure_color (pixels, width, height, mask, rgb);
+
+      for (i = 0; i < 3; i++)
+        exact[i] = rgb[i];
+      refine_letters (pixels, width, height, exact, mask);
+      drop_neighbors (mask, width, height);
+      found = crop_letters (mask, width, height, &rect);
+
+      if (found)
+        font = gimp_font_matcher_find (editable->matcher, line->text, mask, width,
+                                       &rect, used, &score);
+    }
+
+  g_free (pixels);
+
+  if (! found || ! font)
     {
       g_free (mask);
       return NULL;
     }
 
-  /*  a quarter more on each side, to see what goes on behind it  */
-  {
-    gint more = band + 16 + MAX (x2 - x1, y2 - y1) / 4;
+  score = fit_text (editable->matcher, font, line->text, mask, width, height,
+                    &rect, &size, &space, &real);
 
-    area.x      = x1 - more;
-    area.y      = y1 - more;
-    area.width  = x2 - x1 + 1 + 2 * more;
-    area.height = y2 - y1 + 1 + 2 * more;
-    gegl_rectangle_intersect (&area, &area, &extent);
+  g_debug ("'%s' (%.1f degrees): %s, size %.1f, space %.2f, %.2f", line->text,
+           line->angle, gimp_object_get_name (font), size, space, score);
+
+  /*  it would look different, so it stays as it is  */
+  if (score < MIN_ALIKE)
+    {
+      g_free (mask);
+      return NULL;
+    }
+
+  *alike = score;
+
+  /*  How wide it is in the picture counts, not how wide it would be if the letters
+   *  were not at whole pixels. Unless there is some dirt beside them
+   */
+  if (abs (rect.width - real.width) <= MAX (3, real.width / 100))
+    {
+      real.x     = rect.x;
+      real.width = rect.width;
+    }
+
+  text = g_new0 (Text, 1);
+  text->text   = g_strdup (line->text);
+  text->font   = g_object_ref (font);
+  text->size   = size;
+  text->space  = space;
+  text->angle  = turned ? line->angle : 0.0;
+  text->width  = real.width;
+  text->height = real.height;
+  text->x      = left + (real.x + real.width / 2.0) * c - (real.y + real.height / 2.0) * s;
+  text->y      = top  + (real.x + real.width / 2.0) * s + (real.y + real.height / 2.0) * c;
+  memcpy (text->rgb, rgb, sizeof (rgb));
+  text->rgb[3] = 1.0f;
+
+  /*  The old letters, with their soft edges and what JPEG has done around them.
+   *  There is some space around the hole, to see what goes on there.
+   */
+  reach = MAX (3, (gint) RINT (rect.height * 0.06));
+
+  {
+    gdouble half_x = (fabs (width * c) + fabs (height * s)) / 2.0 + reach + 24;
+    gdouble half_y = (fabs (width * s) + fabs (height * c)) / 2.0 + reach + 24;
+
+    area.x      = floor (line->x - half_x);
+    area.y      = floor (line->y - half_y);
+    area.width  = ceil (2.0 * half_x) + 1;
+    area.height = ceil (2.0 * half_y) + 1;
   }
 
-  n      = (gsize) area.width * area.height;
-  inside = g_new (guchar, n);
+  gegl_rectangle_intersect (&area, &area,
+                            GEGL_RECTANGLE (0, 0, picture->width, picture->height));
+  hole = g_new0 (guchar, (gsize) area.width * area.height);
 
   for (y = 0; y < area.height; y++)
     for (x = 0; x < area.width; x++)
-      inside[(gsize) y * area.width + x] =
-        mask[(gsize) (area.y + y) * picture->width + area.x + x] > 0.5f;
+      {
+        gdouble px = area.x + x + 0.5 - left;
+        gdouble py = area.y + y + 0.5 - top;
+        gint    u  = floor (  px * c + py * s);
+        gint    v  = floor (- px * s + py * c);
+
+        if (u >= 0 && v >= 0 && u < width && v < height &&
+            mask[(gsize) v * width + u] > 0.25f)
+          hole[(gsize) y * area.width + x] = 1;
+      }
+
+  grow (hole, area.width, area.height, reach);
+
+  text->area = area;
+  text->hole = hole;
+
   g_free (mask);
 
-  close_holes (inside, area.width, area.height);
+  return text;
+}
 
-  hole = g_memdup2 (inside, n);
-  grow (hole, area.width, area.height, band);
+/*  @used are the fonts of the lines before, a poster has only a few  */
+static Text *
+look_at_text (GimpEditable        *editable,
+              const GimpTextLine  *line,
+              GList              **used)
+{
+  gdouble  alike;
+  Text    *text = look_along (editable, line, *used, &alike);
 
-  /*  what surely belongs to it: smaller by the same  */
-  core = g_new (guchar, n);
+  /*  letters that jump up and down, or one long tail, only seem to be turned  */
+  if (alike < 0.8 && fabs (line->angle) > 0.4 && fabs (line->angle) < 9.0)
+    {
+      GimpTextLine  straight = *line;
+      gdouble       straight_alike;
+      Text         *other;
+
+      straight.angle   = 0.0;
+      straight.height += line->width * fabs (sin (gimp_deg_to_rad (line->angle)));
+
+      other = look_along (editable, &straight, *used, &straight_alike);
+
+      if (other && straight_alike > alike)
+        {
+          Text *worse = text;
+
+          text  = other;
+          other = worse;
+        }
+
+      if (other)
+        text_free (other);
+    }
+
+  if (text && ! g_list_find (*used, text->font))
+    *used = g_list_append (*used, text->font);
+
+  return text;
+}
+
+
+/*  elements  */
+
+static void
+element_free (Element *element)
+{
+  g_free (element->inside);
+  g_free (element->hole);
+  g_free (element->old);
+  g_free (element->name);
+  g_clear_object (&element->pixels);
+  g_free (element);
+}
+
+static void
+guess_free (Guess *guess)
+{
+  g_free (guess->mask);
+  g_free (guess);
+}
+
+static gint
+compare_guesses (gconstpointer a,
+                 gconstpointer b)
+{
+  return (*(const Guess **) a)->area - (*(const Guess **) b)->area;
+}
+
+static gint
+compare_elements (gconstpointer a,
+                  gconstpointer b)
+{
+  return (*(const Element **) b)->size - (*(const Element **) a)->size;
+}
+
+static gint
+count_both (const gfloat *a,
+            const gfloat *b)
+{
+  gint both = 0;
+  gint i;
+
+  for (i = 0; i < MASK_PIXELS; i++)
+    both += a[i] > 0.0f && b[i] > 0.0f;
+
+  return both;
+}
+
+/*  Asks the network what is at a place, and takes the answer which looks most like
+ *  a whole thing. See rate_answer() in gimpobjectfinder.cc. NULL if there is
+ *  nothing clear. @where: only things that are mostly in there, or NULL
+ */
+static Guess *
+ask (GeglBuffer    *reduced,
+     const gdouble *point,
+     const guchar  *where)
+{
+  static const gfloat bias[GIMP_OBJECT_FINDER_ANSWERS] = { -1.2f, 0.3f, 1.2f };
+  gfloat  scores[GIMP_OBJECT_FINDER_ANSWERS];
+  gfloat *masks = g_new (gfloat, GIMP_OBJECT_FINDER_ANSWERS * MASK_PIXELS);
+  Guess  *guess = NULL;
+  gint    m, i;
+
+  if (! gimp_object_finder_ask (reduced, GEGL_RECTANGLE (0, 0, 1000, 1000),
+                                point, 1, 0, scores, masks))
+    {
+      g_free (masks);
+      return NULL;
+    }
+
+  for (m = 0; m < GIMP_OBJECT_FINDER_ANSWERS; m++)
+    {
+      const gfloat *mask  = masks + m * MASK_PIXELS;
+      gint          area  = 0;
+      gint          inner = 0;
+      gint          outer = 0;
+      gint          in    = 0;
+      gint          edge  = 0;
+      gfloat        stable;
+      gfloat        rating;
+
+      for (i = 0; i < MASK_PIXELS; i++)
+        {
+          gint x = i % MASK_SIZE;
+          gint y = i / MASK_SIZE;
+
+          inner += mask[i] >  1.0f;
+          outer += mask[i] > -1.0f;
+
+          if (mask[i] > 0.0f)
+            {
+              area++;
+              in   += where && where[i];
+              edge += (x == 0 || y == 0 || x == MASK_SIZE - 1 || y == MASK_SIZE - 1);
+            }
+        }
+
+      stable = (gfloat) inner / MAX (outer, 1);
+
+      if (scores[m] < MIN_SCORE || stable < MIN_STABLE  ||
+          area < MASK_PIXELS * 0.0025                   ||
+          area > MASK_PIXELS * 0.55                     ||
+          (where && in < 0.85 * area)                   ||
+          edge > 0.25 * 4 * MASK_SIZE)
+        continue;
+
+      rating = (1.9f * scores[m] + 4.4f * stable +
+                0.22f * logf ((gfloat) area / MASK_PIXELS) + bias[m]);
+
+      if (! guess || rating > guess->rating)
+        {
+          if (! guess)
+            guess = g_new0 (Guess, 1);
+
+          g_free (guess->mask);
+          guess->mask      = g_memdup2 (mask, MASK_PIXELS * sizeof (gfloat));
+          guess->area      = area;
+          guess->rating    = rating;
+          guess->votes     = 1;
+          guess->n_points  = 1;
+          guess->points[0] = point[0] / 1000.0;
+          guess->points[1] = point[1] / 1000.0;
+        }
+    }
+
+  g_free (masks);
+
+  return guess;
+}
+
+/*  Everyone in the picture, with all they wear  */
+static void
+find_people (GimpEditable *editable,
+             GeglBuffer   *reduced,
+             GPtrArray    *guesses)
+{
+  /*  the face, the chest and the shoulders, if they are in the picture. In
+   *  distances of the eyes: to the right, and down.
+   */
+  static const gdouble body[MAX_POINTS][2] = { { 0.0, 0.8 }, { 0.0, 5.5 },
+                                               { -2.8, 5.0 }, { 2.8, 5.0 },
+                                               { 0.0, 2.9 } };
+  gint    width  = gegl_buffer_get_width  (reduced);
+  gint    height = gegl_buffer_get_height (reduced);
+  GArray *faces;
+  gint    i, j;
+
+  if (! gimp_face_finder_is_available ())
+    return;
+
+  faces = gimp_face_finder_find (reduced);
+
+  for (i = 0; i < faces->len && ! canceled (editable); i++)
+    {
+      Guess         *guess = g_new0 (Guess, 1);
+      gdouble        points[2 * MAX_POINTS];
+      GimpFaceFrame  frame;
+      GeglBuffer    *found;
+      gboolean       closer = FALSE;
+
+      gimp_face_get_frame (&g_array_index (faces, GimpFace, i), &frame);
+
+      for (j = 0; j < MAX_POINTS; j++)
+        {
+          gdouble x = frame.x + body[j][0] * frame.right[0] + body[j][1] * frame.down[0];
+          gdouble y = frame.y + body[j][0] * frame.right[1] + body[j][1] * frame.down[1];
+
+          if (x >= 0 && x < width && y >= 0 && y < height * 0.95)
+            {
+              points[2 * guess->n_points]            = x;
+              points[2 * guess->n_points + 1]        = y;
+              guess->points[2 * guess->n_points]     = x / width;
+              guess->points[2 * guess->n_points + 1] = y / height;
+              guess->n_points++;
+            }
+        }
+
+      found = guess->n_points ?
+              gimp_object_finder_find_cancelable (reduced, reduced, NULL, points,
+                                                  guess->n_points,
+                                                  GIMP_OBJECT_LARGEST, FALSE,
+                                                  &closer, editable->async) : NULL;
+
+      if (! found)
+        {
+          guess_free (guess);
+          continue;
+        }
+
+      guess->mask   = g_new (gfloat, MASK_PIXELS);
+      guess->person = TRUE;
+
+      for (j = 0; j < MASK_PIXELS; j++)
+        {
+          gfloat value;
+
+          gegl_buffer_sample (found,
+                              (j % MASK_SIZE + 0.5) * width  / MASK_SIZE,
+                              (j / MASK_SIZE + 0.5) * height / MASK_SIZE,
+                              NULL, &value, babl_format ("Y float"),
+                              GEGL_SAMPLER_NEAREST, GEGL_ABYSS_CLAMP);
+          guess->mask[j] = value - 0.5f;
+          guess->area   += value > 0.5f;
+        }
+
+      g_object_unref (found);
+
+      if (guess->area < MASK_PIXELS * 0.004 || guess->area > MASK_PIXELS * 0.8)
+        guess_free (guess);
+      else
+        g_ptr_array_add (guesses, guess);
+    }
+
+  g_array_unref (faces);
+}
+
+/*  Is it a card, or a drawing or a photo of something? A card is mostly one color.
+ *  @small are the colors of the picture, as large as the mask.
+ */
+static gboolean
+is_card (const gfloat *small,
+         const Guess  *guess)
+{
+  gint bins[8 * 8 * 8] = { 0, };
+  gint most = 0;
+  gint n    = 0;
+  gint i, c;
+
+  for (i = 0; i < MASK_PIXELS; i++)
+    if (guess->mask[i] > 0.0f)
+      {
+        gint bin = 0;
+
+        for (c = 0; c < 3; c++)
+          bin = bin * 8 + CLAMP ((gint) (small[3 * i + c] * 8.0f), 0, 7);
+
+        most = MAX (most, ++bins[bin]);
+      }
+
+  if (most < 0.3 * guess->area)
+    return FALSE;
+
+  /*  its color may be near the edge of a bin  */
+  for (i = 0; bins[i] != most; i++);
+
+  {
+    gdouble sum[3] = { 0.0, };
+    gint    k;
+
+    for (k = 0; k < MASK_PIXELS; k++)
+      if (guess->mask[k] > 0.0f &&
+          ((CLAMP ((gint) (small[3 * k]     * 8.0f), 0, 7) * 8 +
+            CLAMP ((gint) (small[3 * k + 1] * 8.0f), 0, 7)) * 8 +
+           CLAMP ((gint) (small[3 * k + 2] * 8.0f), 0, 7)) == i)
+        for (c = 0; c < 3; c++)
+          sum[c] += small[3 * k + c] / most;
+
+    for (k = 0; k < MASK_PIXELS; k++)
+      n += (guess->mask[k] > 0.0f                 &&
+            fabs (small[3 * k]     - sum[0]) < 0.06 &&
+            fabs (small[3 * k + 1] - sum[1]) < 0.06 &&
+            fabs (small[3 * k + 2] - sum[2]) < 0.06);
+  }
+
+  return n > 0.6 * guess->area;
+}
+
+/*  what the network sees, R'G'B'  */
+static gfloat *
+get_small (GeglBuffer *reduced)
+{
+  gfloat *small  = g_new (gfloat, MASK_PIXELS * 3);
+  gint    width  = gegl_buffer_get_width  (reduced);
+  gint    height = gegl_buffer_get_height (reduced);
+  gint    i;
+
+  for (i = 0; i < MASK_PIXELS; i++)
+    gegl_buffer_sample (reduced,
+                        (i % MASK_SIZE + 0.5) * width  / MASK_SIZE,
+                        (i / MASK_SIZE + 0.5) * height / MASK_SIZE,
+                        NULL, small + 3 * i, babl_format ("R'G'B' float"),
+                        GEGL_SAMPLER_NEAREST, GEGL_ABYSS_CLAMP);
+
+  return small;
+}
+
+/*  Asks what is at many places. Several places say the same about a thing, a part of
+ *  it is only found once. From small to large. @where: only in there, or NULL.
+ */
+static GPtrArray *
+find_things (GimpEditable *editable,
+             GeglBuffer   *reduced,
+             const guchar *where,
+             gdouble       from,
+             gdouble       to)
+{
+  GPtrArray *guesses = g_ptr_array_new_with_free_func ((GDestroyNotify) guess_free);
+  gint       width   = gegl_buffer_get_width  (reduced);
+  gint       height  = gegl_buffer_get_height (reduced);
+  gint       columns = MAX (3, GRID * width  / MAX (width, height));
+  gint       rows    = MAX (3, GRID * height / MAX (width, height));
+  gfloat    *small   = get_small (reduced);
+  gint       i, j, k;
+
+  if (! where)
+    find_people (editable, reduced, guesses);
+
+  /*  first every second place, then what is in between and still unclear  */
+  for (k = 0; k < 2 * columns * rows && ! canceled (editable); k++)
+    {
+      gint     place    = k % (columns * rows);
+      gint     column   = place % columns;
+      gint     row      = place / columns;
+      gdouble  point[2] = { (column + 0.5) * 1000.0 / columns,
+                            (row    + 0.5) * 1000.0 / rows };
+      gint     index    = ((gint) (point[1] * MASK_SIZE / 1000.0) * MASK_SIZE +
+                           (gint) (point[0] * MASK_SIZE / 1000.0));
+      gboolean known    = FALSE;
+      Guess   *guess;
+
+      if ((column + row) % 2 != k / (columns * rows) || (where && ! where[index]))
+        continue;
+
+      for (j = 0; j < guesses->len && ! known; j++)
+        {
+          const Guess *other = g_ptr_array_index (guesses, j);
+
+          known = (other->mask[index] > 0.0f &&
+                   (other->person || (other->votes > 1 && ! is_card (small, other))));
+        }
+
+      set_percent (editable, from + (to - from) * k / (2 * columns * rows));
+
+      if (known || ! (guess = ask (reduced, point, where)))
+        continue;
+
+      for (j = 0; j < guesses->len; j++)
+        {
+          Guess *other = g_ptr_array_index (guesses, j);
+          gint   both  = count_both (guess->mask, other->mask);
+
+          if (both > 0.75 * (guess->area + other->area - both))
+            {
+              if (other->n_points < MAX_POINTS && ! other->person)
+                {
+                  other->points[2 * other->n_points]     = guess->points[0];
+                  other->points[2 * other->n_points + 1] = guess->points[1];
+                  other->n_points++;
+                }
+              other->votes++;
+              break;
+            }
+        }
+
+      if (j < guesses->len)
+        guess_free (guess);
+      else
+        g_ptr_array_add (guesses, guess);
+    }
+
+  g_ptr_array_sort (guesses, compare_guesses);
+
+  /*  A part of a thing stays with it, but what lies on a card does not. What covers
+   *  a part of another thing is not clear enough.
+   */
+  for (i = 0; i < (gint) guesses->len; i++)
+    {
+      Guess    *guess = g_ptr_array_index (guesses, i);
+      gboolean  drop  = (guess->votes < 2 && ! guess->person &&
+                         guess->area > MASK_PIXELS * 0.03);
+
+      for (j = 0; j < guesses->len && ! drop; j++)
+        {
+          Guess *other = g_ptr_array_index (guesses, j);
+          gint   both;
+
+          if (other == guess || guess->person)
+            continue;
+
+          both = count_both (guess->mask, other->mask);
+
+          /*  nobody wants to move the face or the coat of a person  */
+          if (other->person)
+            drop = both > 0.3 * guess->area;
+          else if (j > i && both > 0.85 * guess->area)
+            drop = (guess->area > 0.85 * other->area || ! is_card (small, other));
+          else if (both > 0.15 * MIN (guess->area, other->area) &&
+                   both <= 0.85 * MIN (guess->area, other->area))
+            drop = (guess->votes < other->votes ||
+                    (guess->votes == other->votes && j > i));
+        }
+
+      if (drop)
+        g_ptr_array_remove_index (guesses, i--);
+    }
+
+  g_free (small);
+
+  return guesses;
+}
+
+/*  Without the small holes in it, a large one shows what is behind it  */
+static void
+close_small_holes (guchar *mask,
+                   gint    width,
+                   gint    height)
+{
+  gsize   n     = (gsize) width * height;
+  guchar *state = g_memdup2 (mask, n);
+  gint   *todo  = g_new (gint, n);
+  gint    area  = 0;
+  gsize   i;
+
   for (i = 0; i < n; i++)
-    core[i] = ! inside[i];
+    area += mask[i] != 0;
+
+  for (gsize start = 0; start < n; start++)
+    {
+      gint     first = 0;
+      gint     last  = 0;
+      gboolean edge  = FALSE;
+
+      if (state[start])
+        continue;
+
+      todo[last++]  = start;
+      state[start]  = 2;
+
+      while (first < last)
+        {
+          gint k = todo[first++];
+          gint x = k % width;
+          gint y = k / width;
+
+          if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
+            edge = TRUE;
+
+#define VISIT(j) if (state[j] == 0) { state[j] = 2; todo[last++] = (j); }
+          if (x > 0)          VISIT (k - 1)
+          if (x < width - 1)  VISIT (k + 1)
+          if (y > 0)          VISIT (k - width)
+          if (y < height - 1) VISIT (k + width)
+#undef VISIT
+        }
+
+      if (! edge && last < area * 0.1)
+        while (last > 0)
+          mask[todo[--last]] = 1;
+    }
+
+  g_free (todo);
+  g_free (state);
+}
+
+/*  Everything that is not paper, each piece alone. Soft edges and shadows belong to
+ *  what they touch.
+ */
+static GPtrArray *
+find_pieces (GimpEditable    *editable,
+             const GimpPaper *paper)
+{
+  Picture   *picture = &editable->picture;
+  gint       width   = picture->width;
+  gint       height  = picture->height;
+  gsize      n       = (gsize) width * height;
+  GPtrArray *pieces  = g_ptr_array_new_with_free_func ((GDestroyNotify) element_free);
+  guchar    *state   = g_new (guchar, n);
+  guchar    *near;
+  gint      *todo    = g_new (gint, n);
+  gint       join    = MAX (1, MAX (width, height) / 700);
+  gint       tiny    = MAX (12, (gint) (n / 60000));
+  Element   *rest    = NULL;
+  gint       x, y;
+  gsize      i;
+
+  for (y = 0; y < height; y++)
+    for (x = 0; x < width; x++)
+      state[(gsize) y * width + x] =
+        gimp_paper_differs (paper, x, y, at (picture, x, y));
+
+  /*  a small gap does not separate anything  */
+  near = g_new (guchar, n);
+  for (i = 0; i < n; i++)
+    near[i] = state[i] == 2;
+  grow (near, width, height, join);
+
+  for (gsize start = 0; start < n; start++)
+    {
+      Element *element;
+      gint     first = 0;
+      gint     last  = 0;
+      gint     sure  = 0;
+      gint     edge  = 0;
+      gint     x1 = width, y1 = height, x2 = -1, y2 = -1;
+      gint     k;
+
+      if (state[start] != 2)
+        continue;
+
+      todo[last++]  = start;
+      state[start] |= 4;
+
+      while (first < last)
+        {
+          k = todo[first++];
+          x = k % width;
+          y = k / width;
+
+          sure += (state[k] & 3) == 2;
+          edge += (x == 0 || y == 0 || x == width - 1 || y == height - 1);
+          x1 = MIN (x1, x);
+          x2 = MAX (x2, x);
+          y1 = MIN (y1, y);
+          y2 = MAX (y2, y);
+
+#define VISIT(j) if (! (state[j] & 4) && ((state[j] & 3) || near[j])) \
+                   { state[j] |= 4; todo[last++] = (j); }
+          if (x > 0)          VISIT (k - 1)
+          if (x < width - 1)  VISIT (k + 1)
+          if (y > 0)          VISIT (k - width)
+          if (y < height - 1) VISIT (k + width)
+#undef VISIT
+        }
+
+      /*  dust  */
+      if (sure < tiny)
+        continue;
+
+      element = g_new0 (Element, 1);
+
+      /*  that is what everything else stands on  */
+      element->scenery = (sure > 0.3 * n && edge > 0.25 * 2 * (width + height));
+
+      element->area.x      = MAX (0, x1 - 2);
+      element->area.y      = MAX (0, y1 - 2);
+      element->area.width  = MIN (width,  x2 + 3) - element->area.x;
+      element->area.height = MIN (height, y2 + 3) - element->area.y;
+      element->band        = 2;
+      element->size        = sure;
+      element->inside      = g_new0 (guchar, (gsize) element->area.width * element->area.height);
+      element->hole        = g_new0 (guchar, (gsize) element->area.width * element->area.height);
+
+      while (last > 0)
+        {
+          gsize to;
+
+          k  = todo[--last];
+          to = ((gsize) (k / width - element->area.y) * element->area.width +
+                k % width - element->area.x);
+
+          element->hole[to]   = 1;
+          element->inside[to] = (state[k] & 3) == 2;
+        }
+
+      g_ptr_array_add (pieces, element);
+    }
+
+  g_free (state);
+  g_free (near);
+  g_free (todo);
+
+  g_ptr_array_sort (pieces, compare_elements);
+
+  /*  nobody wants a hundred layers of confetti, so the smallest stay together  */
+  if (pieces->len > MAX_ELEMENTS)
+    {
+      GeglRectangle all = { 0, 0, 0, 0 };
+      gint          j;
+
+      for (j = MAX_ELEMENTS - 1; j < pieces->len; j++)
+        gegl_rectangle_bounding_box (&all, &all,
+                                     &((Element *) g_ptr_array_index (pieces, j))->area);
+
+      rest = g_new0 (Element, 1);
+      rest->area   = all;
+      rest->band   = 2;
+      rest->inside = g_new0 (guchar, (gsize) all.width * all.height);
+      rest->hole   = g_new0 (guchar, (gsize) all.width * all.height);
+
+      for (j = MAX_ELEMENTS - 1; j < pieces->len; j++)
+        {
+          Element *piece = g_ptr_array_index (pieces, j);
+
+          rest->size += piece->size;
+
+          for (y = 0; y < piece->area.height; y++)
+            for (x = 0; x < piece->area.width; x++)
+              {
+                gsize from = (gsize) y * piece->area.width + x;
+                gsize to   = ((gsize) (piece->area.y - all.y + y) * all.width +
+                              piece->area.x - all.x + x);
+
+                rest->hole[to]   |= piece->hole[from];
+                rest->inside[to] |= piece->inside[from];
+              }
+        }
+
+      g_ptr_array_set_size (pieces, MAX_ELEMENTS - 1);
+      g_ptr_array_add (pieces, rest);
+    }
+
+  for (i = 0; i < pieces->len; i++)
+    {
+      Element *piece = g_ptr_array_index (pieces, i);
+      gsize    all   = (gsize) piece->area.width * piece->area.height;
+      gsize    j;
+
+      if (piece != rest)
+        close_small_holes (piece->inside, piece->area.width, piece->area.height);
+
+      for (j = 0; j < all; j++)
+        piece->hole[j] |= piece->inside[j];
+    }
+
+  return pieces;
+}
+
+/*  Where exactly it is in the picture  */
+static Element *
+outline_thing (GimpEditable *editable,
+               GeglBuffer   *colors,
+               GeglBuffer   *reduced,
+               const Guess  *guess,
+               gint         *n_close)
+{
+  gint           width  = editable->picture.width;
+  gint           height = editable->picture.height;
+  gint           bounds[4] = { MASK_SIZE, MASK_SIZE, -1, -1 };
+  gdouble        points[2 * MAX_POINTS];
+  GeglRectangle  box;
+  GeglRectangle  area;
+  GeglBuffer    *found;
+  Element       *element;
+  gfloat        *mask;
+  gboolean       closer;
+  gdouble        both = 0.0;
+  gdouble        any  = 0.0;
+  gsize          n;
+  gint           x, y, i;
+
+  for (i = 0; i < MASK_PIXELS; i++)
+    if (guess->mask[i] > 0.0f)
+      {
+        bounds[0] = MIN (bounds[0], i % MASK_SIZE);
+        bounds[1] = MIN (bounds[1], i / MASK_SIZE);
+        bounds[2] = MAX (bounds[2], i % MASK_SIZE);
+        bounds[3] = MAX (bounds[3], i / MASK_SIZE);
+      }
+
+  box.x      = bounds[0] * width  / MASK_SIZE;
+  box.y      = bounds[1] * height / MASK_SIZE;
+  box.width  = (bounds[2] + 1) * width  / MASK_SIZE - box.x;
+  box.height = (bounds[3] + 1) * height / MASK_SIZE - box.y;
+
+  for (i = 0; i < guess->n_points; i++)
+    {
+      points[2 * i]     = guess->points[2 * i]     * width;
+      points[2 * i + 1] = guess->points[2 * i + 1] * height;
+    }
+
+  /*  something small is hardly seen from far away  */
+  closer = (*n_close < MAX_CLOSE &&
+            MAX (box.width, box.height) < 0.3 * MAX (width, height));
+  *n_close += closer;
+
+  found = gimp_object_finder_find_cancelable (colors, reduced, &box, points,
+                                              guess->n_points,
+                                              GIMP_OBJECT_WHOLE, TRUE,
+                                              &closer, editable->async);
+
+  /*  is it still the same thing?  */
+  for (i = 0; found && i < MASK_PIXELS; i += 3)
+    {
+      gfloat value;
+
+      gegl_buffer_sample (found,
+                          (i % MASK_SIZE + 0.5) * width  / MASK_SIZE,
+                          (i / MASK_SIZE + 0.5) * height / MASK_SIZE,
+                          NULL, &value, babl_format ("Y float"),
+                          GEGL_SAMPLER_NEAREST, GEGL_ABYSS_CLAMP);
+      both += value > 0.5f && guess->mask[i] > 0.0f;
+      any  += value > 0.5f || guess->mask[i] > 0.0f;
+    }
+
+  if (! found || both < 0.7 * any)
+    {
+      g_clear_object (&found);
+      found = gimp_object_finder_render (colors, guess->mask);
+    }
+
+  if (! found)
+    return NULL;
+
+  element       = g_new0 (Element, 1);
+  element->band = CLAMP (MAX (width, height) / 320, 3, 12);
+
+  /*  a quarter more on each side, to see what goes on behind it  */
+  i = element->band + 16 + MAX (box.width, box.height) / 4;
+  area.x      = box.x - i;
+  area.y      = box.y - i;
+  area.width  = box.width  + 2 * i;
+  area.height = box.height + 2 * i;
+  gegl_rectangle_intersect (&element->area, &area,
+                            GEGL_RECTANGLE (0, 0, width, height));
+  area = element->area;
+
+  n    = (gsize) area.width * area.height;
+  mask = g_new (gfloat, n);
+  gegl_buffer_get (found, &area, 1.0, babl_format ("Y float"), mask,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+  g_object_unref (found);
+
+  element->inside = g_new (guchar, n);
+  for (y = 0; y < area.height; y++)
+    for (x = 0; x < area.width; x++)
+      element->inside[(gsize) y * area.width + x] =
+        mask[(gsize) y * area.width + x] > 0.5f;
+  g_free (mask);
+
+  close_holes (element->inside, area.width, area.height);
+
+  for (n = 0; n < (gsize) area.width * area.height; n++)
+    element->size += element->inside[n];
+
+  element->hole = g_memdup2 (element->inside, (gsize) area.width * area.height);
+  grow (element->hole, area.width, area.height, element->band);
+
+  if (element->size < 64)
+    g_clear_pointer (&element, element_free);
+
+  return element;
+}
+
+/*  Cuts the element out, when it is known what is behind it. The outline is not
+ *  exact to the pixel, but each pixel of the edge tells how much of it belongs to
+ *  the element. A shadow becomes one that can be put on something else.
+ */
+static void
+cut_element (Picture *picture,
+             Element *element)
+{
+  GeglRectangle  area = element->area;
+  gsize          n    = (gsize) area.width * area.height;
+  gint           band = element->band;
+  guchar        *core = g_new (guchar, n);
+  guchar        *known;
+  guchar        *next;
+  gfloat        *near;
+  gfloat        *cut;
+  gint           x, y, c, pass;
+  gsize          i;
+
+  /*  what surely belongs to it: smaller by the width of the edge  */
+  for (i = 0; i < n; i++)
+    core[i] = ! element->inside[i];
   grow (core, area.width, area.height, band);
   for (i = 0; i < n; i++)
     core[i] = ! core[i];
 
-  old = g_new (gfloat, n * 4);
-  for (y = 0; y < area.height; y++)
-    memcpy (old + (gsize) 4 * y * area.width, at (picture, area.x, area.y + y),
-            4 * area.width * sizeof (gfloat));
+  /*  something thin has nothing but edges  */
+  if (! memchr (core, 1, n))
+    memcpy (core, element->inside, n);
 
-  smooth = fill_hole (picture, hole, &area);
+  /*  its colors, carried over the edge from the inside  */
+  near  = g_memdup2 (element->old, n * 4 * sizeof (gfloat));
+  known = g_memdup2 (core, n);
+  next  = g_new (guchar, n);
 
-  /*  Between other things only what touches the edge can belong to it, the rest
-   *  is as it was.
-   */
-  if (! smooth)
+  for (pass = 0; pass < 2 * band + 1; pass++)
     {
-      guchar *edge = g_memdup2 (inside, n);
-
-      grow (edge, area.width, area.height, 2);
+      memcpy (next, known, n);
 
       for (y = 0; y < area.height; y++)
         for (x = 0; x < area.width; x++)
           {
-            i = (gsize) y * area.width + x;
+            gfloat sum[3] = { 0.0f, };
+            gint   count  = 0;
+            gint   dx, dy;
 
-            if (hole[i] && ! edge[i])
+            i = (gsize) y * area.width + x;
+            if (known[i] || ! element->hole[i])
+              continue;
+
+            for (dy = -1; dy <= 1; dy++)
+              for (dx = -1; dx <= 1; dx++)
+                if (x + dx >= 0 && y + dy >= 0 &&
+                    x + dx < area.width && y + dy < area.height &&
+                    known[i + (gssize) dy * area.width + dx])
+                  {
+                    const gfloat *p = near + 4 * (i + (gssize) dy * area.width + dx);
+
+                    for (c = 0; c < 3; c++)
+                      sum[c] += p[c];
+                    count++;
+                  }
+
+            if (count)
               {
-                memcpy (at (picture, area.x + x, area.y + y), old + 4 * i,
-                        4 * sizeof (gfloat));
-                hole[i] = 0;
+                for (c = 0; c < 3; c++)
+                  near[4 * i + c] = sum[c] / count;
+                next[i] = 1;
               }
           }
 
-      g_free (edge);
+      memcpy (known, next, n);
     }
-
-  /*  its colors, carried over the edge from the inside  */
-  near = g_memdup2 (old, n * 4 * sizeof (gfloat));
-  {
-    guchar *known = g_memdup2 (core, n);
-    guchar *next  = g_new (guchar, n);
-
-    for (pass = 0; pass < 2 * band + 1; pass++)
-      {
-        memcpy (next, known, n);
-
-        for (y = 0; y < area.height; y++)
-          for (x = 0; x < area.width; x++)
-            {
-              gfloat sum[3] = { 0.0f, };
-              gint   count  = 0;
-              gint   dx, dy;
-
-              i = (gsize) y * area.width + x;
-              if (known[i] || ! hole[i])
-                continue;
-
-              for (dy = -1; dy <= 1; dy++)
-                for (dx = -1; dx <= 1; dx++)
-                  if (x + dx >= 0 && y + dy >= 0 &&
-                      x + dx < area.width && y + dy < area.height &&
-                      known[i + (gssize) dy * area.width + dx])
-                    {
-                      const gfloat *p = near + 4 * (i + (gssize) dy * area.width + dx);
-
-                      for (c = 0; c < 3; c++)
-                        sum[c] += p[c];
-                      count++;
-                    }
-
-              if (count)
-                {
-                  for (c = 0; c < 3; c++)
-                    near[4 * i + c] = sum[c] / count;
-                  next[i] = 1;
-                }
-            }
-
-        memcpy (known, next, n);
-      }
-
-    g_free (known);
-    g_free (next);
-  }
 
   cut = g_new0 (gfloat, n * 4);
 
@@ -1918,15 +2322,15 @@ cut_element (GimpImage     *image,
         const gfloat *behind = at (picture, area.x + x, area.y + y);
         const gfloat *front;
         const gfloat *now;
-        gfloat        alpha;
+        gfloat        alpha   = 0.0f;
         gfloat        between = 0.0f;
         gfloat        far     = 0.0f;
 
         i     = (gsize) y * area.width + x;
         front = near + 4 * i;
-        now   = old  + 4 * i;
+        now   = element->old + 4 * i;
 
-        if (! hole[i])
+        if (! element->hole[i])
           continue;
 
         if (core[i])
@@ -1935,17 +2339,20 @@ cut_element (GimpImage     *image,
             continue;
           }
 
-        for (c = 0; c < 3; c++)
+        if (known[i])
           {
-            between += (now[c]   - behind[c]) * (front[c] - behind[c]);
-            far     += (front[c] - behind[c]) * (front[c] - behind[c]);
-          }
+            for (c = 0; c < 3; c++)
+              {
+                between += (now[c]   - behind[c]) * (front[c] - behind[c]);
+                far     += (front[c] - behind[c]) * (front[c] - behind[c]);
+              }
 
-        /*  it has nearly the same color as what is behind it  */
-        if (far < 0.006f)
-          alpha = inside[i];
-        else
-          alpha = CLAMP (between / far, 0.0f, 1.0f);
+            /*  it has nearly the same color as what is behind it  */
+            if (far < 0.006f)
+              alpha = element->inside[i];
+            else
+              alpha = CLAMP (between / far, 0.0f, 1.0f);
+          }
 
         /*  no color could be strong enough with less than this  */
         for (c = 0; c < 3; c++)
@@ -1967,23 +2374,987 @@ cut_element (GimpImage     *image,
         cut[4 * i + 3] = alpha * now[3];
       }
 
-  layer = gimp_layer_new (image, area.width, area.height,
-                          gimp_image_get_layer_format (image, TRUE),
-                          name, GIMP_OPACITY_OPAQUE,
-                          gimp_image_get_default_new_layer_mode (image));
-  /*  the soft edges are mixed like this in most pictures, and here above  */
-  gimp_layer_set_composite_space (layer, GIMP_LAYER_COLOR_SPACE_RGB_NON_LINEAR, FALSE);
-  gimp_item_set_offset (GIMP_ITEM (layer), area.x, area.y);
-  gegl_buffer_set (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
-                   GEGL_RECTANGLE (0, 0, area.width, area.height), 0,
-                   babl_format ("R'G'B'A float"), cut, GEGL_AUTO_ROWSTRIDE);
+  element->pixels = gegl_buffer_new (GEGL_RECTANGLE (0, 0, area.width, area.height),
+                                     babl_format ("R'G'B'A float"));
+  gegl_buffer_set (element->pixels, NULL, 0, babl_format ("R'G'B'A float"), cut,
+                   GEGL_AUTO_ROWSTRIDE);
 
   g_free (cut);
   g_free (near);
-  g_free (old);
+  g_free (known);
+  g_free (next);
   g_free (core);
-  g_free (hole);
-  g_free (inside);
+
+  g_clear_pointer (&element->old,    g_free);
+  g_clear_pointer (&element->inside, g_free);
+}
+
+static void
+keep_old (const Picture *picture,
+          Element       *element)
+{
+  gint y;
+
+  element->old = g_new (gfloat, (gsize) element->area.width * element->area.height * 4);
+
+  for (y = 0; y < element->area.height; y++)
+    memcpy (element->old + (gsize) 4 * y * element->area.width,
+            at (picture, element->area.x, element->area.y + y),
+            4 * element->area.width * sizeof (gfloat));
+}
+
+/*  where nearly nothing but paper is left, there is only paper  */
+static void
+snap_to_paper (Picture         *picture,
+               const GimpPaper *paper,
+               const guchar    *holes)
+{
+  gint x, y;
+
+  for (y = 0; y < picture->height; y++)
+    for (x = 0; x < picture->width; x++)
+      if (holes[(gsize) y * picture->width + x])
+        {
+          gfloat *p = at (picture, x, y);
+          gfloat  color[3];
+
+          gimp_paper_get (paper, x, y, color);
+
+          if (fabsf (p[0] - color[0]) < 0.12f && fabsf (p[1] - color[1]) < 0.12f &&
+              fabsf (p[2] - color[2]) < 0.12f)
+            gimp_paper_fill (paper, x, y, p);
+        }
+}
+
+/*  whether something of both is at the same place  */
+static gboolean
+overlap (const Element *a,
+         const Element *b)
+{
+  GeglRectangle both;
+  gint          x, y;
+
+  if (! gegl_rectangle_intersect (&both, &a->area, &b->area))
+    return FALSE;
+
+  for (y = both.y; y < both.y + both.height; y++)
+    for (x = both.x; x < both.x + both.width; x++)
+      if (a->hole[(gsize) (y - a->area.y) * a->area.width + x - a->area.x] &&
+          b->hole[(gsize) (y - b->area.y) * b->area.width + x - b->area.x])
+        return TRUE;
+
+  return FALSE;
+}
+
+/*  Cuts out the things which the network has found. What does not touch another one
+ *  is done at the same time.
+ */
+static void
+cut_things (GimpEditable    *editable,
+            GeglBuffer      *reduced,
+            GPtrArray       *guesses,
+            const GimpPaper *paper,
+            gdouble          from,
+            gdouble          to)
+{
+  Picture    *picture = &editable->picture;
+  gsize       n       = (gsize) picture->width * picture->height;
+  GPtrArray  *things  = g_ptr_array_new ();
+  GeglBuffer *colors  = picture_to_buffer (picture);
+  gint        n_close = 0;
+  gint        levels  = 0;
+  gint        level;
+  gint        i, j;
+
+  for (i = 0; i < guesses->len && ! canceled (editable); i++)
+    {
+      Element *element = outline_thing (editable, colors, reduced,
+                                        g_ptr_array_index (guesses, i), &n_close);
+
+      set_percent (editable, from + (to - from) * 0.5 * i / guesses->len);
+
+      if (! element)
+        continue;
+
+      for (j = 0; j < things->len; j++)
+        {
+          const Element *other = g_ptr_array_index (things, j);
+
+          if (other->level >= element->level && overlap (element, other))
+            element->level = other->level + 1;
+        }
+
+      levels = MAX (levels, element->level + 1);
+      g_ptr_array_add (things, element);
+    }
+
+  g_object_unref (colors);
+
+  for (level = 0; level < levels && ! canceled (editable); level++)
+    {
+      guchar *later = g_new0 (guchar, n);
+
+      for (i = 0; i < things->len; i++)
+        {
+          Element *element = g_ptr_array_index (things, i);
+
+          if (element->level == level)
+            {
+              keep_old (picture, element);
+              fill_or_wait (picture, element->hole, &element->area, later);
+            }
+        }
+
+      draw_holes (editable, later);
+      if (paper)
+        snap_to_paper (picture, paper, later);
+      g_free (later);
+
+      set_percent (editable, from + (to - from) * (0.5 + 0.5 * (level + 1) / levels));
+
+      for (i = 0; i < things->len; i++)
+        {
+          Element *element = g_ptr_array_index (things, i);
+
+          if (element->level == level && element->old)
+            cut_element (picture, element);
+        }
+    }
+
+  for (i = 0; i < things->len; i++)
+    {
+      Element *element = g_ptr_array_index (things, i);
+
+      if (element->pixels)
+        g_ptr_array_add (editable->elements, element);
+      else
+        element_free (element);
+    }
+
+  g_ptr_array_unref (things);
+}
+
+/*  Would the network say that this piece is one thing? Then it is not split, unless
+ *  it is a card with something on it.
+ */
+static gboolean
+is_one_thing (GimpEditable  *editable,
+              GeglBuffer    *reduced,
+              const Element *piece,
+              const gfloat  *small)
+{
+  gdouble        scale    = ((gdouble) gegl_buffer_get_width (reduced) /
+                             editable->picture.width);
+  gint           width    = gegl_buffer_get_width  (reduced);
+  gint           height   = gegl_buffer_get_height (reduced);
+  GeglRectangle  box      = { floor (piece->area.x * scale),
+                              floor (piece->area.y * scale),
+                              ceil  (piece->area.width  * scale),
+                              ceil  (piece->area.height * scale) };
+  gboolean       closer   = FALSE;
+  gboolean       one;
+  Guess          guess    = { NULL, };
+  gint           both     = 0;
+  gint           any      = 0;
+  GeglBuffer    *found;
+  gint           i;
+
+  found = gimp_object_finder_find_cancelable (reduced, reduced, &box, NULL, 0,
+                                              GIMP_OBJECT_WHOLE, FALSE, &closer,
+                                              editable->async);
+  if (! found)
+    return FALSE;
+
+  guess.mask = g_new (gfloat, MASK_PIXELS);
+
+  for (i = 0; i < MASK_PIXELS; i++)
+    {
+      gdouble  px     = (i % MASK_SIZE + 0.5) / MASK_SIZE;
+      gdouble  py     = (i / MASK_SIZE + 0.5) / MASK_SIZE;
+      gint     x      = px * editable->picture.width  - piece->area.x;
+      gint     y      = py * editable->picture.height - piece->area.y;
+      gboolean inside = (x >= 0 && y >= 0 &&
+                         x < piece->area.width && y < piece->area.height &&
+                         piece->inside[(gsize) y * piece->area.width + x]);
+      gfloat   value;
+
+      gegl_buffer_sample (found, px * width, py * height, NULL, &value,
+                          babl_format ("Y float"),
+                          GEGL_SAMPLER_NEAREST, GEGL_ABYSS_CLAMP);
+
+      guess.mask[i] = inside ? 1.0f : -1.0f;
+      guess.area   += inside;
+
+      both += inside && value > 0.5f;
+      any  += inside || value > 0.5f;
+    }
+
+  g_object_unref (found);
+
+  one = both > 0.85 * any && ! is_card (small, &guess);
+
+  g_debug ("a piece of %d: alike %.2f, one thing: %d", piece->size,
+           (gdouble) both / MAX (any, 1), one);
+
+  g_free (guess.mask);
+
+  return one;
+}
+
+/*  For the network: where the large pieces are, which may be several things  */
+static guchar *
+where_to_split (GimpEditable *editable,
+                GeglBuffer   *reduced,
+                GPtrArray    *pieces)
+{
+  gint    width  = editable->picture.width;
+  gint    height = editable->picture.height;
+  guchar *where  = NULL;
+  gfloat *small  = NULL;
+  gint    i, j;
+
+  for (i = 0; i < pieces->len; i++)
+    {
+      const Element *piece = g_ptr_array_index (pieces, i);
+
+      if (piece->size < 0.012 * width * height || canceled (editable))
+        continue;
+
+      if (! small)
+        small = get_small (reduced);
+
+      if (! piece->scenery && is_one_thing (editable, reduced, piece, small))
+        continue;
+
+      if (! where)
+        where = g_new0 (guchar, MASK_PIXELS);
+
+      for (j = 0; j < MASK_PIXELS; j++)
+        {
+          gint x = (j % MASK_SIZE + 0.5) * width  / MASK_SIZE - piece->area.x;
+          gint y = (j / MASK_SIZE + 0.5) * height / MASK_SIZE - piece->area.y;
+
+          if (x >= 0 && y >= 0 && x < piece->area.width && y < piece->area.height &&
+              piece->inside[(gsize) y * piece->area.width + x])
+            where[j] = 1;
+        }
+    }
+
+  g_free (small);
+
+  return where;
+}
+
+/*  A thing that is nearly a whole piece is not a part of it  */
+static void
+drop_whole_pieces (GimpEditable *editable,
+                   GPtrArray    *guesses,
+                   GPtrArray    *pieces)
+{
+  gdouble scale = ((gdouble) editable->picture.width * editable->picture.height /
+                   MASK_PIXELS);
+  gint    i, j, k;
+
+  for (i = 0; i < (gint) guesses->len; i++)
+    {
+      const Guess *guess = g_ptr_array_index (guesses, i);
+
+      for (j = 0; j < pieces->len; j++)
+        {
+          const Element *piece = g_ptr_array_index (pieces, j);
+          gint           both  = 0;
+
+          for (k = 0; k < MASK_PIXELS; k++)
+            if (guess->mask[k] > 0.0f)
+              {
+                gint x = ((k % MASK_SIZE + 0.5) * editable->picture.width  / MASK_SIZE -
+                          piece->area.x);
+                gint y = ((k / MASK_SIZE + 0.5) * editable->picture.height / MASK_SIZE -
+                          piece->area.y);
+
+                if (x >= 0 && y >= 0 &&
+                    x < piece->area.width && y < piece->area.height)
+                  both += piece->inside[(gsize) y * piece->area.width + x];
+              }
+
+          if (both * scale > 0.88 * piece->size)
+            {
+              g_ptr_array_remove_index (guesses, i--);
+              break;
+            }
+        }
+    }
+}
+
+/*  What is only there because the network has drawn it was no element  */
+static void
+forget_invented (GimpEditable    *editable,
+                 const GimpPaper *paper,
+                 GPtrArray       *pieces)
+{
+  Picture *picture = &editable->picture;
+  gint     i, x, y;
+
+  for (i = 0; editable->invented && i < (gint) pieces->len; i++)
+    {
+      const Element *piece = g_ptr_array_index (pieces, i);
+      gint           count = 0;
+
+      for (y = 0; y < piece->area.height; y++)
+        for (x = 0; x < piece->area.width; x++)
+          count += (piece->inside[(gsize) y * piece->area.width + x] &&
+                    editable->invented[(gsize) (piece->area.y + y) * picture->width +
+                                       piece->area.x + x]);
+
+      /*  nothing that was in the picture may get lost  */
+      if (piece->size - count > MAX (30, piece->size / 50) || piece->scenery)
+        continue;
+
+      for (y = 0; y < piece->area.height; y++)
+        for (x = 0; x < piece->area.width; x++)
+          if (piece->hole[(gsize) y * piece->area.width + x])
+            gimp_paper_fill (paper, piece->area.x + x, piece->area.y + y,
+                             at (picture, piece->area.x + x, piece->area.y + y));
+
+      g_ptr_array_remove_index (pieces, i--);
+    }
+}
+
+/*  Where a group can be as one element: what is between its parts may not get above
+ *  or below them. -1 if there is no such place
+ */
+static gint
+find_place (GPtrArray  *elements,
+            const gint *groups,
+            gint        group)
+{
+  gint     first = -1;
+  gint     last  = -1;
+  gboolean up    = TRUE;
+  gboolean down  = TRUE;
+  gint     i, k;
+
+  for (i = 0; i < elements->len; i++)
+    if (groups[i] == group)
+      {
+        if (first < 0)
+          first = i;
+        last = i;
+      }
+
+  for (k = first + 1; first >= 0 && k < last; k++)
+    if (groups[k] != group)
+      for (i = first; i <= last; i++)
+        if (groups[i] == group &&
+            overlap (g_ptr_array_index (elements, i), g_ptr_array_index (elements, k)))
+          {
+            if (i > k)
+              up = FALSE;
+            else
+              down = FALSE;
+          }
+
+  return up ? first : (down ? last : -1);
+}
+
+/*  Makes one element of all whose group is @group, if that looks the same. Takes the
+ *  @name.
+ */
+static gboolean
+merge_elements (GimpEditable *editable,
+                gint         *groups,
+                gint          group,
+                gchar        *name)
+{
+  GPtrArray     *elements = editable->elements;
+  GeglRectangle  all      = { 0, 0, 0, 0 };
+  Element       *whole;
+  gfloat        *pixels;
+  gsize          n;
+  gint           place    = find_place (elements, groups, group);
+  gint           i;
+
+  if (place < 0)
+    {
+      g_free (name);
+      return FALSE;
+    }
+
+  for (i = 0; i < elements->len; i++)
+    if (groups[i] == group)
+      {
+        const Element *element = g_ptr_array_index (elements, i);
+
+        gegl_rectangle_bounding_box (&all, &all, &element->area);
+      }
+
+  n           = (gsize) all.width * all.height;
+  whole       = g_new0 (Element, 1);
+  whole->area = all;
+  whole->name = name;
+  whole->hole = g_new0 (guchar, n);
+  pixels      = g_new0 (gfloat, n * 4);
+
+  /*  what is on top comes first in the list  */
+  for (i = 0; i < elements->len; i++)
+    {
+      Element *element = g_ptr_array_index (elements, i);
+      gfloat  *piece;
+      gint     x, y, c;
+
+      if (groups[i] != group)
+        continue;
+
+      whole->size += element->size;
+
+      piece = g_new (gfloat, (gsize) element->area.width * element->area.height * 4);
+      gegl_buffer_get (element->pixels, NULL, 1.0, babl_format ("R'G'B'A float"),
+                       piece, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (y = 0; y < element->area.height; y++)
+        for (x = 0; x < element->area.width; x++)
+          {
+            gsize         from = (gsize) y * element->area.width + x;
+            gsize         to   = ((gsize) (element->area.y - all.y + y) * all.width +
+                                  element->area.x - all.x + x);
+            const gfloat *p    = piece  + 4 * from;
+            gfloat       *d    = pixels + 4 * to;
+            gfloat        a    = d[3] + p[3] * (1.0f - d[3]);
+
+            if (a > 0.0f)
+              for (c = 0; c < 3; c++)
+                d[c] = (d[c] * d[3] + p[c] * p[3] * (1.0f - d[3])) / a;
+            d[3] = a;
+
+            whole->hole[to] |= element->hole[from];
+          }
+
+      g_free (piece);
+    }
+
+  whole->pixels = gegl_buffer_new (GEGL_RECTANGLE (0, 0, all.width, all.height),
+                                   babl_format ("R'G'B'A float"));
+  gegl_buffer_set (whole->pixels, NULL, 0, babl_format ("R'G'B'A float"),
+                   pixels, GEGL_AUTO_ROWSTRIDE);
+  g_free (pixels);
+
+  element_free (g_ptr_array_index (elements, place));
+  g_ptr_array_index (elements, place) = whole;
+  groups[place] = -1;
+
+  for (i = elements->len - 1; i >= 0; i--)
+    if (groups[i] == group)
+      {
+        g_ptr_array_remove_index (elements, i);
+        memmove (groups + i, groups + i + 1, (elements->len - i) * sizeof (gint));
+      }
+
+  return TRUE;
+}
+
+/*  The outline which the network has found is not always complete. A scrap that is
+ *  left beside a thing belongs to it.
+ */
+static void
+keep_scraps_together (GimpEditable *editable)
+{
+  gint i, j, k;
+
+  for (i = 0; i < (gint) editable->elements->len; i++)
+    {
+      const Element *scrap = g_ptr_array_index (editable->elements, i);
+
+      for (j = 0; j < editable->elements->len; j++)
+        {
+          const Element *thing = g_ptr_array_index (editable->elements, j);
+
+          if (j != i && thing->band > 2 && scrap->size < 0.04 * thing->size &&
+              scrap->area.width  < 0.25 * thing->area.width  &&
+              scrap->area.height < 0.25 * thing->area.height &&
+              overlap (thing, scrap))
+            {
+              gint *groups = g_new (gint, editable->elements->len + 1);
+              gint  band   = thing->band;
+              gint  place;
+
+              for (k = 0; k < editable->elements->len; k++)
+                groups[k] = (k == i || k == j) ? 0 : -1;
+
+              place = find_place (editable->elements, groups, 0);
+
+              if (merge_elements (editable, groups, 0, NULL))
+                {
+                  if (place == MAX (i, j))
+                    place--;
+                  ((Element *) g_ptr_array_index (editable->elements, place))->band = band;
+
+                  g_free (groups);
+                  i = -1;
+                  break;
+                }
+
+              g_free (groups);
+            }
+        }
+    }
+}
+
+/*  Letters which could not be written again stay as they are, but nobody wants to
+ *  move each of them alone. Two lines may touch each other.
+ */
+static void
+keep_letters_together (GimpEditable *editable)
+{
+  GArray *lines  = editable->unread;
+  gint   *groups = g_new (gint, editable->elements->len + 1);
+  gint    i, j, k;
+
+  for (i = 0; i < editable->elements->len; i++)
+    {
+      const Element *element = g_ptr_array_index (editable->elements, i);
+      gdouble        area    = (gdouble) element->area.width * element->area.height;
+
+      groups[i] = -1;
+
+      for (j = 0; j < lines->len; j++)
+        {
+          Line          *line = &g_array_index (lines, Line, j);
+          GeglRectangle  wide = line->area;
+          GeglRectangle  both;
+          gint           more = wide.height / 6;
+
+          wide.x      -= more;
+          wide.y      -= more;
+          wide.width  += 2 * more;
+          wide.height += 2 * more;
+
+          if (! gegl_rectangle_intersect (&both, &wide, &element->area) ||
+              (gdouble) both.width * both.height <
+              (groups[i] < 0 ? 0.55 : 0.25) * area)
+            continue;
+
+          if (groups[i] < 0)
+            {
+              groups[i] = line->group;
+            }
+          else if (groups[i] != line->group)
+            {
+              gint old = line->group;
+
+              for (k = 0; k < lines->len; k++)
+                if (g_array_index (lines, Line, k).group == old)
+                  g_array_index (lines, Line, k).group = groups[i];
+              for (k = 0; k < i; k++)
+                if (groups[k] == old)
+                  groups[k] = groups[i];
+            }
+        }
+    }
+
+  for (j = 0; j < lines->len; j++)
+    {
+      GString *name = g_string_new (NULL);
+
+      for (k = 0; k < lines->len; k++)
+        if (g_array_index (lines, Line, k).group == j)
+          g_string_append_printf (name, "%s%s", name->len ? " " : "",
+                                  g_array_index (lines, Line, k).text);
+
+      merge_elements (editable, groups, j, g_string_free (name, FALSE));
+    }
+
+  g_free (groups);
+}
+
+/*  FALSE if there is something else around these letters. @letters: where all of
+ *  them are
+ */
+static gboolean
+fill_with_paper (Picture         *picture,
+                 const GimpPaper *paper,
+                 const guchar    *letters,
+                 const Text      *text)
+{
+  gint    width  = text->area.width;
+  gint    height = text->area.height;
+  guchar *ring   = g_memdup2 (text->hole, (gsize) width * height);
+  gint    all    = 0;
+  gint    other  = 0;
+  gint    x, y;
+
+  grow (ring, width, height, 4);
+
+  for (y = 0; y < height; y++)
+    for (x = 0; x < width; x++)
+      {
+        gsize i  = (gsize) y * width + x;
+        gint  px = text->area.x + x;
+        gint  py = text->area.y + y;
+
+        if (ring[i] && ! letters[(gsize) py * picture->width + px])
+          {
+            all++;
+            other += gimp_paper_differs (paper, px, py, at (picture, px, py)) == 2;
+          }
+      }
+
+  g_free (ring);
+
+  if (other > all / 500)
+    return FALSE;
+
+  for (y = 0; y < height; y++)
+    for (x = 0; x < width; x++)
+      if (text->hole[(gsize) y * width + x])
+        gimp_paper_fill (paper, text->area.x + x, text->area.y + y,
+                         at (picture, text->area.x + x, text->area.y + y));
+
+  return TRUE;
+}
+
+static gpointer
+get_ready (gpointer model)
+{
+  gimp_photo_filler_prepare (model);
+
+  return NULL;
+}
+
+static void
+look (GimpEditable *editable)
+{
+  Picture    *picture = &editable->picture;
+  gsize       n       = (gsize) picture->width * picture->height;
+  GeglBuffer *flat    = picture_to_buffer (picture);
+  GPtrArray  *lines   = gimp_text_finder_find (flat);
+  GeglBuffer *reduced = NULL;
+  guchar     *later   = g_new0 (guchar, n);
+  GimpPaper  *paper;
+  GList      *used    = NULL;
+  GThread    *helper  = NULL;
+  gint        i;
+
+  g_object_unref (flat);
+  set_percent (editable, 12);
+
+  for (i = 0; i < lines->len && ! canceled (editable); i++)
+    {
+      const GimpTextLine *line = g_ptr_array_index (lines, i);
+      Text               *text;
+
+      if (line->confidence < (line->text[1] ? MIN_CONFIDENCE : 0.85))
+        continue;
+
+      text = look_at_text (editable, line, &used);
+
+      if (! text)
+        {
+          gdouble angle  = gimp_deg_to_rad (line->angle);
+          gdouble half_x = (fabs (line->width  * cos (angle)) +
+                            fabs (line->height * sin (angle))) / 2.0;
+          gdouble half_y = (fabs (line->width  * sin (angle)) +
+                            fabs (line->height * cos (angle))) / 2.0;
+          Line    unread;
+
+          unread.area.x      = line->x - half_x;
+          unread.area.y      = line->y - half_y;
+          unread.area.width  = 2.0 * half_x;
+          unread.area.height = 2.0 * half_y;
+          unread.text        = g_strdup (line->text);
+          unread.group       = editable->unread->len;
+
+          g_array_append_val (editable->unread, unread);
+        }
+      else
+        {
+          gint x, y;
+
+          g_ptr_array_add (editable->texts, text);
+
+          for (y = 0; y < text->area.height; y++)
+            for (x = 0; x < text->area.width; x++)
+              if (text->hole[(gsize) y * text->area.width + x])
+                later[(gsize) (text->area.y + y) * picture->width +
+                      text->area.x + x] = 1;
+        }
+
+      set_percent (editable, 12 + 18.0 * (i + 1) / lines->len);
+    }
+
+  g_ptr_array_unref (lines);
+  g_list_free (used);
+
+  if (canceled (editable))
+    {
+      g_free (later);
+      return;
+    }
+
+  paper = gimp_paper_find (picture->pixels, later, picture->width, picture->height);
+
+  /*  where the texts were  */
+  {
+    guchar *letters = later;
+
+    later = g_new0 (guchar, n);
+
+    for (i = 0; i < editable->texts->len; i++)
+      {
+        Text *text = g_ptr_array_index (editable->texts, i);
+
+        if (! (paper && fill_with_paper (picture, paper, letters, text)))
+          fill_or_wait (picture, text->hole, &text->area, later);
+
+        g_clear_pointer (&text->hole, g_free);
+      }
+
+    g_free (letters);
+  }
+
+  /*  it takes seconds to get ready, and will be needed in a moment  */
+  if (editable->fill_model && ! paper && gimp_object_finder_is_available ())
+    helper = g_thread_new ("take-apart", get_ready, editable->fill_model);
+
+  draw_holes (editable, later);
+  if (paper)
+    snap_to_paper (picture, paper, later);
+  g_free (later);
+  set_percent (editable, 40);
+
+  if (gimp_object_finder_is_available () && ! canceled (editable))
+    {
+      flat    = picture_to_buffer (picture);
+      reduced = gimp_object_finder_reduce (flat);
+      g_object_unref (flat);
+    }
+
+  if (paper && ! canceled (editable))
+    {
+      GPtrArray *pieces = find_pieces (editable, paper);
+      guchar    *where  = reduced ? where_to_split (editable, reduced, pieces) : NULL;
+
+      if (where)
+        {
+          GPtrArray *guesses;
+
+          if (editable->fill_model)
+            helper = g_thread_new ("take-apart", get_ready, editable->fill_model);
+
+          guesses = find_things (editable, reduced, where, 40, 65);
+          drop_whole_pieces (editable, guesses, pieces);
+
+          if (guesses->len)
+            {
+              cut_things (editable, reduced, guesses, paper, 65, 95);
+
+              g_ptr_array_unref (pieces);
+              pieces = find_pieces (editable, paper);
+              forget_invented (editable, paper, pieces);
+            }
+
+          g_ptr_array_unref (guesses);
+          g_free (where);
+        }
+
+      for (i = 0; i < pieces->len; i++)
+        {
+          Element *piece = g_ptr_array_index (pieces, i);
+          gint     x, y;
+
+          if (piece->scenery)
+            {
+              element_free (piece);
+              continue;
+            }
+
+          keep_old (picture, piece);
+
+          for (y = 0; y < piece->area.height; y++)
+            for (x = 0; x < piece->area.width; x++)
+              if (piece->hole[(gsize) y * piece->area.width + x])
+                gimp_paper_fill (paper, piece->area.x + x, piece->area.y + y,
+                                 at (picture, piece->area.x + x, piece->area.y + y));
+
+          cut_element (picture, piece);
+          g_ptr_array_add (editable->elements, piece);
+        }
+
+      g_ptr_array_set_free_func (pieces, NULL);
+      g_ptr_array_unref (pieces);
+    }
+  else if (reduced && ! canceled (editable))
+    {
+      GPtrArray *guesses = find_things (editable, reduced, NULL, 40, 65);
+
+      cut_things (editable, reduced, guesses, NULL, 65, 95);
+      g_ptr_array_unref (guesses);
+    }
+
+  if (helper)
+    g_thread_join (helper);
+
+  if (! canceled (editable))
+    {
+      keep_scraps_together (editable);
+      keep_letters_together (editable);
+    }
+
+  gimp_paper_free (paper);
+  g_clear_object (&reduced);
+
+  if (! canceled (editable))
+    editable->background = picture_to_buffer (picture);
+
+  set_percent (editable, 100);
+}
+
+static void
+line_clear (Line *line)
+{
+  g_free (line->text);
+}
+
+/*  only what is needed for apply()  */
+static void
+stop_looking (GimpEditable *editable)
+{
+  g_clear_pointer (&editable->picture.pixels, g_free);
+  g_clear_pointer (&editable->matcher,        gimp_font_matcher_free);
+  g_clear_pointer (&editable->fill_model,     g_free);
+  g_clear_pointer (&editable->invented,       g_free);
+  g_clear_pointer (&editable->unread,         g_array_unref);
+  editable->percent = NULL;
+  editable->async   = NULL;
+}
+
+/*  In the main thread. NULL if there is not enough memory  */
+static GimpEditable *
+editable_new (GimpImage   *image,
+              const gchar *fill_model,
+              gint        *percent)
+{
+  GimpEditable *editable = g_new0 (GimpEditable, 1);
+  GimpPickable *pickable = GIMP_PICKABLE (gimp_image_get_projection (image));
+
+  editable->width    = editable->picture.width  = gimp_image_get_width  (image);
+  editable->height   = editable->picture.height = gimp_image_get_height (image);
+  editable->texts    = g_ptr_array_new_with_free_func ((GDestroyNotify) text_free);
+  editable->elements = g_ptr_array_new_with_free_func ((GDestroyNotify) element_free);
+  editable->percent  = percent;
+  editable->unread   = g_array_new (FALSE, FALSE, sizeof (Line));
+  g_array_set_clear_func (editable->unread, (GDestroyNotify) line_clear);
+
+  editable->picture.pixels =
+    g_try_new (gfloat, (gsize) editable->width * editable->height * 4);
+
+  if (! editable->picture.pixels)
+    {
+      gimp_editable_free (editable);
+      return NULL;
+    }
+
+  if (fill_model && gimp_photo_filler_is_supported ())
+    editable->fill_model = g_strdup (fill_model);
+
+  gimp_pickable_flush (pickable);
+  gegl_buffer_get (gimp_pickable_get_buffer (pickable),
+                   GEGL_RECTANGLE (0, 0, editable->width, editable->height),
+                   1.0, babl_format ("R'G'B'A float"), editable->picture.pixels,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+  gimp_data_factory_data_wait (image->gimp->font_factory);
+  editable->matcher =
+    gimp_font_matcher_new (gimp_data_factory_get_container (image->gimp->font_factory));
+
+  return editable;
+}
+
+static void
+look_in_thread (GimpAsync    *async,
+                GimpEditable *editable)
+{
+  editable->async = async;
+  look (editable);
+  stop_looking (editable);
+
+  if (gimp_async_is_canceled (async))
+    {
+      gimp_editable_free (editable);
+      gimp_async_abort (async);
+    }
+  else
+    {
+      gimp_async_finish_full (async, editable, (GDestroyNotify) gimp_editable_free);
+    }
+}
+
+/*  A layer whose letters are exactly where they were  */
+static GimpLayer *
+make_text (GimpImage   *image,
+           GimpContext *context,
+           const Text  *found)
+{
+  GimpLayer     *layer = NULL;
+  GeglColor     *color = gegl_color_new (NULL);
+  GeglRectangle  ink;
+  gdouble        space = found->space;
+  gint           n     = g_utf8_strlen (found->text, -1);
+  gint           pass;
+
+  gegl_color_set_pixel (color, babl_format ("R'G'B'A float"), found->rgb);
+
+  for (pass = 0; pass < 2; pass++)
+    {
+      GimpText  *text = g_object_new (GIMP_TYPE_TEXT,
+                                      "text",           found->text,
+                                      "font",           found->font,
+                                      "font-size",      found->size,
+                                      "font-size-unit", gimp_unit_pixel (),
+                                      "letter-spacing", space,
+                                      "color",          color,
+                                      NULL);
+
+      g_clear_object (&layer);
+      layer = gimp_text_layer_new (image, text);
+      g_object_unref (text);
+
+      if (! layer || ! get_layer_letters (layer, &ink))
+        {
+          g_clear_object (&layer);
+          break;
+        }
+
+      /*  a text layer rounds the place of each letter  */
+      if (n < 2 || abs (found->width - ink.width) <= 1)
+        break;
+
+      space += (gdouble) (found->width - ink.width) / (n - 1);
+    }
+
+  g_object_unref (color);
+
+  if (layer)
+    {
+      gimp_item_set_offset (GIMP_ITEM (layer),
+                            RINT (found->x - ink.width  / 2.0) - ink.x,
+                            RINT (found->y - ink.height / 2.0) - ink.y);
+      gimp_layer_set_composite_space (layer, GIMP_LAYER_COLOR_SPACE_RGB_NON_LINEAR,
+                                      FALSE);
+      gimp_image_add_layer (image, layer, NULL, 0, TRUE);
+
+      if (found->angle != 0.0)
+        {
+          GimpMatrix3 matrix;
+
+          gimp_matrix3_identity (&matrix);
+          gimp_matrix3_translate (&matrix, -found->x, -found->y);
+          gimp_matrix3_rotate (&matrix, gimp_deg_to_rad (found->angle));
+          gimp_matrix3_translate (&matrix, found->x, found->y);
+          gimp_item_transform (GIMP_ITEM (layer), context, &matrix,
+                               GIMP_TRANSFORM_FORWARD, GIMP_INTERPOLATION_CUBIC,
+                               GIMP_TRANSFORM_RESIZE_ADJUST, NULL);
+        }
+    }
 
   return layer;
 }
@@ -1991,56 +3362,81 @@ cut_element (GimpImage     *image,
 
 /*  public functions  */
 
-gboolean
-gimp_image_make_editable (GimpImage          *image,
-                          GimpContext        *context,
-                          const gchar        *fill_model,
-                          GimpProgress       *progress,
-                          GimpEditableResult *result)
+void
+gimp_editable_free (GimpEditable *editable)
 {
-  Picture     picture = { NULL, };
-  GPtrArray  *lines;
-  GPtrArray  *elements = NULL;
-  GList      *hidden;
-  GList      *list;
-  GList      *used = NULL;
-  GeglBuffer *flat;
-  gdouble    *texts;
-  gsize       n;
-  gint        i;
+  if (editable)
+    {
+      stop_looking (editable);
+      g_ptr_array_unref (editable->texts);
+      g_ptr_array_unref (editable->elements);
+      g_clear_object (&editable->background);
+      g_free (editable);
+    }
+}
 
+/**
+ * gimp_editable_look_async:
+ * @image:      the flat picture
+ * @fill_model: the file of the network that draws what is behind something, or %NULL
+ * @percent:    gets how far it is. It must stay there until this has ended
+ *
+ * Looks for the texts and the elements in @image, which is not changed.
+ *
+ * Returns: (transfer full) (nullable): gives a #GimpEditable, or %NULL if there is
+ *          not enough memory.
+ **/
+GimpAsync *
+gimp_editable_look_async (GimpImage   *image,
+                          const gchar *fill_model,
+                          gint        *percent)
+{
+  GimpEditable *editable;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
+
+  editable = editable_new (image, fill_model, percent);
+
+  if (! editable)
+    return NULL;
+
+  return gimp_parallel_run_async_independent ((GimpRunAsyncFunc) look_in_thread,
+                                              editable);
+}
+
+/**
+ * gimp_editable_apply:
+ * @editable: what gimp_editable_look_async() has found
+ * @image:    where it was found
+ * @context:  the context
+ * @result:   gets what there is now
+ *
+ * Puts everything on layers of its own, in one step to undo.
+ *
+ * Returns: %FALSE if there was nothing to take out, or @image has another size now.
+ **/
+gboolean
+gimp_editable_apply (GimpEditable       *editable,
+                     GimpImage          *image,
+                     GimpContext        *context,
+                     GimpEditableResult *result)
+{
+  GList *hidden;
+  GList *list;
+  gint   i;
+
+  g_return_val_if_fail (editable != NULL, FALSE);
   g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), FALSE);
   g_return_val_if_fail (result != NULL, FALSE);
 
   memset (result, 0, sizeof (GimpEditableResult));
 
-  picture.width  = gimp_image_get_width  (image);
-  picture.height = gimp_image_get_height (image);
-
-  n              = (gsize) picture.width * picture.height;
-  picture.pixels = g_try_new (gfloat, n * 4);
-
-  if (! picture.pixels)
+  if (! editable->background                             ||
+      editable->texts->len + editable->elements->len == 0 ||
+      gimp_image_get_width  (image) != editable->width   ||
+      gimp_image_get_height (image) != editable->height)
     return FALSE;
-
-  if (fill_model && gimp_photo_filler_is_supported ())
-    picture.fill_model = fill_model;
-
-  gimp_pickable_flush (GIMP_PICKABLE (gimp_image_get_projection (image)));
-  flat = gimp_pickable_get_buffer (GIMP_PICKABLE (gimp_image_get_projection (image)));
-  gegl_buffer_get (flat, GEGL_RECTANGLE (0, 0, picture.width, picture.height),
-                   1.0, babl_format ("R'G'B'A float"), picture.pixels,
-                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-
-  /*  look first, nothing changes if there is nothing to find  */
-  flat  = picture_to_buffer (&picture);
-  lines = gimp_text_finder_find (flat);
-  gimp_data_factory_data_wait (image->gimp->font_factory);
-  g_object_unref (flat);
-
-  if (progress)
-    gimp_progress_set_value (progress, 0.1);
 
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Make Editable"));
@@ -2049,89 +3445,94 @@ gimp_image_make_editable (GimpImage          *image,
 
   hidden = g_list_copy (gimp_image_get_layer_iter (image));
 
-  texts  = g_new (gdouble, 2 * lines->len + 1);
+  /*  the first line is on top  */
+  for (i = (gint) editable->texts->len - 1; i >= 0; i--)
+    if (make_text (image, context, g_ptr_array_index (editable->texts, i)))
+      result->n_texts++;
 
-  for (i = 0; i < lines->len; i++)
+  for (i = 0; i < editable->elements->len; i++)
     {
-      const GimpTextLine *line = g_ptr_array_index (lines, i);
+      const Element *element = g_ptr_array_index (editable->elements, i);
+      GimpLayer     *layer;
+      gchar         *name;
 
-      if (progress)
-        gimp_progress_set_value (progress, 0.1 + 0.4 * i / lines->len);
+      /* TRANSLATORS: a thing in a picture, which is on its own layer now  */
+      name  = (element->name ? g_strdup (element->name) :
+               g_strdup_printf (_("Element %d"), result->n_elements + 1));
+      layer = gimp_layer_new (image, element->area.width, element->area.height,
+                              gimp_image_get_layer_format (image, TRUE),
+                              name, GIMP_OPACITY_OPAQUE,
+                              gimp_image_get_default_new_layer_mode (image));
+      g_free (name);
 
-      if (line->confidence >= (line->text[1] ? MIN_CONFIDENCE : 0.85) &&
-          make_text (image, context, &picture, line, &used))
-        {
-          texts[2 * result->n_texts]     = line->x / picture.width;
-          texts[2 * result->n_texts + 1] = line->y / picture.height;
-          result->n_texts++;
-        }
-    }
-
-  g_ptr_array_unref (lines);
-  g_list_free (used);
-
-  if (gimp_object_finder_is_available ())
-    {
-      GeglBuffer *reduced;
-
-      flat     = picture_to_buffer (&picture);
-      reduced  = gimp_object_finder_reduce (flat);
-      elements = find_elements (reduced, texts, result->n_texts,
-                                progress, 0.5, 0.8);
-      g_object_unref (flat);
-
-      for (i = 0; i < elements->len; i++)
-        {
-          GimpLayer *layer;
-          gchar     *name;
-
-          if (progress)
-            gimp_progress_set_value (progress, 0.8 + 0.2 * i / elements->len);
-
-          /* TRANSLATORS: a thing in a picture, which is on its own layer now  */
-          name  = g_strdup_printf (_("Element %d"), result->n_elements + 1);
-          layer = cut_element (image, &picture, g_ptr_array_index (elements, i),
-                               reduced, name);
-          g_free (name);
-
-          if (layer)
-            {
-              gimp_image_add_layer (image, layer, NULL,
-                                    result->n_texts + result->n_elements, TRUE);
-              result->n_elements++;
-            }
-        }
-
-      g_object_unref (reduced);
-      g_ptr_array_unref (elements);
-    }
-
-  if (result->n_texts + result->n_elements > 0)
-    {
-      result->background =
-        gimp_layer_new (image, picture.width, picture.height,
-                        gimp_image_get_layer_format (image, TRUE),
-                        _("Background"), GIMP_OPACITY_OPAQUE,
-                        gimp_image_get_default_new_layer_mode (image));
-      gegl_buffer_set (gimp_drawable_get_buffer (GIMP_DRAWABLE (result->background)),
-                       GEGL_RECTANGLE (0, 0, picture.width, picture.height), 0,
-                       babl_format ("R'G'B'A float"), picture.pixels,
-                       GEGL_AUTO_ROWSTRIDE);
-      gimp_image_add_layer (image, result->background, NULL,
+      /*  the soft edges are mixed like this in most pictures  */
+      gimp_layer_set_composite_space (layer, GIMP_LAYER_COLOR_SPACE_RGB_NON_LINEAR,
+                                      FALSE);
+      gimp_item_set_offset (GIMP_ITEM (layer), element->area.x, element->area.y);
+      gimp_gegl_buffer_copy (element->pixels, NULL, GEGL_ABYSS_NONE,
+                             gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)), NULL);
+      gimp_image_add_layer (image, layer, NULL,
                             result->n_texts + result->n_elements, TRUE);
-
-      /*  so that only what is on it gets moved  */
-      gimp_item_set_lock_position (GIMP_ITEM (result->background), TRUE, FALSE);
-
-      for (list = hidden; list; list = g_list_next (list))
-        gimp_item_set_visible (list->data, FALSE, TRUE);
+      result->n_elements++;
     }
+
+  result->background =
+    gimp_layer_new (image, editable->width, editable->height,
+                    gimp_image_get_layer_format (image, TRUE),
+                    _("Background"), GIMP_OPACITY_OPAQUE,
+                    gimp_image_get_default_new_layer_mode (image));
+  gimp_gegl_buffer_copy (editable->background, NULL, GEGL_ABYSS_NONE,
+                         gimp_drawable_get_buffer (GIMP_DRAWABLE (result->background)),
+                         NULL);
+  gimp_image_add_layer (image, result->background, NULL,
+                        result->n_texts + result->n_elements, TRUE);
+
+  /*  so that only what is on it gets moved  */
+  gimp_item_set_lock_position (GIMP_ITEM (result->background), TRUE, FALSE);
+
+  for (list = hidden; list; list = g_list_next (list))
+    gimp_item_set_visible (list->data, FALSE, TRUE);
 
   gimp_image_undo_group_end (image);
 
   g_list_free (hidden);
-  g_free (texts);
-  g_free (picture.pixels);
 
-  return result->background != NULL;
+  return TRUE;
+}
+
+/*  Both at once, for tests. It takes long  */
+gboolean
+gimp_image_make_editable (GimpImage          *image,
+                          GimpContext        *context,
+                          const gchar        *fill_model,
+                          GimpEditableResult *result)
+{
+  GimpEditable *editable;
+  GimpAsync    *async;
+  gboolean      done;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+  g_return_val_if_fail (GIMP_IS_CONTEXT (context), FALSE);
+  g_return_val_if_fail (result != NULL, FALSE);
+
+  memset (result, 0, sizeof (GimpEditableResult));
+
+  editable = editable_new (image, fill_model, NULL);
+
+  if (! editable)
+    return FALSE;
+
+  async           = gimp_async_new ();
+  editable->async = async;
+
+  look (editable);
+
+  editable->async = NULL;
+  gimp_async_abort (async);
+  g_object_unref (async);
+
+  done = gimp_editable_apply (editable, image, context, result);
+  gimp_editable_free (editable);
+
+  return done;
 }

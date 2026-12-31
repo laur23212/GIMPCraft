@@ -30,6 +30,7 @@ python_plugins += {
     'local-ai/local_downloads.py',
     'local-ai/match_light.py',
     'local-ai/photo_sources.py',
+    'local-ai/picture_search.py',
     'local-ai/picture_window.py',
     'local-ai/qr_code.py',
     'local-ai/ready_designs.py',

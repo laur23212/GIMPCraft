@@ -51,6 +51,7 @@
 #include "gimpdrawable.h"
 #include "gimpdrawable-filters.h"
 #include "gimpfacefinder.h"
+#include "gimpadjustmentlayer.h"
 #include "gimpimage.h"
 #include "gimpimage-duplicate.h"
 #include "gimpimage-faces.h"
@@ -87,7 +88,10 @@ typedef struct
 typedef struct
 {
   GimpImage  *image;
-  GeglBuffer *below;       /*  the image without the effects               */
+  GeglBuffer *below;       /*  the image without the effects, NULL if only
+                            *  its colors have changed                     */
+  cairo_region_t *drawn;   /*  what of it is there, NULL for everything.
+                            *  Use get_below()                             */
   GArray     *faces;       /*  GimpFace                                    */
   FaceState  *states;
   gboolean    stale;       /*  something below has changed                 */
@@ -97,6 +101,8 @@ typedef struct
   gboolean    live;
   guint       refresh_id;
   gint        serial;      /*  one more whenever they were looked for      */
+  guint64     looks;       /*  get_looks() when they were looked for       */
+  guint64     prepared;    /*  the looks for which hair was looked for     */
 } Faces;
 
 
@@ -143,6 +149,28 @@ faces_is_below (Faces     *faces,
 }
 
 static void
+faces_clear_below (Faces *faces)
+{
+  g_clear_object (&faces->below);
+  g_clear_pointer (&faces->drawn, cairo_region_destroy);
+}
+
+/*  New colors do not move a face. Looking for them again after every undo step
+ *  of a color would be noticed.
+ */
+static void
+faces_layer_changed (Faces     *faces,
+                     GimpLayer *item)
+{
+  if (GIMP_IS_ADJUSTMENT_LAYER (item) &&
+      ! faces->busy && ! faces->stale && faces->faces && faces->faces->len &&
+      ! gimp_image_find_photo_job (faces->image, GIMP_PHOTO_JOB_FACES))
+    faces_clear_below (faces);
+  else
+    faces_invalidated (faces);
+}
+
+static void
 faces_layer_update (GimpLayer *item,
                     gint       x,
                     gint       y,
@@ -152,7 +180,7 @@ faces_layer_update (GimpLayer *item,
 {
   if (! faces->busy && gimp_item_get_visible (GIMP_ITEM (item)) &&
       faces_is_below (faces, item))
-    faces_invalidated (faces);
+    faces_layer_changed (faces, item);
 }
 
 static void
@@ -160,7 +188,7 @@ faces_layer_active (GimpLayer *item,
                     Faces     *faces)
 {
   if (! faces->busy && faces_is_below (faces, item))
-    faces_invalidated (faces);
+    faces_layer_changed (faces, item);
 }
 
 static void
@@ -169,7 +197,7 @@ faces_layer_added (GimpContainer *layers,
                    Faces         *faces)
 {
   if (! faces->busy && faces_is_below (faces, item))
-    faces_invalidated (faces);
+    faces_layer_changed (faces, item);
 }
 
 /*  It is not known any more where it was, but texts, shapes and drawings are
@@ -181,14 +209,14 @@ faces_layer_removed (GimpContainer *layers,
                      Faces         *faces)
 {
   if (! gimp_layer_is_decoration (item))
-    faces_invalidated (faces);
+    faces_layer_changed (faces, item);
 }
 
 static void
 faces_free (Faces *faces)
 {
   g_clear_handle_id (&faces->refresh_id, g_source_remove);
-  g_clear_object (&faces->below);
+  faces_clear_below (faces);
   g_clear_object (&faces->step);
   g_clear_pointer (&faces->faces, g_array_unref);
   g_free (faces->states);
@@ -233,9 +261,12 @@ faces_get (GimpImage *image)
   return faces;
 }
 
-/*  The photo itself, if nothing else is below the effects  */
+/*  The photo itself, if nothing else is below the effects. Without @colors it
+ *  does not matter whether some of them were changed.
+ */
 static GeglBuffer *
-get_only_photo (GimpImage *image)
+get_only_photo (GimpImage *image,
+                gboolean   colors)
 {
   GimpContainer *layers = gimp_image_get_layers (image);
   GimpLayer     *layer  = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FACES);
@@ -245,6 +276,10 @@ get_only_photo (GimpImage *image)
   index = (layer ?
            gimp_item_get_index (GIMP_ITEM (layer)) + 1 :
            gimp_image_get_portrait_index (image));
+
+  if (! colors)
+    while (GIMP_IS_ADJUSTMENT_LAYER (gimp_container_get_child_by_index (layers, index)))
+      index++;
 
   if (index != gimp_container_get_n_children (layers) - 1)
     return NULL;
@@ -271,42 +306,117 @@ get_only_photo (GimpImage *image)
   return gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)));
 }
 
-/*  Everything which is below the effects  */
+/*  Everything which is below the effects, or only @part of it. With some colors
+ *  and a large photo all of it takes a second, for lips that would be a waste.
+ */
 static GeglBuffer *
-render_below (GimpImage *image)
+get_below (Faces               *faces,
+           const GeglRectangle *part)
 {
-  GimpImage  *copy;
-  GimpLayer  *layer;
-  GeglBuffer *buffer = get_only_photo (image);
-  GList      *layers;
-  GList      *list;
-  gint        index;
+  GimpImage             *image = faces->image;
+  GimpImage             *copy;
+  GimpLayer             *layer;
+  GeglBuffer            *source;
+  GList                 *layers;
+  GList                 *list;
+  cairo_region_t        *missing;
+  cairo_rectangle_int_t  rect = { 0, 0, gimp_image_get_width  (image),
+                                        gimp_image_get_height (image) };
+  gint                   index;
+  gint                   i;
 
-  if (buffer)
-    return buffer;
+  if (faces->below && ! faces->drawn)
+    return faces->below;
 
-  copy = gimp_image_duplicate_to_read (image);
+  if (! faces->below)
+    {
+      faces->below = get_only_photo (image, TRUE);
 
-  gimp_image_undo_disable (copy);
+      if (faces->below)
+        return faces->below;
+    }
 
-  layer = gimp_image_find_photo_job (copy, GIMP_PHOTO_JOB_FACES);
+  if (part)
+    {
+      cairo_rectangle_int_t place = { part->x, part->y,
+                                      part->width, part->height };
+      cairo_region_t       *region = cairo_region_create_rectangle (&rect);
+
+      cairo_region_intersect_rectangle (region, &place);
+      cairo_region_get_extents (region, &rect);
+      cairo_region_destroy (region);
+    }
+
+  missing = cairo_region_create_rectangle (&rect);
+  if (faces->drawn)
+    cairo_region_subtract (missing, faces->drawn);
+
+  if (faces->below && cairo_region_is_empty (missing))
+    {
+      cairo_region_destroy (missing);
+      return faces->below;
+    }
+
+  faces->busy++;
+
+  layer = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FACES);
   index = (layer ?
            gimp_item_get_index (GIMP_ITEM (layer)) + 1 :
-           gimp_image_get_portrait_index (copy));
+           gimp_image_get_portrait_index (image));
 
-  layers = g_list_copy (gimp_image_get_layer_iter (copy));
+  if (index == 0)
+    {
+      /*  nothing is above, and this is what is on the screen already  */
+      copy = g_object_ref (image);
+    }
+  else
+    {
+      copy = gimp_image_duplicate_to_read (image);
 
-  for (list = layers; list && index > 0; list = g_list_next (list), index--)
-    gimp_image_remove_layer (copy, list->data, FALSE, NULL);
+      gimp_image_undo_disable (copy);
 
-  g_list_free (layers);
+      layers = g_list_copy (gimp_image_get_layer_iter (copy));
+
+      for (list = layers; list && index > 0; list = g_list_next (list), index--)
+        gimp_image_remove_layer (copy, list->data, FALSE, NULL);
+
+      g_list_free (layers);
+    }
 
   gimp_pickable_flush (GIMP_PICKABLE (gimp_image_get_projection (copy)));
-  buffer = gegl_buffer_dup (gimp_pickable_get_buffer (GIMP_PICKABLE (gimp_image_get_projection (copy))));
+  source = gimp_pickable_get_buffer (GIMP_PICKABLE (gimp_image_get_projection (copy)));
+
+  if (! faces->below)
+    {
+      faces->below = gegl_buffer_new (gegl_buffer_get_extent (source),
+                                      gegl_buffer_get_format (source));
+      faces->drawn = cairo_region_create ();
+    }
+
+  for (i = 0; i < cairo_region_num_rectangles (missing); i++)
+    {
+      GeglRectangle area;
+
+      cairo_region_get_rectangle (missing, i, (cairo_rectangle_int_t *) &area);
+      gimp_projection_draw_now (gimp_image_get_projection (copy), &area);
+      gimp_gegl_buffer_copy (source, &area, GEGL_ABYSS_NONE,
+                             faces->below, &area);
+    }
+
+  cairo_region_union (faces->drawn, missing);
+  cairo_region_destroy (missing);
+
+  if (cairo_region_contains_rectangle (faces->drawn, &(cairo_rectangle_int_t)
+                                       { 0, 0, gimp_image_get_width  (image),
+                                               gimp_image_get_height (image) }) ==
+      CAIRO_REGION_OVERLAP_IN)
+    g_clear_pointer (&faces->drawn, cairo_region_destroy);
 
   g_object_unref (copy);
 
-  return buffer;
+  faces->busy--;
+
+  return faces->below;
 }
 
 static void
@@ -527,25 +637,169 @@ get_area (Faces         *faces,
   area->height = rect.height;
 
   return gegl_rectangle_intersect (area, area,
-                                   gegl_buffer_get_extent (faces->below));
+                                   GEGL_RECTANGLE (0, 0,
+                                                   gimp_image_get_width  (faces->image),
+                                                   gimp_image_get_height (faces->image)));
+}
+
+static guint64
+add_to_key (guint64       key,
+            gconstpointer data,
+            gsize         size)
+{
+  const guint8 *bytes = data;
+
+  while (size--)
+    key = (key ^ *bytes++) * G_GUINT64_CONSTANT (1099511628211);
+
+  return key;
+}
+
+static guint64
+add_pixels_to_key (guint64     key,
+                   GeglBuffer *buffer,
+                   const Babl *format)
+{
+  const gint     width  = gegl_buffer_get_width  (buffer);
+  const gint     height = gegl_buffer_get_height (buffer);
+  const gdouble  scale  = MIN (1.0, 512.0 / MAX (width, height));
+  GeglRectangle  area   = { gegl_buffer_get_x (buffer) * scale,
+                            gegl_buffer_get_y (buffer) * scale,
+                            MAX (1, (gint) (width  * scale)),
+                            MAX (1, (gint) (height * scale)) };
+  const gsize    size   = ((gsize) area.width * area.height *
+                           babl_format_get_bytes_per_pixel (format));
+  guchar        *pixels = g_malloc (size);
+
+  gegl_buffer_get (buffer, &area, scale, format, pixels,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+  key = add_to_key (key, pixels, size);
+  g_free (pixels);
+
+  return key;
+}
+
+/*  A number for what can have faces. It stays the same when only colors are
+ *  changed, or what is behind somebody: everybody is where they were then. 0 if
+ *  that can't be said.
+ */
+static guint64
+get_looks (GimpImage *image)
+{
+  GimpLayer *layer = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FACES);
+  GimpLayer *photo = gimp_image_get_photo (image);
+  guint64    key   = G_GUINT64_CONSTANT (14695981039346656037);
+  gint       index;
+  GList     *list;
+
+  index = (layer ?
+           gimp_item_get_index (GIMP_ITEM (layer)) + 1 :
+           gimp_image_get_portrait_index (image));
+
+  if (gimp_image_get_base_type (image) != GIMP_RGB)
+    return 0;
+
+  for (list = g_list_nth (gimp_image_get_layer_iter (image), index);
+       list;
+       list = g_list_next (list))
+    {
+      GimpItem      *item = list->data;
+      GimpLayerMask *mask = gimp_layer_get_mask (list->data);
+      gint           place[4];
+      gdouble        opacity;
+
+      if (! gimp_item_get_visible (item)   ||
+          GIMP_IS_ADJUSTMENT_LAYER (item)  ||
+          gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BACKGROUND))
+        continue;
+
+      if (gimp_viewable_get_children (GIMP_VIEWABLE (item)) ||
+          gimp_drawable_has_visible_filters (list->data))
+        return 0;
+
+      gimp_item_get_offset (item, &place[0], &place[1]);
+      place[2] = gimp_item_get_width  (item);
+      place[3] = gimp_item_get_height (item);
+      opacity  = gimp_layer_get_opacity (list->data);
+
+      key = add_to_key (key, place, sizeof (place));
+      key = add_to_key (key, &opacity, sizeof (opacity));
+      key = add_pixels_to_key (key, gimp_drawable_get_buffer (list->data),
+                               babl_format ("R'G'B'A u8"));
+
+      /*  the mask of the photo hides what is behind somebody  */
+      if (mask && list->data != photo)
+        key = add_pixels_to_key (key,
+                                 gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                                 babl_format ("Y u8"));
+    }
+
+  return key;
+}
+
+/*  Was somebody cut away with the background?  */
+static gboolean
+is_face_hidden (Faces *faces)
+{
+  GimpLayer     *photo = gimp_image_get_photo (faces->image);
+  GimpLayerMask *mask  = photo ? gimp_layer_get_mask (photo) : NULL;
+  gint           x, y;
+  guint          i;
+
+  if (! mask || ! gimp_layer_get_apply_mask (photo))
+    return FALSE;
+
+  gimp_item_get_offset (GIMP_ITEM (photo), &x, &y);
+
+  for (i = 0; i < faces->faces->len; i++)
+    {
+      const GimpFace *face  = &g_array_index (faces->faces, GimpFace, i);
+      gfloat          value = 1.0f;
+
+      gegl_buffer_sample (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                          face->points[1][0] - x, face->points[1][1] - y, NULL,
+                          &value, babl_format ("Y float"),
+                          GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
+
+      if (value < 0.5f)
+        return TRUE;
+    }
+
+  return FALSE;
 }
 
 static void
 faces_update (Faces *faces)
 {
-  guint i;
+  guint64  looks;
+  gboolean same;
+  guint    i;
 
   if (! faces->stale)
     return;
 
-  g_clear_object (&faces->below);
+  looks = get_looks (faces->image);
+  same  = (looks && looks == faces->looks &&
+           faces->faces && faces->faces->len);
+
+  if (same && is_face_hidden (faces))
+    {
+      /*  who is gone may come back  */
+      looks = 0;
+      same  = FALSE;
+    }
+
+  faces_clear_below (faces);
   g_clear_object (&faces->step);
-  g_clear_pointer (&faces->faces, g_array_unref);
   g_free (faces->states);
 
   faces->busy++;
-  faces->below  = render_below (faces->image);
-  faces->faces  = gimp_face_finder_find (faces->below);
+  if (! same)
+    {
+      g_clear_pointer (&faces->faces, g_array_unref);
+      faces->faces = gimp_face_finder_find (get_below (faces, NULL));
+      faces->looks = looks;
+    }
   faces->states = g_new0 (FaceState, MAX (1, faces->faces->len));
   faces->busy--;
 
@@ -701,6 +955,7 @@ render_layer (Faces     *faces,
   const Babl    *format;
   gint           n      = faces->faces->len;
   GeglRectangle *areas  = g_new0 (GeglRectangle, MAX (1, n));
+  GeglRectangle  needed = { 0, 0, 0, 0 };
   gboolean       more   = TRUE;
   gint           off_x, off_y;
   gint           i, k;
@@ -723,9 +978,14 @@ render_layer (Faces     *faces,
 
   faces->busy++;
 
-  photo  = gegl_buffer_dup (faces->below);
+  /*  only what is needed of the photo, with many effects all of it takes long  */
+  for (i = 0; i < n; i++)
+    if (dirty[i] && has_effects (&faces->states[i]))
+      gegl_rectangle_bounding_box (&needed, &needed, &areas[i]);
+
+  photo  = gegl_buffer_dup (get_below (faces, &needed));
   format = babl_format_with_space ("R'G'B'A float",
-                                   gegl_buffer_get_format (faces->below));
+                                   gegl_buffer_get_format (photo));
 
   /*  what was there  */
   for (i = 0; i < n; i++)
@@ -1205,6 +1465,7 @@ gimp_image_get_face_gaze (GimpImage     *image,
                           GimpFacePlace *gaze)
 {
   Faces                *faces;
+  GeglBuffer           *below;
   const GimpFace       *face;
   GimpFaceFrame         frame;
   GeglRectangle         area;
@@ -1230,13 +1491,17 @@ gimp_image_get_face_gaze (GimpImage     *image,
   area.height = area.width;
 
   if (! gegl_rectangle_intersect (&area, &area,
-                                  gegl_buffer_get_extent (faces->below)))
+                                  GEGL_RECTANGLE (0, 0,
+                                                  gimp_image_get_width  (image),
+                                                  gimp_image_get_height (image))))
     return FALSE;
 
+  below = get_below (faces, &area);
+
   pixels = g_new (gfloat, 4 * (gsize) area.width * area.height);
-  gegl_buffer_get (faces->below, &area, 1.0,
+  gegl_buffer_get (below, &area, 1.0,
                    babl_format_with_space ("R'G'B'A float",
-                                           gegl_buffer_get_format (faces->below)),
+                                           gegl_buffer_get_format (below)),
                    pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
   open = gimp_face_get_gaze (face, eye, pixels, area.x, area.y,
@@ -1288,10 +1553,15 @@ gimp_image_clear_face_effects (GimpImage   *image,
   for (i = 0; i < n; i++)
     if (face == GIMP_ALL_FACES || face == i)
       {
-        memset (faces->states[i].amounts, 0,
-                GIMP_FACE_GAZE_LEFT * sizeof (gfloat));
-        memset (faces->states[i].places, 0,
-                GIMP_FACE_GAZE_LEFT * sizeof (GimpFacePlace));
+        gint e;
+
+        /*  there are newer ones after the eyes  */
+        for (e = 0; e < GIMP_FACE_N_EFFECTS; e++)
+          if (e != GIMP_FACE_GAZE_LEFT && e != GIMP_FACE_GAZE_RIGHT)
+            {
+              faces->states[i].amounts[e] = 0.0f;
+              memset (&faces->states[i].places[e], 0, sizeof (GimpFacePlace));
+            }
         dirty[i] = TRUE;
       }
 
@@ -1330,6 +1600,7 @@ gimp_image_get_face_preview (GimpImage      *image,
                              gint            size)
 {
   Faces         *faces;
+  GeglBuffer    *below;
   GimpFace       face;
   GimpFaceFrame  frame;
   GdkPixbuf     *pixbuf;
@@ -1361,9 +1632,15 @@ gimp_image_get_face_preview (GimpImage      *image,
   src  = g_new  (gfloat, 4 * (gsize) size * size);
   dest = g_new0 (gfloat, 4 * (gsize) size * size);
 
-  gegl_buffer_get (faces->below, GEGL_RECTANGLE (left, top, size, size), scale,
+  /*  a little more, the pixels are mixed  */
+  below = get_below (faces, GEGL_RECTANGLE (floor (left / scale) - 32,
+                                            floor (top  / scale) - 32,
+                                            ceil (size / scale) + 64,
+                                            ceil (size / scale) + 64));
+
+  gegl_buffer_get (below, GEGL_RECTANGLE (left, top, size, size), scale,
                    babl_format_with_space ("R'G'B'A float",
-                                           gegl_buffer_get_format (faces->below)),
+                                           gegl_buffer_get_format (below)),
                    src, GEGL_AUTO_ROWSTRIDE,
                    GEGL_ABYSS_CLAMP | GEGL_BUFFER_FILTER_BILINEAR);
 
@@ -1831,6 +2108,7 @@ select_part (GimpImage      *image,
 {
   Faces       *faces;
   GimpChannel *selection;
+  GeglBuffer  *photo;
   gint         n     = gimp_image_get_n_faces (image);
   gboolean     found = FALSE;
   gint         i;
@@ -1841,6 +2119,11 @@ select_part (GimpImage      *image,
   if (! gimp_object_finder_is_available ())
     return FALSE;
 
+  /*  Red hair is where the brown hair was. The finder knows this photo already,
+   *  and to look at another one takes seconds.
+   */
+  photo = get_only_photo (image, FALSE);
+
   for (i = 0; i < n; i++)
     {
       GeglRectangle  area;
@@ -1849,7 +2132,11 @@ select_part (GimpImage      *image,
       if (face != GIMP_ALL_FACES && face != i)
         continue;
 
-      mask = gimp_person_part_find (faces->below, faces->faces, i, part, &area);
+      area = *GEGL_RECTANGLE (0, 0, gimp_image_get_width  (image),
+                                    gimp_image_get_height (image));
+
+      mask = gimp_person_part_find (photo ? photo : get_below (faces, &area),
+                                    faces->faces, i, part, &area);
 
       if (! mask)
         continue;
@@ -1866,7 +2153,38 @@ select_part (GimpImage      *image,
       g_object_unref (mask);
     }
 
+  g_clear_object (&photo);
+
   return found;
+}
+
+/*  Looks for hair and clothes before somebody clicks on them. Only once for the
+ *  same faces, and not in a crowd.
+ */
+void
+gimp_image_prepare_person_parts (GimpImage *image)
+{
+  Faces      *faces;
+  GeglBuffer *photo;
+
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+
+  faces = faces_get (image);
+
+  if (! faces->faces || faces->faces->len < 1 || faces->faces->len > 2 ||
+      ! faces->looks || faces->prepared == faces->looks                ||
+      ! gimp_object_finder_is_available ())
+    return;
+
+  faces->prepared = faces->looks;
+
+  photo = get_only_photo (image, FALSE);
+
+  if (photo)
+    {
+      gimp_person_parts_prepare (photo, faces->faces);
+      g_object_unref (photo);
+    }
 }
 
 gboolean
@@ -2164,6 +2482,7 @@ gimp_image_get_neck_color (GimpImage *image,
   Faces          *faces;
   GimpFaceFrame   frame;
   const Babl     *format = babl_format ("CIE Lab alpha float");
+  GeglBuffer     *below;
   GeglColor      *color;
   gfloat          skin[3][N * N];
   gfloat          mean[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -2175,6 +2494,11 @@ gimp_image_get_neck_color (GimpImage *image,
 
   faces = faces_get (image);
   gimp_face_get_frame (face, &frame);
+
+  below = get_below (faces, GEGL_RECTANGLE (floor (face->points[152][0] - frame.size) - 1,
+                                            floor (face->points[152][1] - frame.size) - 1,
+                                            ceil (2.0 * frame.size) + 2,
+                                            ceil (2.0 * frame.size) + 2));
 
   /*  points between the chin and the collar  */
   for (row = 0; row < N; row++)
@@ -2188,7 +2512,7 @@ gimp_image_get_neck_color (GimpImage *image,
                           down * frame.down[1]);
         gfloat  lab[4];
 
-        gegl_buffer_sample (faces->below, x, y, NULL, lab, format,
+        gegl_buffer_sample (below, x, y, NULL, lab, format,
                             GEGL_SAMPLER_NEAREST, GEGL_ABYSS_NONE);
 
         if (lab[3] < 0.9f || lab[0] < 12.0f || lab[0] > 96.0f ||

@@ -674,6 +674,18 @@ gimp_font_match_by_postscript_name (GimpFont    *font,
   return !g_strcmp0 (font->psname, psname);
 }
 
+/*  The file is NULL if it is not known. Free nothing  */
+const gchar *
+gimp_font_get_file (GimpFont *font,
+                    gint     *index)
+{
+  g_return_val_if_fail (GIMP_IS_FONT (font), NULL);
+
+  *index = MAX (font->index, 0);
+
+  return font->file_path;
+}
+
 const gchar*
 gimp_font_get_lookup_name (GimpFont *font)
 {

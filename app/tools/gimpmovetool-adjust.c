@@ -45,6 +45,7 @@
 #include "core/gimpchannel.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-frames.h"
+#include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-pick-item.h"
 #include "core/gimpimage-titles.h"
 #include "core/gimpimage-undo.h"
@@ -53,6 +54,7 @@
 #include "core/gimppickable.h"
 
 #include "text/gimptext.h"
+#include "text/gimptextbox.h"
 #include "text/gimptextlayer.h"
 
 #include "display/gimpdisplay.h"
@@ -647,14 +649,6 @@ adjust_set_text (Adjust   *adjust,
     }
 
   gimp_config_sync (G_OBJECT (text), now, 0);
-
-  /*  a box is as high as its lines  */
-  if (text->box_mode == GIMP_TEXT_BOX_FIXED &&
-      text->box_unit == gimp_unit_pixel ())
-    g_object_set (now,
-                  "box-height",
-                  (gdouble) gimp_text_layer_get_lines_height (layer),
-                  NULL);
 }
 
 /*  The letters grow with the box  */
@@ -665,13 +659,8 @@ adjust_scale_text (Adjust   *adjust,
   GimpText *text   = gimp_config_duplicate (GIMP_CONFIG (adjust->before));
   gdouble   factor = adjust->new_width / adjust->width;
 
-  g_object_set (text,
-                "font-size",      CLAMP (text->font_size * factor, 1.0, 8000.0),
-                "box-width",      text->box_width      * factor,
-                "box-height",     text->box_height     * factor,
-                "letter-spacing", text->letter_spacing * factor,
-                "line-spacing",   text->line_spacing   * factor,
-                NULL);
+  gimp_text_box_scale (GIMP_TEXT_LAYER (adjust->layer),
+                       text, adjust->before, factor);
 
   adjust_set_text (adjust, text, push_undo);
   adjust_hold (adjust,
@@ -693,12 +682,6 @@ adjust_wrap (Adjust   *adjust,
                      (adjust->corner == HANDLE_RIGHT ? dx : - dx));
   gdouble   max_width, font_size, anchor;
 
-  g_object_set (text,
-                "box-mode",  GIMP_TEXT_BOX_FIXED,
-                "box-unit",  gimp_unit_pixel (),
-                "box-width", MAX (RINT (width), MAX (text->font_size, MIN_SIZE)),
-                NULL);
-
   /*  one line has no alignment, but in a template it has its place  */
   if (adjust->before->box_mode == GIMP_TEXT_BOX_DYNAMIC &&
       gimp_layer_get_text_place (adjust->layer,
@@ -709,6 +692,8 @@ adjust_wrap (Adjust   *adjust,
                               anchor == 1.0 ? GIMP_TEXT_JUSTIFY_RIGHT  :
                                               GIMP_TEXT_JUSTIFY_LEFT),
                   NULL);
+
+  gimp_text_box_wrap (GIMP_TEXT_LAYER (adjust->layer), text, width);
 
   adjust_set_text (adjust, text, push_undo);
   adjust_hold (adjust, adjust->corner == HANDLE_RIGHT ? 0.0 : 1.0, 0.0,
@@ -874,8 +859,27 @@ adjust_resize (Adjust    *adjust,
         }
       else
         {
+          GList   *edits   = gimp_image_get_photo_edits (image, adjust->layer);
+          gdouble  scale_x = (gdouble) width  / adjust->width;
+          gdouble  scale_y = (gdouble) height / adjust->height;
+          GList   *list;
+
           gimp_item_scale (item, width, height, x, y,
                            GIMP_INTERPOLATION_CUBIC, NULL);
+
+          for (list = edits; list; list = g_list_next (list))
+            {
+              gint edit_x, edit_y;
+
+              gimp_item_get_offset (list->data, &edit_x, &edit_y);
+              gimp_item_scale (list->data,
+                               MAX (1, RINT (gimp_item_get_width  (list->data) * scale_x)),
+                               MAX (1, RINT (gimp_item_get_height (list->data) * scale_y)),
+                               RINT (x + (edit_x - adjust->off_x) * scale_x),
+                               RINT (y + (edit_y - adjust->off_y) * scale_y),
+                               GIMP_INTERPOLATION_CUBIC, NULL);
+            }
+          g_list_free (edits);
         }
     }
 
@@ -974,17 +978,24 @@ gimp_move_adjust_release (GimpTool              *tool,
         }
       else if (mode == DRAG_TURN)
         {
-          GimpMatrix3 matrix;
+          GimpMatrix3  matrix;
+          GList       *layers;
+          GList       *list;
+
+          layers = g_list_prepend (gimp_image_get_photo_edits (image, adjust->layer),
+                                   adjust->layer);
 
           adjust_turn_matrix (adjust, &matrix);
           gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_TRANSFORM,
                                        C_("undo-type", "Rotate"));
-          gimp_item_transform (GIMP_ITEM (adjust->layer),
-                               gimp_get_user_context (image->gimp), &matrix,
-                               GIMP_TRANSFORM_FORWARD,
-                               GIMP_INTERPOLATION_CUBIC,
-                               GIMP_TRANSFORM_RESIZE_ADJUST, NULL);
+          for (list = layers; list; list = g_list_next (list))
+            gimp_item_transform (GIMP_ITEM (list->data),
+                                 gimp_get_user_context (image->gimp), &matrix,
+                                 GIMP_TRANSFORM_FORWARD,
+                                 GIMP_INTERPOLATION_CUBIC,
+                                 GIMP_TRANSFORM_RESIZE_ADJUST, NULL);
           gimp_image_undo_group_end (image);
+          g_list_free (layers);
         }
       else
         adjust_move_to (adjust->layer, adjust->new_x, adjust->new_y, TRUE);

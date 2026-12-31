@@ -27,8 +27,10 @@
 #include "gimpgrouplayer.h"
 #include "gimpguide.h"
 #include "gimpimage.h"
+#include "gimpimage-photo-jobs.h"
 #include "gimpimage-pick-item.h"
 #include "gimpimage-private.h"
+#include "gimpimage-showcase.h"
 #include "gimppickable.h"
 #include "gimpsamplepoint.h"
 
@@ -80,6 +82,25 @@ pick_is_masked (GimpLayer *layer,
   return FALSE;
 }
 
+/*  Whether there is something of @layer  */
+static gboolean
+pick_hits (GimpLayer *layer,
+           gint       x,
+           gint       y)
+{
+  gint off_x, off_y;
+
+  gimp_item_get_offset (GIMP_ITEM (layer), &off_x, &off_y);
+
+  if (gimp_pickable_get_opacity_at (GIMP_PICKABLE (layer),
+                                    x - off_x, y - off_y) > GIMP_PICK_OPACITY_THRESHOLD)
+    return TRUE;
+
+  /*  between the dots of a photo as in a newspaper  */
+  return (gimp_item_is_visible (GIMP_ITEM (layer)) &&
+          gimp_showcase_is_in_print (layer, x, y));
+}
+
 /*  The white and the black squares of a QR code are two layers in a group.
  *  Only together they can be read, so it is taken and moved as one thing.
  *  The name is the one of design_extras.py
@@ -106,7 +127,6 @@ gimp_image_pick_layer (GimpImage *image,
 {
   GList *all_layers;
   GList *list;
-  gint   off_x, off_y;
   gint   tries = 1;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
@@ -124,9 +144,7 @@ gimp_image_pick_layer (GimpImage *image,
 
   if (previously_picked)
     {
-      gimp_item_get_offset (GIMP_ITEM (previously_picked), &off_x, &off_y);
-      if (gimp_pickable_get_opacity_at (GIMP_PICKABLE (previously_picked),
-                                        x - off_x, y - off_y) <= GIMP_PICK_OPACITY_THRESHOLD)
+      if (! pick_hits (previously_picked, x, y))
         previously_picked = NULL;
       else
         tries++;
@@ -148,11 +166,12 @@ gimp_image_pick_layer (GimpImage *image,
               continue;
             }
 
-          gimp_item_get_offset (GIMP_ITEM (layer), &off_x, &off_y);
+          /*  it looks like the photo, and who clicks there means the photo  */
+          if (gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_FACES) ||
+              gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_BETTER_FACE))
+            continue;
 
-          if (gimp_pickable_get_opacity_at (GIMP_PICKABLE (layer),
-                                            x - off_x, y - off_y) > GIMP_PICK_OPACITY_THRESHOLD &&
-              ! pick_is_masked (layer, x, y))
+          if (pick_hits (layer, x, y) && ! pick_is_masked (layer, x, y))
             {
               g_list_free (all_layers);
 

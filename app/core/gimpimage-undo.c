@@ -434,6 +434,69 @@ gimp_image_undo_push (GimpImage     *image,
   return NULL;
 }
 
+/**
+ * gimp_image_undo_join:
+ * @image: the image
+ * @undo:  the step before the last one
+ *
+ * Makes one step of @undo and the last step. It is for what follows from
+ * something that the user did a moment later, like the color that goes to where
+ * somebody has painted: that is one step for them, not two.
+ *
+ * Returns: %FALSE if these are not the last two steps.
+ **/
+gboolean
+gimp_image_undo_join (GimpImage *image,
+                      GimpUndo  *undo)
+{
+  GimpImagePrivate *private;
+  GimpContainer    *undos;
+  GimpUndo         *last;
+
+  g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
+  g_return_val_if_fail (GIMP_IS_UNDO (undo), FALSE);
+
+  private = GIMP_IMAGE_GET_PRIVATE (image);
+  undos   = private->undo_stack->undos;
+  last    = gimp_undo_stack_peek (private->undo_stack);
+
+  if (private->group_count > 0 ||
+      gimp_container_get_n_children (undos) < 2 ||
+      gimp_container_get_child_by_index (undos, 1) != GIMP_OBJECT (undo))
+    return FALSE;
+
+  if (! GIMP_IS_UNDO_STACK (last))
+    {
+      GimpUndoStack *group = gimp_undo_stack_new (image);
+
+      gimp_object_set_name (GIMP_OBJECT (group), gimp_object_get_name (last));
+      GIMP_UNDO (group)->undo_type = GIMP_UNDO_GROUP_MISC;
+
+      /*  both of them count as changes of the image already  */
+      GIMP_UNDO (group)->dirty_mask = GIMP_DIRTY_NONE;
+
+      gimp_container_remove (undos, GIMP_OBJECT (last));
+      gimp_image_undo_event (image, GIMP_UNDO_EVENT_UNDO_EXPIRED, last);
+
+      gimp_undo_stack_push_undo (group, last);
+      gimp_undo_stack_push_undo (private->undo_stack, GIMP_UNDO (group));
+      gimp_image_undo_event (image, GIMP_UNDO_EVENT_UNDO_PUSHED,
+                             GIMP_UNDO (group));
+
+      last = GIMP_UNDO (group);
+    }
+
+  /*  the first one in a list is the one which is taken back first  */
+  gimp_container_remove (undos, GIMP_OBJECT (undo));
+  gimp_container_add (GIMP_UNDO_STACK (last)->undos, GIMP_OBJECT (undo));
+  gimp_container_reorder (GIMP_UNDO_STACK (last)->undos, GIMP_OBJECT (undo), -1);
+
+  /*  it is not in the history any more  */
+  gimp_image_undo_event (image, GIMP_UNDO_EVENT_UNDO_EXPIRED, undo);
+
+  return TRUE;
+}
+
 GimpUndo *
 gimp_image_undo_can_compress (GimpImage    *image,
                               GType         object_type,

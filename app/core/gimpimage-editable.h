@@ -15,18 +15,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* gimpimage-editable.h — Makes layers and texts out of a flat picture.
+/* gimpimage-editable.h — Takes a flat picture apart into texts and elements.
  *
- * exports: GimpEditableResult, gimp_image_make_editable()
- * used_by: app/actions/layers-commands.c, app/tests/test-editable.c
- * related: app/core/gimptextfinder.h, app/core/gimpobjectfinder.h
- * rules:   One step to undo. The picture itself is only hidden. Before anything
- *          is moved the result has to look like the picture.
- * agent:   claude-opus-5-6 | anthropic | 2026-12-25 | editable pictures | created
+ * exports: gimp_image_make_editable(), gimp_editable_look_async(),
+ *          gimp_editable_apply(), gimp_editable_free()
+ * used_by: app/dialogs/take-apart.c
+ * agent:   claude-opus-5-6 | anthropic | 2026-12-31 | fast-studio | in a thread
  */
 
 #pragma once
 
+
+typedef struct _GimpEditable GimpEditable;
 
 typedef struct
 {
@@ -36,11 +36,17 @@ typedef struct
 } GimpEditableResult;
 
 
-/*  @fill_model: the file of the network that draws what is behind something, see
- *  gimp_photo_filler_fill_async(). Without it, it is guessed from the texture
- */
-gboolean   gimp_image_make_editable (GimpImage           *image,
-                                     GimpContext         *context,
-                                     const gchar         *fill_model,
-                                     GimpProgress        *progress,
-                                     GimpEditableResult  *result);
+GimpAsync * gimp_editable_look_async (GimpImage           *image,
+                                      const gchar         *fill_model,
+                                      gint                *percent);
+gboolean    gimp_editable_apply      (GimpEditable        *editable,
+                                      GimpImage           *image,
+                                      GimpContext         *context,
+                                      GimpEditableResult  *result);
+void        gimp_editable_free       (GimpEditable        *editable);
+
+/*  waits until it is done  */
+gboolean    gimp_image_make_editable (GimpImage           *image,
+                                      GimpContext         *context,
+                                      const gchar         *fill_model,
+                                      GimpEditableResult  *result);

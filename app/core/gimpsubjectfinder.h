@@ -18,7 +18,7 @@
 /* gimpsubjectfinder.h — Finds the subject of a photo, with soft hair.
  *
  * exports: gimp_subject_finder_is_supported(), gimp_subject_finder_find_async(),
- *          gimp_subject_result_free()
+ *          gimp_subject_finder_is_same(), gimp_subject_result_free()
  * used_by: app/dialogs/select-subject.c, app/tests/test-subject-finder.c
  * rules:   takes many seconds and several GB of memory, so it runs in a thread:
  *          cancel the GimpAsync to stop it
@@ -43,6 +43,7 @@ typedef struct
   GimpSubjectStatus  status;
   GeglBuffer        *mask;     /*  "Y float" with the extent of the image  */
   gchar             *message;  /*  not translated                          */
+  gboolean           better;   /*  a longer search would find more detail  */
 } GimpSubjectResult;
 
 
@@ -63,6 +64,22 @@ GimpAsync * gimp_subject_finder_find_async   (GeglBuffer        *colors,
                                               const gchar       *model,
                                               gboolean           fine,
                                               gint              *percent);
+
+/*  Whether two masks show the same thing, apart from their edges. @b_x and @b_y
+ *  are where @a begins in @b
+ */
+gboolean    gimp_subject_finder_is_same      (GeglBuffer        *a,
+                                              GeglBuffer        *b,
+                                              gint               b_x,
+                                              gint               b_y);
+
+/*  Only the first answer, usually in about a second. It works without the @model
+ *  as well, if the subject is clear
+ */
+GimpAsync * gimp_subject_finder_find_first_async
+                                             (GeglBuffer        *colors,
+                                              const gchar       *model,
+                                              gboolean           fine);
 
 void        gimp_subject_result_free         (GimpSubjectResult *result);
 

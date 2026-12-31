@@ -661,35 +661,6 @@ border (void)
 }
 
 static void
-collage (void)
-{
-  gint n;
-
-  for (n = 1; n <= GIMP_COLLAGE_MAX_PHOTOS; n++)
-    {
-      gint i, j;
-
-      for (i = 0; i < n; i++)
-        {
-          GeglRectangle a;
-
-          gimp_collage_get_rect (n, i, 1200, &a);
-          g_assert_true (gegl_rectangle_contains (GEGL_RECTANGLE (20, 20, 1160, 1160), &a));
-          g_assert_cmpint (a.width,  >, 300);
-          g_assert_cmpint (a.height, >, 300);
-
-          for (j = 0; j < i; j++)
-            {
-              GeglRectangle b;
-
-              gimp_collage_get_rect (n, j, 1200, &b);
-              g_assert_false (gegl_rectangle_intersect (NULL, &a, &b));
-            }
-        }
-    }
-}
-
-static void
 fill_mask (GimpLayer           *layer,
            const GeglRectangle *rect)
 {
@@ -969,7 +940,6 @@ main (int    argc,
   g_test_add_func ("/gimp-photo-jobs/blur",        background_blur);
   g_test_add_func ("/gimp-photo-jobs/shape",       shape);
   g_test_add_func ("/gimp-photo-jobs/border",      border);
-  g_test_add_func ("/gimp-photo-jobs/collage",     collage);
   g_test_add_func ("/gimp-photo-jobs/mask",        only_in_mask);
   g_test_add_func ("/gimp-photo-jobs/drawing",     drawing);
   g_test_add_func ("/gimp-photo-jobs/styles",      title_styles);

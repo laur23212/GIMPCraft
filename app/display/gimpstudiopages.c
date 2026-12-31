@@ -36,6 +36,7 @@
 #include "libgimpbase/gimpbase.h"
 #include "libgimpcolor/gimpcolor.h"
 #include "libgimpmath/gimpmath.h"
+#include "libgimpthumb/gimpthumb.h"
 #include "libgimpwidgets/gimpwidgets.h"
 
 #include "display-types.h"
@@ -61,6 +62,8 @@
 #include "core/gimpimagefile.h"
 #include "core/gimplayer.h"
 #include "core/gimplayer-new.h"
+#include "core/gimpsplitlayouts.h"
+#include "core/gimpimage-split.h"
 #include "core/gimptemplate.h"
 #include "core/gimptoolinfo.h"
 
@@ -87,11 +90,14 @@
 
 #include "gimpdisplay.h"
 #include "gimpdisplayshell.h"
+#include "gimpeasypanel.h"
 #include "gimpeasystickers.h"
 #include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
 #include "gimpdisplayshell-transform.h"
 #include "gimpstudiopages.h"
+#include "gimpstudiopictures.h"
+#include "gimpstudioshowcase.h"
 
 #include "gimp-intl.h"
 
@@ -238,10 +244,10 @@ studio_search_new (const gchar *text)
 }
 
 /*  What was just added is chosen and can be dragged at once  */
-static void
-studio_choose (GimpContext *context,
-               GimpImage   *image,
-               GimpLayer   *layer)
+void
+gimp_studio_choose_layer (GimpContext *context,
+                          GimpImage   *image,
+                          GimpLayer   *layer)
 {
   GimpToolInfo *tool   = gimp_get_tool_info (context->gimp, "gimp-move-tool");
   GList        *layers = g_list_prepend (NULL, layer);
@@ -540,6 +546,10 @@ gimp_studio_add_picture (GimpContext *context,
   g_return_if_fail (GIMP_IS_CONTEXT (context));
   g_return_if_fail (G_IS_FILE (file));
 
+  /*  "Replace" was clicked before  */
+  if (gimp_studio_showcase_take (context, file))
+    return;
+
   image = gimp_context_get_image (context);
 
   gimp_set_busy (context->gimp);
@@ -565,6 +575,14 @@ gimp_studio_add_picture (GimpContext *context,
 
           layer = layers->data;
 
+          if (gimp_image_get_empty_split_frame (image))
+            {
+              gimp_image_fill_split (image, layers);
+              gimp_studio_choose_layer (context, image, layer);
+              g_list_free (layers);
+              return;
+            }
+
           /*  a photo of a phone is much larger than a post  */
           scale = MIN (1.0,
                        MIN (0.8 * gimp_image_get_width  (image) /
@@ -588,7 +606,7 @@ gimp_studio_add_picture (GimpContext *context,
           studio_place (image, layer);
           gimp_image_undo_group_end (image);
 
-          studio_choose (context, image, layer);
+          gimp_studio_choose_layer (context, image, layer);
           g_list_free (layers);
         }
     }
@@ -605,6 +623,9 @@ typedef struct
 {
   GimpContext *context;
   GtkWidget   *box;
+  GtkWidget   *cut;    /*  what can be done with the chosen picture  */
+  GtkWidget   *own;    /*  not seen while there are results          */
+  GtkWidget   *note;   /*  what a click does, while one is replaced  */
   GtkWidget   *grid;
   GtkWidget   *none;
 } Uploads;
@@ -647,6 +668,67 @@ uploads_picture_clicked (GtkWidget *button,
 }
 
 static void
+uploads_picture_loaded (GObject      *stream,
+                        GAsyncResult *result,
+                        gpointer      data)
+{
+  GtkImage  *image  = data;
+  GdkPixbuf *loaded = gdk_pixbuf_new_from_stream_finish (result, NULL);
+
+  if (loaded)
+    {
+      GdkPixbuf       *pixbuf = gdk_pixbuf_apply_embedded_orientation (loaded);
+      gint             scale  = gtk_widget_get_scale_factor (GTK_WIDGET (image));
+      cairo_surface_t *surface;
+
+      surface = gdk_cairo_surface_create_from_pixbuf (pixbuf, scale, NULL);
+      gtk_image_set_from_surface (image, surface);
+
+      cairo_surface_destroy (surface);
+      g_object_unref (pixbuf);
+      g_object_unref (loaded);
+    }
+
+  g_object_unref (image);
+}
+
+/*  Pictures which came from a camera or the web have no preview yet  */
+static GtkWidget *
+uploads_view_new (Uploads       *uploads,
+                  GimpImagefile *imagefile)
+{
+  GimpThumbnail    *thumbnail = gimp_imagefile_get_thumbnail (imagefile);
+  GFile            *file      = gimp_imagefile_get_file (imagefile);
+  GFileInputStream *stream;
+  GtkWidget        *image;
+  gint              scale;
+
+  if (gimp_thumbnail_peek_thumb (thumbnail, GIMP_THUMB_SIZE_LARGE) ==
+      GIMP_THUMB_STATE_OK                                    ||
+      g_str_has_suffix (gimp_object_get_name (imagefile), ".xcf") ||
+      ! g_file_is_native (file)                              ||
+      ! (stream = g_file_read (file, NULL, NULL)))
+    {
+      return gimp_view_new_full (uploads->context, GIMP_VIEWABLE (imagefile),
+                                 COLUMN_WIDTH - 12, 84, 0, FALSE, FALSE, FALSE);
+    }
+
+  image = gtk_image_new_from_icon_name ("gimp-image", GTK_ICON_SIZE_DND);
+  gtk_widget_set_size_request (image, COLUMN_WIDTH - 12, 84);
+  scale = gtk_widget_get_scale_factor (uploads->grid);
+
+  /*  this reads the picture in another thread  */
+  gdk_pixbuf_new_from_stream_at_scale_async (G_INPUT_STREAM (stream),
+                                             (COLUMN_WIDTH - 12) * scale,
+                                             84 * scale, TRUE, NULL,
+                                             uploads_picture_loaded,
+                                             g_object_ref_sink (image));
+  g_object_unref (stream);
+
+  return image;
+}
+
+static void
 uploads_fill (Uploads *uploads)
 {
   Gimp  *gimp = uploads->context->gimp;
@@ -661,7 +743,7 @@ uploads_fill (Uploads *uploads)
        list = g_list_next (list))
     {
       GtkWidget *button;
-      GtkWidget *view;
+      gchar     *name;
 
       if (! studio_is_picture (list->data))
         continue;
@@ -671,11 +753,13 @@ uploads_fill (Uploads *uploads)
       gtk_widget_set_focus_on_click (button, FALSE);
       gtk_style_context_add_class (gtk_widget_get_style_context (button),
                                    "thumb");
-      gtk_widget_set_tooltip_text (button, gimp_object_get_name (list->data));
 
-      view = gimp_view_new_full (uploads->context, list->data,
-                                 COLUMN_WIDTH - 12, 84, 0, FALSE, FALSE, FALSE);
-      gtk_container_add (GTK_CONTAINER (button), view);
+      name = g_path_get_basename (gimp_file_get_utf8_name (gimp_imagefile_get_file (list->data)));
+      gtk_widget_set_tooltip_text (button, name);
+      g_free (name);
+
+      gtk_container_add (GTK_CONTAINER (button),
+                         uploads_view_new (uploads, list->data));
 
       g_object_set_data_full (G_OBJECT (button), "file",
                               g_object_ref (gimp_imagefile_get_file (list->data)),
@@ -731,6 +815,67 @@ uploads_free (Uploads *uploads)
   g_free (uploads);
 }
 
+static void
+uploads_remove_background (GtkWidget *button)
+{
+  GtkWidget *widget;
+
+  for (widget = button; widget; widget = gtk_widget_get_parent (widget))
+    if (g_object_get_data (G_OBJECT (widget), "gimp-easy-panel"))
+      {
+        gimp_easy_panel_remove_background (widget);
+        return;
+      }
+}
+
+static void
+uploads_select_subject (GtkWidget *button,
+                        Uploads   *uploads)
+{
+  GimpImage  *image  = gimp_context_get_image (uploads->context);
+  GimpAction *action = studio_find_action (uploads->context->gimp,
+                                           "select-subject");
+
+  if (! image || ! action)
+    return;
+
+  gimp_easy_select_photo (image);
+  gimp_action_activate (action);
+}
+
+static void
+uploads_update (gpointer data)
+{
+  Uploads   *uploads = data;
+  GimpImage *image   = gimp_context_get_image (uploads->context);
+  gboolean   replace = gimp_studio_showcase_is_active (image);
+
+  gtk_widget_set_visible (uploads->cut,  image != NULL && ! replace);
+  gtk_widget_set_visible (uploads->note, replace);
+}
+
+static void
+uploads_image_changed (GimpContext *context,
+                       GimpImage   *image,
+                       GtkWidget   *box)
+{
+  uploads_update (g_object_get_data (G_OBJECT (box), "uploads"));
+}
+
+static GtkWidget *
+uploads_cut_button_new (const gchar *text,
+                        const gchar *tooltip)
+{
+  GtkWidget *button = gtk_button_new_with_label (text);
+
+  gtk_widget_set_focus_on_click (button, FALSE);
+  gtk_style_context_add_class (gtk_widget_get_style_context (button),
+                               "studio-secondary");
+  gtk_widget_set_tooltip_text (button, tooltip);
+
+  return button;
+}
+
 GtkWidget *
 gimp_studio_uploads_new (GimpContext *context)
 {
@@ -763,31 +908,64 @@ gimp_studio_uploads_new (GimpContext *context)
                     G_CALLBACK (uploads_clicked), uploads);
   gtk_box_pack_start (GTK_BOX (uploads->box), button, FALSE, FALSE, 0);
 
-  button = studio_action_button_new (context, "python-fu-free-pictures",
-                                     GIMP_ICON_EDIT_FIND,
-                                     _("Search free pictures"), FALSE);
+  uploads->note = gimp_studio_showcase_note_new ();
+  gtk_box_pack_start (GTK_BOX (uploads->box), uploads->note, FALSE, FALSE, 0);
+
+  /*  what one does most with a picture that was added  */
+  uploads->cut = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_box_set_homogeneous (GTK_BOX (uploads->cut), TRUE);
+  gtk_box_pack_start (GTK_BOX (uploads->box), uploads->cut, FALSE, FALSE, 0);
+
+  button = uploads_cut_button_new (_("Remove background"),
+                                   _("One click: finds the main subject of the chosen "
+                                     "picture and hides everything else"));
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (uploads_remove_background), NULL);
+  gtk_box_pack_start (GTK_BOX (uploads->cut), button, TRUE, TRUE, 0);
+
+  button = uploads_cut_button_new (_("Select subject"),
+                                   _("Selects the person, the animal or the thing in "
+                                     "the chosen picture"));
+  g_signal_connect (button, "clicked",
+                    G_CALLBACK (uploads_select_subject), uploads);
+  gtk_box_pack_start (GTK_BOX (uploads->cut), button, TRUE, TRUE, 0);
+
+  gtk_widget_show_all (uploads->cut);
+  gtk_widget_set_no_show_all (uploads->cut, TRUE);
+  g_signal_connect_object (context, "image-changed",
+                           G_CALLBACK (uploads_image_changed), uploads->box,
+                           G_CONNECT_AFTER);
+  gimp_studio_showcase_watch (G_OBJECT (uploads->box), uploads_update, uploads);
+  uploads_update (uploads);
+
+  uploads->own = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+
+  button = gimp_studio_pictures_new (context, uploads->own,
+                                     uploads_remove_background);
   if (button)
     gtk_box_pack_start (GTK_BOX (uploads->box), button, FALSE, FALSE, 0);
 
-  gtk_box_pack_start (GTK_BOX (uploads->box),
+  gtk_box_pack_start (GTK_BOX (uploads->box), uploads->own, FALSE, FALSE, 0);
+
+  gtk_box_pack_start (GTK_BOX (uploads->own),
+                      gimp_easy_label_new (_("Your pictures"), "heading"),
+                      FALSE, FALSE, 0);
+
+  gtk_box_pack_start (GTK_BOX (uploads->own),
                       gimp_easy_label_new (_("You can also drag pictures from a "
                                              "folder onto the page."),
                                            "page-text"),
                       FALSE, FALSE, 0);
 
-  gtk_box_pack_start (GTK_BOX (uploads->box),
-                      gimp_easy_label_new (_("Your pictures"), "heading"),
-                      FALSE, FALSE, 0);
-
   uploads->none = gimp_easy_label_new (_("What you use will be here, to use it "
                                          "again with one click."), "page-text");
-  gtk_box_pack_start (GTK_BOX (uploads->box), uploads->none, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (uploads->own), uploads->none, FALSE, FALSE, 0);
 
   uploads->grid = gtk_grid_new ();
   gtk_grid_set_column_homogeneous (GTK_GRID (uploads->grid), TRUE);
   gtk_grid_set_column_spacing (GTK_GRID (uploads->grid), 4);
   gtk_grid_set_row_spacing (GTK_GRID (uploads->grid), 4);
-  gtk_box_pack_start (GTK_BOX (uploads->box), uploads->grid, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (uploads->own), uploads->grid, FALSE, FALSE, 0);
 
   gtk_widget_show_all (uploads->box);
 
@@ -1219,7 +1397,7 @@ shape_clicked (GtkWidget *button,
       g_list_free (paths);
 
       gimp_image_undo_group_end (image);
-      studio_choose (elements->context, image, GIMP_LAYER (layer));
+      gimp_studio_choose_layer (elements->context, image, GIMP_LAYER (layer));
     }
   else
     {
@@ -1645,6 +1823,51 @@ studio_drag_begin (GtkWidget      *button,
   cairo_surface_destroy (surface);
 }
 
+typedef struct
+{
+  GimpImage *image;
+  gdouble    x;
+  gdouble    y;
+} StudioDrop;
+
+static void
+studio_drop_free (StudioDrop *drop)
+{
+  g_clear_weak_pointer (&drop->image);
+  g_free (drop);
+}
+
+void
+gimp_studio_move_to_drop (GtkWidget   *button,
+                          GimpContext *context)
+{
+  StudioDrop *drop  = g_object_get_data (G_OBJECT (button), "drop");
+  GimpImage  *image = gimp_context_get_image (context);
+  GList      *layers;
+
+  if (! drop)
+    return;
+
+  layers = image ? gimp_image_get_selected_layers (image) : NULL;
+
+  if (image == drop->image && layers && ! layers->next &&
+      ! gimp_studio_showcase_is_active (image)         &&
+      ! gimp_item_is_position_locked (layers->data, NULL))
+    {
+      GimpItem *item = layers->data;
+      gint      offset_x, offset_y;
+
+      gimp_item_get_offset (item, &offset_x, &offset_y);
+      gimp_item_translate (item,
+                           RINT (drop->x - gimp_item_get_width  (item) / 2.0 - offset_x),
+                           RINT (drop->y - gimp_item_get_height (item) / 2.0 - offset_y),
+                           TRUE);
+      gimp_image_flush (image);
+    }
+
+  g_object_set_data (G_OBJECT (button), "drop", NULL);
+}
+
 /*  Nothing takes what is dragged, so it always ends here. It is like a click
  *  then, and what was added comes to where the mouse is.
  */
@@ -1658,7 +1881,7 @@ studio_drag_failed (GtkWidget      *button,
   GimpImage        *image   = gimp_context_get_image (context);
   GimpDisplayShell *shell   = display ? gimp_display_get_shell (display) : NULL;
   GdkWindow        *window;
-  GList            *layers;
+  StudioDrop       *drop;
   gint              x, y;
   gdouble           image_x, image_y;
   gint              n_layers;
@@ -1685,24 +1908,17 @@ studio_drag_failed (GtkWidget      *button,
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Drag to the Page"));
 
+  drop    = g_new0 (StudioDrop, 1);
+  drop->x = image_x;
+  drop->y = image_y;
+  g_object_set_data_full (G_OBJECT (button), "drop", drop,
+                          (GDestroyNotify) studio_drop_free);
+  g_set_weak_pointer (&drop->image, image);
+
   gtk_button_clicked (GTK_BUTTON (button));
 
-  layers = gimp_image_get_selected_layers (image);
-
-  if (gimp_context_get_image (context) == image     &&
-      gimp_image_get_n_layers (image) > n_layers    &&
-      layers && ! layers->next                      &&
-      ! gimp_item_is_position_locked (layers->data, NULL))
-    {
-      GimpItem *item = layers->data;
-      gint      offset_x, offset_y;
-
-      gimp_item_get_offset (item, &offset_x, &offset_y);
-      gimp_item_translate (item,
-                           RINT (image_x - gimp_item_get_width  (item) / 2.0 - offset_x),
-                           RINT (image_y - gimp_item_get_height (item) / 2.0 - offset_y),
-                           TRUE);
-    }
+  if (gimp_image_get_n_layers (image) > n_layers)
+    gimp_studio_move_to_drop (button, context);
 
   gimp_image_undo_group_end (image);
   gimp_image_flush (image);
@@ -1828,7 +2044,7 @@ background_clicked (GtkWidget   *button,
   gimp_image_add_layer (image, layer, NULL, MAX (index, 0), TRUE);
   gimp_image_undo_group_end (image);
 
-  studio_choose (context, image, layer);
+  gimp_studio_choose_layer (context, image, layer);
 }
 
 static void

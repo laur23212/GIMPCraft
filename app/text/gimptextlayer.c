@@ -58,6 +58,7 @@
 #include "core/gimptempbuf.h"
 
 #include "gimptext.h"
+#include "gimptextbox.h"
 #include "gimptextlayer.h"
 #include "gimptextlayer-transform.h"
 #include "gimptextlayout.h"
@@ -675,6 +676,8 @@ gimp_text_layer_set (GimpTextLayer *layer,
   GimpImage *image;
   GimpText  *text;
   va_list    var_args;
+  gboolean   boxed;
+  gboolean   hugs = FALSE;
 
   g_return_if_fail (gimp_item_is_text_layer (GIMP_ITEM (layer)));
   g_return_if_fail (gimp_item_is_attached (GIMP_ITEM (layer)));
@@ -704,9 +707,22 @@ gimp_text_layer_set (GimpTextLayer *layer,
 
   gimp_image_undo_push_text_layer (image, undo_desc, layer, NULL);
 
+  boxed = (text->box_mode == GIMP_TEXT_BOX_FIXED &&
+           ! g_str_has_prefix (first_property_name, "box-"));
+  if (boxed)
+    hugs = gimp_text_box_hugs (layer, text);
+
+  g_object_freeze_notify (G_OBJECT (text));
+
   va_start (var_args, first_property_name);
   g_object_set_valist (G_OBJECT (text), first_property_name, var_args);
   va_end (var_args);
+
+  /*  larger letters need a higher box  */
+  if (boxed)
+    gimp_text_box_keep (layer, text, hugs);
+
+  g_object_thaw_notify (G_OBJECT (text));
 
   if (gimp_rasterizable_is_rasterized (GIMP_RASTERIZABLE (layer)))
     gimp_rasterizable_restore (GIMP_RASTERIZABLE (layer));
@@ -976,9 +992,9 @@ gimp_text_layer_text_changed (GimpTextLayer *layer)
   layer->private->base_dir = layer->text->base_dir;
 }
 
-/*  In the Studio a centered text stays centered while it gets longer or shorter,
- *  and one that ends on the right still ends there. In the other layouts the left
- *  edge stays, as it always did.
+/*  A centered text stays centered while it gets longer or shorter, and one that
+ *  ends on the right still ends there. In the classic layout the left edge stays,
+ *  as it always did.
  */
 static void
 gimp_text_layer_keep_anchor (GimpTextLayer *layer,
@@ -999,8 +1015,8 @@ gimp_text_layer_keep_anchor (GimpTextLayer *layer,
   if (! gimp_item_is_attached (item)               ||
       layer->text->box_mode != GIMP_TEXT_BOX_DYNAMIC ||
       ! GIMP_IS_GUI_CONFIG (image->gimp->config)     ||
-      gimp_gui_config_get_layout (GIMP_GUI_CONFIG (image->gimp->config)) !=
-      GIMP_LAYOUT_STUDIO)
+      gimp_gui_config_get_layout (GIMP_GUI_CONFIG (image->gimp->config)) ==
+      GIMP_LAYOUT_CLASSIC)
     return;
 
   if (layer->text->justify == GIMP_TEXT_JUSTIFY_CENTER)

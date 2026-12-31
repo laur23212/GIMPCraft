@@ -33,6 +33,7 @@
 
 #include "config.h"
 
+#include <math.h>
 #include <string.h>
 
 #include <gegl.h>
@@ -44,6 +45,8 @@
 
 #include "dialogs-types.h"
 
+#include "gegl/gimp-gegl-loops.h"
+
 #include "core/gimp.h"
 #include "core/gimpasync.h"
 #include "core/gimpcancelable.h"
@@ -51,6 +54,9 @@
 #include "core/gimpchannel-select.h"
 #include "core/gimpdrawable.h"
 #include "core/gimpimage.h"
+#include "core/gimpimage-undo.h"
+#include "core/gimplayer.h"
+#include "core/gimplayermask.h"
 #include "core/gimpmatte.h"
 #include "core/gimpprogress.h"
 #include "core/gimpsubjectfinder.h"
@@ -99,18 +105,42 @@ typedef struct
   GCancellable   *download;
   GimpAsync      *async;
   gint            percent;    /*  written by the thread which works  */
+  gboolean        may_ask;    /*  for the download, if it is needed  */
   gint           *megabytes;  /*  the same for somebody else, or NULL  */
 
   GimpProgress   *progress;
+  const gchar    *text;
   guint           pulse_id;
 } Job;
 
 
 static void   select_subject_find (Job *job);
+static void   select_subject_ask  (Job *job);
+
+
+/*  The first look at an image is selected at once. To look at the edges from close
+ *  by takes several times as long, so nobody has to wait for it: what was made with
+ *  the first result gets the finer one, if it is still the same then.
+ */
+typedef struct
+{
+  GimpImage  *image;     /*  no reference, this ends when it is closed  */
+  GeglBuffer *selected;  /*  the selection after the first look         */
+  gint        x;
+  gint        y;
+  GeglBuffer *colors;    /*  what it needs until it starts              */
+  gchar      *model;
+  gboolean    fine;
+  guint       start_id;
+  GimpAsync  *async;     /*  NULL before                                */
+} Finer;
+
+#define FINER_DELAY 1200  /*  ms, and then as soon as nothing has to be drawn  */
 
 
 /*  One at a time: each needs several GB of memory  */
-static Job *running = NULL;
+static Job   *running = NULL;
+static Finer *finer   = NULL;
 
 
 static gchar *
@@ -221,10 +251,30 @@ select_subject_disconnect (GimpDisplay *display,
     }
 }
 
+/*  %FALSE if something else shows its progress there. What it returns may be gone
+ *  before the display is.
+ */
+static gboolean
+select_subject_show_progress (Job *job)
+{
+  if (! gimp_progress_start (GIMP_PROGRESS (job->display), TRUE, "%s", job->text))
+    return FALSE;
+
+  job->progress = GIMP_PROGRESS (job->display);
+  g_signal_connect (job->progress, "cancel",
+                    G_CALLBACK (select_subject_cancel), job);
+
+  return TRUE;
+}
+
 static gboolean
 select_subject_pulse (gpointer data)
 {
   Job *job = data;
+
+  /*  something else had its progress there, like a picture that was opened  */
+  if (! job->progress && ! select_subject_show_progress (job))
+    return G_SOURCE_CONTINUE;
 
   if (job->async)
     {
@@ -262,16 +312,9 @@ select_subject_start_progress (Job         *job,
 {
   select_subject_end_progress (job);
 
-  /*  %NULL if something else shows its progress there. What it returns may be
-   *  gone before the display is.
-   */
-  if (gimp_progress_start (GIMP_PROGRESS (job->display), TRUE, "%s", text))
-    {
-      job->progress = GIMP_PROGRESS (job->display);
-      g_signal_connect (job->progress, "cancel",
-                        G_CALLBACK (select_subject_cancel), job);
-      job->pulse_id = g_timeout_add (PULSE_INTERVAL, select_subject_pulse, job);
-    }
+  job->text = text;
+  select_subject_show_progress (job);
+  job->pulse_id = g_timeout_add (PULSE_INTERVAL, select_subject_pulse, job);
 }
 
 /*  Combines soft masks: what is selected twice must not become harder. Returns
@@ -362,6 +405,204 @@ select_subject_apply (Job        *job,
   gimp_image_flush (job->image);
 }
 
+static void   select_subject_finer_image_gone (gpointer  data,
+                                               GObject  *image);
+
+static void
+select_subject_finer_free (void)
+{
+  Finer *old = g_steal_pointer (&finer);
+
+  if (! old)
+    return;
+
+  if (old->image)
+    g_object_weak_unref (G_OBJECT (old->image),
+                         select_subject_finer_image_gone, NULL);
+
+  g_clear_handle_id (&old->start_id, g_source_remove);
+  g_clear_object (&old->selected);
+  g_clear_object (&old->colors);
+  g_free (old->model);
+  g_clear_object (&old->async);
+  g_free (old);
+}
+
+/*  Something else is wanted now, or nobody can see it anymore  */
+static void
+select_subject_finer_stop (void)
+{
+  if (finer)
+    {
+      GimpAsync *async = finer->async ? g_object_ref (finer->async) : NULL;
+
+      select_subject_finer_free ();
+
+      if (async)
+        {
+          gimp_async_cancel_and_wait (async);
+          g_object_unref (async);
+        }
+    }
+}
+
+static void
+select_subject_finer_image_gone (gpointer  data,
+                                 GObject  *image)
+{
+  finer->image = NULL;
+  select_subject_finer_stop ();
+}
+
+/*  whether @mask, which is at @x, @y in the image, is what was selected first  */
+static gboolean
+select_subject_is_first (GeglBuffer *mask,
+                         gint        x,
+                         gint        y)
+{
+  const Babl         *format = babl_format ("Y float");
+  GeglBufferIterator *iter;
+  GeglRectangle       area   = *gegl_buffer_get_extent (mask);
+  gdouble             wrong  = 0.0;
+  gdouble             all    = 0.0;
+
+  area.x += x;
+  area.y += y;
+
+  iter = gegl_buffer_iterator_new (mask, NULL, 0, format,
+                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 2);
+  gegl_buffer_iterator_add (iter, finer->selected, &area, 0, format,
+                            GEGL_ACCESS_READ, GEGL_ABYSS_NONE);
+
+  while (gegl_buffer_iterator_next (iter))
+    {
+      const gfloat *a = iter->items[0].data;
+      const gfloat *b = iter->items[1].data;
+
+      for (gint i = 0; i < iter->length; i++)
+        {
+          wrong += fabsf (a[i] - b[i]) > 0.02f;
+          all   += a[i];
+        }
+    }
+
+  /*  one stroke with a brush is more than this  */
+  return all > 0.0 && wrong <= all / 10000.0;
+}
+
+static void
+select_subject_finer_found (GimpAsync *async,
+                            gpointer   data)
+{
+  const GimpSubjectResult *result;
+  GimpImage               *image;
+  GimpChannel             *selection;
+  GList                   *list;
+
+  if (! finer || finer->async != async)
+    return;
+
+  if (! gimp_async_is_finished (async) || gimp_async_is_canceled (async))
+    {
+      select_subject_finer_free ();
+      return;
+    }
+
+  image     = finer->image;
+  result    = gimp_async_get_result (async);
+  selection = gimp_image_get_mask (image);
+
+  /*  The first answer was of somebody who was sure. If this is something else, it
+   *  is not what the user has seen and gone on with
+   */
+  if (result->status == GIMP_SUBJECT_FOUND &&
+      gimp_subject_finder_is_same (result->mask, finer->selected,
+                                   finer->x, finer->y))
+    {
+      /*  to undo it brings back what was before the first look  */
+      gimp_image_undo_freeze (image);
+
+      if (select_subject_is_first (gimp_drawable_get_buffer (GIMP_DRAWABLE (selection)),
+                                   0, 0))
+        {
+          gimp_channel_select_buffer (selection, "", result->mask,
+                                      finer->x, finer->y,
+                                      GIMP_CHANNEL_OP_REPLACE,
+                                      FALSE, 0.0, 0.0);
+          gimp_matte_remember (selection, TRUE, NULL, 0, 0);
+        }
+
+      for (list = gimp_image_get_layer_iter (image); list; list = g_list_next (list))
+        {
+          GimpLayerMask *mask = gimp_layer_get_mask (list->data);
+          GeglBuffer    *buffer;
+          GeglRectangle  area;
+          gint           x, y;
+
+          if (! mask)
+            continue;
+
+          buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+          gimp_item_get_offset (list->data, &x, &y);
+
+          if (! select_subject_is_first (buffer, x, y))
+            continue;
+
+          area    = *gegl_buffer_get_extent (buffer);
+          area.x += x - finer->x;
+          area.y += y - finer->y;
+
+          gimp_gegl_buffer_copy (result->mask, &area, GEGL_ABYSS_NONE,
+                                 buffer, NULL);
+          gimp_drawable_update (GIMP_DRAWABLE (mask), 0, 0, -1, -1);
+        }
+
+      gimp_image_undo_thaw (image);
+      gimp_image_flush (image);
+    }
+
+  select_subject_finer_free ();
+}
+
+static gboolean
+select_subject_finer_run (gpointer data)
+{
+  finer->start_id = 0;
+  finer->async    = gimp_subject_finder_find_async (finer->colors, NULL,
+                                                    finer->model, finer->fine,
+                                                    NULL);
+  gimp_async_add_callback (finer->async, select_subject_finer_found, NULL);
+
+  return G_SOURCE_REMOVE;
+}
+
+/*  After the first result was selected. First that has to be seen  */
+static void
+select_subject_finer_start (Job *job)
+{
+  GeglBuffer *selected;
+
+  select_subject_finer_stop ();
+
+  selected = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_mask (job->image)));
+
+  finer = g_new0 (Finer, 1);
+
+  finer->image    = job->image;
+  finer->selected = gegl_buffer_dup (selected);
+  finer->x        = job->x;
+  finer->y        = job->y;
+
+  g_object_weak_ref (G_OBJECT (job->image),
+                     select_subject_finer_image_gone, NULL);
+
+  finer->colors   = g_object_ref (job->colors);
+  finer->model    = g_strdup (job->model);
+  finer->fine     = job->fine;
+  finer->start_id = g_timeout_add_full (G_PRIORITY_LOW, FINER_DELAY,
+                                        select_subject_finer_run, NULL, NULL);
+}
+
 static void
 select_subject_found (GimpAsync *async,
                       gpointer   data)
@@ -383,6 +624,15 @@ select_subject_found (GimpAsync *async,
 
   result = gimp_async_get_result (async);
 
+  /*  not a clear subject, the large model is needed  */
+  if (job->may_ask && result->status == GIMP_SUBJECT_FAILED)
+    {
+      job->may_ask = FALSE;
+      g_clear_object (&job->async);
+      select_subject_ask (job);
+      return;
+    }
+
   if (gimp_image_get_width  (job->image) != job->width ||
       gimp_image_get_height (job->image) != job->height)
     {
@@ -396,6 +646,9 @@ select_subject_found (GimpAsync *async,
         {
         case GIMP_SUBJECT_FOUND:
           select_subject_apply (job, result->mask);
+
+          if (result->better && job->operation == GIMP_CHANNEL_OP_REPLACE)
+            select_subject_finer_start (job);
           break;
 
         case GIMP_SUBJECT_NOTHING:
@@ -438,13 +691,16 @@ select_subject_find (Job *job)
 {
   g_atomic_int_set (&job->percent, 0);
 
-  job->async = gimp_subject_finder_find_async (job->colors, job->guide,
-                                               job->model,
-                                               job->fine,
-                                               &job->percent);
+  if (job->guide || job->operation != GIMP_CHANNEL_OP_REPLACE)
+    job->async = gimp_subject_finder_find_async (job->colors, job->guide,
+                                                 job->model,
+                                                 job->fine,
+                                                 &job->percent);
+  else
+    job->async = gimp_subject_finder_find_first_async (job->colors, job->model,
+                                                       job->fine);
 
-  select_subject_start_progress (job, _("Selecting the subject, this can take "
-                                        "a minute"));
+  select_subject_start_progress (job, _("Selecting the subject"));
 
   gimp_async_add_callback (job->async, select_subject_found, job);
 }
@@ -655,6 +911,8 @@ select_subject_start (GimpDisplay    *display,
       return;
     }
 
+  select_subject_finer_stop ();
+
   job = running = g_new0 (Job, 1);
 
   job->display   = display;
@@ -685,6 +943,12 @@ select_subject_start (GimpDisplay    *display,
                               "Edit > Optional Features. Please try again "
                               "when it is ready."));
       select_subject_free (job);
+    }
+  else if (! guide && operation == GIMP_CHANNEL_OP_REPLACE)
+    {
+      /*  most subjects are found without it  */
+      job->may_ask = TRUE;
+      select_subject_find (job);
     }
   else
     {

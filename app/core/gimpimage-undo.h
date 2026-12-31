@@ -48,6 +48,9 @@ GimpUndo      * gimp_image_undo_push            (GimpImage     *image,
                                                  GimpDirtyMask  dirty_mask,
                                                  ...) G_GNUC_NULL_TERMINATED;
 
+gboolean        gimp_image_undo_join            (GimpImage     *image,
+                                                 GimpUndo      *undo);
+
 GimpUndo      * gimp_image_undo_can_compress    (GimpImage     *image,
                                                  GType          object_type,
                                                  GimpUndoType   undo_type);

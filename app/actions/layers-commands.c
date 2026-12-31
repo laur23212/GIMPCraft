@@ -46,7 +46,6 @@
 #include "core/gimpdrawablefilter.h"
 #include "core/gimpgrouplayer.h"
 #include "core/gimpimage.h"
-#include "core/gimpimage-editable.h"
 #include "core/gimpimage-merge.h"
 #include "core/gimpimage-pro-jobs.h"
 #include "core/gimpimage-undo.h"
@@ -105,6 +104,7 @@
 #include "dialogs/layer-comps-dialog.h"
 #include "dialogs/layer-options-dialog.h"
 #include "dialogs/remove-object.h"
+#include "dialogs/take-apart.h"
 #include "dialogs/resize-dialog.h"
 #include "dialogs/scale-dialog.h"
 
@@ -851,57 +851,9 @@ static void
 layers_make_editable (GimpDisplay *display,
                       const gchar *model)
 {
-  Gimp               *gimp  = display->gimp;
-  GimpImage          *image = gimp_display_get_image (display);
-  GimpProgress       *progress;
-  GimpEditableResult  result;
-  gboolean            done;
+  tool_manager_control_active (display->gimp, GIMP_TOOL_ACTION_COMMIT, display);
 
-  if (! image)
-    return;
-
-  tool_manager_control_active (gimp, GIMP_TOOL_ACTION_COMMIT, display);
-
-  gimp_set_busy (gimp);
-  progress = gimp_progress_start (GIMP_PROGRESS (display), FALSE,
-                                  _("Looking for texts and elements"));
-
-  done = gimp_image_make_editable (image, gimp_get_user_context (gimp), model,
-                                   progress, &result);
-
-  if (progress)
-    gimp_progress_end (progress);
-  gimp_unset_busy (gimp);
-
-  gimp_image_flush (image);
-
-  if (done)
-    {
-      GimpToolInfo *move   = gimp_get_tool_info (gimp, "gimp-move-tool");
-      GList        *layers = g_list_prepend (NULL,
-                                             gimp_image_get_layer_iter (image)->data);
-
-      gimp_image_set_selected_layers (image, layers);
-      g_list_free (layers);
-      gimp_image_flush (image);
-
-      /*  everything can be dragged right away  */
-      if (move)
-        {
-          g_object_set (move->tool_options, "move-current", FALSE, NULL);
-          gimp_context_set_tool (gimp_get_user_context (gimp), move);
-        }
-
-      gimp_message (gimp, G_OBJECT (display), GIMP_MESSAGE_INFO,
-                    _("Texts: %d. Elements: %d. Drag them where you want. To "
-                      "write something else, click on a text with the Text "
-                      "tool. The old picture is hidden below them."),
-                    result.n_texts, result.n_elements);
-    }
-  else
-    gimp_message_literal (gimp, G_OBJECT (display), GIMP_MESSAGE_INFO,
-                          _("No texts or elements were found that could be "
-                            "taken out of this picture."));
+  take_apart_start (display, model);
 }
 
 void

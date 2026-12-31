@@ -37,5 +37,6 @@ const GimpStudioFormat * gimp_studio_get_formats (gint        *n_formats);
 
 /*  @back is called by the button that leaves it  */
 GtkWidget              * gimp_studio_home_new    (GimpContext *context,
+                                                  GtkWidget   *easy_panel,
                                                   GCallback    back,
                                                   gpointer     back_data);

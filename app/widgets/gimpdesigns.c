@@ -32,6 +32,11 @@
 
 #include <gegl.h>
 #include <gtk/gtk.h>
+#include <lzma.h>
+
+#ifdef HAVE_LIBWEBP
+#include <webp/decode.h>
+#endif
 
 #include "libgimpbase/gimpbase.h"
 
@@ -48,11 +53,14 @@
 
 #include "file/file-open.h"
 
+#include "xcf/xcf.h"
+
 #include "gimpdesigns.h"
 
 #include "gimp-intl.h"
 
 
+#define UNPACK_SIZE      (1 << 20)
 #define DESIGNS_DIR      "design-templates"
 /*  on a layer, the name of the file in "pictures" that belongs into it  */
 #define PICTURE_PARASITE "gimpcraft-picture"
@@ -210,16 +218,36 @@ static const GimpDesign designs[] =
     N_("Wedding menu"), N_("Tall card"), GIMP_DESIGN_WEDDING },
   { "collage/love-story",
     N_("Love story"), N_("Photos and a title"), GIMP_DESIGN_WEDDING },
+  { "story/lock-screen",
+    N_("Messages at midnight"), N_("Story"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/new-album",
+    N_("New album"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
   { "instagram-post/happy-birthday",
     N_("Happy birthday to you"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
   { "story/venice-by-night",
     N_("A city by night"), N_("Story"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/slow-summer",
+    N_("Slow summer"), N_("Album cover"), GIMP_DESIGN_SOCIAL },
+  { "story/camera-screen",
+    N_("Before the photo"), N_("Story"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/echoes",
+    N_("Echoes"), N_("Album cover"), GIMP_DESIGN_SOCIAL },
   { "instagram-post/morning-light",
     N_("Morning light"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
   { "story/ask-me-anything",
     N_("Ask me anything"), N_("Story"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/pile-of-prints",
+    N_("A pile of prints"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/new-roots",
+    N_("New roots"), N_("Album cover"), GIMP_DESIGN_SOCIAL },
   { "instagram-post/first-sip",
     N_("First sip"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/long-way-home",
+    N_("Long way home"), N_("Album cover"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/selected-shots",
+    N_("Selected shots"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
+  { "instagram-post/mood-board",
+    N_("Mood board"), N_("Instagram post"), GIMP_DESIGN_SOCIAL },
   { "story/new-post",
     N_("I have a new post"), N_("Story"), GIMP_DESIGN_SOCIAL },
   { "instagram-post/to-be-read",
@@ -300,6 +328,12 @@ static const GimpDesign designs[] =
     N_("Comparison"), N_("Video thumbnail"), GIMP_DESIGN_VIDEO },
   { "poster/unplugged",
     N_("Unplugged"), N_("Poster"), GIMP_DESIGN_EVENT },
+  { "poster/the-fox-who-stayed",
+    N_("A film with a fox"), N_("Movie poster"), GIMP_DESIGN_EVENT },
+  { "poster/game-day",
+    N_("Game day"), N_("Poster"), GIMP_DESIGN_EVENT },
+  { "instagram-post/admit-one",
+    N_("Admit one"), N_("Instagram post"), GIMP_DESIGN_EVENT },
   { "poster/nevermore",
     N_("Nevermore"), N_("Poster"), GIMP_DESIGN_EVENT },
   { "poster/bloom",
@@ -448,6 +482,8 @@ static const GimpDesign designs[] =
     N_("Wifi classic"), N_("Sign"), GIMP_DESIGN_SELL },
   { "sign/wifi-night",
     N_("Wifi night"), N_("Sign"), GIMP_DESIGN_SELL },
+  { "card/grandmas-recipe",
+    N_("Recipe card"), N_("Card"), GIMP_DESIGN_CELEBRATE },
   { "card/comic-birthday",
     N_("Comic birthday"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
   { "card/animal-party",
@@ -552,6 +588,14 @@ static const GimpDesign designs[] =
     N_("Magazine cover with a face"), N_("Magazine cover"), GIMP_DESIGN_WORK },
   { "business/table-magazine",
     N_("Food magazine cover"), N_("Magazine cover"), GIMP_DESIGN_WORK },
+  { "poster/contact-sheet",
+    N_("Contact sheet"), N_("Poster"), GIMP_DESIGN_PHOTOS },
+  { "story/photo-booth",
+    N_("Photo booth"), N_("Story"), GIMP_DESIGN_PHOTOS },
+  { "poster/vision-board",
+    N_("Vision board"), N_("Poster"), GIMP_DESIGN_PHOTOS },
+  { "poster/greetings-by-post",
+    N_("Postage stamps"), N_("Poster"), GIMP_DESIGN_PHOTOS },
   { "collage/two-photos",
     N_("Two photos"), N_("Square"), GIMP_DESIGN_PHOTOS },
   { "collage/four-photos",
@@ -594,6 +638,14 @@ static const GimpDesign designs[] =
     N_("Tenth coffee is free"), N_("Small card"), GIMP_DESIGN_BRAND },
   { "business/business-card",
     N_("Business card"), N_("Small card"), GIMP_DESIGN_BRAND },
+  { "poster/four-moods",
+    N_("Four moods"), N_("Poster"), GIMP_DESIGN_WALL },
+  { "poster/our-song",
+    N_("Our song"), N_("Poster"), GIMP_DESIGN_WALL },
+  { "poster/cat-not-impressed",
+    N_("In the museum"), N_("Poster"), GIMP_DESIGN_WALL },
+  { "poster/good-day-receipt",
+    N_("One good day"), N_("Poster"), GIMP_DESIGN_WALL },
   { "poster/slow-down",
     N_("Slow down"), N_("Poster"), GIMP_DESIGN_WALL },
   { "poster/mountain-travel",
@@ -673,6 +725,155 @@ gimp_design_get_preview (const GimpDesign *design)
   return design_get_file (design, ".png");
 }
 
+/*  A template is an XCF file inside of an XZ file. Plug-ins could open it, and its
+ *  photos, but each of them is a program that has to be started first, which takes
+ *  longer than all the rest
+ */
+static GBytes *
+design_unpack (GFile   *file,
+               GError **error)
+{
+  lzma_stream  stream = LZMA_STREAM_INIT;
+  GByteArray  *result;
+  gchar       *data;
+  gsize        size;
+  guint8      *buffer;
+  lzma_ret     state;
+
+  if (! g_file_load_contents (file, NULL, &data, &size, NULL, error))
+    return NULL;
+
+  if (lzma_stream_decoder (&stream, UINT64_MAX, LZMA_CONCATENATED) != LZMA_OK)
+    {
+      g_set_error_literal (error, G_FILE_ERROR, G_FILE_ERROR_NOMEM,
+                           _("There is not enough memory."));
+      g_free (data);
+      return NULL;
+    }
+
+  result = g_byte_array_new ();
+  buffer = g_malloc (UNPACK_SIZE);
+
+  stream.next_in  = (const guint8 *) data;
+  stream.avail_in = size;
+
+  do
+    {
+      stream.next_out  = buffer;
+      stream.avail_out = UNPACK_SIZE;
+
+      state = lzma_code (&stream, LZMA_FINISH);
+
+      g_byte_array_append (result, buffer, UNPACK_SIZE - stream.avail_out);
+    }
+  while (state == LZMA_OK);
+
+  lzma_end (&stream);
+  g_free (buffer);
+  g_free (data);
+
+  if (state != LZMA_STREAM_END)
+    {
+      g_set_error_literal (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+                           _("The file is damaged."));
+      g_byte_array_unref (result);
+      return NULL;
+    }
+
+  return g_byte_array_free_to_bytes (result);
+}
+
+typedef struct
+{
+  GimpDrawable *drawable;
+  GFile        *file;
+  guchar       *pixels;      /*  one of these two is set, if it worked  */
+  GdkPixbuf    *pixbuf;
+  gint          width;
+  gint          height;
+} DesignPicture;
+
+/*  On another thread  */
+static void
+design_picture_decode (DesignPicture *picture,
+                       gpointer       data)
+{
+  gchar *path = g_file_get_path (picture->file);
+
+  if (! path)
+    return;
+
+#ifdef HAVE_LIBWEBP
+  if (g_str_has_suffix (path, ".webp"))
+    {
+      gchar *contents;
+      gsize  size;
+
+      if (g_file_get_contents (path, &contents, &size, NULL))
+        {
+          picture->pixels = WebPDecodeRGBA ((const guint8 *) contents, size,
+                                            &picture->width, &picture->height);
+          g_free (contents);
+        }
+    }
+  else
+#endif
+    {
+      picture->pixbuf = gdk_pixbuf_new_from_file (path, NULL);
+
+      if (picture->pixbuf)
+        {
+          picture->width  = gdk_pixbuf_get_width  (picture->pixbuf);
+          picture->height = gdk_pixbuf_get_height (picture->pixbuf);
+        }
+    }
+
+  g_free (path);
+}
+
+/*  Into its layer. If it could not be read above, a plug-in may know how  */
+static gboolean
+design_picture_insert (DesignPicture *picture,
+                       GimpContext   *context)
+{
+  GeglBuffer    *buffer = gimp_drawable_get_buffer (picture->drawable);
+  GeglRectangle  rect   = { 0, 0, picture->width, picture->height };
+
+  if (picture->pixels)
+    {
+      gegl_buffer_set (buffer, &rect, 0, babl_format ("R'G'B'A u8"),
+                       picture->pixels, GEGL_AUTO_ROWSTRIDE);
+    }
+  else if (picture->pixbuf)
+    {
+      gegl_buffer_set (buffer, &rect, 0,
+                       babl_format (gdk_pixbuf_get_has_alpha (picture->pixbuf) ?
+                                    "R'G'B'A u8" : "R'G'B' u8"),
+                       gdk_pixbuf_read_pixels (picture->pixbuf),
+                       gdk_pixbuf_get_rowstride (picture->pixbuf));
+    }
+  else
+    {
+      GimpImage         *image;
+      GimpPDBStatusType  status;
+
+      image = file_open_image (context->gimp, context, NULL,
+                               picture->file, 0, 0, TRUE, FALSE, NULL,
+                               GIMP_RUN_NONINTERACTIVE, NULL,
+                               &status, NULL, NULL);
+      if (! image)
+        return FALSE;
+
+      gimp_gegl_buffer_copy (gimp_drawable_get_buffer (gimp_image_get_layer_iter (image)->data),
+                             NULL, GEGL_ABYSS_NONE, buffer, NULL);
+      g_object_unref (image);
+    }
+
+  gimp_drawable_update_all (picture->drawable);
+
+  return TRUE;
+}
+
 /*  Puts the photos into a design that was just opened. It returns whether all
  *  of them were there, without one its place stays empty.
  */
@@ -680,53 +881,39 @@ static gboolean
 design_add_pictures (GimpImage   *image,
                      GimpContext *context)
 {
-  GList    *layers;
-  GList    *iter;
-  gboolean  complete = TRUE;
+  GThreadPool *pool;
+  GList       *layers;
+  GList       *pictures = NULL;
+  GList       *iter;
+  gboolean     complete = TRUE;
 
   layers = gimp_image_get_layer_list (image);
 
   for (iter = layers; iter; iter = g_list_next (iter))
     {
-      GimpItem           *item     = iter->data;
-      const GimpParasite *parasite = gimp_item_parasite_find (item,
+      const GimpParasite *parasite = gimp_item_parasite_find (iter->data,
                                                               PICTURE_PARASITE);
-      GimpImage          *picture  = NULL;
-      gchar              *name     = NULL;
+      const gchar        *data;
+      gchar              *name;
       gchar              *base;
       guint32             size;
 
       if (! parasite)
         continue;
 
-      name = g_strndup (gimp_parasite_get_data (parasite, &size), size);
+      /*  not in one line: size could be read before it is set  */
+      data = gimp_parasite_get_data (parasite, &size);
+      name = g_strndup (data, size);
       base = g_path_get_basename (name);
 
       if (! strcmp (name, base))
         {
-          GimpPDBStatusType  status;
-          GFile             *file = gimp_data_directory_file (DESIGNS_DIR,
-                                                              "pictures", name,
-                                                              NULL);
+          DesignPicture *picture = g_new0 (DesignPicture, 1);
 
-          picture = file_open_image (context->gimp, context, NULL,
-                                     file, 0, 0, TRUE, FALSE, NULL,
-                                     GIMP_RUN_NONINTERACTIVE, NULL,
-                                     &status, NULL, NULL);
-          g_object_unref (file);
-        }
-
-      if (picture)
-        {
-          GList *all = gimp_image_get_layer_iter (picture);
-
-          gimp_gegl_buffer_copy (gimp_drawable_get_buffer (all->data), NULL,
-                                 GEGL_ABYSS_NONE,
-                                 gimp_drawable_get_buffer (GIMP_DRAWABLE (item)),
-                                 NULL);
-          gimp_drawable_update_all (GIMP_DRAWABLE (item));
-          gimp_item_parasite_detach (item, PICTURE_PARASITE, FALSE);
-          g_object_unref (picture);
+          picture->drawable = iter->data;
+          picture->file     = gimp_data_directory_file (DESIGNS_DIR,
+                                                        "pictures", name, NULL);
+          pictures = g_list_prepend (pictures, picture);
         }
       else
         {
@@ -739,12 +926,96 @@ design_add_pictures (GimpImage   *image,
 
   g_list_free (layers);
 
+  /*  threads of its own, shared ones would be waited for a second longer  */
+  pool = g_thread_pool_new ((GFunc) design_picture_decode, NULL,
+                            CLAMP (g_get_num_processors (), 1, 6), TRUE, NULL);
+  for (iter = pictures; iter; iter = g_list_next (iter))
+    g_thread_pool_push (pool, iter->data, NULL);
+
+  /*  waits for all of them  */
+  g_thread_pool_free (pool, FALSE, TRUE);
+
+  for (iter = pictures; iter; iter = g_list_next (iter))
+    {
+      DesignPicture *picture = iter->data;
+
+      if (design_picture_insert (picture, context))
+        gimp_item_parasite_detach (GIMP_ITEM (picture->drawable),
+                                   PICTURE_PARASITE, FALSE);
+      else
+        complete = FALSE;
+
+#ifdef HAVE_LIBWEBP
+      if (picture->pixels)
+        WebPFree (picture->pixels);
+#endif
+      g_clear_object (&picture->pixbuf);
+      g_object_unref (picture->file);
+      g_free (picture);
+    }
+
+  g_list_free (pictures);
+
   return complete;
 }
 
-/*  As a new image, so that saving never overwrites the template. It is only
- *  shown when its photos are in it.
+/*  As a new image, so that saving never overwrites the template. @complete:
+ *  whether all of its photos were there
  */
+GimpImage *
+gimp_design_load (const GimpDesign  *design,
+                  GimpContext       *context,
+                  gboolean          *complete,
+                  GError           **error)
+{
+  GimpImage    *image;
+  GInputStream *stream;
+  GBytes       *bytes;
+  GFile        *file;
+  gboolean      all;
+
+  g_return_val_if_fail (design != NULL, NULL);
+  g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
+  g_return_val_if_fail (error == NULL || *error == NULL, NULL);
+
+  file  = gimp_design_get_file (design);
+  bytes = design_unpack (file, error);
+  g_object_unref (file);
+
+  if (! bytes)
+    return NULL;
+
+  stream = g_memory_input_stream_new_from_bytes (bytes);
+  image  = xcf_load_stream (context->gimp, stream, NULL, NULL, error);
+  g_object_unref (stream);
+  g_bytes_unref (bytes);
+
+  if (! image)
+    {
+      if (error && ! *error)
+        g_set_error_literal (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+                             _("The file is damaged."));
+      return NULL;
+    }
+
+  all = design_add_pictures (image, context);
+
+  if (complete)
+    *complete = all;
+
+  gimp_image_undo_free (image);
+
+  while (! gimp_image_undo_is_enabled (image))
+    gimp_image_undo_thaw (image);
+
+  gimp_image_clean_all (image);
+  gimp_image_invalidate_all (image);
+  gimp_image_flush (image);
+
+  return image;
+}
+
+/*  It is only shown when its photos are in it  */
 GimpImage *
 gimp_design_open (const GimpDesign   *design,
                   GimpContext        *context,
@@ -753,28 +1024,21 @@ gimp_design_open (const GimpDesign   *design,
                   GError            **error)
 {
   GimpImage *image;
-  GFile     *file;
+  gboolean   complete;
 
   g_return_val_if_fail (design != NULL, NULL);
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
   g_return_val_if_fail (status != NULL, NULL);
 
-  file  = gimp_design_get_file (design);
-  image = file_open_image (context->gimp, context, NULL, file, 0, 0, TRUE,
-                           TRUE, NULL, GIMP_RUN_NONINTERACTIVE, NULL,
-                           status, NULL, error);
-  g_object_unref (file);
+  image = gimp_design_load (design, context, &complete, error);
+
+  *status = image ? GIMP_PDB_SUCCESS : GIMP_PDB_EXECUTION_ERROR;
 
   if (! image)
     return NULL;
 
-  if (! design_add_pictures (image, context))
+  if (! complete)
     g_printerr ("A photo of the template '%s' is missing.\n", design->path);
-
-  gimp_image_undo_free (image);
-  gimp_image_clean_all (image);
-  gimp_image_invalidate_all (image);
-  gimp_image_flush (image);
 
   /*  the display owns the image then  */
   if (gimp_create_display (context->gimp, image, gimp_unit_pixel (), 1.0,

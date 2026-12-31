@@ -38,6 +38,8 @@ struct _GimpTextUndo
   const GParamSpec *pspec;
   GValue           *value;
   const Babl       *format;
+  gint              offset_x;   /*  only with text  */
+  gint              offset_y;
 };
 
 struct _GimpTextUndoClass

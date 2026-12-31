@@ -292,8 +292,8 @@ libappwidgets_sources = [
 libappwidgets = static_library('appwidgets',
   libappwidgets_sources,
   include_directories: [ rootInclude, rootAppInclude, ],
-  c_args: '-DG_LOG_DOMAIN="Gimp-Widgets"',
+  c_args: [ '-DG_LOG_DOMAIN="Gimp-Widgets"' ] + (webp_found ? [ '-DHAVE_LIBWEBP' ] : []),
   dependencies: [
-    gegl, gtk3, gexiv2, fribidi,
-  ],
+    gegl, gtk3, gexiv2, fribidi, liblzma,
+  ] + (webp_found ? [ webp_libs[0] ] : []),
 )

@@ -38,6 +38,8 @@ GType         gimp_font_get_type                 (void);
 
 GimpData    * gimp_font_get_standard             (void);
 const gchar * gimp_font_get_lookup_name          (GimpFont        *font);
+const gchar * gimp_font_get_file                 (GimpFont        *font,
+                                                  gint            *index);
 void          gimp_font_set_lookup_name          (GimpFont        *font,
                                                   gchar           *name);
 gboolean      gimp_font_match_by_lookup_name     (GimpFont        *font,

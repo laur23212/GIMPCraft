@@ -96,6 +96,7 @@
 #include "gimprotatetool.h"
 #include "gimpscaletool.h"
 #include "gimpseamlessclonetool.h"
+#include "gimpselectwarmup.h"
 #include "gimpshapetool.h"
 #include "gimpsheartool.h"
 #include "gimpsmudgetool.h"
@@ -271,6 +272,7 @@ gimp_tools_init (Gimp *gimp)
   gimp_tool_options_manager_init (gimp);
 
   tool_manager_init (gimp);
+  gimp_select_warm_up_init (gimp);
 
   toolbox_groups_binding = g_object_bind_property (
     gimp->config,            "toolbox-groups",
@@ -288,6 +290,7 @@ gimp_tools_exit (Gimp *gimp)
 
   g_clear_object (&toolbox_groups_binding);
 
+  gimp_select_warm_up_exit (gimp);
   tool_manager_exit (gimp);
 
   gimp_tool_options_manager_exit (gimp);

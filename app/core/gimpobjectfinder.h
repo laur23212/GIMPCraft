@@ -19,13 +19,15 @@
  *
  * exports: gimp_object_finder_reduce(), gimp_object_finder_prepare(),
  *          gimp_object_finder_find(), gimp_object_finder_is_available()
+ *          gimp_object_finder_find_cancelable()
  *          gimp_object_finder_ask(), gimp_object_finder_render()
- * used_by: app/tools/gimppaintselecttool.c → gimp_paint_select_tool_select
+ *          gimp_object_finder_get_features()
+ * used_by: app/core/gimpimage-select-search.c → answer
  *          app/core/gimppersonparts.cc — hair and clothes
  *          app/tools/gimpselectpreview.c
  * rules:   returns NULL when there is no network, callers need a fallback
- *          any thread can call it, but only one at a time is served. It keeps
- *          the last image
+ *          any thread can call it. It remembers the last images, so to ask
+ *          again about one of them takes a moment only
  * agent:   claude-opus-5-6 | anthropic | 2026-12-22 | object-selection | created
  */
 
@@ -57,6 +59,16 @@ GeglBuffer * gimp_object_finder_find    (GeglBuffer          *colors,
                                          gint                 n_points,
                                          GimpObjectExtent     extent,
                                          gboolean             smooth_edges);
+GeglBuffer * gimp_object_finder_find_cancelable
+                                        (GeglBuffer          *colors,
+                                         GeglBuffer          *reduced,
+                                         const GeglRectangle *bounds,
+                                         const gdouble       *points,
+                                         gint                 n_points,
+                                         GimpObjectExtent     extent,
+                                         gboolean             smooth_edges,
+                                         gboolean            *closer,
+                                         GimpAsync           *async);
 /*  @points are first @n_on ones which are on it, then @n_away ones which are not  */
 GeglBuffer * gimp_object_finder_find_between
                                         (GeglBuffer          *colors,
@@ -76,6 +88,15 @@ gboolean     gimp_object_finder_ask     (GeglBuffer          *reduced,
                                          gint                 n_away,
                                          gfloat              *scores,
                                          gfloat              *masks);
+/*  What the network knows about each of 64 x 64 parts of the image, 256 numbers
+ *  for each. They are planes, one after the other
+ */
+#define GIMP_OBJECT_FINDER_FEATURES     256
+#define GIMP_OBJECT_FINDER_FEATURE_SIZE 64
+
+gboolean     gimp_object_finder_get_features
+                                        (GeglBuffer          *reduced,
+                                         gfloat              *features);
 GeglBuffer * gimp_object_finder_render  (GeglBuffer          *colors,
                                          const gfloat        *mask);
 

@@ -53,7 +53,10 @@
 #include <string.h>
 
 #include <algorithm>
+#include <chrono>
+#include <deque>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -70,6 +73,7 @@
 #include "libgimpmath/gimpmath.h"
 
 #ifdef HAVE_ONNXRUNTIME
+#define BACKGROUND_PRIORITY 10  /*  as for nice  */
 #define ORT_API_MANUAL_INIT
 #include <onnxruntime_cxx_api.h>
 #endif
@@ -84,7 +88,10 @@ extern "C"
 #include "gimponnx.h"
 #include "gimponnxmodel.h"
 #include "gimpsubjectfinder.h"
+#include "gimpsubjectguess.h"
 }
+
+#include "gimponnxkeep.h"
 
 
 
@@ -95,6 +102,9 @@ extern "C"
 #define MIN_OVERLAP     0.5     /* less means that another object was found   */
 #define MIN_AREA        0.0005  /* less is noise and not a subject            */
 #define ZOOM_AREA       0.6     /* look again if the subject is smaller       */
+#define SKETCH_SIZE     64      /* what is compared to know an image again    */
+#define SKETCH_SAME     0.006f
+#define MAX_FOUND       3       /* so many subjects are remembered            */
 #define DETAIL_RADIUS   2
 #define DETAIL_EPSILON  1e-3f
 #define STRIP_HEIGHT    128
@@ -132,6 +142,7 @@ struct Job
   GeglBuffer                       *colors = NULL;
   GeglBuffer                       *guide  = NULL;
   gchar                            *model  = NULL;
+  gboolean                          first  = FALSE;  /* only the first look */
   gboolean                          fine   = FALSE;
   gint                             *percent = NULL;
   std::shared_ptr<Ort::RunOptions>  options;
@@ -1124,6 +1135,179 @@ add_fine_detail (GimpAsync  *async,
   return ! gimp_async_is_canceled (async);
 }
 
+namespace
+{
+
+/*  what was found in an image with the first look  */
+struct First
+{
+  std::string                 model;
+  GeglRectangle               extent;
+  FloatVector                 sketch;    /*  what it looked like          */
+  std::shared_ptr<GeglBuffer> mask;      /*  empty if there is no subject */
+};
+
+/*  what was found in the last images, the newest one is first  */
+static std::deque<First>  found_first;
+static std::mutex         found_lock;
+
+}
+
+/*  the averages of small squares of what the network sees  */
+static FloatVector
+get_sketch (const FloatVector *planes,
+            gint               size)
+{
+  FloatVector sketch (3 * SKETCH_SIZE * SKETCH_SIZE, 0.0f);
+  FloatVector count  (SKETCH_SIZE * SKETCH_SIZE, 0.0f);
+
+  for (gint y = 0; y < size; y++)
+    for (gint x = 0; x < size; x++)
+      {
+        const gsize to = (y * SKETCH_SIZE / size) * SKETCH_SIZE +
+                         x * SKETCH_SIZE / size;
+
+        count[to] += 1.0f;
+
+        for (gint c = 0; c < 3; c++)
+          sketch[3 * to + c] += planes[c][(gsize) y * size + x];
+      }
+
+  for (gsize i = 0; i < sketch.size (); i++)
+    sketch[i] /= MAX (count[i / 3], 1.0f);
+
+  return sketch;
+}
+
+/*  whether the subject of the image is known already  */
+static gboolean
+remember_first (const First                 &first,
+                std::shared_ptr<GeglBuffer> &mask)
+{
+  std::lock_guard<std::mutex> guard (found_lock);
+
+  for (const First &old : found_first)
+    if (old.model == first.model                          &&
+        gegl_rectangle_equal (&old.extent, &first.extent) &&
+        std::equal (old.sketch.begin (), old.sketch.end (),
+                    first.sketch.begin (),
+                    [] (gfloat a, gfloat b)
+                    {
+                      return fabsf (a - b) < SKETCH_SAME;
+                    }))
+      {
+        mask = old.mask;
+        return TRUE;
+      }
+
+  return FALSE;
+}
+
+/*  The answer of the small network, which takes a second instead of ten. Returns
+ *  NULL if it is not certain, unless @alone: nobody else can be asked then
+ */
+static GimpSubjectResult *
+find_fast (const Job &job,
+           gboolean   alone)
+{
+  const GeglRectangle  extent = *gegl_buffer_get_extent (job.colors);
+  GimpSubjectResult   *result;
+  GeglBuffer          *mask;
+  gdouble              certain;
+
+  if (gegl_rectangle_is_empty (&extent))
+    return NULL;
+
+  if (! alone)
+    {
+      std::shared_ptr<GeglBuffer> known;
+      FloatVector                 planes[3];
+      First                       first;
+
+      read_colors (job.colors, &extent, DEFAULT_SIZE, planes);
+
+      first.model  = job.model;
+      first.extent = extent;
+      first.sketch = get_sketch (planes, DEFAULT_SIZE);
+
+      /*  the better answer is there already  */
+      if (remember_first (first, known))
+        return NULL;
+    }
+
+  mask = gimp_subject_guess (job.colors, &certain);
+
+  if (! mask)
+    return NULL;
+
+  if (certain < (alone ? GIMP_SUBJECT_GUESS_FAIR : GIMP_SUBJECT_GUESS_SURE))
+    {
+      g_object_unref (mask);
+      return NULL;
+    }
+
+  result = new_result (GIMP_SUBJECT_FOUND, mask, NULL);
+  result->better = ! alone;
+
+  return result;
+}
+
+/*  The first look at an image. It is remembered: the subject may be searched as
+ *  soon as it is likely that somebody wants it, and a second time after an undo.
+ *  Returns FALSE when it was canceled, and an empty @mask if there is no subject.
+ */
+static gboolean
+find_first (GimpAsync                   *async,
+            const Job                   &job,
+            Network                     &network,
+            std::shared_ptr<GeglBuffer> &mask)
+{
+  static std::timed_mutex  looking;
+
+  const GeglRectangle      extent = *gegl_buffer_get_extent (job.colors);
+  FloatVector              planes[3];
+  First                    first;
+
+  read_colors (job.colors, &extent, network.size, planes);
+
+  first.model  = job.model;
+  first.extent = extent;
+  first.sketch = get_sketch (planes, network.size);
+
+  /*  somebody else may be looking at the same image just now  */
+  std::unique_lock<std::timed_mutex> guard (looking, std::defer_lock);
+
+  while (! guard.try_lock_for (std::chrono::milliseconds (50)))
+    if (gimp_async_is_canceled (async))
+      return FALSE;
+
+  if (remember_first (first, mask))
+    return TRUE;
+
+  FloatVector alpha = run_network (network, job, &extent, planes);
+
+  if (gimp_async_is_canceled (async))
+    return FALSE;
+
+  if (! alpha.empty ())
+    first.mask.reset (render_mask (job.colors, &extent, planes, alpha,
+                                   network.size),
+                      g_object_unref);
+
+  {
+    std::lock_guard<std::mutex> lock (found_lock);
+
+    found_first.push_front (first);
+
+    if (found_first.size () > MAX_FOUND)
+      found_first.pop_back ();
+  }
+
+  mask = first.mask;
+
+  return TRUE;
+}
+
 static GimpSubjectResult *
 find (GimpAsync *async,
       const Job &job)
@@ -1139,28 +1323,62 @@ find (GimpAsync *async,
       (job.guide && ! get_guide_region (job.guide, GUIDE_MARGIN, &roi, &object_size)))
     return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
 
-  Network network (job.model);
+  /*  never freed, threads may still use it when the program ends  */
+  static auto *keep = new GimpOnnxKeep<Network>;
+
+  std::shared_ptr<Network> kept =
+    keep->get (job.model, [&] { return new Network (job.model); });
+  Network &network = *kept;
+
+  gboolean closer = FALSE;
 
   if (gimp_async_is_canceled (async))
     return NULL;
 
-  alpha = run_network (network, job, &roi, planes);
+  if (job.guide)
+    {
+      alpha = run_network (network, job, &roi, planes);
 
-  if (alpha.empty () ||
-      (job.guide &&
-       ! apply_guide (job.guide, &roi, object_size, network.size, alpha)))
-    return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
+      if (alpha.empty () ||
+          ! apply_guide (job.guide, &roi, object_size, network.size, alpha))
+        return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
 
-  mask = render_mask (job.colors, &roi, planes, alpha, network.size);
+      mask = render_mask (job.colors, &roi, planes, alpha, network.size);
+    }
+  else
+    {
+      std::shared_ptr<GeglBuffer> first;
+
+      if (! find_first (async, job, network, first))
+        return NULL;
+
+      if (! first)
+        return new_result (GIMP_SUBJECT_NOTHING, NULL, NULL);
+
+      /*  the other one is remembered  */
+      mask = gegl_buffer_dup (first.get ());
+
+      closer = (MAX (extent.width, extent.height) > network.size         &&
+                get_guide_region (mask, GUIDE_MARGIN, &roi, &object_size) &&
+                (gdouble) roi.width * roi.height <
+                ZOOM_AREA * extent.width * extent.height);
+
+      if (job.first)
+        {
+          GimpSubjectResult *result = new_result (GIMP_SUBJECT_FOUND, mask, NULL);
+
+          result->better = (closer ||
+                            (job.fine &&
+                             MAX (extent.width, extent.height) > 1.5 * network.size));
+
+          return result;
+        }
+    }
 
   /*  Look again from closer, if that shows more: the first result is the guide
    *  then.
    */
-  if (! job.guide                                             &&
-      MAX (extent.width, extent.height) > network.size        &&
-      get_guide_region (mask, GUIDE_MARGIN, &roi, &object_size) &&
-      (gdouble) roi.width * roi.height <
-      ZOOM_AREA * extent.width * extent.height)
+  if (closer)
     {
       try
         {
@@ -1216,10 +1434,26 @@ find_in_thread (GimpAsync *async,
   const guint64      memory = get_available_memory ();
   GStatBuf           info;
 
+  if (job.first && ! job.guide)
+    {
+      try
+        {
+          result = find_fast (job, ! g_file_test (job.model, G_FILE_TEST_EXISTS));
+        }
+      catch (const std::exception &e)
+        {
+          /*  the other network is there for that  */
+        }
+    }
+
   /*  Linux ends programs which take too much instead of telling them. Small
    *  models, as in the tests, are fine.
    */
-  if (memory > 0 && memory < NEEDED_MEMORY &&
+  if (result)
+    {
+      /*  nothing else to do  */
+    }
+  else if (memory > 0 && memory < NEEDED_MEMORY &&
       g_stat (job.model, &info) == 0 && info.st_size > (100 << 20))
     {
       result = new_result (GIMP_SUBJECT_NO_MEMORY, NULL, NULL);
@@ -1304,6 +1538,52 @@ gimp_subject_finder_get_model (void)
   return NULL;
 }
 
+static GimpAsync *
+start (GeglBuffer  *colors,
+       GeglBuffer  *guide,
+       const gchar *model,
+       gboolean     first,
+       gboolean     fine,
+       gint        *percent)
+{
+#ifdef HAVE_ONNXRUNTIME
+  auto       job = std::make_shared<Job> ();
+  GimpAsync *async;
+
+  /*  the user may go on painting. Copies share what is not changed  */
+  job->colors  = gegl_buffer_dup (colors);
+  job->guide   = guide ? gegl_buffer_dup (guide) : NULL;
+  job->model   = g_strdup (model);
+  job->first   = first;
+  job->fine    = fine;
+  job->percent = percent;
+  job->options = std::make_shared<Ort::RunOptions> ();
+
+  /*  It uses all processors, also after the user went on. What is drawn on the
+   *  screen comes first then, and if there is nothing else it is as fast as before.
+   */
+  async = gimp_parallel_run_async_independent_full (
+    BACKGROUND_PRIORITY,
+    [job] (GimpAsync *async)
+    {
+      find_in_thread (async, *job);
+    });
+
+  g_signal_connect_data (async, "cancel",
+                         G_CALLBACK (stop_network),
+                         new std::shared_ptr<Ort::RunOptions> (job->options),
+                         [] (gpointer data, GClosure *closure)
+                         {
+                           delete (std::shared_ptr<Ort::RunOptions> *) data;
+                         },
+                         (GConnectFlags) 0);
+
+  return async;
+#else
+  return NULL;
+#endif
+}
+
 /**
  * gimp_subject_finder_find_async:
  * @colors: the image
@@ -1333,38 +1613,75 @@ gimp_subject_finder_find_async (GeglBuffer  *colors,
   g_return_val_if_fail (model != NULL, NULL);
   g_return_val_if_fail (gimp_subject_finder_is_supported (), NULL);
 
-#ifdef HAVE_ONNXRUNTIME
-  auto       job = std::make_shared<Job> ();
-  GimpAsync *async;
+  return start (colors, guide, model, FALSE, fine, percent);
+}
 
-  /*  the user may go on painting. Copies share what is not changed  */
-  job->colors  = gegl_buffer_dup (colors);
-  job->guide   = guide ? gegl_buffer_dup (guide) : NULL;
-  job->model   = g_strdup (model);
-  job->fine    = fine;
-  job->percent = percent;
-  job->options = std::make_shared<Ort::RunOptions> ();
+gboolean
+gimp_subject_finder_is_same (GeglBuffer *a,
+                             GeglBuffer *b,
+                             gint        b_x,
+                             gint        b_y)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (a);
+  const Babl          *format = babl_format ("Y float");
+  const gint           size   = 160;
+  gdouble              both   = 0.0;
+  gdouble              all    = 0.0;
 
-  async = gimp_parallel_run_async_independent_full (
-    0,
-    [job] (GimpAsync *async)
+  g_return_val_if_fail (GEGL_IS_BUFFER (a), FALSE);
+  g_return_val_if_fail (GEGL_IS_BUFFER (b), FALSE);
+
+  /*  every hundredth line is enough to see that  */
+  std::vector<gfloat> line_a (extent->width);
+  std::vector<gfloat> line_b (extent->width);
+
+  for (gint i = 0; i < MIN (size, extent->height); i++)
     {
-      find_in_thread (async, *job);
-    });
+      const gint y = extent->y + (gint) ((gint64) i * extent->height /
+                                         MIN (size, extent->height));
 
-  g_signal_connect_data (async, "cancel",
-                         G_CALLBACK (stop_network),
-                         new std::shared_ptr<Ort::RunOptions> (job->options),
-                         [] (gpointer data, GClosure *closure)
-                         {
-                           delete (std::shared_ptr<Ort::RunOptions> *) data;
-                         },
-                         (GConnectFlags) 0);
+      gegl_buffer_get (a, GEGL_RECTANGLE (extent->x, y, extent->width, 1), 1.0,
+                       format, line_a.data (), GEGL_AUTO_ROWSTRIDE,
+                       GEGL_ABYSS_NONE);
+      gegl_buffer_get (b,
+                       GEGL_RECTANGLE (extent->x + b_x, y + b_y, extent->width, 1),
+                       1.0, format, line_b.data (), GEGL_AUTO_ROWSTRIDE,
+                       GEGL_ABYSS_NONE);
 
-  return async;
-#else
-  return NULL;
-#endif
+      for (gint x = 0; x < extent->width; x++)
+        {
+          both += MIN (line_a[x], line_b[x]);
+          all  += MAX (line_a[x], line_b[x]);
+        }
+    }
+
+  return all > 0.0 && both / all > 0.75;
+}
+
+/**
+ * gimp_subject_finder_find_first_async:
+ * @colors: the image
+ * @model:  the file name of the model
+ * @fine:   what gimp_subject_finder_find_async() would be called with
+ *
+ * Finds the main subject at once if it is clear, see gimpsubjectguess.c, and
+ * otherwise with one look at the whole image. That is remembered, so
+ * it takes no time when it is called again, and gimp_subject_finder_find_async()
+ * goes on from there. The "better" of the result is %TRUE if that would find more
+ * detail.
+ *
+ * Returns: (transfer full): like gimp_subject_finder_find_async()
+ **/
+GimpAsync *
+gimp_subject_finder_find_first_async (GeglBuffer  *colors,
+                                      const gchar *model,
+                                      gboolean     fine)
+{
+  g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
+  g_return_val_if_fail (model != NULL, NULL);
+  g_return_val_if_fail (gimp_subject_finder_is_supported (), NULL);
+
+  return start (colors, NULL, model, TRUE, fine, NULL);
 }
 
 void

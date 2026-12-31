@@ -158,8 +158,9 @@ static const guint32 hair_colors[] =
 
 static const guint32 clothes_colors[] =
 {
-  0x22242a, 0x7a7d84, 0xe8e6e0, 0xb3262e, 0xe07a2e, 0xe5c04a,
-  0x3f7d4a, 0x2f8f94, 0x2b4f9c, 0x6a4a9c, 0xd96a94, 0x7a5540
+  /*  many clothes are dark, so the first one is not  */
+  0xb3262e, 0xe07a2e, 0xe5c04a, 0x3f7d4a, 0x2f8f94, 0x2b4f9c,
+  0x6a4a9c, 0xd96a94, 0x7a5540, 0xe8e6e0, 0x7a7d84, 0x22242a
 };
 
 static const PortraitJob jobs[] =
@@ -971,6 +972,7 @@ easy_portrait_selection_timeout (gpointer data)
 {
   EasyPortrait *portrait = data;
   GimpImage    *image    = portrait->image;
+  GimpUndo     *stroke;
 
   portrait->selection_id = 0;
 
@@ -978,13 +980,22 @@ easy_portrait_selection_timeout (gpointer data)
       gimp_channel_is_empty (gimp_image_get_mask (image)))
     return G_SOURCE_REMOVE;
 
+  stroke = gimp_undo_stack_peek (gimp_image_get_undo_stack (image));
+
   if (portrait->layer)
     {
       easy_portrait_forget_area (portrait);
       gimp_portrait_layer_set_area (portrait->layer, FALSE);
     }
   else
-    easy_portrait_add_layer (portrait);
+    {
+      easy_portrait_add_layer (portrait);
+    }
+
+  /*  a stroke and its color are one step  */
+  if (stroke && (stroke->undo_type == GIMP_UNDO_MASK ||
+                 stroke->undo_type == GIMP_UNDO_GROUP_MASK))
+    gimp_image_undo_join (image, stroke);
 
   easy_portrait_sync_controls (portrait);
   easy_portrait_update_cards (portrait);
@@ -1713,6 +1724,7 @@ easy_portrait_load (gpointer data)
         easy_portrait_update_face (portrait);
       easy_portrait_update_cards (portrait);
       gimp_easy_gaze_update (portrait->gaze);
+      gimp_image_prepare_person_parts (portrait->image);
     }
 
   return G_SOURCE_REMOVE;

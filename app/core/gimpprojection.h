@@ -73,6 +73,8 @@ void             gimp_projection_flush_now         (GimpProjection    *proj,
 void             gimp_projection_flush_visible   (GimpProjection    *proj,
                                                   gboolean           direct);
 void             gimp_projection_finish_draw       (GimpProjection    *proj);
+void             gimp_projection_draw_now          (GimpProjection      *proj,
+                                                    const GeglRectangle *rect);
 
 gint64           gimp_projection_estimate_memsize  (GimpImageBaseType  type,
                                                     GimpComponentType  component_type,

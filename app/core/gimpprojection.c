@@ -664,6 +664,34 @@ gimp_projection_finish_draw (GimpProjection *proj)
     }
 }
 
+/**
+ * gimp_projection_draw_now:
+ * @proj: a #GimpProjection
+ * @rect: (nullable): what is needed, or %NULL for everything
+ *
+ * For somebody who is about to read @rect. Without this the buffer draws itself
+ * tile by tile, and an effect which looks at the surroundings of a pixel then
+ * calculates them again for each small tile: that takes several times as long.
+ **/
+void
+gimp_projection_draw_now (GimpProjection      *proj,
+                          const GeglRectangle *rect)
+{
+  GeglBuffer    *buffer;
+  GeglRectangle  area;
+
+  g_return_if_fail (GIMP_IS_PROJECTION (proj));
+
+  gimp_pickable_flush (GIMP_PICKABLE (proj));
+
+  buffer = gimp_pickable_get_buffer (GIMP_PICKABLE (proj));
+  area   = *gegl_buffer_get_extent (buffer);
+
+  if (! rect || gegl_rectangle_intersect (&area, &area, rect))
+    gimp_tile_handler_validate_validate (proj->priv->validate_handler, buffer,
+                                         &area, TRUE, FALSE);
+}
+
 
 /*  private functions  */
 

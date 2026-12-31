@@ -125,6 +125,7 @@ libapptools_sources = [
   'gimpselectionoptions.c',
   'gimpselectiontool.c',
   'gimpselectpreview.c',
+  'gimpselectwarmup.c',
   'gimpsheartool.c',
   'gimpshapeoptions.c',
   'gimpshapetool.c',

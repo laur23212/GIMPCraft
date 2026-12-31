@@ -70,6 +70,7 @@ extern "C"
 }
 
 #ifdef HAVE_ONNXRUNTIME
+#include "gimponnxkeep.h"
 #include "gimpphotodreamer.h"
 #endif
 
@@ -386,10 +387,10 @@ resize (const gfloat *from,
   return current;
 }
 
-static std::unique_ptr<Ort::Session>
-load_network (Ort::Env    &env,
-              const gchar *model)
+static Ort::Session *
+load_network (const gchar *model)
 {
+  static Ort::Env     env { ORT_LOGGING_LEVEL_ERROR, "GIMPCraft" };
   Ort::SessionOptions options;
 
   /*  leave the processor to the rest of GIMPCraft between two steps  */
@@ -401,10 +402,9 @@ load_network (Ort::Env    &env,
   std::unique_ptr<gunichar2, decltype (&g_free)>
     path (g_utf8_to_utf16 (model, -1, NULL, NULL, NULL), g_free);
 
-  return std::make_unique<Ort::Session> (env, (const wchar_t *) path.get (),
-                                         options);
+  return new Ort::Session (env, (const wchar_t *) path.get (), options);
 #else
-  return std::make_unique<Ort::Session> (env, model, options);
+  return new Ort::Session (env, model, options);
 #endif
 }
 
@@ -661,6 +661,16 @@ is_smeared (GeglBuffer *photo)
   return next[0] < 0.26 * away[0];
 }
 
+/*  The network of @model, which stays loaded for a while  */
+static std::shared_ptr<Ort::Session>
+get_network (const gchar *model)
+{
+  /*  never freed, threads may still use it when the program ends  */
+  static auto *keep = new GimpOnnxKeep<Ort::Session>;
+
+  return keep->get (model, [&] { return load_network (model); });
+}
+
 static GimpPhotoFill *
 fill (GimpAsync *async,
       const Job &job)
@@ -709,11 +719,10 @@ fill (GimpAsync *async,
   all.height += 8;
   gegl_rectangle_intersect (&all, &all, GEGL_RECTANGLE (0, 0, width, height));
 
-  Ort::Env                      env { ORT_LOGGING_LEVEL_ERROR, "GIMPCraft" };
-  std::unique_ptr<Ort::Session> session;
+  std::shared_ptr<Ort::Session> session;
 
   if (! job.folder)
-    session = load_network (env, job.model);
+    session = get_network (job.model);
 
   const Babl *format = babl_format ("R'G'B'A float");
   GeglRectangle at   = { extent.x + all.x, extent.y + all.y,
@@ -963,6 +972,92 @@ gimp_photo_filler_fill_async (GeglBuffer  *photo,
 #else
   return NULL;
 #endif
+}
+
+/*  Loads the model, so that the next one who needs it does not have to wait. It can
+ *  be called from any thread
+ */
+void
+gimp_photo_filler_prepare (const gchar *model)
+{
+  g_return_if_fail (model != NULL);
+
+#ifdef HAVE_ONNXRUNTIME
+  if (gimp_photo_filler_is_supported ())
+    {
+      try
+        {
+          get_network (model);
+        }
+      catch (const std::exception &e)
+        {
+          /*  who needs it tells the user  */
+        }
+    }
+#endif
+}
+
+/**
+ * gimp_photo_filler_fill:
+ * @photo: the photo
+ * @mask:  "Y", what to remove, as large as the photo
+ * @model: the file name of the model that continues the surroundings
+ * @async: (nullable): it stops when this is canceled
+ *
+ * The same as gimp_photo_filler_fill_async(), for who is in a thread already.
+ *
+ * Returns: (transfer full) (nullable): %NULL if it was stopped.
+ **/
+GimpPhotoFill *
+gimp_photo_filler_fill (GeglBuffer  *photo,
+                        GeglBuffer  *mask,
+                        const gchar *model,
+                        GimpAsync   *async)
+{
+  GimpPhotoFill *result = NULL;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (photo), NULL);
+  g_return_val_if_fail (GEGL_IS_BUFFER (mask), NULL);
+  g_return_val_if_fail (model != NULL, NULL);
+
+#ifdef HAVE_ONNXRUNTIME
+  GimpAsync *mine    = async ? GIMP_ASYNC (g_object_ref (async)) : gimp_async_new ();
+  gulong     handler;
+  Job        job;
+
+  job.photo    = gegl_buffer_dup (photo);
+  job.mask     = gegl_buffer_dup (mask);
+  job.model    = g_strdup (model);
+  job.options  = std::make_shared<Ort::RunOptions> ();
+  job.progress = std::make_shared<gint> (0);
+
+  handler = g_signal_connect_data (mine, "cancel",
+                                   G_CALLBACK (stop_network),
+                                   new std::shared_ptr<Ort::RunOptions> (job.options),
+                                   [] (gpointer data, GClosure *closure)
+                                   {
+                                     delete (std::shared_ptr<Ort::RunOptions> *) data;
+                                   },
+                                   (GConnectFlags) 0);
+
+  try
+    {
+      result = fill (mine, job);
+    }
+  catch (const std::exception &e)
+    {
+      if (! gimp_async_is_canceled (mine))
+        result = new_fill (GIMP_PHOTO_FILL_FAILED, NULL, e.what ());
+    }
+
+  g_signal_handler_disconnect (mine, handler);
+
+  if (! async)
+    gimp_async_abort (mine);
+  g_object_unref (mine);
+#endif
+
+  return result;
 }
 
 /**

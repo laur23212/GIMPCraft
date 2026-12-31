@@ -41,6 +41,7 @@
 
 #include "text/gimpfont.h"
 #include "text/gimptext.h"
+#include "text/gimptextbox.h"
 #include "text/gimptextlayer.h"
 
 #include "gimp.h"
@@ -441,6 +442,22 @@ gimp_names_get_info (GimpNames kind)
   return &names[CLAMP (kind, 0, GIMP_NAMES_N_KINDS - 1)];
 }
 
+/*  The box goes around the words, in the middle of @width  */
+static void
+hug_words (GimpLayer *layer,
+           gint       x,
+           gint       width)
+{
+  GimpItem *item = GIMP_ITEM (layer);
+  gint      y;
+
+  gimp_text_box_fit (GIMP_TEXT_LAYER (layer),
+                     gimp_text_layer_get_text (GIMP_TEXT_LAYER (layer)), width);
+
+  gimp_item_get_offset (item, NULL, &y);
+  gimp_item_set_offset (item, x + (width - gimp_item_get_width (item)) / 2, y);
+}
+
 GimpLayer *
 gimp_image_add_names (GimpImage   *image,
                       GimpContext *context,
@@ -551,6 +568,7 @@ gimp_image_add_names (GimpImage   *image,
           gimp_item_set_offset (GIMP_ITEM (layers[i]),
                                 (width - box_width) / 2,
                                 i == 0 ? y : y + heights[0]);
+          hug_words (layers[i], (width - box_width) / 2, box_width);
           gimp_image_add_layer (image, layers[i], NULL, index, TRUE);
           add_filter (layers[i], GIMP_TITLE_STYLE_CLEAN,
                       g_dpgettext2 (NULL, "title-style", "Clean"));
@@ -625,7 +643,6 @@ gimp_image_add_title (GimpImage   *image,
 
   color = get_color (style);
 
-  /*  the whole width, so that it stays in the middle while one types  */
   text = g_object_new (GIMP_TYPE_TEXT,
                        "text",           string,
                        "font",           get_font (context, info->font),
@@ -652,6 +669,7 @@ gimp_image_add_title (GimpImage   *image,
   if (layer)
     {
       gimp_item_set_offset (GIMP_ITEM (layer), x, y);
+      hug_words (layer, x, box_width);
 
       /*  only the border is above it  */
       for (list = gimp_image_get_layer_iter (image);
@@ -786,6 +804,7 @@ gimp_image_add_plain_text (GimpImage     *image,
   if (layer)
     {
       gimp_item_set_offset (GIMP_ITEM (layer), x, y);
+      hug_words (layer, x, box_width);
       index = gimp_image_get_index_above_effects (image);
       gimp_image_add_layer (image, layer, NULL, MAX (index, 0), TRUE);
     }

@@ -226,7 +226,7 @@ gimp_image_new_id_sheet (GimpImage *image)
   gimp_image_undo_disable (copy);
   gimp_image_make_rgb (copy);
   gimp_image_scale (copy, width, height, GIMP_INTERPOLATION_NOHALO, NULL);
-  gimp_pickable_flush (GIMP_PICKABLE (gimp_image_get_projection (copy)));
+  gimp_projection_draw_now (gimp_image_get_projection (copy), NULL);
   photo = gimp_pickable_get_buffer (GIMP_PICKABLE (gimp_image_get_projection (copy)));
 
   sheet = gimp_create_image (image->gimp, long_side, short_side,

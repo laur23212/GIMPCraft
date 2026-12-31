@@ -74,6 +74,20 @@ struct _GimpTextTool
   gdouble             place_size;      /* of the letters, if they have room  */
   gdouble             place_size_now;
 
+  /* the box goes around the words, see gimptextbox.h: */
+
+  gdouble             column;          /* a width one has chosen, or 0       */
+  gdouble             box_start_x;     /* where it was before one typed      */
+  gdouble             box_start_width;
+  gint                box_last_x;      /* where the tool has put it          */
+  gint                box_last_width;
+
+  GimpText           *before;          /* while a side or corner is dragged  */
+  gint                before_x;
+  gint                before_y;
+  gint                before_width;
+  gint                before_height;
+
   GimpToolWidget     *widget;
   GimpToolWidget     *grab_widget;
 

@@ -65,6 +65,7 @@
 
 #include "text/gimptext.h"
 #include "text/gimptext-path.h"
+#include "text/gimptextbox.h"
 #include "text/gimptextlayer.h"
 #include "text/gimptextlayout.h"
 #include "text/gimptextundo.h"
@@ -96,13 +97,18 @@
 #include "gimp-intl.h"
 
 
+#define DOT               8   /*  how far around a side one can press  */
 #define TEXT_UNDO_TIMEOUT 3
 #define MIN_DRAG_SIZE     3 /* in screen pixels */
 
 /*  local function prototypes  */
 
-static void      gimp_text_tool_keep_place      (GimpTextTool      *text_tool,
-                                                 gint               old_width);
+static void      gimp_text_tool_remember_box    (GimpTextTool      *text_tool);
+static void      gimp_text_tool_apply_and_fit   (GimpTextTool      *text_tool,
+                                                 GList             *pspecs);
+static void      gimp_text_tool_rectangle_changed
+                                                (GimpToolWidget    *widget,
+                                                 GimpTextTool      *text_tool);
 static void      gimp_text_tool_constructed     (GObject           *object);
 static void      gimp_text_tool_finalize        (GObject           *object);
 
@@ -339,6 +345,7 @@ gimp_text_tool_finalize (GObject *object)
 
   gimp_text_tool_editor_finalize (text_tool);
 
+  g_clear_object (&text_tool->before);
   g_clear_weak_pointer (&text_tool->mask_layer);
 
   G_OBJECT_CLASS (parent_class)->finalize (object);
@@ -397,6 +404,240 @@ gimp_text_tool_control (GimpTool       *tool,
     }
 
   GIMP_TOOL_CLASS (parent_class)->control (tool, action, display);
+}
+
+/*  The dots on the sides are taken with their inner half too, there the pointer
+ *  would be in the text
+ */
+static gboolean
+gimp_text_tool_take_dot (GimpTextTool     *text_tool,
+                         const GimpCoords *coords,
+                         GimpDisplay      *display)
+{
+  GimpDisplayShell *shell;
+  GimpItem         *item;
+  gint              x, y;
+  gint              i;
+
+  if (! text_tool->widget || ! text_tool->layer || text_tool->grab_widget ||
+      text_tool->moving   || GIMP_TOOL (text_tool)->display != display)
+    return FALSE;
+
+  shell = gimp_display_get_shell (display);
+  item  = GIMP_ITEM (text_tool->layer);
+
+  gimp_item_get_offset (item, &x, &y);
+
+  for (i = 0; i < 2; i++)
+    {
+      gdouble dx = coords->x - (x + i * gimp_item_get_width (item));
+      gdouble dy = coords->y - (y + gimp_item_get_height (item) / 2.0);
+
+      if (fabs (SCALEX (shell, dx)) <= DOT && fabs (SCALEY (shell, dy)) <= DOT)
+        {
+          gimp_tool_rectangle_set_function (GIMP_TOOL_RECTANGLE (text_tool->widget),
+                                            i == 0 ?
+                                            GIMP_TOOL_RECTANGLE_RESIZING_LEFT :
+                                            GIMP_TOOL_RECTANGLE_RESIZING_RIGHT);
+          return TRUE;
+        }
+    }
+
+  return FALSE;
+}
+
+/*  A side changes how long the lines are, everything else how large the letters
+ *  are. The other side or corner stays where it is.
+ */
+static void
+gimp_text_tool_begin_reshape (GimpTextTool *text_tool)
+{
+  GimpItem *item = GIMP_ITEM (text_tool->layer);
+
+  g_clear_object (&text_tool->before);
+
+  if (! item)
+    return;
+
+  switch (gimp_tool_rectangle_get_function (GIMP_TOOL_RECTANGLE (text_tool->widget)))
+    {
+    case GIMP_TOOL_RECTANGLE_RESIZING_UPPER_LEFT:
+    case GIMP_TOOL_RECTANGLE_RESIZING_UPPER_RIGHT:
+    case GIMP_TOOL_RECTANGLE_RESIZING_LOWER_LEFT:
+    case GIMP_TOOL_RECTANGLE_RESIZING_LOWER_RIGHT:
+    case GIMP_TOOL_RECTANGLE_RESIZING_LEFT:
+    case GIMP_TOOL_RECTANGLE_RESIZING_RIGHT:
+    case GIMP_TOOL_RECTANGLE_RESIZING_TOP:
+    case GIMP_TOOL_RECTANGLE_RESIZING_BOTTOM:
+      break;
+
+    default:
+      return;
+    }
+
+  /*  what was typed just now  */
+  if (text_tool->pending)
+    gimp_text_tool_apply (text_tool, TRUE);
+
+  text_tool->before = gimp_config_duplicate (GIMP_CONFIG (text_tool->text));
+
+  gimp_item_get_offset (item, &text_tool->before_x, &text_tool->before_y);
+  text_tool->before_width  = gimp_item_get_width  (item);
+  text_tool->before_height = gimp_item_get_height (item);
+
+  /*  the box which is seen is the one around the words  */
+  gimp_canvas_item_set_visible (gimp_tool_widget_get_item (text_tool->widget),
+                                FALSE);
+}
+
+static void
+gimp_text_tool_set_reshaped (GimpTextTool *text_tool,
+                             GimpText     *text,
+                             gdouble       along_x,
+                             gdouble       along_y)
+{
+  GimpItem *item = GIMP_ITEM (text_tool->layer);
+  gint      x, y;
+  gint      new_x, new_y;
+
+  g_signal_handlers_block_by_func (text_tool->text,
+                                   gimp_text_tool_text_changed, text_tool);
+  g_signal_handlers_block_by_func (text_tool->layer,
+                                   gimp_text_tool_layer_notify, text_tool);
+
+  gimp_config_sync (G_OBJECT (text), G_OBJECT (text_tool->text), 0);
+
+  gimp_item_get_offset (item, &x, &y);
+  new_x = RINT (text_tool->before_x +
+                along_x * (text_tool->before_width - gimp_item_get_width (item)));
+  new_y = RINT (text_tool->before_y +
+                along_y * (text_tool->before_height - gimp_item_get_height (item)));
+
+  if (new_x != x || new_y != y)
+    gimp_item_translate (item, new_x - x, new_y - y, FALSE);
+
+  g_signal_handlers_unblock_by_func (text_tool->layer,
+                                     gimp_text_tool_layer_notify, text_tool);
+  g_signal_handlers_unblock_by_func (text_tool->text,
+                                     gimp_text_tool_text_changed, text_tool);
+}
+
+static void
+gimp_text_tool_reshape (GimpTextTool *text_tool)
+{
+  GimpRectangleFunction  function;
+  GimpText              *text;
+  gdouble                x1, y1, x2, y2;
+  gdouble                rx, ry;
+  gdouble                along_x = 0.0;
+  gdouble                along_y = 0.0;
+
+  function = gimp_tool_rectangle_get_function (GIMP_TOOL_RECTANGLE (text_tool->widget));
+
+  g_object_get (text_tool->widget,
+                "x1", &x1,
+                "y1", &y1,
+                "x2", &x2,
+                "y2", &y2,
+                NULL);
+
+  rx = (x2 - x1) / MAX (1, text_tool->before_width);
+  ry = (y2 - y1) / MAX (1, text_tool->before_height);
+
+  text = gimp_config_duplicate (GIMP_CONFIG (text_tool->before));
+
+  switch (function)
+    {
+    case GIMP_TOOL_RECTANGLE_RESIZING_LEFT:
+      along_x = 1.0;
+      /*  fallthru  */
+    case GIMP_TOOL_RECTANGLE_RESIZING_RIGHT:
+      gimp_text_box_wrap (text_tool->layer, text, x2 - x1);
+      break;
+
+    case GIMP_TOOL_RECTANGLE_RESIZING_TOP:
+      along_y = 1.0;
+      /*  fallthru  */
+    case GIMP_TOOL_RECTANGLE_RESIZING_BOTTOM:
+      along_x = 0.5;
+      gimp_text_box_scale (text_tool->layer, text, text_tool->before, ry);
+      break;
+
+    default:
+      if (function == GIMP_TOOL_RECTANGLE_RESIZING_UPPER_LEFT ||
+          function == GIMP_TOOL_RECTANGLE_RESIZING_LOWER_LEFT)
+        along_x = 1.0;
+      if (function == GIMP_TOOL_RECTANGLE_RESIZING_UPPER_LEFT ||
+          function == GIMP_TOOL_RECTANGLE_RESIZING_UPPER_RIGHT)
+        along_y = 1.0;
+
+      gimp_text_box_scale (text_tool->layer, text, text_tool->before,
+                           (rx + ry) / 2.0);
+      break;
+    }
+
+  gimp_text_tool_set_reshaped (text_tool, text, along_x, along_y);
+
+  g_object_unref (text);
+}
+
+/*  one sees it while one drags  */
+static void
+gimp_text_tool_rectangle_changed (GimpToolWidget *widget,
+                                  GimpTextTool   *text_tool)
+{
+  if (! text_tool->before || ! text_tool->layer)
+    return;
+
+  gimp_text_tool_reshape (text_tool);
+
+  gimp_display_flush_step (GIMP_TOOL (text_tool)->display);
+}
+
+static void
+gimp_text_tool_end_reshape (GimpTextTool *text_tool,
+                            gboolean      keep)
+{
+  GimpImage *image;
+  GimpText  *before = g_steal_pointer (&text_tool->before);
+  GimpText  *after;
+  GimpItem  *item   = GIMP_ITEM (text_tool->layer);
+  gint       x, y;
+
+  gimp_canvas_item_set_visible (gimp_tool_widget_get_item (text_tool->widget),
+                                TRUE);
+
+  if (! item)
+    {
+      g_object_unref (before);
+      return;
+    }
+
+  image = gimp_item_get_image (item);
+  after = gimp_config_duplicate (GIMP_CONFIG (text_tool->text));
+  gimp_item_get_offset (item, &x, &y);
+
+  /*  one step back has to begin at the old text  */
+  gimp_text_tool_set_reshaped (text_tool, before, 0.0, 0.0);
+
+  if (keep && ! gimp_config_is_equal_to (GIMP_CONFIG (before),
+                                         GIMP_CONFIG (after)))
+    {
+      gimp_image_undo_push_text_layer (image, _("Reshape Text Layer"),
+                                       text_tool->layer, NULL);
+
+      text_tool->before_x      = x;
+      text_tool->before_y      = y;
+      gimp_text_tool_set_reshaped (text_tool, after, 0.0, 0.0);
+
+      gimp_text_tool_remember_box (text_tool);
+      text_tool->place_size_now = 0;
+    }
+
+  g_object_unref (after);
+  g_object_unref (before);
+
+  gimp_image_flush (image);
 }
 
 static void
@@ -470,7 +711,8 @@ gimp_text_tool_button_press (GimpTool            *tool,
       if (gimp_tool_rectangle_point_in_rectangle (rectangle,
                                                   coords->x,
                                                   coords->y) &&
-          ! text_tool->moving)
+          ! text_tool->moving &&
+          ! gimp_text_tool_take_dot (text_tool, coords, display))
         {
           gimp_tool_rectangle_set_function (rectangle,
                                             GIMP_TOOL_RECTANGLE_DEAD);
@@ -479,6 +721,14 @@ gimp_text_tool_button_press (GimpTool            *tool,
                                               time, state, press_type))
         {
           text_tool->grab_widget = text_tool->widget;
+
+          gimp_text_tool_begin_reshape (text_tool);
+
+          if (text_tool->before)
+            {
+              gimp_draw_tool_resume (GIMP_DRAW_TOOL (tool));
+              return;
+            }
         }
 
       /*  bail out now if the user user clicked on a handle of an
@@ -779,9 +1029,21 @@ gimp_text_tool_button_release (GimpTool              *tool,
 
   if (text_tool->grab_widget)
     {
+      gboolean reshaped = text_tool->before != NULL;
+
+      if (reshaped)
+        {
+          gimp_text_tool_end_reshape (text_tool,
+                                      release_type != GIMP_BUTTON_RELEASE_CANCEL);
+          text_tool->handle_rectangle_change_complete = FALSE;
+        }
+
       gimp_tool_widget_button_release (text_tool->grab_widget,
                                        coords, time, state, release_type);
       text_tool->grab_widget = NULL;
+
+      if (reshaped && text_tool->layer)
+        gimp_text_tool_frame_item (text_tool);
     }
 
   text_tool->handle_rectangle_change_complete = TRUE;
@@ -892,7 +1154,8 @@ gimp_text_tool_cursor_update (GimpTool         *tool,
       if (gimp_tool_rectangle_point_in_rectangle (rectangle,
                                                   coords->x,
                                                   coords->y) &&
-          ! text_tool->moving)
+          ! text_tool->moving &&
+          ! gimp_text_tool_take_dot (text_tool, coords, display))
         {
           gimp_tool_set_cursor (tool, display,
                                 (GimpCursorType) GDK_XTERM,
@@ -975,6 +1238,28 @@ gimp_text_tool_draw (GimpDrawTool *draw_tool)
     }
 
   gimp_text_tool_ensure_layout (text_tool);
+
+  /*  what one can drag to get longer or shorter lines  */
+  if (text_tool->widget && gimp_item_is_attached (GIMP_ITEM (text_tool->layer)))
+    {
+      GimpItem *box = GIMP_ITEM (text_tool->layer);
+      gint      x, y;
+      gint      i;
+
+      gimp_item_get_offset (box, &x, &y);
+
+      if (text_tool->before)
+        gimp_draw_tool_add_rectangle (draw_tool, FALSE, x, y,
+                                      gimp_item_get_width  (box),
+                                      gimp_item_get_height (box));
+
+      for (i = 0; i < 2; i++)
+        gimp_draw_tool_add_handle (draw_tool, GIMP_HANDLE_FILLED_CIRCLE,
+                                   x + i * gimp_item_get_width (box),
+                                   y + gimp_item_get_height (box) / 2.0,
+                                   DOT + 3, DOT + 3,
+                                   GIMP_HANDLE_ANCHOR_CENTER);
+    }
 
   if (gtk_text_buffer_get_has_selection (GTK_TEXT_BUFFER (text_tool->buffer)))
     {
@@ -1214,6 +1499,9 @@ gimp_text_tool_start (GimpTextTool  *text_tool,
 
   g_signal_connect (widget, "response",
                     G_CALLBACK (gimp_text_tool_rectangle_response),
+                    text_tool);
+  g_signal_connect (widget, "changed",
+                    G_CALLBACK (gimp_text_tool_rectangle_changed),
                     text_tool);
   g_signal_connect (widget, "change-complete",
                     G_CALLBACK (gimp_text_tool_rectangle_change_complete),
@@ -1674,8 +1962,12 @@ gimp_text_tool_connect (GimpTextTool  *text_tool,
       text_tool->layer = layer;
       text_tool->place_size_now = 0;
 
+      g_clear_object (&text_tool->before);
+
       if (layer)
         {
+          gimp_text_tool_remember_box (text_tool);
+
           g_signal_connect_object (text_tool->layer, "notify",
                                    G_CALLBACK (gimp_text_tool_layer_notify),
                                    text_tool, 0);
@@ -1749,7 +2041,6 @@ gimp_text_tool_proxy_notify (GimpText         *text,
            */
 
           GList *list = NULL;
-          gint   width;
 
          /* if there are pending changes, apply them before applying
            * preedit stuff directly (bypassing undo)
@@ -1763,11 +2054,9 @@ gimp_text_tool_proxy_notify (GimpText         *text,
 
           gimp_text_tool_block_drawing (text_tool);
 
-          width = gimp_item_get_width (GIMP_ITEM (text_tool->layer));
           list = g_list_append (list, (gpointer) pspec);
-          gimp_text_tool_apply_list (text_tool, list);
+          gimp_text_tool_apply_and_fit (text_tool, list);
           g_list_free (list);
-          gimp_text_tool_keep_place (text_tool, width);
 
           gimp_text_tool_frame_item (text_tool);
 
@@ -2066,9 +2355,15 @@ gimp_text_tool_create_layer (GimpTextTool *text_tool,
                     NULL);
 
       gimp_text_tool_apply (text_tool, TRUE); /* unblocks drawing */
+
+      /*  one draws how long a line is, how many there are comes from the words  */
+      gimp_text_tool_remember_box (text_tool);
     }
   else
     {
+      gimp_text_tool_remember_box (text_tool);
+      text_tool->box_start_width = 0;
+
       gimp_text_tool_frame_item (text_tool);
     }
 
@@ -2407,29 +2702,65 @@ gimp_text_tool_ensure_layout (GimpTextTool *text_tool)
   return text_tool->layout != NULL;
 }
 
-/*  The words of a template stay on it: longer ones get smaller letters, and
- *  shorter ones get them back. They also stay in the middle if they were there.
+/*  Where the box is when one begins to type, or after it was moved or dragged.
+ *  All that is typed then goes from there.
  */
 static void
-gimp_text_tool_keep_place (GimpTextTool *text_tool,
-                           gint          old_width)
+gimp_text_tool_remember_box (GimpTextTool *text_tool)
+{
+  GimpItem *item = GIMP_ITEM (text_tool->layer);
+  gint      x, y;
+
+  gimp_item_get_offset (item, &x, &y);
+
+  text_tool->box_start_x     = x;
+  text_tool->box_start_width = gimp_item_get_width (item);
+  text_tool->box_last_x      = x;
+  text_tool->box_last_width  = gimp_item_get_width (item);
+  text_tool->column          = gimp_text_box_get_width (text_tool->layer,
+                                                        text_tool->text);
+}
+
+/*  0 for a text which begins at the left, 1 for one that ends at the right  */
+static gdouble
+gimp_text_tool_get_anchor (GimpTextTool *text_tool)
 {
   GimpText *text = text_tool->text;
-  GimpItem *item = GIMP_ITEM (text_tool->layer);
   gdouble   max_width, font_size, anchor;
-  gint      width;
 
-  if (! gimp_layer_get_text_place (GIMP_LAYER (item),
-                                   &max_width, &font_size, &anchor))
-    return;
+  if (gimp_layer_get_text_place (GIMP_LAYER (text_tool->layer),
+                                 &max_width, &font_size, &anchor))
+    return anchor;
 
-  width = gimp_item_get_width (item);
+  /*  one line has no alignment in the classic layout, there its left edge stays  */
+  if (gimp_text_box_get_width (text_tool->layer, text) <= 0 &&
+      gimp_gui_config_get_layout (GIMP_GUI_CONFIG (gimp_item_get_image (GIMP_ITEM (text_tool->layer))->gimp->config)) ==
+      GIMP_LAYOUT_CLASSIC)
+    return 0.0;
 
-  if (text->box_mode == GIMP_TEXT_BOX_DYNAMIC && text->font_size > 0 &&
-      width > 0)
+  return (text->justify == GIMP_TEXT_JUSTIFY_CENTER ? 0.5 :
+          text->justify == GIMP_TEXT_JUSTIFY_RIGHT  ? 1.0 : 0.0);
+}
+
+/*  The box goes around the words. The words of a template stay on it: longer
+ *  ones get smaller letters, and shorter ones get them back. When they would get
+ *  too small they get another line.
+ */
+static void
+gimp_text_tool_fit (GimpTextTool *text_tool,
+                    gdouble       anchor)
+{
+  GimpText     *text  = text_tool->text;
+  GimpLayer    *layer = GIMP_LAYER (text_tool->layer);
+  gdouble       limit = text_tool->column;
+  gdouble       max_width, font_size, unused;
+  GimpTextSize  size;
+
+  if (limit <= 0 && text->font_size > 0 &&
+      gimp_layer_get_text_place (layer, &max_width, &font_size, &unused))
     {
       gdouble now = text->font_size;
-      gdouble size;
+      gdouble wanted;
 
       /*  somebody has chosen another size, or it is another text  */
       if (fabs (now - text_tool->place_size_now) > 0.01)
@@ -2437,22 +2768,170 @@ gimp_text_tool_keep_place (GimpTextTool *text_tool,
           text_tool->place_size = now;
 
           /*  it is only this small because it was too long  */
-          if (now < font_size && old_width > 0.9 * max_width)
+          if (now < font_size && text_tool->box_last_width > 0.9 * max_width)
             text_tool->place_size = font_size;
         }
 
-      size = MIN (text_tool->place_size, now * max_width / width);
-      size = MAX (size, 0.3 * text_tool->place_size);
-      if (size < text_tool->place_size)
-        size = floor (size * 10) / 10;
+      gimp_text_box_measure (text_tool->layer, text, 0.0, &size);
 
-      if (fabs (size - now) > 0.01)
-        g_object_set (text, "font-size", size, NULL);
+      wanted = MIN (text_tool->place_size, now * max_width / size.width);
+      wanted = MAX (wanted, 0.6 * text_tool->place_size);
+      if (wanted < text_tool->place_size)
+        wanted = floor (wanted * 10) / 10;
 
-      text_tool->place_size_now = size;
+      if (fabs (wanted - now) > 0.01)
+        g_object_set (text, "font-size", wanted, NULL);
+
+      text_tool->place_size_now = wanted;
+
+      limit = MAX (max_width * 1.02 + 2.0, text_tool->box_start_width);
+    }
+  else if (limit <= 0)
+    {
+      GimpImage *image = gimp_item_get_image (GIMP_ITEM (layer));
+
+      limit = gimp_text_box_get_limit (image,
+                                       text_tool->box_start_x,
+                                       text_tool->box_start_width, anchor);
+
+      /*  rather wide than higher than the picture  */
+      gimp_text_box_measure (text_tool->layer, text, limit, &size);
+      if (size.height > gimp_image_get_height (image))
+        limit = MAX (limit, 0.95 * gimp_image_get_width (image));
     }
 
-  gimp_layer_keep_text_place (GIMP_LAYER (item), old_width);
+  gimp_text_box_fit (text_tool->layer, text, limit);
+}
+
+/*  What changes how large a text is  */
+static gboolean
+gimp_text_tool_changes_size (const GParamSpec *pspec)
+{
+  static const gchar * const others[] =
+  {
+    "color", "antialias", "outline-foreground", "outline-pattern",
+    "outline-antialias", "outline-dash-offset", "outline-dash-info",
+    "outline-cap-style", "outline-join-style", "outline-miter-limit",
+    "outline-style", "justify", "hint-style"
+  };
+  gint i;
+
+  for (i = 0; i < G_N_ELEMENTS (others); i++)
+    if (! strcmp (pspec->name, others[i]))
+      return FALSE;
+
+  return TRUE;
+}
+
+static gboolean
+gimp_text_tool_is_words (const GParamSpec *pspec)
+{
+  return (! strcmp (pspec->name, "text") || ! strcmp (pspec->name, "markup"));
+}
+
+/*  What was typed or chosen goes to the layer, and the box around it. All in one
+ *  go, the letters are drawn once.
+ */
+static void
+gimp_text_tool_apply_and_fit (GimpTextTool *text_tool,
+                              GList        *pspecs)
+{
+  static const gchar * const box[] =
+  {
+    "font-size", "box-mode", "box-unit", "box-width", "box-height"
+  };
+  GimpText *text   = text_tool->text;
+  GimpItem *item   = GIMP_ITEM (text_tool->layer);
+  gboolean  words  = FALSE;
+  gboolean  sized  = FALSE;
+  gboolean  boxed;
+  gdouble   anchor;
+  gdouble   new_x;
+  gint      x, y;
+  GList    *list;
+  gint      i;
+
+  for (list = pspecs; list; list = g_list_next (list))
+    {
+      words = words || gimp_text_tool_is_words (list->data);
+      sized = sized || gimp_text_tool_changes_size (list->data);
+    }
+
+  boxed = gimp_text_box_get_width (text_tool->layer, text) > 0;
+
+  if (! words && ! (sized && boxed))
+    {
+      gimp_text_tool_apply_list (text_tool, pspecs);
+      return;
+    }
+
+  /*  it was moved by something else  */
+  gimp_item_get_offset (item, &x, &y);
+  if (x != text_tool->box_last_x ||
+      gimp_item_get_width (item) != text_tool->box_last_width)
+    {
+      gdouble column = text_tool->column;
+
+      gimp_text_tool_remember_box (text_tool);
+
+      /*  only broken because it got too long  */
+      if (column <= 0 && boxed)
+        text_tool->column = 0;
+    }
+
+  anchor = gimp_text_tool_get_anchor (text_tool);
+
+  g_signal_handlers_block_by_func (text, gimp_text_tool_text_notify,
+                                   text_tool);
+  g_signal_handlers_block_by_func (text, gimp_text_tool_text_changed,
+                                   text_tool);
+  g_object_freeze_notify (G_OBJECT (text));
+
+  gimp_text_tool_apply_list (text_tool, pspecs);
+
+  if (words)
+    gimp_text_tool_fit (text_tool, anchor);
+  else
+    gimp_text_box_keep (text_tool->layer, text, TRUE);
+
+  g_object_thaw_notify (G_OBJECT (text));
+  g_signal_handlers_unblock_by_func (text, gimp_text_tool_text_changed,
+                                     text_tool);
+  g_signal_handlers_unblock_by_func (text, gimp_text_tool_text_notify,
+                                     text_tool);
+
+  /*  the tool has to know what was chosen for it  */
+  g_signal_handlers_block_by_func (text_tool->proxy,
+                                   gimp_text_tool_proxy_notify, text_tool);
+  for (i = 0; i < G_N_ELEMENTS (box); i++)
+    {
+      GParamSpec *pspec = g_object_class_find_property (G_OBJECT_GET_CLASS (text),
+                                                        box[i]);
+      GValue      value = G_VALUE_INIT;
+
+      g_value_init (&value, pspec->value_type);
+      g_object_get_property (G_OBJECT (text), box[i], &value);
+      g_object_set_property (G_OBJECT (text_tool->proxy), box[i], &value);
+      g_value_unset (&value);
+    }
+  g_signal_handlers_unblock_by_func (text_tool->proxy,
+                                     gimp_text_tool_proxy_notify, text_tool);
+
+  if (words && gimp_item_is_attached (item))
+    {
+      new_x = gimp_text_box_get_x (gimp_item_get_image (item),
+                                   text_tool->box_start_x,
+                                   text_tool->box_start_width,
+                                   gimp_item_get_width (item), anchor);
+
+      gimp_item_get_offset (item, &x, &y);
+      if (RINT (new_x) != x)
+        gimp_item_translate (item, RINT (new_x) - x, 0, FALSE);
+    }
+
+  gimp_item_get_offset (item, &x, &y);
+  text_tool->box_last_x     = x;
+  text_tool->box_last_width = gimp_item_get_width (item);
 }
 
 void
@@ -2465,9 +2944,7 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
   GList            *list;
   gboolean          undo_group = FALSE;
   gboolean          words;
-  gboolean          hugs;
-  gdouble           max_width, font_size, anchor;
-  gint              width;
+  const gchar      *fitted = NULL;
 
   if (text_tool->idle_id)
     {
@@ -2496,20 +2973,18 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
   if (g_list_length (list) == 1)
     pspec = list->data;
 
-  /*  In a template other words can change the size of the letters too, so
-   *  the undo has to have both.
+  /*  Other words change the box, the size of the letters and the place too, so
+   *  the undo has to have all.
    */
-  words = (pspec && (! strcmp (pspec->name, "text") ||
-                     ! strcmp (pspec->name, "markup")));
-  if (words &&
-      (text_tool->text->box_mode == GIMP_TEXT_BOX_FIXED ||
-       gimp_layer_get_text_place (GIMP_LAYER (layer),
-                                  &max_width, &font_size, &anchor)))
-    pspec = NULL;
-  else
-    words = FALSE;
-
-  width = gimp_item_get_width (GIMP_ITEM (layer));
+  words = pspec && gimp_text_tool_is_words (pspec);
+  if (words ||
+      (pspec && gimp_text_tool_changes_size (pspec) &&
+       text_tool->text->box_mode == GIMP_TEXT_BOX_FIXED))
+    {
+      if (! words)
+        fitted = pspec->name;
+      pspec = NULL;
+    }
 
   /*  If we are changing a single property, we don't need to push
    *  an undo if all of the following is true:
@@ -2518,7 +2993,7 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
    *   - the last undo changed the same text property on the same layer
    *   - the last undo happened less than TEXT_UNDO_TIMEOUT seconds ago
    */
-  if (pspec || words)
+  if (pspec || words || fitted)
     {
       GimpUndo *undo = gimp_image_undo_can_compress (image, GIMP_TYPE_TEXT_UNDO,
                                                      GIMP_UNDO_TEXT_LAYER);
@@ -2527,7 +3002,9 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
         {
           GimpTextUndo *text_undo = GIMP_TEXT_UNDO (undo);
 
-          if (text_undo->pspec == pspec)
+          if (text_undo->pspec == pspec &&
+              g_strcmp0 (g_object_get_data (G_OBJECT (undo),
+                                            "gimp-text-fitted"), fitted) == 0)
             {
               if (gimp_undo_get_age (undo) < TEXT_UNDO_TIMEOUT)
                 {
@@ -2546,6 +3023,8 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
 
   if (push_undo)
     {
+      GimpUndo *undo;
+
       if (gimp_rasterizable_is_rasterized (GIMP_RASTERIZABLE (layer)))
         {
           undo_group = TRUE;
@@ -2556,27 +3035,13 @@ gimp_text_tool_apply (GimpTextTool *text_tool,
                                              GIMP_DRAWABLE (layer), TRUE);
         }
 
-      gimp_image_undo_push_text_layer (image, NULL, layer, pspec);
+      undo = gimp_image_undo_push_text_layer (image, NULL, layer, pspec);
+      if (undo)
+        g_object_set_data (G_OBJECT (undo), "gimp-text-fitted",
+                           (gpointer) fitted);
     }
 
-  hugs = (text_tool->text->box_mode == GIMP_TEXT_BOX_FIXED &&
-          text_tool->text->box_unit == gimp_unit_pixel ()  &&
-          fabs (text_tool->text->box_height -
-                gimp_text_layer_get_lines_height (layer)) < 1.5);
-
-  gimp_text_tool_apply_list (text_tool, list);
-
-  /*  a box that is just as high as its lines, stays so  */
-  if (hugs)
-    {
-      gint lines = gimp_text_layer_get_lines_height (layer);
-
-      if (fabs (text_tool->text->box_height - lines) > 0.5)
-        g_object_set (text_tool->text, "box-height", (gdouble) lines, NULL);
-    }
-
-  if (words)
-    gimp_text_tool_keep_place (text_tool, width);
+  gimp_text_tool_apply_and_fit (text_tool, list);
 
   g_list_free (text_tool->pending);
   text_tool->pending = NULL;

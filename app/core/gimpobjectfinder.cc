@@ -57,6 +57,9 @@
 #include <string.h>
 
 #include <algorithm>
+#include <deque>
+#include <memory>
+#include <mutex>
 #include <vector>
 
 #include <gegl.h>
@@ -70,6 +73,16 @@
 #include <onnxruntime_cxx_api.h>
 #endif
 
+extern "C"
+{
+
+#include "core-types.h"
+
+#include "gimpasync.h"
+#include "gimpcancelable.h"
+
+}
+
 #include "gimpobjectfinder.h"
 #include "gimponnx.h"
 #include "gimpsegmentation.h"
@@ -81,6 +94,7 @@
 #define ROUNDING    1.05f /* of 255. A clear sky changes in steps of one, they
                            * are not the squares of a bad photo           */
 #define GRID_KEY    "gimp-object-finder-grid"
+#define SEEN_KEY    "gimp-object-finder-seen"
 
 
 static gfloat * read_area (GeglBuffer          *colors,
@@ -99,6 +113,13 @@ static gfloat * read_area (GeglBuffer          *colors,
 #define SPACING     64    /* closer points are taken for tiny details   */
 #define MIN_SCORE   0.3f  /* how sure the network has to be about a part */
 #define SCORE_RANGE 0.07f /* compared to what it is most sure about     */
+
+#define SKETCH_SIZE 128   /* what is compared to know an image again      */
+#define SKETCH_SAME 0.006f /* of its range. An image which is made of layers
+                            * is not exactly the same as the only layer in it */
+#define MAX_WHOLE   4     /* so many images are remembered, 17 MB each     */
+#define MAX_CLOSE   3
+#define MAX_FOUND   8
 
 #define ZOOM_MARGIN 2.0   /* the second look, compared to the object    */
 #define ZOOM_MIN    96.0  /* in pixels of the image                     */
@@ -119,32 +140,37 @@ struct View
   FloatVector   pixels;
 };
 
-/*  what the network has seen in a view  */
+/*  a question, and what was found  */
+struct Found
+{
+  std::vector<gdouble> points;
+  GimpObjectExtent     wanted;
+  FloatVector          mask;
+};
+
+/*  what the network has seen in a view. Only @found changes later  */
 struct Embedding
 {
-  gchar       *digest = NULL;
-  FloatVector  levels[3];
+  FloatVector        sketch;      /* what the view looked like, to compare it */
+  FloatVector        levels[3];
+
+  std::mutex         lock;
+  std::deque<Found>  found;       /* pointing at a thing asks the same as the
+                                   * click which follows                      */
 };
 
-}
-
-enum
-{
-  LOOK_WHOLE,
-  LOOK_CLOSE,
-  N_LOOKS
-};
-
-namespace
-{
+typedef std::shared_ptr<Embedding> Seen;
 
 struct Network
 {
-  Ort::Env     env;
-  Ort::Session encoder { nullptr };
-  Ort::Session decoder { nullptr };
+  Ort::Env          env;
+  Ort::Session      encoder { nullptr };
+  Ort::Session      decoder { nullptr };
 
-  Embedding    looks[N_LOOKS];
+  std::mutex        looking;      /* one at a time, it uses all processors    */
+  std::mutex        lock;         /* for what is below                        */
+  std::deque<Seen>  whole;        /* the newest one is first                  */
+  std::deque<Seen>  close;
 };
 
 struct Answer
@@ -180,6 +206,8 @@ load_model (Ort::Env    &env,
 
   /*  give the memory back, objects are not searched all the time  */
   options.DisableCpuMemArena ();
+  /*  leave the processor to the rest of GIMPCraft between two steps  */
+  options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
   options.SetLogSeverityLevel (ORT_LOGGING_LEVEL_ERROR);
 
   /*  read it here, for file names in any language  */
@@ -205,8 +233,11 @@ load_model (Ort::Env    &env,
 static Network *
 get_network (void)
 {
-  static Network  *network = NULL;
-  static gboolean  tried   = FALSE;
+  static Network    *network = NULL;
+  static gboolean    tried   = FALSE;
+  static std::mutex  lock;
+
+  std::lock_guard<std::mutex> guard (lock);
 
   if (tried)
     return network;
@@ -302,62 +333,120 @@ wrap (FloatVector                 &values,
                                           shape.data (), shape.size ());
 }
 
-static void
-encode (Network &network,
-        View    &view,
-        gint     look)
+/*  the averages of small squares  */
+static FloatVector
+get_sketch (const View &view)
+{
+  const gint  square = INPUT_SIZE / SKETCH_SIZE;
+  FloatVector sketch ((gsize) 3 * SKETCH_SIZE * SKETCH_SIZE, 0.0f);
+
+  for (gint c = 0; c < 3; c++)
+    for (gint y = 0; y < INPUT_SIZE; y++)
+      {
+        const gfloat *in  = &view.pixels[((gsize) c * INPUT_SIZE + y) * INPUT_SIZE];
+        gfloat       *out = &sketch[((gsize) c * SKETCH_SIZE + y / square) *
+                                    SKETCH_SIZE];
+
+        for (gint x = 0; x < INPUT_SIZE; x++)
+          out[x / square] += in[x];
+      }
+
+  for (gfloat &value : sketch)
+    value /= square * square;
+
+  return sketch;
+}
+
+/*  what was seen before in the same image, it becomes the newest one  */
+static Seen
+remember (Network           &network,
+          std::deque<Seen>  &seen,
+          const FloatVector &sketch)
+{
+  /*  the input of the network goes from about -2.1 to 2.6  */
+  const gfloat                 same = SKETCH_SAME * 4.7f;
+  std::lock_guard<std::mutex>  guard (network.lock);
+
+  for (auto i = seen.begin (); i != seen.end (); i++)
+    {
+      const FloatVector &other = (*i)->sketch;
+
+      if (std::equal (sketch.begin (), sketch.end (), other.begin (),
+                      [same] (gfloat a, gfloat b)
+                      {
+                        return fabsf (a - b) < same;
+                      }))
+        {
+          Seen found = *i;
+
+          seen.erase (i);
+          seen.push_front (found);
+
+          return found;
+        }
+    }
+
+  return Seen ();
+}
+
+/*  The slow part, about two seconds. @options can end it from another thread  */
+static Seen
+encode (Network          &network,
+        View             &view,
+        gboolean          close,
+        Ort::RunOptions  *options = NULL)
 {
   static const char *input_names[]  = { "pixel_values" };
   static const char *output_names[] = { "image_embeddings.0",
                                         "image_embeddings.1",
                                         "image_embeddings.2" };
 
-  Embedding &embedding = network.looks[look];
-  gchar     *digest;
+  std::deque<Seen> &seen   = close ? network.close : network.whole;
+  FloatVector       sketch = get_sketch (view);
+  Seen              result = remember (network, seen, sketch);
 
-  /*  The buffer is the same one after the image was changed, so compare what
-   *  is in it.
-   */
-  digest = g_compute_checksum_for_data (G_CHECKSUM_SHA1,
-                                        (const guchar *) view.pixels.data (),
-                                        view.pixels.size () * sizeof (gfloat));
+  if (result)
+    return result;
 
-  if (! g_strcmp0 (digest, embedding.digest))
+  std::lock_guard<std::mutex> guard (network.looking);
+
+  /*  somebody else may have just looked at the same one  */
+  result = remember (network, seen, sketch);
+
+  if (result)
+    return result;
+
+  Ort::Value image  = wrap (view.pixels, { 1, 3, INPUT_SIZE, INPUT_SIZE });
+  const Ort::RunOptions none { nullptr };
+  auto       output = network.encoder.Run (options ? *options : none,
+                                           input_names, &image, 1,
+                                           output_names, 3);
+
+  result = std::make_shared<Embedding> ();
+  result->sketch.swap (sketch);
+
+  for (gint i = 0; i < 3; i++)
     {
-      g_free (digest);
-      return;
+      const gfloat *data = output[i].GetTensorData<float> ();
+
+      result->levels[i].assign (data, data +
+                                output[i].GetTensorTypeAndShapeInfo ().GetElementCount ());
     }
 
-  g_clear_pointer (&embedding.digest, g_free);
+  std::lock_guard<std::mutex> lock (network.lock);
 
-  try
-    {
-      Ort::Value image  = wrap (view.pixels, { 1, 3, INPUT_SIZE, INPUT_SIZE });
-      auto       output = network.encoder.Run (Ort::RunOptions { nullptr },
-                                               input_names, &image, 1,
-                                               output_names, 3);
+  seen.push_front (result);
 
-      for (gint i = 0; i < 3; i++)
-        {
-          const gfloat *data = output[i].GetTensorData<float> ();
+  while (seen.size () > (close ? MAX_CLOSE : MAX_WHOLE))
+    seen.pop_back ();
 
-          embedding.levels[i].assign (data, data +
-                                      output[i].GetTensorTypeAndShapeInfo ().GetElementCount ());
-        }
-
-      embedding.digest = digest;
-    }
-  catch (...)
-    {
-      g_free (digest);
-      throw;
-    }
+  return result;
 }
 
 /*  Asks the network what is at @prompt, in what it has seen with encode()  */
 static void
 decode (Network      &network,
-        gint          look,
+        Embedding    &embedding,
         const Prompt &prompt,
         Answer       &answer)
 {
@@ -368,7 +457,6 @@ decode (Network      &network,
                                         "image_embeddings.2" };
   static const char *output_names[] = { "iou_scores", "pred_masks" };
 
-  Embedding               &embedding = network.looks[look];
   const int64_t            n         = prompt.points.size () / 2;
   const int64_t            n_bounds  = prompt.bounds.size () / 4;
   FloatVector              points    = prompt.points;
@@ -461,7 +549,7 @@ mask_bounds (const gfloat *mask,
  */
 static gfloat
 rate_answer (Network      &network,
-             gint          look,
+             Embedding    &look,
              const Prompt &prompt,
              const Answer &answer,
              gint          m,
@@ -582,7 +670,7 @@ clean_mask (std::vector<guint8>     &inside,
  */
 static FloatVector
 predict_mask (Network             &network,
-              gint                 look,
+              Embedding           &look,
               const View          &view,
               const GeglRectangle *bounds,
               const gdouble       *points,
@@ -781,37 +869,27 @@ sample_mask (const View        &view,
                       fx       * mask[y1 * MASK_SIZE + x1]));
 }
 
-/*  Looks again at the part of the image around what was found, if that is only
- *  a small one. Replaces @view and @mask.
+/*  Returns whether to look again at the part of the image around what was found,
+ *  and at which one. Not if that is most of the image.
  */
-static void
-look_closer (Network             &network,
-             GeglBuffer          *colors,
-             gdouble              grid,
-             const GeglRectangle *bounds,
-             const gdouble       *points,
-             gint                 n_points,
-             GimpObjectExtent     wanted,
-             View                &view,
-             FloatVector         &mask)
+static gboolean
+get_close_area (const GeglRectangle *extent,
+                gdouble              grid,
+                const GeglRectangle *bounds,
+                const View          &view,
+                const FloatVector   &mask,
+                GeglRectangle       &area)
 {
-  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
-  GeglRectangle        area;
-  GeglRectangle        roi;
-  View                 close;
-  FloatVector          expected (MASK_PIXELS);
-  FloatVector          found;
-  gfloat              *pixels;
-  gint                 b[4];
-  gdouble              x1, y1, x2, y2;
-  gdouble              size;
+  gint    b[4];
+  gdouble x1, y1, x2, y2;
+  gdouble size;
 
-  if (! mask_bounds (mask.data (), b))
-    return;
+  if (mask.empty () || ! mask_bounds (mask.data (), b))
+    return FALSE;
 
   /*  the first look has seen all there is  */
   if (MAX (extent->width, extent->height) <= 1.1 * INPUT_SIZE * MAX (grid, 1.0))
-    return;
+    return FALSE;
 
   x1 = view.area.x + (gdouble) b[0] * view.area.width  / MASK_SIZE;
   y1 = view.area.y + (gdouble) b[1] * view.area.height / MASK_SIZE;
@@ -835,15 +913,39 @@ look_closer (Network             &network,
   area.y      = CLAMP (floor ((y1 + y2 - area.height) / 2.0), extent->y,
                        extent->y + extent->height - area.height);
 
-  if ((gdouble) area.width * area.height >
-      ZOOM_AREA * extent->width * extent->height)
+  return ((gdouble) area.width * area.height <=
+          ZOOM_AREA * extent->width * extent->height);
+}
+
+/*  Replaces @view and @mask if it finds the same thing again from close by  */
+static void
+look_closer (Network             &network,
+             GeglBuffer          *colors,
+             gdouble              grid,
+             const GeglRectangle *bounds,
+             const gdouble       *points,
+             gint                 n_points,
+             GimpObjectExtent     wanted,
+             Ort::RunOptions     *options,
+             View                &view,
+             FloatVector         &mask)
+{
+  GeglRectangle  area;
+  GeglRectangle  roi;
+  View           close;
+  FloatVector    expected (MASK_PIXELS);
+  FloatVector    found;
+  gfloat        *pixels;
+
+  if (! get_close_area (gegl_buffer_get_extent (colors), grid, bounds,
+                        view, mask, area))
     return;
 
   pixels = read_area (colors, &area, grid, &roi);
   fill_view (pixels, &roi, &area, close);
   g_free (pixels);
 
-  encode (network, close, LOOK_CLOSE);
+  Seen seen = encode (network, close, TRUE, options);
 
   for (gint y = 0; y < MASK_SIZE; y++)
     for (gint x = 0; x < MASK_SIZE; x++)
@@ -852,7 +954,7 @@ look_closer (Network             &network,
                      area.x + (x + 0.5) * area.width  / MASK_SIZE,
                      area.y + (y + 0.5) * area.height / MASK_SIZE);
 
-  found = predict_mask (network, LOOK_CLOSE, close, bounds, points, n_points,
+  found = predict_mask (network, *seen, close, bounds, points, n_points,
                         wanted, expected);
 
   /*  Something else is not what the user was shown while pointing at it  */
@@ -873,24 +975,44 @@ render_mask (GeglBuffer        *colors,
   const GeglRectangle *extent = gegl_buffer_get_extent (colors);
   const gdouble        size   = MAX (view.area.width, view.area.height);
 
-  GeglBuffer  *rough = gegl_buffer_new (extent, babl_format ("Y float"));
-  GeglBuffer  *result;
-  FloatVector  row (view.area.width);
+  GeglBuffer    *rough;
+  GeglBuffer    *result;
+  GeglRectangle  area = { extent->x, extent->y, 1, 1 };
+  FloatVector    pixels;
+  gint           b[4];
+
+  /*  only where the object is, most of a large photo is something else  */
+  if (mask_bounds (mask.data (), b))
+    {
+      const gdouble sx = (gdouble) view.area.width  / MASK_SIZE;
+      const gdouble sy = (gdouble) view.area.height / MASK_SIZE;
+
+      area.x      = view.area.x + floor ((b[0] - 1) * sx);
+      area.y      = view.area.y + floor ((b[1] - 1) * sy);
+      area.width  = view.area.x + ceil  ((b[2] + 1) * sx) - area.x;
+      area.height = view.area.y + ceil  ((b[3] + 1) * sy) - area.y;
+
+      gegl_rectangle_intersect (&area, &area, &view.area);
+    }
 
   /*  new buffers are empty  */
-  for (gint y = 0; y < view.area.height; y++)
-    {
-      for (gint x = 0; x < view.area.width; x++)
-        row[x] = sample_mask (view, mask,
-                              view.area.x + x + 0.5,
-                              view.area.y + y + 0.5) > 0.0f ? 1.0f : 0.0f;
+  rough = gegl_buffer_new (&area, babl_format ("Y float"));
+  pixels.resize ((gsize) area.width * area.height);
 
-      gegl_buffer_set (rough,
-                       GEGL_RECTANGLE (view.area.x, view.area.y + y,
-                                       view.area.width, 1),
-                       0, babl_format ("Y float"), row.data (),
-                       GEGL_AUTO_ROWSTRIDE);
-    }
+  gegl_parallel_distribute_range (
+    area.height, 65536.0 / area.width,
+    [&] (gint offset, gint size)
+    {
+      for (gint y = offset; y < offset + size; y++)
+        for (gint x = 0; x < area.width; x++)
+          pixels[(gsize) y * area.width + x] =
+            sample_mask (view, mask,
+                         area.x + x + 0.5,
+                         area.y + y + 0.5) > 0.0f ? 1.0f : 0.0f;
+    });
+
+  gegl_buffer_set (rough, &area, 0, babl_format ("Y float"), pixels.data (),
+                   GEGL_AUTO_ROWSTRIDE);
 
   /*  half a pixel of the mask is how wrong its outline usually is  */
   result = gimp_segmentation_snap_to_edges (colors, rough,
@@ -917,8 +1039,186 @@ whole_view (GeglBuffer *reduced,
   fill_view (source.data (), &roi, &roi, view);
 }
 
-/*  Only one thread at a time may use the network and its embedding  */
-G_LOCK_DEFINE_STATIC (network);
+/*  What the network sees in @reduced. It stays with the copy, because to read it
+ *  and to compare it takes longer than to answer a question about it.
+ */
+static Seen
+look_at (Network         &network,
+         GeglBuffer      *reduced,
+         Ort::RunOptions *options = NULL)
+{
+  static GMutex  lock;
+  Seen          *kept;
+  Seen           seen;
+  View           view;
+
+  g_mutex_lock (&lock);
+  kept = (Seen *) g_object_get_data (G_OBJECT (reduced), SEEN_KEY);
+  if (kept)
+    seen = *kept;
+  g_mutex_unlock (&lock);
+
+  if (seen)
+    return seen;
+
+  whole_view (reduced, view);
+  seen = encode (network, view, FALSE, options);
+
+  g_mutex_lock (&lock);
+  g_object_set_data_full (G_OBJECT (reduced), SEEN_KEY, new Seen (seen),
+                          [] (gpointer data) { delete (Seen *) data; });
+  g_mutex_unlock (&lock);
+
+  return seen;
+}
+
+/*  Like predict_mask() in the whole image. The last answers are remembered  */
+static FloatVector
+predict_whole (Network             &network,
+               Embedding           &seen,
+               const View          &view,
+               const GeglRectangle *bounds,
+               const gdouble       *points,
+               gint                 n_points,
+               GimpObjectExtent     wanted)
+{
+  Found question;
+
+  if (! bounds)
+    {
+      /*  a pointer that does not move is still not at the same fraction of a
+       *  pixel, after it was scaled
+       */
+      for (gint i = 0; i < n_points; i++)
+        {
+          question.points.push_back (rint ((points[2 * i]     - view.area.x) *
+                                           view.scale_x));
+          question.points.push_back (rint ((points[2 * i + 1] - view.area.y) *
+                                           view.scale_y));
+        }
+
+      question.wanted = wanted;
+
+      std::lock_guard<std::mutex> guard (seen.lock);
+
+      for (const Found &found : seen.found)
+        if (found.wanted == wanted && found.points == question.points)
+          return found.mask;
+    }
+
+  question.mask = predict_mask (network, seen, view, bounds, points, n_points,
+                                wanted, FloatVector ());
+
+  if (! bounds)
+    {
+      std::lock_guard<std::mutex> guard (seen.lock);
+
+      seen.found.push_front (question);
+
+      if (seen.found.size () > MAX_FOUND)
+        seen.found.pop_back ();
+    }
+
+  return question.mask;
+}
+
+/*  the coordinates of the image, for what was seen in the small copy  */
+static void
+set_view (View                &view,
+          const GeglRectangle *extent)
+{
+  view.area    = *extent;
+  view.scale_x = (gdouble) INPUT_SIZE / extent->width;
+  view.scale_y = (gdouble) INPUT_SIZE / extent->height;
+}
+
+static gdouble
+get_grid (GeglBuffer *reduced)
+{
+  const gdouble *grid = (const gdouble *) g_object_get_data (G_OBJECT (reduced),
+                                                             GRID_KEY);
+
+  return grid ? *grid : 0.0;
+}
+
+/*  @options: to stop it. @closer: whether to look twice at small things, and
+ *  afterwards whether that would find a better outline.
+ */
+static GeglBuffer *
+find_object (GeglBuffer          *colors,
+             GeglBuffer          *reduced,
+             const GeglRectangle *bounds,
+             const gdouble       *points,
+             gint                 n_points,
+             GimpObjectExtent     wanted,
+             gboolean             smooth_edges,
+             Ort::RunOptions     *options,
+             gboolean            *closer)
+{
+  const GeglRectangle *extent  = gegl_buffer_get_extent (colors);
+  Network             *network = get_network ();
+  GeglRectangle        area;
+  View                 view;
+  FloatVector          mask;
+
+  if (! network || gegl_rectangle_is_empty (extent))
+    {
+      *closer = FALSE;
+      return NULL;
+    }
+
+  if (reduced)
+    g_object_ref (reduced);
+  else
+    reduced = gimp_object_finder_reduce (colors);
+
+  try
+    {
+      Seen seen = look_at (*network, reduced, options);
+
+      set_view (view, extent);
+
+      mask = predict_whole (*network, *seen, view,
+                            bounds, points, n_points, wanted);
+
+      if (*closer)
+        {
+          look_closer (*network, colors, get_grid (reduced),
+                       bounds, points, n_points, wanted, options, view, mask);
+          *closer = FALSE;
+        }
+      else
+        *closer = get_close_area (extent, get_grid (reduced), bounds,
+                                  view, mask, area);
+    }
+  catch (const std::exception &e)
+    {
+      *closer = FALSE;
+
+      /*  stopping it is an error as well  */
+      if (! options)
+        g_printerr ("Object selection: %s\n", e.what ());
+      mask.clear ();
+    }
+
+  g_object_unref (reduced);
+
+  return mask.empty () ? NULL : render_mask (colors, view, mask, smooth_edges);
+}
+
+static void
+stop_looking (GimpCancelable                   *cancelable,
+              std::shared_ptr<Ort::RunOptions> *options)
+{
+  try
+    {
+      (*options)->SetTerminate ();
+    }
+  catch (const std::exception &e)
+    {
+      g_printerr ("Object selection: %s\n", e.what ());
+    }
+}
 
 #endif /* HAVE_ONNXRUNTIME */
 
@@ -1251,9 +1551,7 @@ gimp_object_finder_is_available (void)
   gboolean available = FALSE;
 
 #ifdef HAVE_ONNXRUNTIME
-  G_LOCK (network);
   available = (get_network () != NULL);
-  G_UNLOCK (network);
 #endif
 
   return available;
@@ -1315,18 +1613,13 @@ gimp_object_finder_prepare (GeglBuffer *reduced)
   g_return_val_if_fail (GEGL_IS_BUFFER (reduced), FALSE);
 
 #ifdef HAVE_ONNXRUNTIME
-  G_LOCK (network);
-
   Network *network = get_network ();
 
   if (network)
     {
       try
         {
-          View view;
-
-          whole_view (reduced, view);
-          encode (*network, view, LOOK_WHOLE);
+          look_at (*network, reduced);
 
           success = TRUE;
         }
@@ -1335,8 +1628,6 @@ gimp_object_finder_prepare (GeglBuffer *reduced)
           g_printerr ("Object selection: %s\n", e.what ());
         }
     }
-
-  G_UNLOCK (network);
 #endif
 
   return success;
@@ -1375,8 +1666,6 @@ gimp_object_finder_find_between (GeglBuffer    *colors,
 
   reduced = gimp_object_finder_reduce (colors);
 
-  G_LOCK (network);
-
   Network *network = get_network ();
 
   if (network)
@@ -1385,13 +1674,9 @@ gimp_object_finder_find_between (GeglBuffer    *colors,
         {
           Prompt prompt;
           Answer answer;
+          Seen   seen = look_at (*network, reduced);
 
-          whole_view (reduced, view);
-          encode (*network, view, LOOK_WHOLE);
-
-          view.area    = *extent;
-          view.scale_x = (gdouble) INPUT_SIZE / extent->width;
-          view.scale_y = (gdouble) INPUT_SIZE / extent->height;
+          set_view (view, extent);
 
           for (gint i = 0; i < n_on + n_away; i++)
             {
@@ -1400,7 +1685,7 @@ gimp_object_finder_find_between (GeglBuffer    *colors,
             }
           prompt.n_away = n_away;
 
-          decode (*network, LOOK_WHOLE, prompt, answer);
+          decode (*network, *seen, prompt, answer);
 
           const gfloat *best = answer.mask (most_certain (answer));
 
@@ -1412,8 +1697,6 @@ gimp_object_finder_find_between (GeglBuffer    *colors,
           mask.clear ();
         }
     }
-
-  G_UNLOCK (network);
 
   g_object_unref (reduced);
 
@@ -1459,62 +1742,74 @@ gimp_object_finder_find (GeglBuffer          *colors,
   g_return_val_if_fail (points != NULL || n_points == 0, NULL);
 
 #ifdef HAVE_ONNXRUNTIME
-  const GeglRectangle *extent = gegl_buffer_get_extent (colors);
-  View                 view;
-  FloatVector          mask;
+  /*  not while the user only points at things, that must be quick  */
+  gboolean closer = (colors != reduced);
 
-  if (gegl_rectangle_is_empty (extent))
-    return NULL;
+  return find_object (colors, reduced, bounds, points, n_points,
+                      wanted, smooth_edges, NULL, &closer);
+#else
+  return NULL;
+#endif
+}
 
-  if (reduced)
-    g_object_ref (reduced);
-  else
-    reduced = gimp_object_finder_reduce (colors);
+/**
+ * gimp_object_finder_find_cancelable:
+ * @closer: (inout): whether to look a second time at small things, and afterwards
+ *          whether that would find a better outline
+ * @async:  the search ends at once when this is canceled
+ *
+ * The same as gimp_object_finder_find(), for a thread that may be stopped.
+ *
+ * Returns: (transfer full) (nullable): the mask, or %NULL if nothing was found or
+ *          when it was stopped.
+ **/
+GeglBuffer *
+gimp_object_finder_find_cancelable (GeglBuffer          *colors,
+                                    GeglBuffer          *reduced,
+                                    const GeglRectangle *bounds,
+                                    const gdouble       *points,
+                                    gint                 n_points,
+                                    GimpObjectExtent     wanted,
+                                    gboolean             smooth_edges,
+                                    gboolean            *closer,
+                                    GimpAsync           *async)
+{
+  GeglBuffer *mask = NULL;
 
-  G_LOCK (network);
+  g_return_val_if_fail (GEGL_IS_BUFFER (colors), NULL);
+  g_return_val_if_fail (GIMP_IS_ASYNC (async), NULL);
+  g_return_val_if_fail (closer != NULL, NULL);
 
-  Network *network = get_network ();
-
-  if (network)
+#ifdef HAVE_ONNXRUNTIME
+  if (gimp_object_finder_is_available ())
     {
-      try
-        {
-          const gdouble *grid = (const gdouble *)
-                                g_object_get_data (G_OBJECT (reduced), GRID_KEY);
+      auto   options = std::make_shared<Ort::RunOptions> ();
+      gulong handler;
 
-          whole_view (reduced, view);
-          encode (*network, view, LOOK_WHOLE);
+      handler = g_signal_connect_data (async, "cancel",
+                                       G_CALLBACK (stop_looking),
+                                       new std::shared_ptr<Ort::RunOptions> (options),
+                                       [] (gpointer data, GClosure *closure)
+                                       {
+                                         delete (std::shared_ptr<Ort::RunOptions> *) data;
+                                       },
+                                       (GConnectFlags) 0);
 
-          /*  the coordinates are not the ones of the copy  */
-          view.area    = *extent;
-          view.scale_x = (gdouble) INPUT_SIZE / extent->width;
-          view.scale_y = (gdouble) INPUT_SIZE / extent->height;
+      if (! gimp_async_is_canceled (async))
+        mask = find_object (colors, reduced, bounds, points, n_points,
+                            wanted, smooth_edges, options.get (), closer);
+      else
+        *closer = FALSE;
 
-          mask = predict_mask (*network, LOOK_WHOLE, view,
-                               bounds, points, n_points, wanted,
-                               FloatVector ());
-
-          /*  not while the user only points at things, that must be quick  */
-          if (! mask.empty () && colors != reduced)
-            look_closer (*network, colors, grid ? *grid : 0.0,
-                         bounds, points, n_points, wanted, view, mask);
-        }
-      catch (const std::exception &e)
-        {
-          g_printerr ("Object selection: %s\n", e.what ());
-          mask.clear ();
-        }
+      g_signal_handler_disconnect (async, handler);
+    }
+  else
+#endif
+    {
+      *closer = FALSE;
     }
 
-  G_UNLOCK (network);
-
-  g_object_unref (reduced);
-
-  if (! mask.empty ())
-    return render_mask (colors, view, mask, smooth_edges);
-#endif
-
-  return NULL;
+  return mask;
 }
 
 /**
@@ -1546,32 +1841,15 @@ gimp_object_finder_ask (GeglBuffer          *reduced,
   g_return_val_if_fail (points != NULL && n_on > 0 && n_away >= 0, FALSE);
 
 #ifdef HAVE_ONNXRUNTIME
-  G_LOCK (network);
-
   Network *network = get_network ();
 
   if (network)
     {
       try
         {
-          static GeglBuffer *asked = NULL;    /*  the last one, if it is still there  */
-          static gchar      *digest;
-          Prompt             prompt;
-          Answer             answer;
-
-          /*  to compare all pixels for each question takes longer than to answer  */
-          if (reduced != asked ||
-              g_strcmp0 (digest, network->looks[LOOK_WHOLE].digest))
-            {
-              View view;
-
-              whole_view (reduced, view);
-              encode (*network, view, LOOK_WHOLE);
-
-              g_free (digest);
-              digest = g_strdup (network->looks[LOOK_WHOLE].digest);
-              g_set_weak_pointer (&asked, reduced);
-            }
+          Prompt prompt;
+          Answer answer;
+          Seen   seen = look_at (*network, reduced);
 
           for (gint i = 0; i < n_on + n_away; i++)
             {
@@ -1582,7 +1860,7 @@ gimp_object_finder_ask (GeglBuffer          *reduced,
             }
           prompt.n_away = n_away;
 
-          decode (*network, LOOK_WHOLE, prompt, answer);
+          decode (*network, *seen, prompt, answer);
 
           std::copy (answer.scores, answer.scores + N_MASKS, scores);
           std::copy (answer.masks.begin (), answer.masks.end (), masks);
@@ -1595,13 +1873,58 @@ gimp_object_finder_ask (GeglBuffer          *reduced,
         }
     }
 
-  G_UNLOCK (network);
 #endif
 
   return success;
 }
 
 /*  A mask of 256 x 256 in the size of @colors, with its outline at the edges  */
+/**
+ * gimp_object_finder_get_features:
+ * @reduced:  what gimp_object_finder_reduce() returned
+ * @features: (out): GIMP_OBJECT_FINDER_FEATURES planes of
+ *            GIMP_OBJECT_FINDER_FEATURE_SIZE x GIMP_OBJECT_FINDER_FEATURE_SIZE
+ *
+ * Returns: %FALSE if there is no network.
+ **/
+gboolean
+gimp_object_finder_get_features (GeglBuffer *reduced,
+                                 gfloat     *features)
+{
+  gboolean success = FALSE;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (reduced), FALSE);
+  g_return_val_if_fail (features != NULL, FALSE);
+
+#ifdef HAVE_ONNXRUNTIME
+  Network *network = get_network ();
+
+  if (network)
+    {
+      try
+        {
+          Seen        seen = look_at (*network, reduced);
+          const gsize n    = ((gsize) GIMP_OBJECT_FINDER_FEATURES *
+                              GIMP_OBJECT_FINDER_FEATURE_SIZE *
+                              GIMP_OBJECT_FINDER_FEATURE_SIZE);
+
+          if (seen && seen->levels[2].size () == n)
+            {
+              std::copy (seen->levels[2].begin (), seen->levels[2].end (),
+                         features);
+              success = TRUE;
+            }
+        }
+      catch (const std::exception &e)
+        {
+          g_printerr ("Object selection: %s\n", e.what ());
+        }
+    }
+#endif
+
+  return success;
+}
+
 GeglBuffer *
 gimp_object_finder_render (GeglBuffer   *colors,
                            const gfloat *mask)
@@ -1611,9 +1934,7 @@ gimp_object_finder_render (GeglBuffer   *colors,
 #ifdef HAVE_ONNXRUNTIME
   View view;
 
-  view.area    = *gegl_buffer_get_extent (colors);
-  view.scale_x = (gdouble) INPUT_SIZE / view.area.width;
-  view.scale_y = (gdouble) INPUT_SIZE / view.area.height;
+  set_view (view, gegl_buffer_get_extent (colors));
 
   return render_mask (colors, view, FloatVector (mask, mask + MASK_PIXELS), TRUE);
 #else

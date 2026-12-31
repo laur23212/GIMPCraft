@@ -109,6 +109,11 @@ gboolean         gimp_image_paint_face_mask   (GimpImage      *image,
                                                gint            face,
                                                gint            portrait_job);
 
+/*  Looks for hair and clothes in the background, so that the two functions below
+ *  are fast later
+ */
+void             gimp_image_prepare_person_parts (GimpImage *image);
+
 /*  Selects the hair or the clothes of a face, or of everyone, in one step to undo.
  *  Returns FALSE if none was found, or if objects can't be found on this computer.
  *  Takes some seconds

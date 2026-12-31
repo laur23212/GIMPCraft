@@ -51,6 +51,8 @@
 #include "gimplayer.h"
 #include "gimplayer-new.h"
 #include "gimplayermask.h"
+#include "gimpsplitlayouts.h"
+#include "gimpimage-split.h"
 
 #include "gimp-intl.h"
 
@@ -282,6 +284,55 @@ gimp_frame_can_keep_original (GimpItem *item)
           ! gimp_layer_get_mask (GIMP_LAYER (item)));
 }
 
+/*  A photo of a phone is much larger than its place. Half of it, or a quarter, is
+ *  kept, so that only the first time takes long. It also looks better than
+ *  leaving out most of the pixels. @scale is that of the result to the original,
+ *  and becomes that to what is returned
+ */
+static GeglBuffer *
+gimp_frame_get_reduced (GeglBuffer *original,
+                        gdouble    *scale)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (original);
+  const Babl          *format = gegl_buffer_get_format (original);
+  GeglBuffer          *reduced;
+  GeglRectangle        rect   = { 0, 0, };
+  gchar                key[32];
+  gint                 part   = 1;
+
+  while (part < 64 && *scale * part * 2 <= 1.0)
+    part *= 2;
+
+  if (part == 1)
+    return g_object_ref (original);
+
+  *scale *= part;
+
+  g_snprintf (key, sizeof (key), "gimp-frame-reduced-%d", part);
+  reduced = g_object_get_data (G_OBJECT (original), key);
+
+  if (! reduced)
+    {
+      GeglBufferIterator *iter;
+
+      rect.width  = MAX (1, extent->width  / part);
+      rect.height = MAX (1, extent->height / part);
+      reduced     = gegl_buffer_new (&rect, format);
+
+      iter = gegl_buffer_iterator_new (reduced, NULL, 0, format,
+                                       GEGL_ACCESS_WRITE, GEGL_ABYSS_NONE, 1);
+
+      while (gegl_buffer_iterator_next (iter))
+        gegl_buffer_get (original, &iter->items[0].roi, 1.0 / part, format,
+                         iter->items[0].data, GEGL_AUTO_ROWSTRIDE,
+                         GEGL_ABYSS_CLAMP);
+
+      g_object_set_data_full (G_OBJECT (original), key, reduced, g_object_unref);
+    }
+
+  return g_object_ref (reduced);
+}
+
 void
 gimp_frame_scale_photo (GimpLayer *photo,
                         gint       width,
@@ -292,7 +343,9 @@ gimp_frame_scale_photo (GimpLayer *photo,
   GimpItem     *item     = GIMP_ITEM (photo);
   GimpDrawable *drawable = GIMP_DRAWABLE (photo);
   GeglBuffer   *original = NULL;
+  GeglBuffer   *source;
   GeglBuffer   *buffer;
+  gdouble       scale;
 
   g_return_if_fail (GIMP_IS_LAYER (photo));
   g_return_if_fail (width > 0 && height > 0);
@@ -313,10 +366,15 @@ gimp_frame_scale_photo (GimpLayer *photo,
   buffer = gimp_gegl_buffer_new (GEGL_RECTANGLE (0, 0, width, height),
                                  gimp_drawable_get_format (drawable),
                                  drawable);
-  gimp_gegl_apply_scale (original, NULL, C_("undo-type", "Scale"),
+  scale  = MAX ((gdouble) width  / gegl_buffer_get_width  (original),
+                (gdouble) height / gegl_buffer_get_height (original));
+  source = gimp_frame_get_reduced (original, &scale);
+
+  gimp_gegl_apply_scale (source, NULL, C_("undo-type", "Scale"),
                          buffer, GIMP_INTERPOLATION_CUBIC,
-                         (gdouble) width  / gegl_buffer_get_width  (original),
-                         (gdouble) height / gegl_buffer_get_height (original));
+                         (gdouble) width  / gegl_buffer_get_width  (source),
+                         (gdouble) height / gegl_buffer_get_height (source));
+  g_object_unref (source);
   gimp_drawable_set_buffer_full (drawable, gimp_item_is_attached (item), NULL,
                                  buffer, GEGL_RECTANGLE (x, y, 0, 0), TRUE);
   g_object_unref (buffer);
@@ -358,7 +416,8 @@ gimp_frame_set_contents (GimpLayer *frame,
   g_return_if_fail (GIMP_IS_GROUP_LAYER (frame));
   g_return_if_fail (layers != NULL);
 
-  if (! gimp_frame_get_rect (frame, &rect))
+  if (! gimp_frame_get_split_rect (frame, &rect) &&
+      ! gimp_frame_get_rect (frame, &rect))
     return;
 
   image    = gimp_item_get_image (GIMP_ITEM (frame));
@@ -394,10 +453,9 @@ gimp_frame_set_contents (GimpLayer *frame,
 
   for (list = layers; list; list = g_list_next (list))
     {
-      GimpItem   *item = list->data;
-      GeglBuffer *original;
-      gint        width, height;
-      gint        off_x, off_y;
+      GimpItem *item = list->data;
+      gint      width, height;
+      gint      off_x, off_y;
 
       gimp_item_get_offset (item, &off_x, &off_y);
 
@@ -406,35 +464,30 @@ gimp_frame_set_contents (GimpLayer *frame,
 
       gimp_image_add_layer (image, list->data, frame, index++, TRUE);
 
-      /*  without the 1e-6, what is nearly 0 could become -1, and leave a line of
-       *  the frame empty
-       */
       /*  a later, larger size is made from this again, so it stays sharp  */
-      original = NULL;
-
       if (gimp_frame_can_keep_original (item))
         {
           GeglBuffer *buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (item));
 
-          original = g_object_get_data (G_OBJECT (buffer), ORIGINAL);
-          original = original ? g_object_ref (original) :
-                                gegl_buffer_dup (buffer);
+          if (! g_object_get_data (G_OBJECT (buffer), ORIGINAL))
+            {
+              GeglBuffer *original = gegl_buffer_dup (buffer);
+
+              gimp_frame_keep_original (GIMP_DRAWABLE (item), original);
+              g_object_unref (original);
+            }
         }
 
-      gimp_item_scale (item, width, height,
-                       rect.x + floor ((rect.width -
-                                        bounds.width * scale) / 2.0 +
-                                       (off_x - bounds.x) * scale + 1e-6),
-                       rect.y + floor ((rect.height -
-                                        bounds.height * scale) / 2.0 +
-                                       (off_y - bounds.y) * scale + 1e-6),
-                       GIMP_INTERPOLATION_CUBIC, NULL);
-
-      if (original)
-        {
-          gimp_frame_keep_original (GIMP_DRAWABLE (item), original);
-          g_object_unref (original);
-        }
+      /*  without the 1e-6, what is nearly 0 could become -1, and leave a line of
+       *  the frame empty
+       */
+      gimp_frame_scale_photo (GIMP_LAYER (item), width, height,
+                               rect.x + floor ((rect.width -
+                                                bounds.width * scale) / 2.0 +
+                                               (off_x - bounds.x) * scale + 1e-6),
+                               rect.y + floor ((rect.height -
+                                                bounds.height * scale) / 2.0 +
+                                               (off_y - bounds.y) * scale + 1e-6));
     }
 
   for (list = old; list; list = g_list_next (list))
@@ -488,12 +541,33 @@ gimp_frame_get_rect (GimpLayer     *frame,
   return rect->width > 0 && rect->height > 0;
 }
 
+/*  a frame can have any shape, and only shows something where its mask is  */
+static gboolean
+frame_is_seen_at (GimpLayer *frame,
+                  gint       x,
+                  gint       y)
+{
+  GimpItem *mask = GIMP_ITEM (gimp_layer_get_mask (frame));
+  gfloat    value;
+  gint      off_x, off_y;
+
+  gimp_item_get_offset (mask, &off_x, &off_y);
+
+  gegl_buffer_sample (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)),
+                      x - off_x, y - off_y, NULL, &value,
+                      babl_format ("Y float"), GEGL_SAMPLER_NEAREST,
+                      GEGL_ABYSS_NONE);
+
+  return value > 0.3f;
+}
+
 GimpLayer *
 gimp_image_pick_frame (GimpImage *image,
                        gint       x,
                        gint       y)
 {
   GimpLayer *result = NULL;
+  GimpLayer *near   = NULL;
   GList     *layers;
   GList     *list;
 
@@ -510,12 +584,17 @@ gimp_image_pick_frame (GimpImage *image,
           gimp_frame_get_rect (list->data, &rect) &&
           x >= rect.x && x < rect.x + rect.width  &&
           y >= rect.y && y < rect.y + rect.height)
-        result = list->data;
+        {
+          if (frame_is_seen_at (list->data, x, y))
+            result = list->data;
+          else if (! near)
+            near = list->data;
+        }
     }
 
   g_list_free (layers);
 
-  return result;
+  return result ? result : near;
 }
 
 /*  in the order in which they were added  */

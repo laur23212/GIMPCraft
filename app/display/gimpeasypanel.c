@@ -63,12 +63,15 @@
 #include "core/gimpimage-photo-jobs.h"
 #include "core/gimpimage-smart-size.h"
 #include "core/gimpimage-titles.h"
+#include "core/gimpimage-select-search.h"
 #include "core/gimpimage-undo.h"
 #include "core/gimplayer.h"
+#include "core/gimplayermask.h"
 #include "core/gimplayermask.h"
 #include "core/gimplayer-new.h"
 #include "core/gimpobjectfinder.h"
 #include "core/gimpsteps.h"
+#include "core/gimpprogress.h"
 #include "core/gimptoolinfo.h"
 #include "core/gimptooloptions.h"
 #include "core/gimpundostack.h"
@@ -91,6 +94,9 @@
 #include "widgets/gimptooldemo.h"
 #include "widgets/gimpwidgets-utils.h"
 
+#include "gimpdisplay.h"
+#include "gimpdisplayshell.h"
+#include "gimpdisplayshell-scale.h"
 #include "gimpdisplayshell-selectionbar.h"
 #include "tools/tools-types.h"
 #include "tools/gimptool.h"
@@ -108,10 +114,12 @@
 #include "gimpeasyportrait.h"
 #include "gimpeasyphotos.h"
 #include "gimpeasysomeone.h"
+#include "gimpeasysplit.h"
 #include "gimpeasystickers.h"
 #include "gimpeasytitles.h"
 #include "gimpeasywidgets.h"
 #include "gimpguidance.h"
+#include "gimpimagewindow.h"
 #include "gimpreimaginebox.h"
 #include "gimpstudiopages.h"
 
@@ -121,7 +129,6 @@
 #define PANEL_WIDTH  272
 #define LAYERS_WIDTH 256
 #define LAYER_SIZE   48
-#define COLLAGE_SIZE 2400
 
 #define SHAPE(width,height) ((width) << 8 | (height))
 
@@ -144,7 +151,6 @@ typedef enum
   JOB_ID_PHOTO,           /*  "value" is a GimpIdPhotoSize                    */
   JOB_ID_SHEET,           /*  many of them on one paper                       */
   JOB_BORDER,             /*  "value" is TRUE for an instant photo            */
-  JOB_COLLAGE,
   JOB_STRAIGHTEN,
   JOB_MATCH_COLORS,       /*  a picture from a file                           */
   JOB_BETTER_FACE,        /*  the same                                        */
@@ -214,6 +220,7 @@ typedef struct
   GList       *studio_tabs;
   GList       *backs;         /*  from a page to where it was    */
   const gchar *studio_page;   /*  the tab that is open           */
+  GHashTable  *studio_inside; /*  the page inside of each tab    */
   gboolean     studio;
   gboolean     studio_closed; /*  more space for the picture     */
   gboolean     updating;
@@ -222,6 +229,7 @@ typedef struct
   const Job   *current;       /*  the last one that was clicked  */
 
   GimpImage   *cut_out;       /*  waits for its subject          */
+  GimpLayer   *cut_out_layer; /*  where it is looked for         */
   const Job   *cut_out_job;   /*  what happens then              */
   GFile       *cut_out_file;
   GeglColor   *cut_out_color;
@@ -245,8 +253,9 @@ static const Job start_jobs[] =
   { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
     N_("Create with AI"),
     N_("A poster, a card or a post, from your words and pictures") },
-  { JOB_COLLAGE, NULL, "gimp-collage",
-    N_("Make a collage"), N_("Two to nine photos in one picture") },
+  { JOB_PAGE, "split", "gimp-split",
+    N_("Split screens and collages"),
+    N_("Two to nine photos on one page, also torn, as a comic or a heart") },
   { JOB_ACTION, "image-new", GIMP_ICON_DOCUMENT_NEW,
     N_("Start with an empty page"), N_("For a drawing, a card or a poster") },
   { JOB_ACTION, "edit-paste-as-new-image", GIMP_ICON_EDIT_PASTE,
@@ -492,8 +501,9 @@ static const Job share_jobs[] =
   { JOB_ACTION, "plug-in-logo-on-photos", "gimp-tool-clone",
     N_("My logo on many photos"),
     N_("For photographers: your logo in the same place on all of them") },
-  { JOB_COLLAGE, NULL, "gimp-collage",
-    N_("Make a collage"), N_("Two to nine photos in one picture") },
+  { JOB_PAGE, "split", "gimp-split",
+    N_("Split screens and collages"),
+    N_("Two to nine photos on one page, also torn, as a comic or a heart") },
   { JOB_HEADING, NULL, NULL, N_("When you are done") },
   { JOB_ACTION, "image-pixel-check", "gimp-tool-align",
     N_("Check every edge"),
@@ -761,8 +771,17 @@ static const Job studio_templates_jobs[] =
   { JOB_END }
 };
 
+static const Job split_jobs[] =
+{
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_split_new },
+  { JOB_END }
+};
+
 static const Job studio_elements_jobs[] =
 {
+  { JOB_PAGE, "split", "gimp-split",
+    N_("Split screens and collages"),
+    N_("Two to nine photos on one page, also torn, as a comic or a heart") },
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
     gimp_studio_elements_new },
   { JOB_END }
@@ -789,8 +808,9 @@ static const Job studio_uploads_jobs[] =
   { JOB_SOMEONE, NULL, "gimp-portrait",
     N_("Someone from another photo"),
     N_("Choose the photo, then click on who you want") },
-  { JOB_COLLAGE, NULL, "gimp-collage",
-    N_("Make a collage"), N_("Two to nine photos in one picture") },
+  { JOB_PAGE, "split", "gimp-split",
+    N_("Split screens and collages"),
+    N_("Two to nine photos on one page, also torn, as a comic or a heart") },
   { JOB_END }
 };
 
@@ -923,6 +943,8 @@ static const Page pages[] =
     N_("Separate something from the rest, or change what is behind it"), cut_out_jobs },
   { "size",    "gimp-tool-crop",   N_("Crop & Size"),
     N_("Cut, turn and resize"), size_jobs },
+  { "split",   "gimp-split",       N_("Split"),
+    N_("Several photos on one page"), split_jobs },
   { "text",    "gimp-tool-text",   N_("Text"),
     N_("Click on a style and type. If a text is chosen, it gets the style."),
     text_jobs },
@@ -1108,6 +1130,7 @@ easy_panel_cut_out_stop (EasyPanel *panel)
       g_clear_weak_pointer (&panel->cut_out);
     }
 
+  g_clear_weak_pointer (&panel->cut_out_layer);
   g_clear_object (&panel->cut_out_file);
   g_clear_object (&panel->cut_out_color);
   panel->cut_out_job = NULL;
@@ -1210,6 +1233,65 @@ easy_panel_choose_text (EasyPanel *panel,
   easy_panel_select_subject_layer (image);
 }
 
+/*  What can be seen through @mask. A soft edge ends somewhere far away in what
+ *  nobody can see
+ */
+static gboolean
+easy_panel_get_seen (GimpLayerMask *mask,
+                     gint          *x,
+                     gint          *y,
+                     gint          *width,
+                     gint          *height)
+{
+  GeglBuffer         *buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (mask));
+  GeglBufferIterator *iter;
+  gint                x1     = G_MAXINT;
+  gint                y1     = G_MAXINT;
+  gint                x2     = -1;
+  gint                y2     = -1;
+  gint                margin;
+
+  iter = gegl_buffer_iterator_new (buffer, NULL, 0, babl_format ("Y u8"),
+                                   GEGL_ACCESS_READ, GEGL_ABYSS_NONE, 1);
+
+  while (gegl_buffer_iterator_next (iter))
+    {
+      const guchar        *data = iter->items[0].data;
+      const GeglRectangle *roi  = &iter->items[0].roi;
+
+      for (gint row = 0; row < roi->height; row++, data += roi->width)
+        {
+          gint first = 0;
+          gint last  = roi->width - 1;
+
+          while (first <= last && data[first] < 10)
+            first++;
+          if (first > last)
+            continue;
+          while (data[last] < 10)
+            last--;
+
+          x1 = MIN (x1, roi->x + first);
+          x2 = MAX (x2, roi->x + last);
+          y1 = MIN (y1, roi->y + row);
+          y2 = MAX (y2, roi->y + row);
+        }
+    }
+
+  if (x2 < 0)
+    return FALSE;
+
+  /*  the finer edges, which come later, may need a little more  */
+  margin  = 1 + MAX (x2 - x1, y2 - y1) / 50;
+
+  *x      = MAX (0, x1 - margin);
+  *y      = MAX (0, y1 - margin);
+  *width  = MIN (gegl_buffer_get_width  (buffer), x2 + 1 + margin) - *x;
+  *height = MIN (gegl_buffer_get_height (buffer), y2 + 1 + margin) - *y;
+
+  return TRUE;
+}
+
 /*  The subject is selected now, or it was cut out before  */
 static void
 easy_panel_trim_layer (EasyPanel *panel,
@@ -1218,8 +1300,8 @@ easy_panel_trim_layer (EasyPanel *panel,
   gint x, y, width, height;
 
   if (gimp_layer_get_mask (layer) &&
-      gimp_item_bounds (GIMP_ITEM (gimp_layer_get_mask (layer)),
-                        &x, &y, &width, &height))
+      easy_panel_get_seen (gimp_layer_get_mask (layer),
+                           &x, &y, &width, &height))
     {
       gimp_item_resize (GIMP_ITEM (layer), panel->context,
                         GIMP_FILL_TRANSPARENT, width, height, -x, -y);
@@ -1421,11 +1503,26 @@ easy_panel_cut_out_start (EasyPanel *panel,
 {
   GimpImage  *image  = gimp_context_get_image (panel->context);
   GimpAction *action = easy_find_action (panel->gimp, "select-subject");
+  GList      *layers;
+
+  /*  the subject of another picture is on its way  */
+  if (panel->cut_out && image == panel->cut_out &&
+      gimp_progress_is_active (GIMP_PROGRESS (gimp_context_get_display (panel->context))))
+    {
+      gimp_message_literal (panel->gimp,
+                            G_OBJECT (gimp_context_get_display (panel->context)),
+                            GIMP_MESSAGE_INFO,
+                            _("One moment, the last picture is still being cut out."));
+      return;
+    }
 
   easy_panel_cut_out_stop (panel);
 
   if (! image)
     return;
+
+  /*  what was clicked before is selected first, and is not taken for the subject  */
+  gimp_select_search_finish ();
 
   gimp_easy_select_photo (image);
 
@@ -1450,12 +1547,26 @@ easy_panel_cut_out_start (EasyPanel *panel,
     }
   else if (action)
     {
+      layers = gimp_image_get_selected_layers (image);
+
       g_set_weak_pointer (&panel->cut_out, image);
+      g_set_weak_pointer (&panel->cut_out_layer,
+                          layers && ! layers->next ? layers->data : NULL);
       g_signal_connect_after (image, "mask-changed",
                               G_CALLBACK (easy_panel_cut_out_selected),
                               panel);
       gimp_action_activate (action);
     }
+}
+
+static void
+easy_panel_select_layer (GimpImage *image,
+                         GimpLayer *layer)
+{
+  GList *layers = g_list_prepend (NULL, layer);
+
+  gimp_image_set_selected_layers (image, layers);
+  g_list_free (layers);
 }
 
 static gboolean
@@ -1480,7 +1591,26 @@ easy_panel_cut_out_idle (gpointer data)
 
   if (undo && ! g_strcmp0 (gimp_object_get_name (undo),
                            C_("undo-type", "Select Subject")))
-    easy_panel_cut_out_finish (panel, image);
+    {
+      GimpLayer *layer  = panel->cut_out_layer;
+      GList     *chosen = g_list_copy (gimp_image_get_selected_layers (image));
+      gboolean   other  = (layer && ! g_list_find (chosen, layer) &&
+                           gimp_item_is_attached (GIMP_ITEM (layer)));
+
+      /*  something else was chosen while it took its time  */
+      if (other)
+        easy_panel_select_layer (image, layer);
+
+      easy_panel_cut_out_finish (panel, image);
+
+      if (other)
+        {
+          gimp_image_set_selected_layers (image, chosen);
+          gimp_image_flush (image);
+        }
+
+      g_list_free (chosen);
+    }
 
   easy_panel_cut_out_stop (panel);
 
@@ -1491,6 +1621,12 @@ static void
 easy_panel_cut_out_selected (GimpImage *image,
                              EasyPanel *panel)
 {
+  /*  The edge of what was selected before got finer, see
+   *  gimpimage-select-search.c. That is not a choice of the user.
+   */
+  if (! gimp_image_undo_is_enabled (image))
+    return;
+
   /*  let the selection finish first  */
   if (! panel->cut_out_id)
     panel->cut_out_id = g_idle_add (easy_panel_cut_out_idle, panel);
@@ -1954,76 +2090,6 @@ easy_panel_straighten (EasyPanel *panel,
 }
 
 static void
-easy_panel_collage_chosen (GSList   *files,
-                           gpointer  data)
-{
-  EasyPanel *panel  = data;
-  GimpImage *image;
-  GimpLayer *paper;
-  GeglColor *white;
-  GSList    *list;
-  gint       n      = MIN (g_slist_length (files), GIMP_COLLAGE_MAX_PHOTOS);
-  gint       n_done = 0;
-  gint       i      = 0;
-  GtkWidget *progress;
-
-  progress = gimp_easy_progress_new (panel->box, _("Making your collage"));
-  gimp_set_busy (panel->gimp);
-
-  image = gimp_create_image (panel->gimp, COLLAGE_SIZE, COLLAGE_SIZE,
-                             GIMP_RGB, GIMP_PRECISION_U8_NON_LINEAR, FALSE);
-
-  paper = gimp_layer_new (image, COLLAGE_SIZE, COLLAGE_SIZE,
-                          gimp_image_get_layer_format (image, TRUE),
-                          _("Paper"), GIMP_OPACITY_OPAQUE,
-                          gimp_image_get_default_new_layer_mode (image));
-  white = gegl_color_new ("white");
-  gegl_buffer_set_color (gimp_drawable_get_buffer (GIMP_DRAWABLE (paper)),
-                         NULL, white);
-  g_object_unref (white);
-  gimp_image_add_layer (image, paper, NULL, 0, FALSE);
-
-  for (list = files; list && i < n; list = g_slist_next (list), i++)
-    {
-      GimpLayer *layer;
-      gchar     *text = g_strdup_printf (_("Photo %d of %d"), i + 1, n);
-
-      gimp_easy_progress_set (progress, (i + 0.5) / (n + 1), text);
-      g_free (text);
-
-      layer = easy_panel_load_layer (panel, image, list->data);
-
-      if (layer)
-        {
-          GeglRectangle  rect;
-          GimpLayer     *frame;
-          GList         *layers = g_list_prepend (NULL, layer);
-
-          gimp_collage_get_rect (n, i, COLLAGE_SIZE, &rect);
-          frame = gimp_image_add_frame (image, &rect, FALSE, NULL);
-          gimp_frame_set_contents (frame, layers);
-          g_list_free (layers);
-          n_done++;
-        }
-    }
-
-  /*  the frames need the undo history while they are made, but it starts here  */
-  gimp_image_undo_free (image);
-
-  if (n_done)
-    {
-      gimp_easy_progress_set (progress, 1.0, _("Ready"));
-      gimp_create_display (panel->gimp, image, gimp_unit_pixel (), 1.0,
-                           G_OBJECT (gimp_widget_get_monitor (panel->box)));
-    }
-
-  gimp_unset_busy (panel->gimp);
-  gtk_widget_destroy (progress);
-
-  g_object_unref (image);
-}
-
-static void
 easy_panel_card_clicked (GtkWidget *card,
                          EasyPanel *panel)
 {
@@ -2097,13 +2163,6 @@ easy_panel_card_clicked (GtkWidget *card,
     case JOB_FILL_PICTURE:
       gimp_easy_choose_picture (card, _("Choose a picture to put in there"),
                                 easy_panel_fill_chosen, panel);
-      return;
-
-    case JOB_COLLAGE:
-      gimp_easy_photos_choose (card, _("Choose two to nine photos"),
-                               _("Make a collage (%d)"),
-                               2, GIMP_COLLAGE_MAX_PHOTOS,
-                               easy_panel_collage_chosen, panel);
       return;
 
     case JOB_SHAPE:
@@ -2890,10 +2949,34 @@ easy_panel_unmap (GtkWidget *box,
 /*  Without a picture one can only open one, or begin a design  */
 /*  the Studio  */
 
+/*  A picture that is shown as a whole stays in the middle when there is more or
+ *  less space for it. One that is zoomed in stays where it is.
+ */
+static void
+easy_panel_studio_keep_centered (EasyPanel *panel)
+{
+  GtkWidget        *window = gtk_widget_get_toplevel (panel->box);
+  GimpDisplayShell *shell  = NULL;
+  gint              width;
+  gint              height;
+
+  if (GIMP_IS_IMAGE_WINDOW (window))
+    shell = gimp_image_window_get_active_shell (GIMP_IMAGE_WINDOW (window));
+
+  if (! shell || ! shell->display || ! gimp_display_get_image (shell->display))
+    return;
+
+  gimp_display_shell_scale_get_image_size (shell, &width, &height);
+
+  if (width <= shell->disp_width && height <= shell->disp_height)
+    shell->size_allocate_center_image = TRUE;
+}
+
 static void
 easy_panel_studio_sync (EasyPanel *panel)
 {
-  GList *list;
+  const gboolean  open = ! panel->studio || ! panel->studio_closed;
+  GList          *list;
 
   panel->updating = TRUE;
 
@@ -2908,8 +2991,10 @@ easy_panel_studio_sync (EasyPanel *panel)
 
   panel->updating = FALSE;
 
-  gtk_widget_set_visible (panel->stack,
-                          ! panel->studio || ! panel->studio_closed);
+  if (panel->studio && open != gtk_widget_get_visible (panel->stack))
+    easy_panel_studio_keep_centered (panel);
+
+  gtk_widget_set_visible (panel->stack, open);
   gtk_image_set_from_icon_name (GTK_IMAGE (panel->collapse_icon),
                                 panel->studio_closed ? "pan-end-symbolic" :
                                                        "pan-start-symbolic",
@@ -2935,6 +3020,28 @@ easy_panel_studio_open_tab (EasyPanel   *panel,
 }
 
 /*  A click on the tab that is open closes the panel  */
+/*  Somebody who looks at another tab in between goes on where they were  */
+static void
+easy_panel_studio_remember (EasyPanel *panel)
+{
+  const gchar *page;
+
+  if (! panel->studio_page)
+    return;
+
+  page = gtk_stack_get_visible_child_name (GTK_STACK (panel->stack));
+
+  if (! panel->studio_inside)
+    panel->studio_inside = g_hash_table_new_full (g_str_hash, g_str_equal,
+                                                  NULL, g_free);
+
+  if (page && strcmp (page, panel->studio_page))
+    g_hash_table_replace (panel->studio_inside, (gpointer) panel->studio_page,
+                          g_strdup (page));
+  else
+    g_hash_table_remove (panel->studio_inside, panel->studio_page);
+}
+
 static void
 easy_panel_studio_tab_toggled (GtkToggleButton *button,
                                EasyPanel       *panel)
@@ -2954,7 +3061,24 @@ easy_panel_studio_tab_toggled (GtkToggleButton *button,
     }
   else
     {
+      const gboolean  other = g_strcmp0 (panel->studio_page, tab->page) != 0;
+      gchar          *inside = NULL;
+
+      if (other)
+        {
+          easy_panel_studio_remember (panel);
+
+          if (panel->studio_inside)
+            inside = g_strdup (g_hash_table_lookup (panel->studio_inside,
+                                                    tab->page));
+        }
+
       easy_panel_studio_open_tab (panel, tab->page);
+
+      if (inside)
+        easy_panel_show_page (panel, inside);
+
+      g_free (inside);
     }
 }
 
@@ -2979,6 +3103,9 @@ easy_panel_studio_image_changed (EasyPanel *panel,
                                  GimpImage *image)
 {
   GList *list;
+
+  if (panel->studio_inside)
+    g_hash_table_remove_all (panel->studio_inside);
 
   for (list = panel->studio_tabs; list; list = g_list_next (list))
     {
@@ -3154,6 +3281,7 @@ easy_panel_free (EasyPanel *panel)
   g_list_free (panel->studio_tabs);
   g_list_free (panel->backs);
   g_list_free (panel->cards);
+  g_clear_pointer (&panel->studio_inside, g_hash_table_unref);
   g_object_unref (panel->context);
   g_free (panel);
 }

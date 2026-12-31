@@ -53,6 +53,10 @@ const gchar      * gimp_design_purpose_get_name (GimpDesignPurpose  purpose);
 
 GFile            * gimp_design_get_file         (const GimpDesign  *design);
 GFile            * gimp_design_get_preview      (const GimpDesign  *design);
+GimpImage        * gimp_design_load             (const GimpDesign  *design,
+                                                 GimpContext       *context,
+                                                 gboolean          *complete,
+                                                 GError           **error);
 GimpImage        * gimp_design_open             (const GimpDesign  *design,
                                                  GimpContext       *context,
                                                  GObject           *monitor,

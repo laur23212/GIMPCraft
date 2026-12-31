@@ -21,6 +21,12 @@ The model of Select Subject is not here, because of its size. `app/dialogs/selec
 downloads it on first use: [BEN2 Base](https://github.com/PramaLLC/BEN2) by Prama LLC,
 under the MIT License.
 
+`subject-guess.bin` gives the first answer of Select Subject, in a second instead of
+ten (`app/core/gimpsubjectguess.c`). It is a very small network of our own, 14000
+numbers on top of what `object-encoder.onnx` sees. `tools/make-subject-guess.py`
+trained it with 75 free photos and the answers of BEN2 for them. It has the same
+license as GIMPCraft.
+
 `face-detector.onnx` and `face-mesh.onnx` find faces and what is in them, for the
 face effects and the portrait jobs of Easy Mode (`app/core/gimpfacefinder.cc`):
 

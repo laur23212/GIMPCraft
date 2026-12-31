@@ -101,6 +101,7 @@ libappdisplay_sources = [
   'gimpeasyauto.c',
   'gimpeasyblur.c',
   'gimpeasyfaces.c',
+  'gimpmouthbox.c',
   'gimpeasygaze.c',
   'gimpeasylooks.c',
   'gimpeasyopen.c',
@@ -109,6 +110,7 @@ libappdisplay_sources = [
   'gimpeasypetals.c',
   'gimpeasyphotos.c',
   'gimpeasysomeone.c',
+  'gimpeasysplit.c',
   'gimpeasyportrait.c',
   'gimpeasystickers.c',
   'gimpeasytitles.c',
@@ -118,6 +120,8 @@ libappdisplay_sources = [
   'gimpstudioheader.c',
   'gimpstudiohome.c',
   'gimpstudiopages.c',
+  'gimpstudiopictures.c',
+  'gimpstudioshowcase.c',
   'gimpguidance.c',
   'gimpreimaginebox.c',
   'gimpimagewindow.c',
@@ -159,6 +163,6 @@ libappdisplay = static_library('appdisplay',
   include_directories: [ rootInclude, rootAppInclude, ],
   c_args: '-DG_LOG_DOMAIN="Gimp-Display"',
   dependencies: [
-    gegl, gtk3, cairo, gexiv2
+    gegl, gtk3, cairo, gexiv2, json_glib
   ],
 )

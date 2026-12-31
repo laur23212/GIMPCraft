@@ -100,6 +100,18 @@ class Sources(unittest.TestCase):
         self.assertEqual(found[0]['url'], 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/'
                                           'Boat_%28Unsplash%29.jpg/3840px-Boat_%28Unsplash%29.jpg')
 
+    def test_nothing_that_is_not_for_children(self):
+        dogs = commons_page(1, 'Two dogs')
+        dogs['imageinfo'][0]['extmetadata']['Categories'] = {'value': 'Labrador Retriever|Dogs mating'}
+        address = 'https://upload.wikimedia.org/wikipedia/commons/9/93/%s.jpg'
+        self.replies = {'commons': commons(dogs, commons_page(2, 'A dog'), commons_page(3, 'Mating dogs')),
+                        'openverse': {'results': []}}
+        self.assertEqual([picture['title'] for picture in ps.search('dog', museums=False)], ['A dog'])
+        self.replies = {'commons': {'query': {}}, 'openverse': {'results': [
+            {'id': name, 'title': name, 'width': 4000, 'height': 3000, 'license': 'cc0', 'url': address % name,
+             'tags': [{'name': tag}]} for name, tag in (('Dogs', 'copulation'), ('Puppy', 'grass'))]}}
+        self.assertEqual([picture['title'] for picture in ps.search('dogs', museums=False)], ['Puppy'])
+
     def test_museums_take_turns(self):
         self.replies = {
             'clevelandart': {'data': [

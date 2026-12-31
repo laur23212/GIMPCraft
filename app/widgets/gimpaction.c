@@ -31,6 +31,7 @@
 
 #include "config/gimpcoreconfig.h"
 
+#include "core/gimpimage-select-search.h"
 #include "core/gimp.h"
 #include "core/gimpcontext.h"
 #include "core/gimpimagefile.h"  /* eek */
@@ -248,6 +249,9 @@ gimp_action_emit_activate (GimpAction *action,
 
   if (value)
     g_variant_ref_sink (value);
+
+  /*  what was clicked on before this is what it is for  */
+  gimp_select_search_finish ();
 
   g_signal_emit (action, action_signals[ACTIVATE], 0, value);
 

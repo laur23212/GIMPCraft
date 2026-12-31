@@ -43,6 +43,9 @@
 #include <string.h>
 
 #include <algorithm>
+#include <atomic>
+#include <list>
+#include <mutex>
 #include <numeric>
 #include <vector>
 
@@ -58,8 +61,12 @@ extern "C"
 
 #include "gegl/gimp-gegl-loops.h"
 
+#include "gimp-parallel.h"
+#include "gimpasync.h"
+#include "gimpcancelable.h"
 #include "gimpobjectfinder.h"
 #include "gimppersonparts.h"
+#include "gimpwaitable.h"
 }
 
 
@@ -69,6 +76,10 @@ extern "C"
 
 #define NOSE    1
 #define CHIN    152
+#define TOP     10
+
+/*  how far below the eyes hair is looked for first, in sizes of the face  */
+#define HAIR_BELOW 4.6
 
 typedef std::vector<guint8> Mask;
 
@@ -88,11 +99,16 @@ struct Lab
 typedef std::vector<Point> Points;
 
 /*  the part of the photo around a person  */
+static std::atomic<bool> exiting (false);
+
 struct Scene
 {
+  Scene () = default;
+  Scene (const Scene &) = delete;    /*  it owns its buffers  */
+
   GeglRectangle     area;
-  GeglBuffer       *colors;
-  GeglBuffer       *reduced;
+  GeglBuffer       *colors  = NULL;
+  GeglBuffer       *reduced = NULL;
   GimpFaceFrame     frame;
   Point             nose;
   gdouble           chin;       /*  below the eyes                     */
@@ -167,6 +183,9 @@ struct Scene
     for (const Point &p : away) { points.push_back (p.x); points.push_back (p.y); }
 
     answers.resize ((gsize) ANSWERS * PIXELS);
+
+    if (exiting)
+      return FALSE;
 
     return gimp_object_finder_ask (reduced, &extent, points.data (),
                                    on.size (), away.size (),
@@ -433,10 +452,27 @@ scene_init (Scene          &scene,
   const GeglRectangle *extent;
   GeglRectangle        small;
 
-  scene.colors  = NULL;
-  scene.reduced = NULL;
+  g_clear_object (&scene.colors);
+  g_clear_object (&scene.reduced);
 
   gimp_face_get_frame (face, &scene.frame);
+
+  /*  The eyes of somebody who looks to the side are close to each other, but the
+   *  face is as high as before
+   */
+  {
+    const gdouble height = hypot (face->points[CHIN][0] - face->points[TOP][0],
+                                  face->points[CHIN][1] - face->points[TOP][1]);
+    const gdouble larger = CLAMP (0.52 * height / MAX (scene.frame.size, 1.0),
+                                  1.0, 3.0);
+
+    scene.frame.size *= larger;
+    for (gint c = 0; c < 2; c++)
+      {
+        scene.frame.right[c] *= larger;
+        scene.frame.down[c]  *= larger;
+      }
+  }
 
   scene.area.x      = floor (scene.frame.x - side * scene.frame.size);
   scene.area.y      = floor (scene.frame.y - 2.6  * scene.frame.size);
@@ -539,261 +575,210 @@ most_certain (const Scene &scene)
   return std::max_element (scene.scores, scene.scores + ANSWERS) - scene.scores;
 }
 
-/*  What is behind somebody is never hair or clothes  */
+/*  it goes on below the part of the photo which was looked at  */
+static gboolean
+is_cut_off (const Scene &scene,
+            const Mask  &mask,
+            GeglBuffer  *photo)
+{
+  const GeglRectangle *extent = gegl_buffer_get_extent (photo);
+  gint                 n      = 0;
+
+  if (scene.area.y + scene.area.height >= extent->y + extent->height)
+    return FALSE;
+
+  for (gint i = PIXELS - GRID; i < PIXELS; i++)
+    n += mask[i];
+
+  return n > 4;
+}
+
+/*  the background, or a wall with everything on it  */
+static gboolean
+is_behind (const Mask &answer)
+{
+  const gint inset = GRID / 16;    /*  a painting has a frame  */
+  gint       n     = 0;
+  gint       all   = 0;
+
+  /*  along the upper part of the edge  */
+  for (gint k = inset; k < GRID - inset; k++)
+    {
+      n += answer[inset * GRID + k];
+      all++;
+
+      if (k < GRID / 2)
+        {
+          n   += answer[k * GRID + inset] + answer[k * GRID + GRID - 1 - inset];
+          all += 2;
+        }
+    }
+
+  return n > 0.6 * all || count (answer) > 0.92 * PIXELS;
+}
+
+/*  The whole person, as far as it can be seen. What is behind somebody is never
+ *  hair or clothes.
+ */
 static gboolean
 find_person (Scene &scene,
              Mask  &person)
 {
-  if (! scene.ask ({ scene.nose, scene.at (0.0, -0.75),
-                     scene.at (0.0, scene.chin + 0.9) }, {}))
-    return FALSE;
+  const gint nose = scene.index (scene.nose);
+  gint       size = 0;
 
-  person = scene.answer (most_certain (scene));
+  for (const Points &points : { Points { scene.nose, scene.at (0.0, -0.75),
+                                         scene.at (0.0, scene.chin + 0.9) },
+                                Points { scene.nose, scene.at (0.0, 3.0) } })
+    {
+      if (! scene.ask (points, {}))
+        return FALSE;
 
-  for (gint m : by_size (scene))
-    if (scene.scores[m] > 0.5f)
-      {
-        person = scene.answer (m);
-        break;
-      }
+      for (gint m : by_size (scene))
+        {
+          const Mask answer = scene.answer (m);
 
-  return TRUE;
+          if (scene.scores[m] < 0.25f || ! answer[nose] || is_behind (answer))
+            continue;
+
+          if (count (answer) > size)
+            {
+              person = answer;
+              size   = count (answer);
+            }
+          break;
+        }
+    }
+
+  return size > 0;
 }
 
 
 /*  hair  */
 
-/*  Three places above the forehead. With short hair they would be on the wall, so
- *  they come down until they are on the person.
+struct Around
+{
+  gint     index;     /*  of a point at the edge of the face   */
+  gdouble  distance;  /*  from there away from the face        */
+  gboolean top;
+};
+
+static const Around around[] =
+{
+  { 10,  0.30, TRUE },  { 103, 0.26, TRUE },  { 332, 0.26, TRUE },
+  { 10,  0.12, TRUE },  { 21,  0.24, TRUE },  { 251, 0.24, TRUE },
+  { 234, 0.26, FALSE }, { 454, 0.26, FALSE },
+  { 58,  0.32, FALSE }, { 288, 0.32, FALSE }
+};
+
+static Point
+get_point (const Scene    &scene,
+           const GimpFace *face,
+           gint            index,
+           gdouble         distance)
+{
+  const gdouble cx = (face->points[TOP][0] + face->points[CHIN][0]) / 2.0;
+  const gdouble cy = (face->points[TOP][1] + face->points[CHIN][1]) / 2.0;
+  const gdouble dx = face->points[index][0] - cx;
+  const gdouble dy = face->points[index][1] - cy;
+  const gdouble l  = MAX (hypot (dx, dy), 1.0);
+  Point         p  = { face->points[index][0] +
+                       dx / l * distance * scene.frame.size - scene.area.x,
+                       face->points[index][1] +
+                       dy / l * distance * scene.frame.size - scene.area.y };
+
+  return scene.clamp (p);
+}
+
+/*  Asks at places around the face, one after the other. In every answer there may
+ *  be the hair, and also a strand of it, the whole head or the wall. What most of
+ *  the places are in, without the face, is the hair.
  */
-static Points
-get_hair_points (const Scene    &scene,
-                 const GimpFace *face,
-                 const Mask     *person)
-{
-  static const struct
-  {
-    gint    index;
-    gdouble right;
-    gdouble down;
-  }
-  places[] =
-  {
-    { 10, 0.0, -0.36 }, { 103, -0.12, -0.24 }, { 332, 0.12, -0.24 }
-  };
-  Points points;
-
-  for (const auto &place : places)
-    {
-      const gdouble x = face->points[place.index][0] - scene.frame.x;
-      const gdouble y = face->points[place.index][1] - scene.frame.y;
-      const gdouble r = ((x * scene.frame.right[0] + y * scene.frame.right[1]) /
-                         SQR (scene.frame.size) + place.right);
-      const gdouble d = ((x * scene.frame.down[0] + y * scene.frame.down[1]) /
-                         SQR (scene.frame.size) + place.down);
-      gdouble       t = 0.0;
-
-      if (person)
-        while (t < 0.62 &&
-               ! (*person)[scene.index (scene.at (r * (1.0 - 0.25 * t), d + t))])
-          t += 0.1;
-
-      points.push_back (scene.at (r * (1.0 - 0.25 * t), d + t));
-    }
-
-  return points;
-}
-
-/*  Returns how sure it is, or -1  */
-static gfloat
-find_first_hair (Scene        &scene,
-                 const Points &points,
-                 Mask         &hair)
-{
-  gint best;
-
-  if (! scene.ask (points, { scene.nose,
-                             scene.at (0.0, scene.chin - 0.12),
-                             scene.at (0.0, scene.chin + 0.8) }))
-    return -1.0f;
-
-  best = most_certain (scene);
-  hair = scene.answer (best);
-
-  /*  a mask with the nose in it is the whole head  */
-  if (hair[scene.index (scene.nose)] || count (shrink (hair, 1)) < 30)
-    return -1.0f;
-
-  return scene.scores[best];
-}
-
 static gboolean
 find_hair (Scene          &scene,
            const GimpFace *face,
            Mask           &hair)
 {
-  const gint nose = scene.index (scene.nose);
-  Mask       person;
-  Mask       inner;
-  Mask       other;
-  Points     points;
-  Points     more;
-  gfloat     score;
+  static const gint inner[] = { 1, 9, 50, 280, 152, 199 };
+
+  const Lab         skin  = get_skin (scene);
+  const Lab         range = { { 12.0f, 6.0f, 7.0f } };
+  Mask              person;
+  std::vector<gint> ring;
+  gfloat            best = 0.0f;
 
   if (! find_person (scene, person))
     return FALSE;
 
-  inner  = shrink (person, 2);
-  points = get_hair_points (scene, face, &inner);
-  score  = find_first_hair (scene, points, hair);
+  const Mask near = grow (person, 2);
 
-  if (score < 0.7f)
+  for (const Around &place : around)
     {
-      /*  the person ended at the forehead  */
-      const Points high   = get_hair_points (scene, face, NULL);
-      const gfloat score2 = find_first_hair (scene, high, other);
+      const gint i = scene.index (get_point (scene, face, place.index,
+                                             place.distance));
 
-      if (score2 > score + 0.1f)
-        {
-          score  = score2;
-          hair   = other;
-          points = high;
-          for (gint i = 0; i < PIXELS; i++)
-            person[i] = person[i] || hair[i];
-        }
+      if (near[i] && ! is_color (scene.lab[i], skin, range, 1.0f))
+        ring.push_back (i);
     }
 
-  if (score < 0.0f)
+  if (ring.empty ())
     return FALSE;
 
-  /*  what this hair looks like, and where there is more of it  */
-  const Lab  skin = get_skin (scene);
-  const Mask sure = shrink (hair, 1);
-  const Mask near = grow (person, 1);
-  const Mask wide = grow (hair, 2);
-  Lab        color, range;
-  Mask       like (PIXELS);
-
-  get_color (scene, sure, 1.5f, { { 7.0f, 3.0f, 3.5f } }, &color, &range);
-
-  for (gint i = 0; i < PIXELS; i++)
-    like[i] = (near[i] &&
-               is_color (scene.lab[i], color, range, 2.2f) &&
-               color_distance (scene.lab[i], color) <
-               0.8f * color_distance (scene.lab[i], skin));
-  like = open_mask (like);
-
-  /*  it has to be joined to what is known  */
-  std::vector<gint> number;
-  Mask              joined (PIXELS);
-  Mask              left (PIXELS);
-
-  for (gint i = 0; i < PIXELS; i++)
+  auto look = [&] (const Points &points) -> gboolean
     {
-      const gboolean zone = (scene.down[i] > 0.2f && scene.down[i] < 4.2f &&
-                             fabsf (scene.right[i]) < 2.4f);
-
-      left[i]   = like[i] && zone;
-      joined[i] = (like[i] && (zone || hair[i])) || sure[i];
-    }
-
-  std::vector<gint>   sizes = get_islands (joined, number);
-  std::vector<guint8> keep (sizes.size (), 0);
-
-  for (gint i = 0; i < PIXELS; i++)
-    if (sure[i])
-      keep[number[i]] = 1;
-  for (gint i = 0; i < PIXELS; i++)
-    left[i] = left[i] && ! wide[i] && number[i] && keep[number[i]];
-
-  const std::vector<gfloat> depth = get_depth (shrink (left, 1));
-
-  while (more.size () < 5 && count (left) > 0.12 * scene.unit)
-    {
-      gint best = -1;
-
-      for (gint i = 0; i < PIXELS; i++)
-        if (left[i] && (best < 0 || depth[i] > depth[best]))
-          best = i;
-
-      if (best < 0 || depth[best] < 1.0f)
-        break;
-
-      more.push_back (scene.point (best));
-      for (gint i = 0; i < PIXELS; i++)
-        if (scene.distance (i, best) < 0.75)
-          left[i] = 0;
-    }
-
-  if (more.empty ())
-    return TRUE;
-
-  /*  below the chin there may be hair too  */
-  const Point neck  = scene.at (0.0, scene.chin - 0.12);
-  Points      away  = { scene.nose };
-  gfloat      best  = -1.0f;
-  const gint  known = count (hair);
-
-  if (! like[scene.index (neck)])
-    away.push_back (neck);
-
-  for (gsize n : { more.size (), (gsize) 2, (gsize) 1 })
-    {
-      Points all = points;
-
-      if (n > more.size ())
-        continue;
-
-      all.insert (all.end (), more.begin (), more.begin () + n);
-
-      if (! scene.ask (all, away))
-        break;
+      if (! scene.ask (points, { scene.nose }))
+        return FALSE;
 
       for (gint m = 0; m < ANSWERS; m++)
         {
-          const Mask answer = scene.answer (m);
-          gint       hits   = 0;
-          gint       added  = 0;
-          gint       good   = 0;
-          gint       behind = 0;
+          const Mask answer  = scene.answer (m);
+          const gint size    = count (answer);
+          gint       in_face = 0;
+          gint       covered = 0;
+          gint       outside = 0;
+          gint       bare    = 0;
           gfloat     value;
 
-          for (const Point &p : all)
-            hits += answer[scene.index (p)];
+          for (gint k : inner)
+            in_face += answer[scene.index (get_point (scene, face, k, 0.0))];
 
-          for (gint i = 0; i < PIXELS; i++)
-            if (answer[i] && ! hair[i])
-              {
-                added++;
-                good   += like[i];
-                behind += ! person[i];
-              }
-
-          if (scene.scores[m] < 0.55f || answer[nose]  ||
-              hits < (gint) all.size () - 1            ||
-              added == 0 || good < 0.6 * added         ||
-              behind > 0.15 * added                    ||
-              count (answer) > 3.2 * known)
+          if (scene.scores[m] < 0.4f || size < 0.1 * scene.unit || in_face > 1 ||
+              answer[scene.index (scene.nose)] || is_behind (answer))
             continue;
 
-          value = scene.scores[m] + 0.3f * good / added;
+          for (gint i : ring)
+            covered += answer[i];
+
+          for (gint i = 0; i < PIXELS; i++)
+            if (answer[i])
+              {
+                outside += ! near[i];
+                bare    += is_color (scene.lab[i], skin, range, 1.0f);
+              }
+
+          /*  an ear  */
+          if (bare > 0.6 * size && outside + bare > 0.6 * size && size < 0.5 * scene.unit)
+            continue;
+
+          value = (scene.scores[m] + 0.7f * covered / ring.size () -
+                   1.2f * outside / size - 0.8f * bare / size);
 
           if (value > best)
             {
-              best  = value;
-              other = answer;
+              best = value;
+              hair = answer;
             }
         }
 
-      if (best > 0.0f)
-        break;
-    }
+      return TRUE;
+    };
 
-  if (best > 0.0f)
-    for (gint i = 0; i < PIXELS; i++)
-      hair[i] = hair[i] || other[i];
+  /*  1.5 is nearly all of the places, and a sure answer  */
+  for (gint i : ring)
+    if (! look ({ scene.point (i) }) || best > 1.5f)
+      break;
 
-  return TRUE;
+  return best > 0.6f;
 }
 
 
@@ -821,46 +806,46 @@ move_mask (const Mask  &mask,
   return moved;
 }
 
-/*  Asks for what is worn below the chin: the largest answer without the face  */
+/*  Adds what is worn on the chest to the person. A white shirt is brighter than
+ *  the rest of somebody, and is left out sometimes.
+ */
 static void
-find_worn (Scene &scene,
-           Mask  &person)
+find_worn (Scene      &scene,
+           const Mask &bare,
+           const Mask &hair,
+           Mask       &person)
 {
-  const Points all  = { scene.at (-1.25, 3.0), scene.at (1.25, 3.0),
-                        scene.at (0.0, 3.3) };
-  const Points away = { scene.nose, scene.at (0.0, -0.8) };
-  const gint   nose = scene.index (scene.nose);
-  gfloat       best = 0.0f;
-  Mask         worn (PIXELS, 0);
+  const gint nose = scene.index (scene.nose);
 
-  for (const Points &points : { all, Points { all[0], all[1] }, Points { all[2] },
-                                Points { all[0] }, Points { all[1] } })
+  for (const Point &p : { scene.at (0.0, 3.2), scene.at (-0.9, 3.0),
+                          scene.at (0.9, 3.0), scene.at (0.0, 4.4) })
     {
-      if (! scene.ask (points, away))
+      const gint i = scene.index (p);
+
+      if (bare[i] || hair[i])
+        continue;
+
+      if (! scene.ask ({ p }, { scene.nose }))
         return;
 
       for (gint m : by_size (scene))
         {
           const Mask answer = scene.answer (m);
-          gboolean   hit    = TRUE;
+          const gint size   = count (answer);
 
-          for (const Point &p : points)
-            hit = hit && answer[scene.index (p)];
+          if (scene.scores[m] < 0.7f || answer[nose] || is_behind (answer) ||
+              size > 0.6 * PIXELS                                          ||
+              count_both (answer, bare) > 0.15 * size                      ||
+              count_both (answer, hair) > 0.15 * size                      ||
+              (count (person) > 0 && ! person[i] &&
+               count_both (grow (answer, 2), person) < 8))
+            continue;
 
-          if (hit && ! answer[nose]                       &&
-              scene.scores[m] > MAX (0.6f, best + 0.05f)  &&
-              count (answer) < 0.75 * PIXELS)
-            {
-              best = scene.scores[m];
-              worn = answer;
-              break;
-            }
+          for (gint k = 0; k < PIXELS; k++)
+            person[k] = person[k] || answer[k];
+          break;
         }
     }
-
-  if (! person[scene.index (scene.at (0.0, 2.9))] || count (worn) > count (person))
-    for (gint i = 0; i < PIXELS; i++)
-      person[i] = person[i] || worn[i];
 }
 
 /*  Pieces which something in front of the person cuts off from the rest  */
@@ -1010,6 +995,14 @@ add_pieces (Scene          &scene,
 }
 
 static gboolean
+find_part (Scene          &scene,
+           GeglBuffer     *photo,
+           GArray         *faces,
+           gint            face,
+           GimpPersonPart  part,
+           Mask           &mask);
+
+static gboolean
 find_clothes (Scene          &scene,
               GeglBuffer     *photo,
               GArray         *faces,
@@ -1029,25 +1022,64 @@ find_clothes (Scene          &scene,
     Scene close;
     Mask  found;
 
-    if (scene_init (close, photo, f, 3.4, 4.6) && find_hair (close, f, found))
+    if (scene_init (close, photo, f, 3.4, HAIR_BELOW) &&
+        find_part (close, photo, faces, face, GIMP_PERSON_HAIR, found))
       hair = move_mask (found, close, scene);
   }
 
   if (! find_person (scene, person))
     return FALSE;
 
-  find_worn (scene, person);
+  /*  the face, and what is as bare as it: the neck, also in the shadow  */
+  const Lab  color = get_skin (scene);
+  const Lab  range = { { 26.0f, 9.0f, 11.0f } };
+  const Lab  shade = { { 45.0f, 14.0f, 16.0f } };
+  /*  in black and white everything has the color of skin  */
+  const gboolean gray = hypot (color.c[1], color.c[2]) < 6.0;
+  const gint     nose = scene.index (scene.nose);
+  Mask           bare (PIXELS, 0);
 
-  const Lab color = get_skin (scene);
-  const Lab range = { { 26.0f, 9.0f, 11.0f } };
+  auto is_shade = [&] (gint i)
+    {
+      return (scene.lab[i].c[0] > 0.4f * color.c[0] &&
+              is_color (scene.lab[i], color, shade, 1.0f));
+    };
+
+  if (scene.ask ({ scene.nose, scene.at (0.0, scene.chin + 0.25) }, {}))
+    for (gint m : by_size (scene))
+      {
+        const Mask answer = scene.answer (m);
+        gint       size   = 0;
+        gint       like   = 0;
+
+        for (gint i = 0; i < PIXELS; i++)
+          if (answer[i] && ! hair[i])
+            {
+              size++;
+              like += is_shade (i);
+            }
+
+        if (scene.scores[m] > 0.4f && answer[nose] && like > 0.8 * size &&
+            (! gray || count (answer) < 0.4 * count (person)))
+          {
+            bare = answer;
+            break;
+          }
+      }
+
+  find_worn (scene, bare, hair, person);
 
   for (gint i = 0; i < PIXELS; i++)
     {
-      const gboolean head = hypot (scene.right[i] / 1.15,
-                                   (scene.down[i] - 0.45) / 1.75) < 1.0;
+      gboolean neck;
 
-      skin[i] = is_color (scene.lab[i], color, range, 1.0f);
-      body[i] = person[i] && ! hair[i] && ! head && scene.down[i] > 0.9f;
+      skin[i] = (is_color (scene.lab[i], color, range, 1.0f) ||
+                 (bare[i] && is_shade (i)));
+      /*  the shaded side of the neck  */
+      neck    = (! gray && fabs (scene.right[i]) < 0.8 &&
+                 scene.down[i] < scene.chin + 0.9 && is_shade (i));
+      body[i] = (person[i] && ! hair[i] && ! bare[i] && ! neck &&
+                 scene.down[i] > scene.chin + 0.05);
 
       n_body += body[i];
       n_skin += body[i] && skin[i];
@@ -1078,7 +1110,206 @@ find_clothes (Scene          &scene,
 }
 
 
+/*  What was found is remembered: the hair is needed for the clothes too, and both
+ *  are looked for before somebody asks for them.
+ */
+struct Remembered
+{
+  guint64        key;
+  GimpPersonPart part;
+  gboolean       found;
+  Mask           mask;
+};
+
+#define MAX_REMEMBERED 24
+
+static std::mutex            remembered_lock;
+static std::mutex            looking[2];   /*  who asks for the same waits  */
+static std::list<Remembered> remembered;
+
+/*  The colors of the scene and where the face is  */
+static guint64
+get_key (const Scene &scene,
+         GArray      *faces)
+{
+  const guint32 *colors = reinterpret_cast<const guint32 *> (scene.lab.data ());
+  const gsize    n      = scene.lab.size () * sizeof (Lab) / sizeof (guint32);
+  guint64        key    = 14695981039346656037ull;
+
+  auto add = [&] (guint32 value) { key = (key ^ value) * 1099511628211ull; };
+
+  for (gsize i = 0; i < n; i++)
+    add (colors[i]);
+
+  add (scene.index (scene.nose));
+  add (scene.area.width);
+  add (scene.area.height);
+  add ((guint32) (scene.frame.size * 16.0));
+  add (faces->len);
+
+  return key;
+}
+
+static gboolean
+find_part (Scene          &scene,
+           GeglBuffer     *photo,
+           GArray         *faces,
+           gint            face,
+           GimpPersonPart  part,
+           Mask           &mask)
+{
+  std::lock_guard<std::mutex> one_at_a_time (looking[part]);
+  const guint64               key = get_key (scene, faces);
+  gboolean                    found;
+
+  {
+    std::lock_guard<std::mutex> guard (remembered_lock);
+
+    for (const Remembered &r : remembered)
+      if (r.key == key && r.part == part)
+        {
+          mask = r.mask;
+          return r.found;
+        }
+  }
+
+  if (part == GIMP_PERSON_HAIR)
+    found = find_hair (scene, &g_array_index (faces, GimpFace, face), mask);
+  else
+    found = find_clothes (scene, photo, faces, face, mask);
+
+  if (! exiting)
+    {
+      std::lock_guard<std::mutex> guard (remembered_lock);
+
+      remembered.push_front ({ key, part, found, mask });
+      if (remembered.size () > MAX_REMEMBERED)
+        remembered.pop_back ();
+    }
+
+  return found;
+}
+
+/*  Looks at a larger part, if hair or clothes go on below  */
+static Scene *
+find_scene (Scene          &normal,
+            Scene          &large,
+            GeglBuffer     *photo,
+            GArray         *faces,
+            gint            face,
+            GimpPersonPart  part,
+            Mask           &mask)
+{
+  const GimpFace *f    = &g_array_index (faces, GimpFace, face);
+  const gboolean  hair = (part == GIMP_PERSON_HAIR);
+  Mask            more;
+
+  if (! scene_init (normal, photo, f, hair ? 3.4 : 4.6, hair ? HAIR_BELOW : 7.5) ||
+      ! find_part (normal, photo, faces, face, part, mask))
+    return NULL;
+
+  if (is_cut_off (normal, mask, photo) &&
+      scene_init (large, photo, f, hair ? 4.6 : 7.0, hair ? 7.5 : 15.0) &&
+      find_part (large, photo, faces, face, part, more))
+    {
+      mask = more;
+      return &large;
+    }
+
+  return &normal;
+}
+
+
+/*  looking in advance  */
+
+struct Prepare
+{
+  GeglBuffer *photo;
+  GArray     *faces;
+};
+
+static GimpAsync *preparing = NULL;
+
+static void
+prepare_run (GimpAsync *async,
+             gpointer   data)
+{
+  Prepare *prepare = (Prepare *) data;
+
+  for (GimpPersonPart part : { GIMP_PERSON_HAIR, GIMP_PERSON_CLOTHES })
+    for (guint i = 0; i < prepare->faces->len; i++)
+      if (! exiting && ! gimp_async_is_canceled (async))
+        {
+          Scene normal;
+          Scene large;
+          Mask  mask;
+
+          find_scene (normal, large, prepare->photo, prepare->faces, i, part,
+                      mask);
+        }
+
+  gimp_async_finish (async, NULL);
+}
+
+static void
+prepare_done (GimpAsync *async,
+              gpointer   data)
+{
+  Prepare *prepare = (Prepare *) data;
+
+  if (preparing == async)
+    g_clear_object (&preparing);
+
+  g_object_unref (prepare->photo);
+  g_array_unref (prepare->faces);
+  g_free (prepare);
+}
+
+
 /*  public functions  */
+
+void
+gimp_person_parts_prepare (GeglBuffer *photo,
+                           GArray     *faces)
+{
+  Prepare *prepare;
+
+  g_return_if_fail (GEGL_IS_BUFFER (photo));
+  g_return_if_fail (faces != NULL);
+
+  /*  a weak computer has enough to do  */
+  if (faces->len == 0 || g_get_num_processors () < 8)
+    return;
+
+  if (preparing)
+    {
+      gimp_cancelable_cancel (GIMP_CANCELABLE (preparing));
+      g_clear_object (&preparing);
+    }
+
+  prepare        = g_new0 (Prepare, 1);
+  prepare->photo = GEGL_BUFFER (g_object_ref (photo));
+  prepare->faces = g_array_copy (faces);
+
+  preparing = gimp_parallel_run_async_independent_full (10, prepare_run, prepare);
+  gimp_async_add_callback (preparing, prepare_done, prepare);
+}
+
+void
+gimp_person_parts_exit (void)
+{
+  exiting = true;
+
+  /*  don't pull GEGL away from under the thread  */
+  if (preparing)
+    {
+      GimpAsync *async = GIMP_ASYNC (g_object_ref (preparing));
+
+      gimp_cancelable_cancel (GIMP_CANCELABLE (async));
+      gimp_waitable_wait (GIMP_WAITABLE (async));
+      g_object_unref (async);
+    }
+}
 
 GeglBuffer *
 gimp_person_part_find (GeglBuffer     *photo,
@@ -1087,25 +1318,18 @@ gimp_person_part_find (GeglBuffer     *photo,
                        GimpPersonPart  part,
                        GeglRectangle  *area)
 {
-  const GimpFace *f;
-  Scene           scene;
-  Mask            mask;
-  gboolean        found;
+  Scene  normal;
+  Scene  large;
+  Scene *scene;
+  Mask   mask;
 
   g_return_val_if_fail (GEGL_IS_BUFFER (photo), NULL);
   g_return_val_if_fail (faces != NULL && face >= 0 && face < (gint) faces->len,
                         NULL);
 
-  f = &g_array_index (faces, GimpFace, face);
+  scene = find_scene (normal, large, photo, faces, face, part, mask);
 
-  if (part == GIMP_PERSON_HAIR)
-    found = (scene_init (scene, photo, f, 3.4, 4.6) &&
-             find_hair (scene, f, mask));
-  else
-    found = (scene_init (scene, photo, f, 4.6, 7.5) &&
-             find_clothes (scene, photo, faces, face, mask));
-
-  if (! found)
+  if (! scene)
     return NULL;
 
   std::vector<gfloat> values (PIXELS);
@@ -1130,7 +1354,7 @@ gimp_person_part_find (GeglBuffer     *photo,
       values[i] = sum / n - 0.5f;
     }
 
-  *area = scene.area;
+  *area = scene->area;
 
-  return gimp_object_finder_render (scene.colors, values.data ());
+  return gimp_object_finder_render (scene->colors, values.data ());
 }

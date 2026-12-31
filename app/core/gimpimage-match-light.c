@@ -55,6 +55,7 @@
 #include "gimplayermask.h"
 #include "gimplist.h"
 #include "gimppickable.h"
+#include "gimpprojection.h"
 
 #include "gimp-intl.h"
 
@@ -140,7 +141,7 @@ render_behind (GimpLayer *layer)
     gimp_image_remove_layer (copy, list->data, FALSE, NULL);
   g_list_free (layers);
 
-  gimp_pickable_flush (GIMP_PICKABLE (gimp_image_get_projection (copy)));
+  gimp_projection_draw_now (gimp_image_get_projection (copy), NULL);
   buffer = gegl_buffer_dup (gimp_pickable_get_buffer (GIMP_PICKABLE (gimp_image_get_projection (copy))));
 
   g_object_unref (copy);
