@@ -2,7 +2,7 @@
 # Paints the watercolor pictures of the templates, and the painted stickers of the panel "Elements".
 """exports: nothing, it is a program:   python3 paint-pictures.py FOLDER [name ...]      without names: all
 used_by: whoever changes a picture. make-more-watercolor.py places them, with PHOTOS set to FOLDER
-related: watercolor.py, flora.py, props.py, fauna.py. make-stickers.py makes the stickers from them
+related: watercolor.py, flora.py, props.py, fauna.py, honors.py, scholar.py. make-stickers.py makes the stickers from them
 rules:   every thing is a picture of its own, so that people can move it, change it and use it somewhere else
 agent:   claude-opus-5-6 | anthropic | 2027-01-01 | watercolor templates | created
 """
@@ -21,6 +21,8 @@ from flora import *
 from flora import _along
 from props import *
 from fauna import *
+import honors
+import scholar
 
 PICTURES = {}
 
@@ -1295,6 +1297,108 @@ def paint(job):
     except Exception as error:
         import traceback
         return 'FAILED %s: %r\n%s' % (name, error, traceback.format_exc()[-500:])
+
+
+# ---- for diplomas ----
+
+make('graduation-cap', 900, 620)(lambda a: honors.cap(a, 430, 230, 400))
+make('graduation-cap-red', 900, 620)(lambda a: honors.cap(a, 430, 230, 400, '#8c2f3c', '#f0cf7a'))
+for _name, _tones, _ribbon in (('gold', honors.GOLD, '#c8333c'), ('silver', honors.SILVER, '#2f5fa8'), ('bronze', honors.BRONZE, '#3f7a56')):
+    make(_name + '-medal', 720, 900)(lambda a, t=_tones, c=_ribbon: honors.medal(a, 360, 610, 250, t, c))
+make('gold-cup', 800, 860)(lambda a: honors.cup(a, 400, 840, 400))
+make('blue-rosette', 620, 900)(lambda a: honors.rosette(a, 310, 300, 280))
+make('red-rosette', 620, 900)(lambda a: honors.rosette(a, 310, 300, 280, '#bf3340'))
+make('green-rosette', 620, 900)(lambda a: honors.rosette(a, 310, 300, 280, '#3f7f5f'))
+make('red-wax-seal', 420, 420)(lambda a: honors.wax_seal(a, 210, 205, 180, sign='laurel'))
+make('blue-wax-seal', 420, 420)(lambda a: honors.wax_seal(a, 210, 205, 180, '#2c4a7c'))
+make('gold-laurels', 1000, 1000)(lambda a: honors.laurels(a, 500, 470, 390))
+make('green-laurels', 1000, 1000)(lambda a: honors.laurels(a, 500, 470, 390, ('#7f9f6a', '#40603c', '#d8e6bd')))
+make('diploma-scroll', 900, 560)(lambda a: honors.scroll(a, 450, 280, 400))
+make('little-rocket', 760, 900)(lambda a: honors.rocket(a, 400, 400, 360))
+make('ringed-planet', 760, 500)(lambda a: honors.ringed_planet(a, 380, 250, 190))
+make('chess-king', 400, 860)(lambda a: honors.chess_king(a, 200, 840, 405))
+make('chess-knight', 480, 800)(lambda a: honors.chess_knight(a, 250, 780, 420, '#d9b98c'))
+make('chef-hat', 760, 720)(lambda a: honors.chef_hat(a, 380, 680, 380))
+make('whisk', 360, 860)(lambda a: honors.whisk(a, 180, 440, 400))
+make('tent-and-fire', 1200, 640)(lambda a: honors.tent(a, 680, 590, 400))
+make('paint-palette', 940, 900)(lambda a: honors.palette(a, 450, 530, 400))
+make('abc-blocks', 860, 820)(lambda a: honors.abc_blocks(a, 400, 790, 350))
+make('deck-chair', 1100, 980)(lambda a: honors.deck_chair(a, 480, 920, 400))
+make('paw-print', 420, 420)(lambda a: honors.paw(a, 210, 190, 190))
+
+
+@picture(620, 560)
+def paw_prints(a):
+    """Of somebody who walks by"""
+    for x, y, d in ((90, 460, 58), (210, 320, 40), (350, 330, 52), (460, 180, 34), (560, 90, 44)):
+        honors.paw(a, x, y, 58, '#8a6a52', d)
+
+
+@picture(900, 1100)
+def teddy_graduate(a):
+    teddy_sitting(a, 450, 1070, 400, ribbon='#2f5fa8')
+    honors.cap(a, 450, 245, 270, turn=-5)
+
+
+@picture(900, 1000)
+def brave_teddy(a):
+    teddy_sitting(a, 450, 970, 420, '#d9a672', ribbon='#5fa89a')
+    honors.plaster(a, 575, 215, 74)
+
+
+@picture(1100, 1000)
+def prize_wreath(a):
+    """What the best in the class get in Romania: a wreath of garden flowers for the head"""
+    x, y, r = 550, 500, 390
+    branch(a, [polar(x, y, d, r) for d in range(92, 449, 17)], '#7f9f72', 78, 44, .36, 42, '#7c8f63', 8, pairs=True, shrink=.95)
+    k = ('#f2a0ae', '#fbf3e4', '#e8736f', '#f6c65a', '#a9bdf0', '#f8d2d8')
+    for i in range(20):
+        d, q = i * 18 + 4, a.r.uniform(-20, 20)
+        u, v = polar(x, y, d, r + q)
+        if i % 4 == 0:
+            rose(a, u, v, 74, k[(i // 4) % 3], stamens=False)
+        elif i % 4 == 2:
+            peony(a, u, v, 66, k[(i // 4 + 1) % 3])
+        else:
+            blossom(a, u, v, 50, k[3 + i % 3], heart='#b4762f')
+    for i in range(18):
+        u, v = polar(x, y, i * 20 + 11, r + (58 if i % 2 else -56))
+        blossom(a, u, v, 21, '#fffaf0', heart='#d8a33a')
+
+
+def parchment(a):
+    """A whole page of it"""
+    w, h = a.w, a.h
+    a.wash([(-20, -20), (w + 20, -20), (w + 20, h + 20), (-20, h + 20)], '#f3e3bf', '#d3b078', '#fbf2da', volume=0, edge=0, cloudy=.5, grain=.16)
+    for i in range(46):
+        side, t = i % 4, a.r.random()
+        x, y = ((t * w, 0), (w, t * h), (t * w, h), (0, t * h))[side]
+        a.cloudlet(blob(a.r, x, y, w * a.r.uniform(.08, .2), w * a.r.uniform(.05, .11), .25, 9), '#b98a4c', w * .03, .3, .6)
+    for _ in range(26):
+        a.cloudlet(blob(a.r, a.r.uniform(0, w), a.r.uniform(0, h), a.r.uniform(4, 26), rough=.2), '#c79a5c', 5, .22, .6)
+
+
+make('old-parchment', 1000, 1400, False)(parchment)
+make('old-parchment-wide', 1700, 1202, False)(parchment)
+
+# for the university
+make('owl-on-books', 900, 1120)(lambda a: scholar.owl(a, 450, 1090, 410))
+make('quill-and-ink', 760, 960)(lambda a: scholar.quill(a, 370, 930, 450))
+make('microscope', 720, 980)(lambda a: scholar.microscope(a, 350, 950, 440))
+make('justice-scales', 1100, 860)(lambda a: scholar.scales(a, 550, 840, 420))
+make('stethoscope', 760, 1060)(lambda a: scholar.stethoscope(a, 380, 570, 370))
+make('old-university', 1500, 1080)(lambda a: scholar.university(a, 750, 1050, 360))
+make('laboratory-glass', 1100, 880)(lambda a: scholar.flasks(a, 520, 850, 400))
+make('dna-strand', 400, 1100)(lambda a: scholar.dna(a, 200, 550, 510))
+make('blue-crest', 760, 900)(lambda a: scholar.crest(a, 380, 430, 410))
+make('burgundy-crest', 760, 900)(lambda a: scholar.crest(a, 380, 430, 410, '#7c2036'))
+make('golden-torch', 520, 1060)(lambda a: scholar.torch(a, 260, 1040, 400))
+make('drafting-compass', 620, 960)(lambda a: scholar.compass(a, 310, 940, 450))
+make('doctor-cap', 900, 660)(lambda a: scholar.doctor_cap(a, 450, 250, 400))
+make('microphone', 900, 900)(lambda a: scholar.microphone(a, 450, 450, 420))
+make('theatre-masks', 1000, 800)(lambda a: scholar.masks(a, 480, 380, 460))
+make('old-camera', 900, 640)(lambda a: scholar.camera(a, 450, 330, 410))
+make('milk-tooth', 680, 760)(lambda a: scholar.tooth(a, 340, 370, 380))
 
 
 if __name__ == '__main__':

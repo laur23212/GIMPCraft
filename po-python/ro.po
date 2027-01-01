@@ -6323,3 +6323,327 @@ msgstr "Etichetă semn de carte"
 
 msgid "Phone, tall"
 msgstr "Telefon, înalt"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Diploma of merit"
+msgstr "Diplomă de merit"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Class of 2027"
+msgstr "Promoția 2027"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Goodbye, kindergarten"
+msgstr "La revedere, grădiniță"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First prize with a wreath"
+msgstr "Premiul I cu coroniță"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Burgundy and gold"
+msgstr "Vișiniu și auriu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Excellence in black and gold"
+msgstr "Excelență în negru și auriu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Engraved certificate"
+msgstr "Certificat gravat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "On old parchment"
+msgstr "Pe pergament vechi"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First on the podium"
+msgstr "Primul pe podium"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Top scorer"
+msgstr "Golgheterul"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Swimming diploma"
+msgstr "Diplomă de înot"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Chess tournament"
+msgstr "Turneu de șah"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Maths on the blackboard"
+msgstr "Matematică la tablă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "We know the letters"
+msgstr "Știm literele"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Little scientist"
+msgstr "Micul savant"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Reader of the year"
+msgstr "Cititorul anului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Drawing contest"
+msgstr "Concurs de desen"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Piano contest"
+msgstr "Concurs de pian"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Dance festival"
+msgstr "Festival de dans"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Folk festival"
+msgstr "Festival de folclor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "The best teacher"
+msgstr "Cea mai bună învățătoare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thank you with white roses"
+msgstr "Mulțumire cu trandafiri albi"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "The best godparents"
+msgstr "Cei mai buni nași"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "The best grandmother"
+msgstr "Cea mai bună bunică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Dad of the year"
+msgstr "Tatăl anului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Happy pensioner"
+msgstr "Pensionar fericit"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Employee of the month"
+msgstr "Angajatul lunii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Tree of volunteers"
+msgstr "Copacul voluntarilor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Friend of nature"
+msgstr "Prietenul naturii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Certificate of participation"
+msgstr "Certificat de participare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Coding course"
+msgstr "Curs de programare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Pottery workshop"
+msgstr "Atelier de ceramică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Golden chef"
+msgstr "Bucătarul de aur"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Certificate of authenticity"
+msgstr "Certificat de autenticitate"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Baptism certificate"
+msgstr "Certificat de botez"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Brave patient"
+msgstr "Pacient curajos"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Summer camp diploma"
+msgstr "Diploma campistului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Santa's helper"
+msgstr "Ajutorul lui Moș Crăciun"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Pet adoption"
+msgstr "Adopția unui animal"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Diplomas and certificates"
+msgstr "Diplome și certificate"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Bachelor's degree"
+msgstr "Diplomă de licență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Master's degree"
+msgstr "Diplomă de master"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Doctorate"
+msgstr "Doctorat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Doctor Honoris Causa"
+msgstr "Doctor Honoris Causa"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Summa cum laude"
+msgstr "Summa cum laude"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Professor emeritus"
+msgstr "Profesor emerit"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Dean's list"
+msgstr "Lista decanului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Best thesis"
+msgstr "Cea mai bună lucrare de licență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Best paper award"
+msgstr "Cel mai bun articol științific"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Conference speaker"
+msgstr "Prezentare la conferință"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Student science session"
+msgstr "Sesiune de comunicări științifice"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Peer reviewer"
+msgstr "Certificat de recenzor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Research internship"
+msgstr "Stagiu de cercetare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Good laboratory practice"
+msgstr "Bune practici de laborator"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Excellence scholarship"
+msgstr "Bursă de excelență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Semester abroad"
+msgstr "Mobilitate studențească"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "University summer school"
+msgstr "Școală de vară universitară"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Language certificate"
+msgstr "Certificat de limbă străină"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "White coat ceremony"
+msgstr "Ceremonia halatului alb"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Architecture project"
+msgstr "Proiect de arhitectură"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Professor of the year"
+msgstr "Profesorul anului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Best plea in court"
+msgstr "Cea mai bună pledoarie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Debate champion"
+msgstr "Campion la dezbateri"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Hackathon winners"
+msgstr "Câștigători la hackathon"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Active student"
+msgstr "Student implicat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Freshman duckling"
+msgstr "Boboc la facultate"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Exam survivor"
+msgstr "Supraviețuitor al sesiunii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Class reunion"
+msgstr "Revederea promoției"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Singing contest"
+msgstr "Concurs de canto"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Theatre festival"
+msgstr "Festival de teatru"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Photo contest"
+msgstr "Concurs de fotografie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Marathon finisher"
+msgstr "Finalist la maraton"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First aid course"
+msgstr "Curs de prim ajutor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Blood donor"
+msgstr "Donator de sânge"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "25 years of service"
+msgstr "25 de ani de activitate"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Best colleague"
+msgstr "Cel mai bun coleg"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Mother of the year"
+msgstr "Mama anului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Best grandfather"
+msgstr "Cel mai bun bunic"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First lost tooth"
+msgstr "Primul dințișor căzut"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Garden of the year"
+msgstr "Grădina anului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "University diplomas"
+msgstr "Diplome universitare"

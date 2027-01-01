@@ -57,7 +57,7 @@ For invitations, menus, posts, posters and everything else that begins with a pa
 
 ![A post for a bakery, made from a template in the Studio, with drawings to add on the left](docs/img/studio.webp)
 
-- More than 400 templates: weddings, birthdays, posters, posts, video thumbnails, menus, slides, class rules, logos, book covers, bookmarks, tickets, labels, banners, planners. All were drawn for GIMPCraft, and the photos in them are [real ones that everybody may use](design-templates/pictures/SOURCES.md)
+- More than 400 templates: weddings, birthdays, posters, posts, video thumbnails, menus, slides, class rules, logos, book covers, bookmarks, tickets, labels, banners, planners, diplomas. All were drawn for GIMPCraft, and the photos in them are [real ones that everybody may use](design-templates/pictures/SOURCES.md)
 - Wedding sets that belong together: invitation, menu, table number, place card and more
 - Drawn flowers, frames and backgrounds that you drag onto the page, and give other colors
 - **Grab** lifts the main subject out of a photo and fills the place where it was

@@ -42802,3 +42802,773 @@ msgstr "Coroniță de măslin"
 msgctxt "sticker"
 msgid "Dove with an olive twig"
 msgstr "Porumbel cu ramură de măslin"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Diplomas and prizes"
+msgstr "Diplome și premii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Graduation cap"
+msgstr "Tocă de absolvent"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Red graduation cap"
+msgstr "Tocă roșie de absolvent"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rolled diploma"
+msgstr "Diplomă rulată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gold medal"
+msgstr "Medalie de aur"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Silver medal"
+msgstr "Medalie de argint"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bronze medal"
+msgstr "Medalie de bronz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Prize cup"
+msgstr "Cupă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue rosette"
+msgstr "Rozetă albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Red rosette"
+msgstr "Rozetă roșie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green rosette"
+msgstr "Rozetă verde"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Red wax seal"
+msgstr "Sigiliu de ceară roșie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue wax seal"
+msgstr "Sigiliu de ceară albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden laurels"
+msgstr "Lauri aurii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green laurels"
+msgstr "Lauri verzi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Prize wreath of flowers"
+msgstr "Coroniță de premiant"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Teddy with a graduation cap"
+msgstr "Ursuleț absolvent"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Brave teddy with a plaster"
+msgstr "Ursuleț curajos cu plasture"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Alphabet blocks"
+msgstr "Cuburi cu litere"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rocket"
+msgstr "Rachetă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Planet with a ring"
+msgstr "Planetă cu inel"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Palette with a brush"
+msgstr "Paletă cu pensulă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Chess king"
+msgstr "Rege de șah"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Chess knight"
+msgstr "Cal de șah"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Chef's hat"
+msgstr "Bonetă de bucătar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Whisk"
+msgstr "Tel"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Tent with a campfire"
+msgstr "Cort cu foc de tabără"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Deck chair under an umbrella"
+msgstr "Șezlong sub umbrelă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Paw print"
+msgstr "Urmă de lăbuță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Trail of paw prints"
+msgstr "Urme de lăbuțe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Tree of hearts"
+msgstr "Copac cu inimi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Clay pots"
+msgstr "Vase de lut"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Row of music notes"
+msgstr "Șir de note muzicale"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Shelf of books"
+msgstr "Raft cu cărți"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lane rope of a pool"
+msgstr "Culoar de înot"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink with a satin ribbon"
+msgstr "Roz cu panglică de satin"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue and gold, upper corner"
+msgstr "Albastru și auriu, colțul de sus"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue and gold, lower corner"
+msgstr "Albastru și auriu, colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden Art Deco frame"
+msgstr "Chenar auriu Art Deco"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old frame in ink"
+msgstr "Chenar vechi în cerneală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Engraved green border"
+msgstr "Bordură verde gravată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Burgundy and gold frame"
+msgstr "Chenar vișiniu cu auriu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old parchment"
+msgstr "Pergament vechi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blackboard"
+msgstr "Tablă de școală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Starry space"
+msgstr "Spațiu cu stele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Football pitch"
+msgstr "Teren de fotbal"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Waves of a pool"
+msgstr "Valuri de bazin"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mountains at sunset"
+msgstr "Munți la apus"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Quiet beach"
+msgstr "Plajă liniștită"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Candy cane border"
+msgstr "Bordură de acadea"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Red checked tablecloth"
+msgstr "Față de masă în carouri roșii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Retro sunrise"
+msgstr "Răsărit retro"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Turquoise facets"
+msgstr "Fațete turcoaz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rainbow brush strokes"
+msgstr "Tușe de pensulă curcubeu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Diploma of merit"
+msgstr "Diplomă de merit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Class of 2027"
+msgstr "Promoția 2027"
+
+#: app/widgets/gimpdesigns.c
+msgid "Goodbye, kindergarten"
+msgstr "La revedere, grădiniță"
+
+#: app/widgets/gimpdesigns.c
+msgid "First prize with a wreath"
+msgstr "Premiul I cu coroniță"
+
+#: app/widgets/gimpdesigns.c
+msgid "Burgundy and gold"
+msgstr "Vișiniu și auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Excellence in black and gold"
+msgstr "Excelență în negru și auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Engraved certificate"
+msgstr "Certificat gravat"
+
+#: app/widgets/gimpdesigns.c
+msgid "On old parchment"
+msgstr "Pe pergament vechi"
+
+#: app/widgets/gimpdesigns.c
+msgid "First on the podium"
+msgstr "Primul pe podium"
+
+#: app/widgets/gimpdesigns.c
+msgid "Top scorer"
+msgstr "Golgheterul"
+
+#: app/widgets/gimpdesigns.c
+msgid "Swimming diploma"
+msgstr "Diplomă de înot"
+
+#: app/widgets/gimpdesigns.c
+msgid "Chess tournament"
+msgstr "Turneu de șah"
+
+#: app/widgets/gimpdesigns.c
+msgid "Maths on the blackboard"
+msgstr "Matematică la tablă"
+
+#: app/widgets/gimpdesigns.c
+msgid "We know the letters"
+msgstr "Știm literele"
+
+#: app/widgets/gimpdesigns.c
+msgid "Little scientist"
+msgstr "Micul savant"
+
+#: app/widgets/gimpdesigns.c
+msgid "Reader of the year"
+msgstr "Cititorul anului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Drawing contest"
+msgstr "Concurs de desen"
+
+#: app/widgets/gimpdesigns.c
+msgid "Piano contest"
+msgstr "Concurs de pian"
+
+#: app/widgets/gimpdesigns.c
+msgid "Dance festival"
+msgstr "Festival de dans"
+
+#: app/widgets/gimpdesigns.c
+msgid "Folk festival"
+msgstr "Festival de folclor"
+
+#: app/widgets/gimpdesigns.c
+msgid "The best teacher"
+msgstr "Cea mai bună învățătoare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thank you with white roses"
+msgstr "Mulțumire cu trandafiri albi"
+
+#: app/widgets/gimpdesigns.c
+msgid "The best godparents"
+msgstr "Cei mai buni nași"
+
+#: app/widgets/gimpdesigns.c
+msgid "The best grandmother"
+msgstr "Cea mai bună bunică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Dad of the year"
+msgstr "Tatăl anului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Happy pensioner"
+msgstr "Pensionar fericit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Employee of the month"
+msgstr "Angajatul lunii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Tree of volunteers"
+msgstr "Copacul voluntarilor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Friend of nature"
+msgstr "Prietenul naturii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Certificate of participation"
+msgstr "Certificat de participare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Coding course"
+msgstr "Curs de programare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pottery workshop"
+msgstr "Atelier de ceramică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Golden chef"
+msgstr "Bucătarul de aur"
+
+#: app/widgets/gimpdesigns.c
+msgid "Certificate of authenticity"
+msgstr "Certificat de autenticitate"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baptism certificate"
+msgstr "Certificat de botez"
+
+#: app/widgets/gimpdesigns.c
+msgid "Brave patient"
+msgstr "Pacient curajos"
+
+#: app/widgets/gimpdesigns.c
+msgid "Summer camp diploma"
+msgstr "Diploma campistului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Santa's helper"
+msgstr "Ajutorul lui Moș Crăciun"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pet adoption"
+msgstr "Adopția unui animal"
+
+#: app/widgets/gimpdesigns.c
+msgid "Diplomas and certificates"
+msgstr "Diplome și certificate"
+
+#: app/widgets/gimpdesigns.c
+msgid "diploma certificate award prize medal winner contest graduation school"
+msgstr "diplomă certificat atestat premiu medalie câștigător concurs absolvire școală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "University and science"
+msgstr "Universitate și știință"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Microphone"
+msgstr "Microfon"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Theatre masks"
+msgstr "Măști de teatru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted camera"
+msgstr "Aparat foto pictat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Smiling tooth"
+msgstr "Dințișor zâmbitor"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Drop with a heart"
+msgstr "Picătură cu inimă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden rings on blue"
+msgstr "Cercuri aurii pe albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden frame with laurels"
+msgstr "Chenar auriu cu lauri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green frame with leaves"
+msgstr "Chenar verde cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Owl with a graduation cap"
+msgstr "Bufniță cu tocă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Quill and inkwell"
+msgstr "Pană și călimară"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue coat of arms"
+msgstr "Blazon albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Burgundy coat of arms"
+msgstr "Blazon vișiniu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Doctor's hat"
+msgstr "Bonetă de doctor"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old university"
+msgstr "Universitate veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden torch"
+msgstr "Torță aurie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Microscope"
+msgstr "Microscop"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Laboratory glass"
+msgstr "Sticlărie de laborator"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "DNA strand"
+msgstr "Spirală ADN"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stethoscope"
+msgstr "Stetoscop"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Scales of justice"
+msgstr "Balanța justiției"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Drafting compass"
+msgstr "Compas"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue border with lace"
+msgstr "Bordură albastră cu dantelă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Burgundy border with golden flowers"
+msgstr "Bordură vișinie cu flori aurii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Network of dots"
+msgstr "Rețea de puncte"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pastel hexagons"
+msgstr "Hexagoane pastelate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blueprint of a house"
+msgstr "Planul unei case"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Hall with columns"
+msgstr "Sală cu coloane"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dark green with a golden frame"
+msgstr "Verde închis cu chenar auriu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Theatre curtain"
+msgstr "Cortină de teatru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lights of a stage"
+msgstr "Lumini de scenă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sunny hills"
+msgstr "Dealuri însorite"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cork board with notes"
+msgstr "Panou de plută cu bilețele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Night in pixels"
+msgstr "Noapte în pixeli"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bachelor's degree"
+msgstr "Diplomă de licență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Master's degree"
+msgstr "Diplomă de master"
+
+#: app/widgets/gimpdesigns.c
+msgid "Doctorate"
+msgstr "Doctorat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Doctor Honoris Causa"
+msgstr "Doctor Honoris Causa"
+
+#: app/widgets/gimpdesigns.c
+msgid "Summa cum laude"
+msgstr "Summa cum laude"
+
+#: app/widgets/gimpdesigns.c
+msgid "Professor emeritus"
+msgstr "Profesor emerit"
+
+#: app/widgets/gimpdesigns.c
+msgid "Dean's list"
+msgstr "Lista decanului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Best thesis"
+msgstr "Cea mai bună lucrare de licență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Best paper award"
+msgstr "Cel mai bun articol științific"
+
+#: app/widgets/gimpdesigns.c
+msgid "Conference speaker"
+msgstr "Prezentare la conferință"
+
+#: app/widgets/gimpdesigns.c
+msgid "Student science session"
+msgstr "Sesiune de comunicări științifice"
+
+#: app/widgets/gimpdesigns.c
+msgid "Peer reviewer"
+msgstr "Certificat de recenzor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Research internship"
+msgstr "Stagiu de cercetare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Good laboratory practice"
+msgstr "Bune practici de laborator"
+
+#: app/widgets/gimpdesigns.c
+msgid "Excellence scholarship"
+msgstr "Bursă de excelență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Semester abroad"
+msgstr "Mobilitate studențească"
+
+#: app/widgets/gimpdesigns.c
+msgid "University summer school"
+msgstr "Școală de vară universitară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Language certificate"
+msgstr "Certificat de limbă străină"
+
+#: app/widgets/gimpdesigns.c
+msgid "White coat ceremony"
+msgstr "Ceremonia halatului alb"
+
+#: app/widgets/gimpdesigns.c
+msgid "Architecture project"
+msgstr "Proiect de arhitectură"
+
+#: app/widgets/gimpdesigns.c
+msgid "Professor of the year"
+msgstr "Profesorul anului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Best plea in court"
+msgstr "Cea mai bună pledoarie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Debate champion"
+msgstr "Campion la dezbateri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Hackathon winners"
+msgstr "Câștigători la hackathon"
+
+#: app/widgets/gimpdesigns.c
+msgid "Active student"
+msgstr "Student implicat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Freshman duckling"
+msgstr "Boboc la facultate"
+
+#: app/widgets/gimpdesigns.c
+msgid "Exam survivor"
+msgstr "Supraviețuitor al sesiunii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Class reunion"
+msgstr "Revederea promoției"
+
+#: app/widgets/gimpdesigns.c
+msgid "Singing contest"
+msgstr "Concurs de canto"
+
+#: app/widgets/gimpdesigns.c
+msgid "Theatre festival"
+msgstr "Festival de teatru"
+
+#: app/widgets/gimpdesigns.c
+msgid "Photo contest"
+msgstr "Concurs de fotografie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Marathon finisher"
+msgstr "Finalist la maraton"
+
+#: app/widgets/gimpdesigns.c
+msgid "First aid course"
+msgstr "Curs de prim ajutor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Blood donor"
+msgstr "Donator de sânge"
+
+#: app/widgets/gimpdesigns.c
+msgid "25 years of service"
+msgstr "25 de ani de activitate"
+
+#: app/widgets/gimpdesigns.c
+msgid "Best colleague"
+msgstr "Cel mai bun coleg"
+
+#: app/widgets/gimpdesigns.c
+msgid "Mother of the year"
+msgstr "Mama anului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Best grandfather"
+msgstr "Cel mai bun bunic"
+
+#: app/widgets/gimpdesigns.c
+msgid "First lost tooth"
+msgstr "Primul dințișor căzut"
+
+#: app/widgets/gimpdesigns.c
+msgid "Garden of the year"
+msgstr "Grădina anului"
+
+#: app/widgets/gimpdesigns.c
+msgid "University diplomas"
+msgstr "Diplome universitare"
+
+#: app/widgets/gimpdesigns.c
+msgid "university academic degree diploma bachelor master doctor professor student scholarship conference"
+msgstr "universitate facultate academic diplomă licență masterat doctorat profesor student bursă conferință"

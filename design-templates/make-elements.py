@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Makes the pictures of the panel "Elements": the painted ones, and those out of the templates.
-"""exports: GROUPS, the program: python3 make-elements.py PHOTOS DRAWINGS
+"""exports: GROUPS, the program: python3 make-elements.py PHOTOS DRAWINGS [name ...]
+         With names only these are made, the pictures of the others stay as they are
 used_by: whoever adds an element. It writes elements/*.webp, elements/thumbs.webp and
          app/display/gimpeasystickers-pictures.h, and puts the Romanian names into po/ro.po
 related: paint-pictures.py and make-more-elements.py make what is in PHOTOS, collect-drawings.py what is in DRAWINGS,
@@ -116,6 +117,78 @@ gold-line; drawn:gold-line; Gold line with leaves; Linie aurie cu frunze; c; .5
 heart-line; drawn:heart-line; Line with a heart; Linie cu inimă; c; .5
 heart-with-rays; drawn:heart-with-rays; Heart with rays; Inimă cu raze; c; .3
 bunting-sage; paint:bunting-sage; Green bunting; Stegulețe verzi; t; .7
+'''),
+    ('honors', 'Diplomas and prizes', 'Diplome și premii', 0.36, '''
+graduation-cap; paint:graduation-cap; Graduation cap; Tocă de absolvent
+graduation-cap-red; paint:graduation-cap-red; Red graduation cap; Tocă roșie de absolvent
+diploma-scroll; paint:diploma-scroll; Rolled diploma; Diplomă rulată
+gold-medal; paint:gold-medal; Gold medal; Medalie de aur; t; .34
+silver-medal; paint:silver-medal; Silver medal; Medalie de argint; t; .34
+bronze-medal; paint:bronze-medal; Bronze medal; Medalie de bronz; t; .34
+gold-cup; paint:gold-cup; Prize cup; Cupă
+blue-rosette; paint:blue-rosette; Blue rosette; Rozetă albastră; c; .26
+red-rosette; paint:red-rosette; Red rosette; Rozetă roșie; c; .26
+green-rosette; paint:green-rosette; Green rosette; Rozetă verde; c; .26
+red-wax-seal; paint:red-wax-seal; Red wax seal; Sigiliu de ceară roșie; c; .18
+blue-wax-seal; paint:blue-wax-seal; Blue wax seal; Sigiliu de ceară albastră; c; .18
+gold-laurels; paint:gold-laurels; Golden laurels; Lauri aurii; c; .5
+green-laurels; paint:green-laurels; Green laurels; Lauri verzi; c; .5
+prize-wreath; paint:prize-wreath; Prize wreath of flowers; Coroniță de premiant; c; .7
+teddy-graduate; paint:teddy-graduate; Teddy with a graduation cap; Ursuleț absolvent; c; .42
+brave-teddy; paint:brave-teddy; Brave teddy with a plaster; Ursuleț curajos cu plasture; c; .42
+abc-blocks; paint:abc-blocks; Alphabet blocks; Cuburi cu litere
+little-rocket; paint:little-rocket; Rocket; Rachetă; c; .42
+ringed-planet; paint:ringed-planet; Planet with a ring; Planetă cu inel
+paint-palette; paint:paint-palette; Palette with a brush; Paletă cu pensulă
+chess-king; paint:chess-king; Chess king; Rege de șah; c; .22
+chess-knight; paint:chess-knight; Chess knight; Cal de șah; c; .26
+chef-hat; paint:chef-hat; Chef's hat; Bonetă de bucătar
+whisk; paint:whisk; Whisk; Tel; c; .16
+tent-and-fire; paint:tent-and-fire; Tent with a campfire; Cort cu foc de tabără; c; .6
+deck-chair; paint:deck-chair; Deck chair under an umbrella; Șezlong sub umbrelă; c; .6
+paw-print; paint:paw-print; Paw print; Urmă de lăbuță; c; .16
+paw-prints; paint:paw-prints; Trail of paw prints; Urme de lăbuțe; c; .3
+tree-of-hearts; layer:volunteer-tree~tree-of-hearts; Tree of hearts; Copac cu inimi; c; .7
+clay-pots; layer:pottery-workshop~pots; Clay pots; Vase de lut; c; .6
+piano-notes; layer:piano-contest~notes; Row of music notes; Șir de note muzicale; t; .9
+shelf-of-books; layer:reader-of-the-year~shelf-of-books; Shelf of books; Raft cu cărți; b; 1
+lane-rope; layer:swimming-lanes~lane-rope; Lane rope of a pool; Culoar de înot; c; 1
+pink-ribbon; layer:dance-festival~ribbon; Pink with a satin ribbon; Roz cu panglică de satin; cover
+blue-gold-corner-top; layer:merit-diploma~blue-corner; Blue and gold, upper corner; Albastru și auriu, colțul de sus; tl; .7
+blue-gold-corner-foot; layer:merit-diploma~blue-corner-1; Blue and gold, lower corner; Albastru și auriu, colțul de jos; br; .7
+deco-frame; layer:black-tie-excellence~frame; Golden Art Deco frame; Chenar auriu Art Deco; c; 1
+ink-frame; layer:old-parchment-diploma~ink-frame; Old frame in ink; Chenar vechi în cerneală; c; 1
+engraved-border; layer:engraved-certificate~engraved-border; Engraved green border; Bordură verde gravată; cover
+burgundy-frame; layer:burgundy-honor~frame; Burgundy and gold frame; Chenar vișiniu cu auriu; cover
+stage-microphone; paint:microphone; Microphone; Microfon; c; .3
+theatre-masks; paint:theatre-masks; Theatre masks; Măști de teatru
+painted-camera; paint:old-camera; Painted camera; Aparat foto pictat
+milk-tooth; paint:milk-tooth; Smiling tooth; Dințișor zâmbitor
+blood-drop; layer:blood-donor~drop; Drop with a heart; Picătură cu inimă; c; .7
+golden-rings; layer:years-of-service~lines; Golden rings on blue; Cercuri aurii pe albastru; cover
+laurel-frame; layer:honoris-causa~golden-frame; Golden frame with laurels; Chenar auriu cu lauri; c; 1
+green-leaf-frame; layer:professor-emeritus~frame; Green frame with leaves; Chenar verde cu frunze; c; 1
+'''),
+    ('university', 'University and science', 'Universitate și știință', 0.36, '''
+owl-on-books; paint:owl-on-books; Owl with a graduation cap; Bufniță cu tocă
+quill-and-ink; paint:quill-and-ink; Quill and inkwell; Pană și călimară; c; .3
+blue-crest; paint:blue-crest; Blue coat of arms; Blazon albastru; t; .22
+burgundy-crest; paint:burgundy-crest; Burgundy coat of arms; Blazon vișiniu; t; .22
+doctor-cap; paint:doctor-cap; Doctor's hat; Bonetă de doctor
+old-university; paint:old-university; Old university; Universitate veche; b; .8
+golden-torch; paint:golden-torch; Golden torch; Torță aurie; c; .24
+microscope; paint:microscope; Microscope; Microscop
+laboratory-glass; paint:laboratory-glass; Laboratory glass; Sticlărie de laborator; c; .5
+dna-strand; paint:dna-strand; DNA strand; Spirală ADN; c; .24
+stethoscope; paint:stethoscope; Stethoscope; Stetoscop
+justice-scales; paint:justice-scales; Scales of justice; Balanța justiției
+drafting-compass; paint:drafting-compass; Drafting compass; Compas; c; .24
+blue-lace-border; layer:bachelor-degree~blue-border; Blue border with lace; Bordură albastră cu dantelă; cover
+burgundy-star-border; layer:doctorate-diploma~burgundy-border; Burgundy border with golden flowers; Bordură vișinie cu flori aurii; cover
+network-of-dots; layer:conference-speaker~network; Network of dots; Rețea de puncte; cover
+hexagon-pattern; layer:student-science-session~hexagons; Pastel hexagons; Hexagoane pastelate; cover
+blueprint-plan; layer:architecture-studio~blueprint; Blueprint of a house; Planul unei case; cover
+court-columns; layer:moot-court~columns; Hall with columns; Sală cu coloane; cover
 '''),
     ('animals', 'Painted animals and fairies', 'Animale și zâne pictate', 0.4, '''
 teddy-sitting; paint:teddy-sitting; Sitting teddy bear; Ursuleț care stă jos
@@ -324,6 +397,24 @@ forest-mushrooms; pic:forest-party-a; Forest with mushrooms; Pădure cu ciuperci
 cornflower-meadow; pic:meadow-invitation-b; Cornflower meadow; Pajiște cu albăstrele; cover
 evening-hills; pic:yoga-in-the-park-a; Hills in the evening; Dealuri seara; b; 1
 color-clouds; pic:rest-is-work-a; Clouds of color; Nori de culoare; cover
+old-parchment; paint:old-parchment; Old parchment; Pergament vechi; cover
+blackboard; layer:maths-olympiad~blackboard; Blackboard; Tablă de școală; cover
+starry-space; layer:little-scientist~space; Starry space; Spațiu cu stele; cover
+football-pitch; layer:top-scorer~pitch; Football pitch; Teren de fotbal; cover
+pool-water; layer:swimming-lanes~water; Waves of a pool; Valuri de bazin; cover
+sunset-mountains; layer:summer-camp~mountains; Mountains at sunset; Munți la apus; cover
+seaside; layer:happy-pensioner~seaside; Quiet beach; Plajă liniștită; cover
+candy-border; layer:santas-helper~candy-border; Candy cane border; Bordură de acadea; cover
+red-gingham; layer:golden-chef~tablecloth; Red checked tablecloth; Față de masă în carouri roșii; cover
+retro-sunrise; layer:dad-of-the-year~sunrise; Retro sunrise; Răsărit retro; cover
+facets; layer:facets-participation~facets; Turquoise facets; Fațete turcoaz; r; .9
+brush-strokes; layer:drawing-contest~brush-strokes; Rainbow brush strokes; Tușe de pensulă curcubeu; cover
+green-gold-cloth; layer:summa-cum-laude~green-cloth; Dark green with a golden frame; Verde închis cu chenar auriu; cover
+theatre-curtain; layer:theatre-festival~curtain; Theatre curtain; Cortină de teatru; cover
+concert-lights; layer:singing-contest~stage; Lights of a stage; Lumini de scenă; cover
+sunny-hills; layer:academic-summer-school~sunny-hills; Sunny hills; Dealuri însorite; cover
+cork-board-notes; layer:best-colleague~cork-board; Cork board with notes; Panou de plută cu bilețele; cover
+pixel-night; layer:hackathon-winner~pixel-night; Night in pixels; Noapte în pixeli; cover
 '''),
 )
 
@@ -354,7 +445,12 @@ def read(source, photos, drawings):
 
 
 def make(job):
-    name, source, place, photos, drawings = job
+    name, source, place, photos, drawings, again = job
+    large = '-large' in source
+    if not again:
+        with Image.open(os.path.join(HERE, 'elements', name + '.webp')) as there:
+            picture = there.convert('RGBA')
+        return small(picture, place, large), picture.size
     picture = read(source, photos, drawings)
     if place not in ('cover', 'fill'):
         box = picture.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox()
@@ -362,11 +458,15 @@ def make(job):
     if place == 'fill':
         # the blur of the paint is paler in the last pixels
         picture = picture.crop((16, 16, picture.width - 16, picture.height - 16))
-    large = '-large' in source
     largest = 3000 if large else 1400 if place in ('cover', 'fill') else 1000
     if max(picture.size) > largest:
         picture.thumbnail((largest, largest), Image.LANCZOS)
     picture.save(os.path.join(HERE, 'elements', name + '.webp'), quality=80, alpha_quality=90, method=6)
+    return small(picture, place, large), picture.size
+
+
+def small(picture, place, large):
+    """What the panel shows"""
     thumb = picture.copy()
     if place in ('cover', 'fill'):
         # a page of it, on white
@@ -378,7 +478,7 @@ def make(job):
         page.alpha_composite(thumb)
         thumb = page
     thumb.thumbnail((CELL - 4, CELL - 4), Image.LANCZOS)
-    return thumb, picture.size
+    return thumb
 
 
 def translate(names):
@@ -399,11 +499,12 @@ def translate(names):
 
 if __name__ == '__main__':
     photos, drawings = sys.argv[1:3]
+    names = sys.argv[3:]
     os.makedirs(os.path.join(HERE, 'elements'), exist_ok=True)
     everything = [(group, *row) for group, _, _, _, text in GROUPS for row in rows(text)]
     assert len({e[1] for e in everything}) == len(everything), 'a name is used twice'
     with ThreadPoolExecutor(10) as pool:
-        done = list(pool.map(make, [(e[1], e[2], e[5], photos, drawings) for e in everything]))
+        done = list(pool.map(make, [(e[1], e[2], e[5], photos, drawings, not names or e[1] in names) for e in everything]))
     sheet = Image.new('RGBA', (COLUMNS * CELL, -(-len(done) // COLUMNS) * CELL))
     for i, (thumb, _) in enumerate(done):
         sheet.paste(thumb, (i % COLUMNS * CELL + (CELL - thumb.width) // 2, i // COLUMNS * CELL + (CELL - thumb.height) // 2))

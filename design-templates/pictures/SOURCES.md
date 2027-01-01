@@ -84,5 +84,5 @@ George Brookshaw in `ripe-cookbook`, and *Study of a Tulip (Perregoen Machieu)* 
 The older photos of the event templates are in `../photos/README.md`. All other pictures in the templates
 (flowers, animals, food, patterns) are drawn by the scripts one folder above.
 
-The watercolor flowers, animals, things and backgrounds of the wedding and christening invitations, the bookmarks
-and the folder `../elements` are painted by `../paint-pictures.py`, line by line. No image generator was used.
+The watercolor flowers, animals, things and backgrounds of the wedding and christening invitations, the bookmarks,
+the diplomas and the folder `../elements` are painted by `../paint-pictures.py`, line by line. No image generator was used.

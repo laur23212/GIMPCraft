@@ -31,7 +31,7 @@ PLACES = {'wedding': ('card', None), 'party': ('card', None), 'greeting': ('card
           'bookmarks': ('bookmark', "Bookmark"), 'covers': ('cover', "Book cover"), 'tickets': ('ticket', "Label"),
           'banners': ('banner', "Computer wallpaper"), 'plans': ('document', "A4 page"), 'work': ('document', "A4 page"),
           'brand': ('logo', "Logo"), 'social': ('instagram-post', "Instagram post"), 'video': ('thumbnail', "Video thumbnail"),
-          'photos': ('collage', "Collage"), 'shop': ('business', "A4 page")}
+          'photos': ('collage', "Collage"), 'shop': ('business', "A4 page"), 'diplomas': ('diploma', "Wide A4 page"), 'degrees': ('diploma', "Wide A4 page")}
 
 
 def text_of(path):

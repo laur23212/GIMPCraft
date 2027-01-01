@@ -127,6 +127,8 @@ groups[] =
   { N_("Painted flowers"), painted, G_N_ELEMENTS (painted), 0.34 },
   { N_("Flowers for corners and edges"), corners, G_N_ELEMENTS (corners), 0.6 },
   { N_("Wreaths and frames"), wreaths, G_N_ELEMENTS (wreaths), 0.8 },
+  { N_("Diplomas and prizes"), honors, G_N_ELEMENTS (honors), 0.36 },
+  { N_("University and science"), university, G_N_ELEMENTS (university), 0.36 },
   { N_("Backgrounds"), scenes, G_N_ELEMENTS (scenes), 1.0 },
   { N_("Painted animals and fairies"), animals, G_N_ELEMENTS (animals), 0.4 },
   { N_("Painted things"), things, G_N_ELEMENTS (things), 0.36 },
