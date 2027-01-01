@@ -76,5 +76,10 @@ The wild flowers in `wildflower-wedding`, `wildflower-thank-you` and `poppy-lett
 F. Edward Hulme (1841-1909) from *Familiar Wild Flowers*, Cassell, London. They are in the public domain, and
 were cut out by https://github.com/xaviersonski/wildflower-meadow.
 
+Three old pictures are from the Cleveland Museum of Art, which gave its photos of them to everybody (CC0 1.0):
+*Early Morning After a Storm at Sea* by Winslow Homer in `storm-novel`, *Pomona Britannica: No. 33 - Peaches* by
+George Brookshaw in `ripe-cookbook`, and *Study of a Tulip (Perregoen Machieu)* by Pieter Holsteyn II, cut out, in
+`old-tulip` and `quiet-gardener`.
+
 The older photos of the event templates are in `../photos/README.md`. All other pictures in the templates
 (flowers, animals, food, patterns) are drawn by the scripts one folder above.

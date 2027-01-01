@@ -26,7 +26,8 @@ def design(function):
     return function
 
 
-for _part in ('screens', 'prints', 'collages', 'photos', 'garden', 'papers', 'weddings', 'moments'):
+for _part in ('screens', 'prints', 'collages', 'photos', 'garden', 'papers', 'weddings', 'moments',
+              'covers', 'office', 'tickets', 'bookmarks', 'online', 'home', 'effects'):
     _path = os.path.join(_folder, 'make-more-%s.py' % _part)
     if os.path.exists(_path):
         with open(_path) as _f:

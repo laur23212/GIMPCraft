@@ -822,7 +822,9 @@ title_styles (void)
             if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
               g_assert_cmpfloat (p[3], <, 0.01f);
 
-            if ((x < margin || y < margin) && p[3] > 0.05f)
+            /*  a long shadow only goes to the right and down  */
+            if ((x < margin || x >= margin + 90 ||
+                 y < margin || y >= margin + 50) && p[3] > 0.05f)
               beyond++;
 
             if (x >= margin && x < margin + 25 && y >= margin && y < margin + 50)
@@ -853,8 +855,15 @@ title_styles (void)
         g_assert_cmpfloat (inside, >, 0.87);
       else if (style == GIMP_TITLE_STYLE_SPOTLIGHT)
         g_assert_cmpfloat (inside, >, 0.88);
-      else if (style == GIMP_TITLE_STYLE_ENGRAVED)
+      else if (style == GIMP_TITLE_STYLE_ENGRAVED    ||
+               style == GIMP_TITLE_STYLE_LETTERPRESS ||
+               style == GIMP_TITLE_STYLE_CROSS_STITCH)
         g_assert_cmpfloat (inside, >, 0.90);
+      else if (style == GIMP_TITLE_STYLE_SKETCH)
+        g_assert_cmpfloat (inside, >, 0.93);
+      /*  the lines of the water below the sun  */
+      else if (style == GIMP_TITLE_STYLE_STRIPES)
+        g_assert_cmpfloat (inside, >, 0.80);
       else
         g_assert_cmpfloat (inside, >, 0.97);
       g_assert_cmpint (beyond, >, 0);

@@ -1073,5 +1073,6 @@ draw_look (Stage *s)
     case LOOK_PRISM:     draw_prism (s);     break;
     case LOOK_SPARKLER:  draw_sparkler (s);  break;
     case LOOK_BREEZE:    draw_breeze (s);    break;
+    default:                                 break;
     }
 }

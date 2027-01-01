@@ -7,6 +7,7 @@ agent:   claude-opus-5-6 | anthropic | 2026-12-30 | more templates | created
 
 import lzma
 import os
+import re
 
 with open(os.path.join(os.path.dirname(os.path.abspath(os.environ['MAKE_TEMPLATES'])), 'studio-page.py')) as _f:
     exec(_f.read())
@@ -73,6 +74,20 @@ class Board(Page):
         config = effect.get_config()
         for key, v in (('x', dx), ('y', dy), ('radius', blur), ('grow-radius', grow), ('color', color(value)), ('opacity', opacity)):
             config.set_property(key, v)
+        effect.update()
+        layer.append_filter(effect)
+        return layer
+
+    # One of the title styles of the Text page, as an effect: the text can still be written anew. look: as in
+    # gimptitlestyle.h, without the beginning
+    def dress(self, layer, look):
+        with open(os.path.join(_here, '..', 'app', 'operations', 'gimptitlestyle.h')) as f:
+            looks = re.findall(r'GIMP_TITLE_STYLE_(\w+),', f.read())
+        size, _ = layer.get_font_size()
+        effect = Gimp.DrawableFilter.new(layer, 'gimp:title-style', look.replace('_', ' ').capitalize())
+        config = effect.get_config()
+        config.set_property('style', looks.index(look))
+        config.set_property('size', float(size))
         effect.update()
         layer.append_filter(effect)
         return layer

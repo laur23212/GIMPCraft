@@ -24,6 +24,8 @@
  * agent:   claude-opus-5-6 | anthropic | 2026-12-24 | title styles | created
  *          claude-opus-5-6 | anthropic | 2026-12-28 | paper, hand drawn and
  *          shiny styles | added
+ *          claude-opus-5-6 | anthropic | 2027-01-01 | craft and print styles |
+ *          added, see gimptitlecraft.h
  */
 
 #include "config.h"
@@ -74,7 +76,7 @@ typedef enum
   BOX_TILES        /*  a piece of paper for every letter            */
 } BoxKind;
 
-/*  Drawn in their own way, see gimptitlemotion.h  */
+/*  Drawn in their own way, see gimptitlemotion.h and gimptitlecraft.h  */
 typedef enum
 {
   LOOK_NONE,
@@ -96,7 +98,29 @@ typedef enum
   LOOK_TIDE,
   LOOK_PRISM,
   LOOK_SPARKLER,
-  LOOK_BREEZE
+  LOOK_BREEZE,
+
+  /*  from here on see gimptitlecraft.h  */
+  LOOK_SPLICE,
+  LOOK_LONG_SHADOW,
+  LOOK_HALFTONE,
+  LOOK_MISPRINT,
+  LOOK_BALLOON,
+  LOOK_VARSITY,
+  LOOK_EMBROIDERY,
+  LOOK_CROSS_STITCH,
+  LOOK_PIXEL,
+  LOOK_WATERCOLOR,
+  LOOK_LETTERPRESS,
+  LOOK_PAPERCUT,
+  LOOK_FLUFFY,
+  LOOK_AURA,
+  LOOK_MARQUEE,
+  LOOK_DRIP,
+  LOOK_SKETCH,
+  LOOK_STRIPES,
+  LOOK_COOKIE,
+  LOOK_SPRAY
 } Look;
 
 typedef struct
@@ -449,7 +473,68 @@ static const Style styles[GIMP_TITLE_N_STYLES] =
     .look = LOOK_SPARKLER, .reach = 0.65f },
   /*  BREEZE  */
   { { "Noto Serif Display SemiBold Italic", 1.3f, 0.02f, 0xe8455f, 0.3f, FALSE },
-    .look = LOOK_BREEZE, .reach = 0.4f }
+    .look = LOOK_BREEZE, .reach = 0.4f },
+
+  /*  SPLICE  */
+  { { "Montserrat Black", 1.0f, 0.01f, 0xff6f61, 0.0f, FALSE },
+    .look = LOOK_SPLICE, .reach = 0.16f },
+  /*  LONG SHADOW  */
+  { { "Montserrat Black", 1.0f, 0.02f, 0xffd23f, 0.0f, FALSE },
+    .look = LOOK_LONG_SHADOW, .reach = 1.05f },
+  /*  HALFTONE  */
+  { { "Bangers", 1.25f, 0.03f, 0xffd400, 0.0f, TRUE },
+    .look = LOOK_HALFTONE, .reach = 0.22f },
+  /*  MISPRINT  */
+  { { "Inter Display Black", 1.1f, -0.01f, 0xff4f6d, 0.0f, FALSE },
+    .look = LOOK_MISPRINT, .reach = 0.12f },
+  /*  BALLOON  */
+  { { "Baloo 2 ExtraBold", 1.15f, 0.05f, 0xff7fb0, 0.0f, FALSE },
+    .look = LOOK_BALLOON, .reach = 0.36f },
+  /*  VARSITY  */
+  { { "Alfa Slab One", 0.95f, 0.1f, 0xc8202f, 0.0f, TRUE },
+    .look = LOOK_VARSITY, .reach = 0.32f },
+  /*  EMBROIDERY  */
+  { { "Pacifico", 1.1f, 0.0f, 0xe2415a, 0.0f, FALSE },
+    .look = LOOK_EMBROIDERY, .reach = 0.2f },
+  /*  CROSS STITCH  */
+  { { "Montserrat Black", 1.05f, 0.04f, 0xc4161c, 0.0f, TRUE },
+    .look = LOOK_CROSS_STITCH, .reach = 0.56f },
+  /*  PIXEL  */
+  { { "Montserrat Black", 1.0f, 0.07f, 0xffc928, 0.0f, TRUE },
+    .look = LOOK_PIXEL, .reach = 0.38f },
+  /*  WATERCOLOR  */
+  { { "Shrikhand", 1.15f, 0.02f, 0x2f8fd0, 0.0f, FALSE },
+    .look = LOOK_WATERCOLOR, .reach = 0.1f },
+  /*  LETTERPRESS  */
+  { { "Abril Fatface", 1.15f, 0.03f, 0x7d8f86, 0.0f, FALSE },
+    .look = LOOK_LETTERPRESS, .reach = 0.12f },
+  /*  PAPERCUT  */
+  { { "Inter Display Black", 1.25f, 0.03f, 0xff7a59, 0.0f, TRUE },
+    .look = LOOK_PAPERCUT, .reach = 0.28f },
+  /*  FLUFFY  */
+  { { "Baloo 2 ExtraBold", 1.2f, 0.11f, 0xff9fcf, 0.0f, FALSE },
+    .look = LOOK_FLUFFY, .reach = 0.4f },
+  /*  AURA  */
+  { { "Inter Display Black", 1.05f, 0.0f, 0xff8a3d, 0.0f, FALSE },
+    .look = LOOK_AURA, .reach = 1.0f },
+  /*  MARQUEE  */
+  { { "Montserrat Black", 1.25f, 0.08f, 0xd1262e, 0.0f, TRUE },
+    .look = LOOK_MARQUEE, .reach = 0.34f },
+  /*  DRIP  */
+  { { "Sigmar", 0.95f, 0.03f, 0x35c46a, 0.0f, FALSE },
+    .look = LOOK_DRIP, .reach = 0.62f },
+  /*  SKETCH  */
+  { { "Fraunces Black", 1.15f, 0.03f, 0x2b3550, 0.0f, FALSE },
+    .look = LOOK_SKETCH, .reach = 0.14f },
+  /*  STRIPES  */
+  { { "Inter Display Black", 1.25f, 0.01f, 0xff9a3c, 0.0f, TRUE },
+    .look = LOOK_STRIPES, .reach = 0.3f },
+  /*  COOKIE  */
+  { { "Baloo 2 ExtraBold", 1.25f, 0.09f, 0xff86b7, 0.0f, FALSE },
+    .look = LOOK_COOKIE, .reach = 0.38f },
+  /*  SPRAY  */
+  { { "Caveat Brush", 1.35f, 0.01f, 0xff3d8b, 0.0f, FALSE },
+    .look = LOOK_SPRAY, .reach = 0.66f }
 };
 
 
@@ -1653,6 +1738,7 @@ draw_material (gfloat       *pixels,
 
 
 #include "gimptitlemotion.h"
+#include "gimptitlecraft.h"
 
 
 /*  public functions  */
@@ -1800,7 +1886,10 @@ gimp_title_style_render (gint     style,
 
       extra   = g_new (gfloat, n);
       stage.c = extra;
-      draw_look (&stage);
+      if (s->look < LOOK_SPLICE)
+        draw_look (&stage);
+      else
+        draw_craft (&stage);
       goto out;
     }
 
