@@ -49,6 +49,11 @@
 #define GIMP_PHOTO_JOB_STICKER    "sticker"
 /*  petals, light: see gimpimage-petals.h  */
 #define GIMP_PHOTO_JOB_PETALS     "petals"
+/*  see gimpimage-scene.h  */
+#define GIMP_PHOTO_JOB_CLONE      "clone"
+#define GIMP_PHOTO_JOB_PHANTOM    "phantom"
+#define GIMP_PHOTO_JOB_NIGHT      "night"
+#define GIMP_PHOTO_JOB_FISHEYE    "fisheye"
 
 void        gimp_layer_set_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
@@ -56,6 +61,8 @@ void        gimp_layer_set_photo_job       (GimpLayer     *layer,
 gboolean    gimp_layer_has_photo_job       (GimpLayer     *layer,
                                             const gchar   *job);
 gboolean    gimp_layer_is_decoration       (GimpLayer     *layer);
+/*  a clone, a ghost, the night or the fisheye  */
+gboolean    gimp_layer_is_scene            (GimpLayer     *layer);
 /*  The layers which change something at one place in @photo, like the hair. They
  *  go where it goes. Empty if @photo is not the photo. Free the list
  */

@@ -88,8 +88,10 @@ $gimpVersion = [regex]::Match($gimp, 'gimp-(\d+\.\d+)\.exe$').Groups[1].Value
 $null = New-Item "$env:APPDATA\GIMP\$gimpVersion" -ItemType Directory -Force
 [System.IO.File]::WriteAllText("$env:APPDATA\GIMP\$gimpVersion\gimprc", "(check-updates no)`n")
 
-# Its templates are there and open, with their pictures.
+# The templates open, with their pictures. An installed version has only their previews,
+# it downloads the rest from this repository when somebody uses one.
 $env:TEMPLATES_RESULT = "$Screenshots\templates.txt"
+$env:TEMPLATES_FOLDER = (Resolve-Path "$PSScriptRoot\..\..\..\design-templates").Path
 $test = (Resolve-Path "$PSScriptRoot\..\..\..\design-templates\test-open.py").Path -replace '\\', '/'
 & $console --no-interface --quit --batch-interpreter=python-fu-eval --batch "exec(open('$test').read())" *> "$Screenshots\templates.log"
 $result = if (Test-Path $env:TEMPLATES_RESULT) { (Get-Content $env:TEMPLATES_RESULT -Raw).Trim() } else { 'nothing' }

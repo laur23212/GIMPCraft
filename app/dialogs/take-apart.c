@@ -231,7 +231,7 @@ take_apart_start (GimpDisplay *display,
 
   job->display = display;
   job->image   = g_object_ref (image);
-  job->async   = gimp_editable_look_async (image, model, &job->percent);
+  job->async   = gimp_editable_look_async (image, model, FALSE, &job->percent);
 
   if (! job->async)
     {

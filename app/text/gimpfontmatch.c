@@ -454,7 +454,8 @@ resize_letters (const gfloat        *mask,
 /*  public functions  */
 
 GimpFontMatcher *
-gimp_font_matcher_new (GimpContainer *fonts)
+gimp_font_matcher_new (GimpContainer *fonts,
+                       const gchar   *folder)
 {
   GimpFontMatcher *matcher;
   FT_Library       library;
@@ -476,13 +477,19 @@ gimp_font_matcher_new (GimpContainer *fonts)
       Entry        entry = { 0, };
       const gchar *file  = gimp_font_get_file (font, &entry.index);
 
-      if (! file)
+      if (! file || (folder && ! g_str_has_prefix (file, folder)))
         continue;
 
       entry.font  = g_object_ref (font);
       entry.file  = g_strdup (file);
       entry.alias = gimp_font_get_lookup_name (font) == NULL;
       g_array_append_val (matcher->entries, entry);
+    }
+
+  if (folder && ! matcher->entries->len)
+    {
+      gimp_font_matcher_free (matcher);
+      return gimp_font_matcher_new (fonts, NULL);
     }
 
   return matcher;

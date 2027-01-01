@@ -55,13 +55,19 @@
 #include "core/gimppickable.h"
 #include "core/gimpscanconvert.h"
 #include "core/gimpsegmentation.h"
+#include "core/gimpselectdrops.h"
 
 #include "widgets/gimphelp-ids.h"
 #include "widgets/gimpwidgets-utils.h"
 
 #include "display/gimpdisplay.h"
 #include "display/gimpdisplayshell.h"
+#include "display/gimpdisplayshell-appearance.h"
 #include "display/gimpdisplayshell-cursor.h"
+#include "display/gimpdisplayshell-expose.h"
+#include "display/gimpdisplayshell-render.h"
+#include "display/gimpdisplayshell-selection.h"
+#include "display/gimpdisplayshell-transform.h"
 #include "display/gimptoolgui.h"
 
 #include "dialogs/select-subject.h"
@@ -163,10 +169,14 @@ static void      gimp_paint_select_tool_reduce                      (GimpPaintSe
                                                                      gint                   x,
                                                                      gint                   y);
 static void      gimp_paint_select_tool_forget_image                (GimpPaintSelectTool   *ps_tool);
-static void      gimp_paint_select_tool_start_preview               (GimpPaintSelectTool   *ps_tool,
-                                                                     GimpImage             *image);
-static void      gimp_paint_select_tool_request_preview             (GimpPaintSelectTool   *ps_tool);
 static void      gimp_paint_select_tool_stop_preview                (GimpPaintSelectTool   *ps_tool);
+static gboolean  gimp_paint_select_tool_start_live                  (GimpPaintSelectTool   *ps_tool);
+static void      gimp_paint_select_tool_add_drop                    (GimpPaintSelectTool   *ps_tool,
+                                                                     gdouble                x,
+                                                                     gdouble                y);
+static void      gimp_paint_select_tool_finish_live                 (GimpPaintSelectTool   *ps_tool,
+                                                                     GimpDisplay           *display);
+static void      gimp_paint_select_tool_stop_live                   (GimpPaintSelectTool   *ps_tool);
 static void      gimp_paint_select_tool_preview_found               (GeglBuffer            *mask,
                                                                      gpointer               data);
 static void      gimp_paint_select_tool_stop_hover                  (GimpPaintSelectTool   *ps_tool);
@@ -260,6 +270,7 @@ gimp_paint_select_tool_dispose (GObject *object)
   GimpPaintSelectTool *ps_tool = GIMP_PAINT_SELECT_TOOL (object);
 
   gimp_paint_select_tool_stop_hover (ps_tool);
+  gimp_paint_select_tool_stop_live (ps_tool);
   gimp_paint_select_tool_hide_mask (ps_tool);
   gimp_paint_select_tool_forget_image (ps_tool);
 
@@ -340,6 +351,10 @@ gimp_paint_select_tool_button_press (GimpTool            *tool,
                               (whole_objects ||
                                options->mode == GIMP_PAINT_SELECT_MODE_RECTANGLE));
 
+      if (! ps_tool->rectangle &&
+          ps_tool->painting_op == GIMP_CHANNEL_OP_INTERSECT)
+        ps_tool->painting_op = GIMP_CHANNEL_OP_ADD;
+
       if (ps_tool->size != gimp_paint_select_tool_get_size (ps_tool, display))
         {
           ps_tool->size = gimp_paint_select_tool_get_size (ps_tool, display);
@@ -363,16 +378,21 @@ gimp_paint_select_tool_button_press (GimpTool            *tool,
         {
           gimp_paint_select_tool_paint_scribble (ps_tool, coords->x, coords->y);
 
-          /*  what is painted on is what is meant. A click means all of the
-           *  object, it is shown already
+          /*  A click on a thing means all of it, which is shown already. So
+           *  nothing else happens there until the pointer moves
            */
-          if (ps_tool->simple &&
-              ! (ps_tool->shown_mask &&
-                 ps_tool->painting_op == GIMP_CHANNEL_OP_ADD))
-            gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
-          else if (! ps_tool->simple)
-            gimp_paint_select_tool_start_preview (ps_tool,
-                                                  gimp_display_get_image (display));
+          if ((! ps_tool->simple ||
+               (options->simple == GIMP_PAINT_SELECT_SIMPLE_THINGS &&
+                ps_tool->painting_op == GIMP_CHANNEL_OP_SUBTRACT)) &&
+              gimp_paint_select_tool_start_live (ps_tool))
+            {
+              gimp_paint_select_tool_add_drop (ps_tool, coords->x, coords->y);
+            }
+          else if (! ps_tool->shown_mask ||
+                   ps_tool->painting_op != GIMP_CHANNEL_OP_ADD)
+            {
+              gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
+            }
         }
 
       gimp_tool_control_activate (tool->control);
@@ -398,8 +418,15 @@ gimp_paint_select_tool_button_release (GimpTool              *tool,
   /*  what was found so far is of no use for the whole stroke  */
   gimp_paint_select_tool_stop_preview (ps_tool);
 
-  if (release_type != GIMP_BUTTON_RELEASE_CANCEL && ps_tool->stroke &&
-      ps_tool->simple)
+  if (ps_tool->drops)
+    {
+      if (release_type != GIMP_BUTTON_RELEASE_CANCEL)
+        gimp_paint_select_tool_finish_live (ps_tool, display);
+
+      gimp_paint_select_tool_stop_live (ps_tool);
+    }
+  else if (release_type != GIMP_BUTTON_RELEASE_CANCEL && ps_tool->stroke &&
+           ps_tool->simple)
     {
       gimp_paint_select_tool_ask (ps_tool, display);
     }
@@ -722,7 +749,7 @@ gimp_paint_select_tool_ask (GimpPaintSelectTool *ps_tool,
     }
   else
     {
-      question->limit = (! ps_tool->rectangle && ! whole_objects);
+      question->limit = FALSE;
       question->best  = options->best_quality;
     }
 
@@ -844,23 +871,46 @@ gimp_paint_select_tool_motion (GimpTool         *tool,
 
   if (! ps_tool->rectangle)
     {
+      GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
       gdouble                 dx      = coords->x - ps_tool->last_pos.x;
       gdouble                 dy      = coords->y - ps_tool->last_pos.y;
+      gboolean                moved;
       gint                    steps;
       gint                    i;
+
+      moved = (! ps_tool->simple ||
+               hypot (coords->x - ps_tool->start_pos.x,
+                      coords->y - ps_tool->start_pos.y) >
+               CLICK_RANGE / gimp_display_get_shell (display)->scale_x);
+
+      /*  it was no click, so this only adds what is painted on  */
+      if (moved && ! ps_tool->drops &&
+          options->simple == GIMP_PAINT_SELECT_SIMPLE_THINGS &&
+          gimp_paint_select_tool_start_live (ps_tool))
+        {
+          for (i = 0; i < ps_tool->path->len; i++)
+            {
+              GimpVector2 point = g_array_index (ps_tool->path, GimpVector2, i);
+
+              gimp_paint_select_tool_add_drop (ps_tool, point.x, point.y);
+            }
+        }
 
       /*  leave no gaps, however fast the pointer moves  */
       steps = ceil (hypot (dx, dy) / MAX (ps_tool->size / 4.0, 1.0));
 
       for (i = 1; i <= steps; i++)
-        gimp_paint_select_tool_paint_scribble (ps_tool,
-                                               ps_tool->last_pos.x + dx * i / steps,
-                                               ps_tool->last_pos.y + dy * i / steps);
+        {
+          gdouble x = ps_tool->last_pos.x + dx * i / steps;
+          gdouble y = ps_tool->last_pos.y + dy * i / steps;
 
-      if (! ps_tool->simple ||
-          hypot (coords->x - ps_tool->start_pos.x,
-                 coords->y - ps_tool->start_pos.y) >
-          CLICK_RANGE / gimp_display_get_shell (display)->scale_x)
+          if (ps_tool->drops)
+            gimp_paint_select_tool_add_drop (ps_tool, x, y);
+          else
+            gimp_paint_select_tool_paint_scribble (ps_tool, x, y);
+        }
+
+      if (moved && ! ps_tool->drops)
         gimp_paint_select_tool_toggle_scribbles_visibility (ps_tool);
 
       if (steps > 0)
@@ -868,9 +918,6 @@ gimp_paint_select_tool_motion (GimpTool         *tool,
           GimpVector2 point = { coords->x, coords->y };
 
           g_array_append_val (ps_tool->path, point);
-
-          if (! ps_tool->simple)
-            gimp_paint_select_tool_request_preview (ps_tool);
         }
     }
 
@@ -978,21 +1025,22 @@ gimp_paint_select_tool_draw (GimpDrawTool *draw_tool)
        GIMP_PAINT_SELECT_TOOL_GET_CLASS (paint_select)->whole_objects))
     return;
 
-  /*  what will be selected when the button is released  */
+  /*  what is selected while the pointer moves  */
   if (paint_select->n_segs > 0)
     {
       GimpMatrix3 enlarge;
 
       gimp_matrix3_identity (&enlarge);
+      gimp_matrix3_translate (&enlarge,
+                              paint_select->live_area.x,
+                              paint_select->live_area.y);
       gimp_matrix3_scale (&enlarge,
-                          1.0 / paint_select->reduced_scale,
-                          1.0 / paint_select->reduced_scale);
+                          1.0 / paint_select->live_scale,
+                          1.0 / paint_select->live_scale);
 
       gimp_draw_tool_add_boundary (draw_tool,
                                    paint_select->segs, paint_select->n_segs,
-                                   &enlarge,
-                                   paint_select->reduced_x,
-                                   paint_select->reduced_y);
+                                   &enlarge, 0, 0);
     }
 
   gimp_draw_tool_add_arc (draw_tool,
@@ -1048,6 +1096,7 @@ gimp_paint_select_tool_halt (GimpPaintSelectTool *ps_tool)
   GimpTool *tool = GIMP_TOOL (ps_tool);
 
   gimp_paint_select_tool_stop_preview (ps_tool);
+  gimp_paint_select_tool_stop_live (ps_tool);
   gimp_paint_select_tool_stop_hover (ps_tool);
   gimp_paint_select_tool_hide_mask (ps_tool);
 
@@ -1152,7 +1201,7 @@ gimp_paint_select_tool_toggle_scribbles_visibility (GimpPaintSelectTool *ps_tool
   GimpTool               *tool    = GIMP_TOOL (ps_tool);
   GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (tool);
 
-  if (! tool->display)
+  if (! tool->display || ps_tool->drops)
     return;
 
   if (ps_tool->simple && ps_tool->stroke)
@@ -1312,85 +1361,289 @@ gimp_paint_select_tool_reduce (GimpPaintSelectTool *ps_tool,
 }
 
 
-/*  the outline while painting  */
-
-static void
-gimp_paint_select_tool_start_preview (GimpPaintSelectTool *ps_tool,
-                                      GimpImage           *image)
-{
-  GeglBuffer    *selection;
-  GeglBuffer    *selected;
-  GeglRectangle  extent;
-  GeglRectangle  area;
-
-  if (! ps_tool->reduced)
-    return;
-
-  selection = gimp_drawable_get_buffer (GIMP_DRAWABLE (gimp_image_get_mask (image)));
-  extent    = *gegl_buffer_get_extent (ps_tool->reduced);
-  selected  = gegl_buffer_linear_new (&extent, babl_format ("Y float"));
-
-  if (ps_tool->painting_op != GIMP_CHANNEL_OP_REPLACE)
-    {
-      gfloat *pixels = g_new (gfloat, (gsize) extent.width * extent.height);
-
-      area    = extent;
-      area.x += floor (ps_tool->reduced_x * ps_tool->reduced_scale);
-      area.y += floor (ps_tool->reduced_y * ps_tool->reduced_scale);
-
-      gegl_buffer_get (selection, &area, ps_tool->reduced_scale,
-                       babl_format ("Y float"), pixels,
-                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
-      gegl_buffer_set (selected, &extent, 0, babl_format ("Y float"), pixels,
-                       GEGL_AUTO_ROWSTRIDE);
-      g_free (pixels);
-    }
-
-  gimp_select_preview_set_selection (ps_tool->preview, selected,
-                                     ps_tool->painting_op);
-  g_object_unref (selected);
-
-  gimp_paint_select_tool_request_preview (ps_tool);
-}
-
-static void
-gimp_paint_select_tool_request_preview (GimpPaintSelectTool *ps_tool)
-{
-  GimpVector2            *points;
-
-  if (! ps_tool->reduced)
-    return;
-
-  points = g_new (GimpVector2, ps_tool->path->len);
-
-  for (guint i = 0; i < ps_tool->path->len; i++)
-    {
-      points[i] = g_array_index (ps_tool->path, GimpVector2, i);
-
-      points[i].x = (points[i].x - ps_tool->reduced_x) * ps_tool->reduced_scale;
-      points[i].y = (points[i].y - ps_tool->reduced_y) * ps_tool->reduced_scale;
-    }
-
-  gimp_select_preview_find (ps_tool->preview, points, ps_tool->path->len,
-                            ps_tool->size * ps_tool->reduced_scale,
-                            GIMP_OBJECT_PART);
-  g_free (points);
-}
+/*  the selection while painting  */
 
 static void
 gimp_paint_select_tool_stop_preview (GimpPaintSelectTool *ps_tool)
 {
   if (ps_tool->preview)
     gimp_select_preview_cancel (ps_tool->preview);
+}
 
-  if (ps_tool->segs)
+/*  Only what is seen of the image, and no finer than it is seen  */
+static void
+gimp_paint_select_tool_look_live (GimpPaintSelectTool *ps_tool)
+{
+  GimpDisplayShell *shell = gimp_display_get_shell (GIMP_TOOL (ps_tool)->display);
+  GimpImage        *image = gimp_display_get_image (shell->display);
+  GeglRectangle     area;
+  gdouble           scale = MIN (1.0, shell->scale_x);
+  gint              right, bottom;
+
+  gimp_display_shell_untransform_viewport (shell, TRUE, &area.x, &area.y,
+                                           &area.width, &area.height);
+
+  /*  the outline at the edges of the view is not seen  */
+  right       = MIN (gimp_image_get_width  (image), area.x + area.width  + 4);
+  bottom      = MIN (gimp_image_get_height (image), area.y + area.height + 4);
+  area.x      = MAX (0, area.x - 4);
+  area.y      = MAX (0, area.y - 4);
+  right       = ceil (right  * scale);
+  bottom      = ceil (bottom * scale);
+  area.x      = floor (area.x * scale);
+  area.y      = floor (area.y * scale);
+  area.width  = MAX (1, right  - area.x);
+  area.height = MAX (1, bottom - area.y);
+
+  if (ps_tool->live_outline && ps_tool->live_scale == scale &&
+      gegl_rectangle_equal (&ps_tool->live_area, &area))
+    return;
+
+  ps_tool->live_area  = area;
+  ps_tool->live_scale = scale;
+
+  g_clear_object (&ps_tool->live_outline);
+  g_clear_object (&ps_tool->live_tint);
+
+  ps_tool->live_outline = gegl_buffer_linear_new (GEGL_RECTANGLE (0, 0,
+                                                                  area.width,
+                                                                  area.height),
+                                                  babl_format ("Y float"));
+  ps_tool->live_tint    = gegl_buffer_linear_new (&area, babl_format ("Y float"));
+
+  /*  all of it is new  */
+  ps_tool->live_changed.x      = 0;
+  ps_tool->live_changed.y      = 0;
+  ps_tool->live_changed.width  = gimp_image_get_width  (image);
+  ps_tool->live_changed.height = gimp_image_get_height (image);
+
+  /*  its place in the image is in its extent  */
+  gimp_paint_select_tool_show_mask (ps_tool, shell->display,
+                                    ps_tool->live_tint, scale, 0, 0,
+                                    ps_tool->painting_op == GIMP_CHANNEL_OP_SUBTRACT ?
+                                    SUBTRACT_COLOR : ADD_COLOR, 0.45);
+}
+
+/*  Shows what the last drops have changed. Runs once for each redraw, however often
+ *  the pointer moved.
+ */
+static gboolean
+gimp_paint_select_tool_show_live (gpointer data)
+{
+  GimpPaintSelectTool *ps_tool  = data;
+  GimpDisplayShell    *shell    = gimp_display_get_shell (GIMP_TOOL (ps_tool)->display);
+  gboolean             subtract = (ps_tool->painting_op == GIMP_CHANNEL_OP_SUBTRACT);
+  GeglRectangle       *changed  = &ps_tool->live_changed;
+  GeglRectangle        area;
+  gdouble              scale;
+
+  ps_tool->live_id = 0;
+
+  /*  one can zoom while painting  */
+  gimp_paint_select_tool_look_live (ps_tool);
+  scale = ps_tool->live_scale;
+
+  area.x      = floor (changed->x * scale) - 1;
+  area.y      = floor (changed->y * scale) - 1;
+  area.width  = ceil ((changed->x + changed->width)  * scale) + 1 - area.x;
+  area.height = ceil ((changed->y + changed->height) * scale) + 1 - area.y;
+
+  if (gegl_rectangle_intersect (&area, &area, &ps_tool->live_area))
     {
+      gsize         n       = (gsize) area.width * area.height;
+      gfloat       *wet     = g_new (gfloat, n);
+      gfloat       *before  = g_new (gfloat, n);
+      GeglRectangle place   = area;
+      gdouble       x1, y1, x2, y2;
+
+      /*  the drops do not know where the layer is  */
+      gimp_select_drops_get_area (ps_tool->drops,
+                                  ps_tool->colors_x, ps_tool->colors_y,
+                                  &area, scale, wet);
+      gegl_buffer_get (ps_tool->live_before, &area, scale,
+                       babl_format ("Y float"), before,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (gsize i = 0; i < n; i++)
+        {
+          gfloat now = (subtract ?
+                        MIN (before[i], 1.0f - wet[i]) : MAX (before[i], wet[i]));
+
+          wet[i]    = fabsf (now - before[i]);
+          before[i] = now;
+        }
+
+      gegl_buffer_set (ps_tool->live_tint, &area, 0, babl_format ("Y float"),
+                       wet, GEGL_AUTO_ROWSTRIDE);
+
+      place.x -= ps_tool->live_area.x;
+      place.y -= ps_tool->live_area.y;
+      gegl_buffer_set (ps_tool->live_outline, &place, 0, babl_format ("Y float"),
+                       before, GEGL_AUTO_ROWSTRIDE);
+
+      g_free (wet);
+      g_free (before);
+
+      gimp_display_shell_transform_bounds (shell,
+                                           area.x / scale, area.y / scale,
+                                           (area.x + area.width)  / scale,
+                                           (area.y + area.height) / scale,
+                                           &x1, &y1, &x2, &y2);
+      place.x      = floor (x1) - 1;
+      place.y      = floor (y1) - 1;
+      place.width  = ceil (x2) + 1 - place.x;
+      place.height = ceil (y2) + 1 - place.y;
+
+      gimp_display_shell_render_invalidate_area (shell, place.x, place.y,
+                                                 place.width, place.height);
+      gimp_display_shell_expose_area (shell, place.x, place.y,
+                                      place.width, place.height);
+
       gimp_draw_tool_pause (GIMP_DRAW_TOOL (ps_tool));
 
       g_clear_pointer (&ps_tool->segs, g_free);
       ps_tool->n_segs = 0;
+      ps_tool->segs   =
+        gimp_boundary_find (ps_tool->live_outline, NULL, babl_format ("Y float"),
+                            GIMP_BOUNDARY_WITHIN_BOUNDS,
+                            0, 0,
+                            ps_tool->live_area.width, ps_tool->live_area.height,
+                            GIMP_BOUNDARY_HALF_WAY,
+                            &ps_tool->n_segs);
 
       gimp_draw_tool_resume (GIMP_DRAW_TOOL (ps_tool));
+    }
+
+  *changed = *GEGL_RECTANGLE (0, 0, 0, 0);
+
+  return G_SOURCE_REMOVE;
+}
+
+/*  Painting selects at once, little by little, like drops that run together. FALSE
+ *  if there is not enough memory for it.
+ */
+static gboolean
+gimp_paint_select_tool_start_live (GimpPaintSelectTool *ps_tool)
+{
+  GimpDisplayShell *shell = gimp_display_get_shell (GIMP_TOOL (ps_tool)->display);
+  GimpImage        *image = gimp_display_get_image (shell->display);
+  GimpChannel      *mask  = gimp_image_get_mask (image);
+
+  /*  what was clicked on before belongs to it  */
+  gimp_select_search_finish ();
+
+  if (ps_tool->painting_op == GIMP_CHANNEL_OP_REPLACE)
+    ps_tool->live_before =
+      gegl_buffer_new (GEGL_RECTANGLE (0, 0,
+                                       gimp_image_get_width  (image),
+                                       gimp_image_get_height (image)),
+                       babl_format ("Y float"));
+  else
+    ps_tool->live_before =
+      gegl_buffer_dup (gimp_drawable_get_buffer (GIMP_DRAWABLE (mask)));
+
+  ps_tool->drops =
+    gimp_select_drops_new (ps_tool->colors, ps_tool->live_before,
+                           ps_tool->colors_x, ps_tool->colors_y,
+                           ps_tool->size / 2.0,
+                           ps_tool->painting_op == GIMP_CHANNEL_OP_SUBTRACT);
+
+  if (! ps_tool->drops)
+    {
+      g_clear_object (&ps_tool->live_before);
+      return FALSE;
+    }
+
+  /*  the outline that moves takes the place of the other one  */
+  gimp_display_shell_selection_set_show (shell, FALSE);
+
+  ps_tool->live_id = g_idle_add_full (G_PRIORITY_HIGH_IDLE,
+                                      gimp_paint_select_tool_show_live,
+                                      ps_tool, NULL);
+
+  return TRUE;
+}
+
+static void
+gimp_paint_select_tool_add_drop (GimpPaintSelectTool *ps_tool,
+                                 gdouble              x,
+                                 gdouble              y)
+{
+  GeglRectangle changed;
+
+  if (! gimp_select_drops_add (ps_tool->drops,
+                               x - ps_tool->colors_x, y - ps_tool->colors_y,
+                               &changed))
+    return;
+
+  changed.x += ps_tool->colors_x;
+  changed.y += ps_tool->colors_y;
+
+  gegl_rectangle_bounding_box (&ps_tool->live_changed, &ps_tool->live_changed,
+                               &changed);
+
+  if (! ps_tool->live_id)
+    ps_tool->live_id = g_idle_add_full (G_PRIORITY_HIGH_IDLE,
+                                        gimp_paint_select_tool_show_live,
+                                        ps_tool, NULL);
+}
+
+/*  All of the stroke is one step to undo  */
+static void
+gimp_paint_select_tool_finish_live (GimpPaintSelectTool *ps_tool,
+                                    GimpDisplay         *display)
+{
+  GimpPaintSelectOptions *options = GIMP_PAINT_SELECT_TOOL_GET_OPTIONS (ps_tool);
+  GimpImage              *image   = gimp_display_get_image (display);
+  GeglBuffer             *mask;
+  gint                    x, y;
+
+  mask = gimp_select_drops_get_mask (ps_tool->drops, options->antialias, &x, &y);
+
+  if (! mask)
+    return;
+
+  gimp_channel_select_buffer (gimp_image_get_mask (image),
+                              GIMP_TOOL (ps_tool)->tool_info->label,
+                              mask,
+                              x + ps_tool->colors_x, y + ps_tool->colors_y,
+                              ps_tool->painting_op, FALSE, 0.0, 0.0);
+  g_object_unref (mask);
+
+  gimp_image_flush (image);
+}
+
+static void
+gimp_paint_select_tool_stop_live (GimpPaintSelectTool *ps_tool)
+{
+  GimpDisplay *display = GIMP_TOOL (ps_tool)->display;
+
+  if (! ps_tool->drops)
+    return;
+
+  g_clear_handle_id (&ps_tool->live_id, g_source_remove);
+
+  gimp_draw_tool_pause (GIMP_DRAW_TOOL (ps_tool));
+
+  g_clear_pointer (&ps_tool->segs, g_free);
+  ps_tool->n_segs = 0;
+
+  gimp_draw_tool_resume (GIMP_DRAW_TOOL (ps_tool));
+
+  gimp_paint_select_tool_hide_mask (ps_tool);
+
+  g_clear_pointer (&ps_tool->drops, gimp_select_drops_free);
+  g_clear_object (&ps_tool->live_before);
+  g_clear_object (&ps_tool->live_outline);
+  g_clear_object (&ps_tool->live_tint);
+  ps_tool->live_changed = *GEGL_RECTANGLE (0, 0, 0, 0);
+
+  if (display && gimp_display_get_shell (display))
+    {
+      GimpDisplayShell *shell = gimp_display_get_shell (display);
+
+      gimp_display_shell_selection_set_show (shell,
+                                             gimp_display_shell_get_show_selection (shell));
     }
 }
 
@@ -1463,22 +1716,7 @@ gimp_paint_select_tool_preview_found (GeglBuffer *mask,
 
   if (gimp_tool_control_is_active (GIMP_TOOL (ps_tool)->control))
     {
-      gimp_draw_tool_pause (GIMP_DRAW_TOOL (ps_tool));
-
-      g_clear_pointer (&ps_tool->segs, g_free);
-      ps_tool->n_segs = 0;
-
-      if (mask)
-        ps_tool->segs =
-          gimp_boundary_find (mask, NULL, babl_format ("Y float"),
-                              GIMP_BOUNDARY_WITHIN_BOUNDS,
-                              0, 0,
-                              gegl_buffer_get_width  (mask),
-                              gegl_buffer_get_height (mask),
-                              GIMP_BOUNDARY_HALF_WAY,
-                              &ps_tool->n_segs);
-
-      gimp_draw_tool_resume (GIMP_DRAW_TOOL (ps_tool));
+      /*  too late, something is painted already  */
     }
   else if (ps_tool->hover_display &&
            gimp_display_get_shell (ps_tool->hover_display)->mask &&

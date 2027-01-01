@@ -23,7 +23,7 @@ import os
 
 import gi
 gi.require_version('Gimp', '3.0')
-from gi.repository import GdkPixbuf, Gimp, GLib
+from gi.repository import GdkPixbuf, Gimp, Gio, GLib
 
 def N_(message): return message
 def _(message): return GLib.dgettext(None, message)
@@ -66,6 +66,15 @@ def belong(window):
         window.set_skip_taskbar_hint(True)
 
 
+def open_address(address):
+    """In the browser or the file manager. These need their own libraries, not the ones of our package"""
+    context = Gio.AppLaunchContext()
+    for variable in ('LD_PRELOAD', 'GIO_MODULE_DIR', 'GTK_PATH', 'GTK_IM_MODULE_FILE', 'GI_TYPELIB_PATH',
+                     'GDK_PIXBUF_MODULEDIR', 'GDK_PIXBUF_MODULE_FILE') if os.environ.get('APPDIR') else ():
+        context.unsetenv(variable)
+    Gio.AppInfo.launch_default_for_uri(address, context)
+
+
 class Parts:
     filling = False         # True while a window sets its own buttons, nobody clicked them
     stays_above = False     # True if the window is kept above the others
@@ -93,7 +102,7 @@ class Parts:
         else:
             belong(window)
         area = self.Gdk.Display.get_default().get_monitor_at_point(0, 0).get_workarea()
-        window.set_default_size(min(width, area.width - 40), min(height, area.height - 60))
+        window.set_default_size(min(width, max(area.width - 40, 300)), min(height, max(area.height - 60, 300)))
         window.connect('destroy', lambda _window: self.Gtk.main_quit())
         window.connect('key-press-event', lambda _window, event:
                        window.close() or True if event.keyval == self.Gdk.KEY_Escape else False)

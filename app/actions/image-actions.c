@@ -63,9 +63,15 @@ static const GimpActionEntry image_actions[] =
     image_new_from_template_cmd_callback,
     GIMP_HELP_FILE_NEW },
 
+  { "image-template-from-photo", "gimp-photo-template",
+    NC_("image-action", "Template _from a Photo..."), NULL, { NULL },
+    NC_("image-action", "Turn photos of cards, posters or bookmarks into templates that you can edit"),
+    image_template_from_photo_cmd_callback,
+    GIMP_HELP_FILE_NEW },
+
   { "image-save-as-template", NULL,
-    NC_("image-action", "Save to Te_mplate Gallery..."), NULL, { NULL },
-    NC_("image-action", "Keep a copy of this image in the template gallery"),
+    NC_("image-action", "Save as a Te_mplate..."), NULL, { NULL },
+    NC_("image-action", "Keep it under \"My templates\", or export it for the creator of GIMPCraft"),
     image_save_as_template_cmd_callback,
     GIMP_HELP_FILE_NEW },
 

@@ -23,6 +23,8 @@
  *          newspaper, black and white, cut out, the edge of a sticker. This is
  *          found in its pixels, so that it works in every design. What was
  *          found stays with the layer, for the next picture.
+ *          The new photo stays with the layer too, without any look, so that
+ *          every effect can be taken away later, also in a saved design.
  *          gimp_showcase_render() has no side effects, it can run in a thread.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-31 | replace pictures | created
  */
@@ -94,12 +96,31 @@ GeglBuffer * gimp_showcase_render      (GeglBuffer         *photo,
                                         gint               *y);
 
 /*  Only the first change of the same picture is a step to undo. @was is what
- *  gimp_showcase_examine() found, for the next time
+ *  gimp_showcase_examine() found, for the next time. @now is how @buffer was
+ *  made, and @photo from gimp_showcase_pack_photo() what it was made of. NULL if
+ *  the layer has it already
  */
 void         gimp_showcase_apply       (GimpLayer          *layer,
                                         const GimpShowcase *was,
+                                        const GimpShowcase *now,
+                                        GBytes             *photo,
                                         GeglBuffer         *buffer,
                                         gint                x,
                                         gint                y,
                                         const gchar        *name,
                                         gboolean            push_undo);
+
+/*  As a file, small enough to be saved with the design. It can run in a thread  */
+GBytes     * gimp_showcase_pack_photo  (GeglBuffer         *photo);
+
+/*  The photo that was put in the place of @layer, as it was before the effects  */
+gboolean     gimp_showcase_has_photo   (GimpLayer          *layer);
+GeglBuffer * gimp_showcase_get_photo   (GimpLayer          *layer);
+
+/*  How the picture was made that is there now. @showcase is what
+ *  gimp_showcase_examine() found. @edited: its pixels were changed since then
+ */
+void         gimp_showcase_get_now     (GimpLayer          *layer,
+                                        GeglBuffer         *photo,
+                                        GimpShowcase       *showcase,
+                                        gboolean           *edited);

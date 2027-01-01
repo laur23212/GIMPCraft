@@ -10,6 +10,7 @@
         <attribute name="section-name" translatable="no">Open</attribute>
         <item><attribute name="action">app.image-new</attribute></item>
         <item><attribute name="action">app.image-new-from-template</attribute></item>
+        <item><attribute name="action">app.image-template-from-photo</attribute></item>
         <submenu>
           <attribute name="label" translatable="yes" context="file-action">Crea_te</attribute>
           <item><attribute name="action">app.edit-paste-as-new-image</attribute></item>

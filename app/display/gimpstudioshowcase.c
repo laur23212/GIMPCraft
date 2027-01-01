@@ -25,6 +25,9 @@
  * rules:   One at a time. The picture is there at once, the subject is searched
  *          while it can be seen. Everything is one step to undo.
  *          What takes longer than a moment runs in a thread, the last wish wins.
+ *          "Effects" also opens this for a picture that was replaced earlier:
+ *          its photo is still in the layer. Nothing is drawn until something is
+ *          changed.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-31 | replace pictures | created
  */
 
@@ -49,12 +52,17 @@
 #include "core/gimpasync.h"
 #include "core/gimpcancelable.h"
 #include "core/gimpcontext.h"
+#include "core/gimpcontainer.h"
 #include "core/gimpdrawable.h"
+#include "core/gimpdrawable-filters.h"
+#include "core/gimpdrawablefilter.h"
 #include "core/gimpfacefinder.h"
 #include "core/gimpimage.h"
 #include "core/gimpimage-showcase.h"
 #include "core/gimpimage-undo.h"
+#include "core/gimpimage-undo-push.h"
 #include "core/gimplayer.h"
+#include "core/gimplist.h"
 #include "core/gimpsubjectfinder.h"
 #include "core/gimpundo.h"
 #include "core/gimpundostack.h"
@@ -95,6 +103,10 @@ typedef struct
   GeglBuffer   *photo;
   GeglBuffer   *mask;
   gchar        *name;
+  gboolean      kept;        /*  the photo is in the layer already  */
+  gboolean      reopened;    /*  it was replaced earlier            */
+  gboolean      edited;      /*  and changed since then             */
+  gboolean      show_effects;
   gboolean      placed;      /*  the part was chosen by the user  */
 
   GimpAsync    *finding;
@@ -110,6 +122,8 @@ typedef struct
   GeglBuffer   *photo;
   GeglBuffer   *mask;
   GimpShowcase  look;
+  gboolean      pack;
+  GBytes       *packed;
   GeglBuffer   *result;
   gint          x;
   gint          y;
@@ -123,6 +137,9 @@ typedef struct
   GtkWidget *cut_out;
   GtkWidget *whole;
   GtkWidget *looks;
+  GtkWidget *looks_label;
+  GtkWidget *checks;        /*  one for each effect of the design  */
+  GtkWidget *edited;
   GtkWidget *grid;
   GtkWidget *place;
   GtkWidget *sliders[3];
@@ -292,12 +309,42 @@ gimp_studio_showcase_start (GimpContext *context,
   showcase_changed ();
 }
 
+/*  The look of a picture that was replaced earlier  */
+void
+gimp_studio_showcase_reopen (GimpContext *context,
+                             GimpLayer   *layer)
+{
+  GeglBuffer *photo;
+
+  g_return_if_fail (GIMP_IS_CONTEXT (context));
+  g_return_if_fail (GIMP_IS_LAYER (layer));
+
+  photo = gimp_showcase_get_photo (layer);
+
+  if (! photo)
+    return;
+
+  gimp_studio_showcase_start (context, layer);
+
+  session->photo        = photo;
+  session->state        = STATE_READY;
+  session->kept         = TRUE;
+  session->reopened     = TRUE;
+  session->placed       = TRUE;
+  session->show_effects = TRUE;
+
+  gimp_showcase_get_now (layer, photo, &session->now, &session->edited);
+
+  showcase_changed ();
+}
+
 
 /*  the new picture  */
 
 static void
 render_job_free (RenderJob *job)
 {
+  g_clear_pointer (&job->packed, g_bytes_unref);
   g_clear_object (&job->photo);
   g_clear_object (&job->mask);
   g_clear_object (&job->result);
@@ -312,6 +359,8 @@ showcase_render_thread (GimpAsync *async,
 
   job->result = gimp_showcase_render (job->photo, job->mask, &job->look,
                                       &job->x, &job->y);
+  if (job->pack)
+    job->packed = gimp_showcase_pack_photo (job->photo);
 
   gimp_async_finish_full (async, job, (GDestroyNotify) render_job_free);
 }
@@ -338,8 +387,12 @@ showcase_rendered (GimpAsync *async,
 
   session->applying = TRUE;
 
-  gimp_showcase_apply (session->layer, &session->was, job->result,
+  /*  another photo may have been chosen while this one was drawn  */
+  gimp_showcase_apply (session->layer, &session->was, &job->look,
+                       job->packed, job->result,
                        job->x, job->y, session->name, first);
+  if (job->packed && job->photo == session->photo)
+    session->kept = TRUE;
   if (first)
     session->undo = gimp_undo_stack_peek (gimp_image_get_undo_stack (session->image));
 
@@ -379,6 +432,7 @@ showcase_render (void)
   job->photo = g_object_ref (session->photo);
   job->mask  = session->mask ? g_object_ref (session->mask) : NULL;
   job->look  = session->now;
+  job->pack  = ! session->kept;
 
   session->rendering = gimp_parallel_run_async_independent (showcase_render_thread,
                                                             job);
@@ -544,10 +598,10 @@ showcase_found (GimpAsync *async,
         }
     }
 
-  if (session->now.cut_out)
-    showcase_reset_place ();
-  else
+  if (! session->now.cut_out)
     showcase_find_place ();
+  else if (! session->placed)
+    showcase_reset_place ();
 
   showcase_render ();
   showcase_changed ();
@@ -575,6 +629,97 @@ showcase_find (void)
   g_free (model);
 
   gimp_async_add_callback (session->finding, showcase_found, NULL);
+}
+
+/*  Something was changed in the bar  */
+static void
+showcase_update (void)
+{
+  if (session->now.cut_out)
+    {
+      showcase_find ();
+
+      /*  It is cut out already. The whole photo would only flash up until the
+       *  subject is found again, that draws it
+       */
+      if (session->reopened && session->state == STATE_CUTTING)
+        {
+          showcase_changed ();
+          return;
+        }
+    }
+
+  showcase_render ();
+  showcase_changed ();
+}
+
+static void
+showcase_set_style (GimpShowcaseStyle style)
+{
+  session->now.style = style;
+
+  /*  these two are nothing without the outline  */
+  if (style == GIMP_SHOWCASE_SHAPE || style == GIMP_SHOWCASE_STICKER)
+    session->now.cut_out = TRUE;
+}
+
+static void
+showcase_set_cut_out (gboolean cut_out)
+{
+  if (session->now.cut_out == cut_out)
+    return;
+
+  session->now.cut_out = cut_out;
+  session->placed      = FALSE;
+
+  showcase_reset_place ();
+
+  if (! cut_out)
+    {
+      if (session->now.style == GIMP_SHOWCASE_STICKER ||
+          session->now.style == GIMP_SHOWCASE_SHAPE)
+        session->now.style = GIMP_SHOWCASE_PLAIN;
+
+      showcase_find_place ();
+    }
+}
+
+/*  Like a shadow. These belong to the layer, not to the pixels. Free the list  */
+static GList *
+showcase_get_filters (void)
+{
+  GList *filters = NULL;
+  GList *list;
+
+  if (! session || ! session->layer)
+    return NULL;
+
+  for (list = GIMP_LIST (gimp_drawable_get_filters (GIMP_DRAWABLE (session->layer)))->queue->head;
+       list;
+       list = g_list_next (list))
+    if (GIMP_IS_DRAWABLE_FILTER (list->data) &&
+        ! gimp_drawable_filter_get_temporary (list->data))
+      filters = g_list_prepend (filters, list->data);
+
+  return filters;
+}
+
+static void
+showcase_set_filter (GimpFilter *filter,
+                     gboolean    active)
+{
+  GimpDrawable *drawable = GIMP_DRAWABLE (session->layer);
+
+  if (gimp_filter_get_active (filter) == active)
+    return;
+
+  gimp_image_undo_push_filter_visibility (session->image, _("Filter visibility"),
+                                          drawable,
+                                          GIMP_DRAWABLE_FILTER (filter));
+  gimp_filter_set_active (filter, active);
+
+  gimp_drawable_update (drawable, 0, 0, -1, -1);
+  gimp_image_flush (session->image);
 }
 
 gboolean
@@ -652,8 +797,11 @@ gimp_studio_showcase_take (GimpContext *context,
   session->name = g_filename_display_name (base);
   g_free (base);
 
-  session->state  = STATE_READY;
-  session->placed = FALSE;
+  session->state    = STATE_READY;
+  session->placed   = FALSE;
+  session->kept     = FALSE;
+  session->reopened = FALSE;
+  session->edited   = FALSE;
   showcase_reset_place ();
 
   /*  a wish of before this picture counts, if it is the second one  */
@@ -676,7 +824,8 @@ gimp_studio_showcase_note_new (void)
 {
   GtkWidget *label = gimp_easy_label_new (_("Click a picture. It takes the place of "
                                             "the one in the design, and gets the "
-                                            "same look."), "page-text");
+                                            "same look. You can change that "
+                                            "under Effects."), "page-text");
 
   gtk_style_context_add_class (gtk_widget_get_style_context (label),
                                "studio-note");
@@ -706,22 +855,200 @@ static void
 tools_look_clicked (GtkWidget *button,
                     Tools     *tools)
 {
-  gint style = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "style"));
-
-  if (! session)
+  if (! session || tools->updating)
     return;
 
-  session->now.style = style;
+  showcase_set_style (GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button),
+                                                          "style")));
+  showcase_update ();
+}
 
-  /*  these two are nothing without the outline  */
-  if (style == GIMP_SHOWCASE_SHAPE || style == GIMP_SHOWCASE_STICKER)
+static void
+tools_style_toggled (GtkToggleButton *button,
+                     Tools           *tools)
+{
+  if (! session || tools->updating)
+    return;
+
+  showcase_set_style (gtk_toggle_button_get_active (button) ?
+                      session->was.style : GIMP_SHOWCASE_PLAIN);
+  showcase_update ();
+}
+
+static void
+tools_cut_out_toggled (GtkToggleButton *button,
+                       Tools           *tools)
+{
+  if (! session || tools->updating)
+    return;
+
+  showcase_set_cut_out (gtk_toggle_button_get_active (button));
+  showcase_update ();
+}
+
+static void
+tools_filter_toggled (GtkToggleButton *button,
+                      Tools           *tools)
+{
+  GimpFilter *filter = g_object_get_data (G_OBJECT (button), "filter");
+
+  if (! session || ! session->layer || tools->updating)
+    return;
+
+  showcase_set_filter (filter, gtk_toggle_button_get_active (button));
+  showcase_changed ();
+}
+
+/*  all of them on, or all of them off  */
+static void
+tools_all_clicked (GtkWidget *button,
+                   Tools     *tools)
+{
+  gboolean  active = g_object_get_data (G_OBJECT (button), "active") != NULL;
+  GList    *filters;
+  GList    *list;
+
+  if (! session || ! session->layer)
+    return;
+
+  filters = showcase_get_filters ();
+  for (list = filters; list; list = g_list_next (list))
+    showcase_set_filter (list->data, active);
+  g_list_free (filters);
+
+  showcase_set_cut_out (active && session->was.cut_out);
+  showcase_set_style (active ? session->was.style : GIMP_SHOWCASE_PLAIN);
+  showcase_update ();
+}
+
+static GtkWidget *
+tools_check_new (Tools       *tools,
+                 const gchar *text,
+                 const gchar *kind,
+                 GCallback    callback)
+{
+  GtkWidget *check = gtk_check_button_new_with_label (text);
+
+  gtk_widget_set_can_focus (check, FALSE);
+  g_object_set_data (G_OBJECT (check), "kind", (gpointer) kind);
+  g_signal_connect (check, "toggled", callback, tools);
+  gtk_box_pack_start (GTK_BOX (tools->checks), check, FALSE, FALSE, 0);
+
+  return check;
+}
+
+/*  What the design does to its picture. Each of it can be taken away  */
+static void
+tools_checks_fill (Tools *tools)
+{
+  GList    *filters;
+  GList    *list;
+  gboolean  any;
+
+  gtk_container_foreach (GTK_CONTAINER (tools->checks),
+                         (GtkCallback) gtk_widget_destroy, NULL);
+
+  if (session->was.style != GIMP_SHOWCASE_PLAIN)
+    tools_check_new (tools, look_get_title (session->was.style), "style",
+                     G_CALLBACK (tools_style_toggled));
+
+  if (session->was.cut_out)
+    tools_check_new (tools, _("Only the subject"), "cut-out",
+                     G_CALLBACK (tools_cut_out_toggled));
+
+  filters = showcase_get_filters ();
+  any     = (filters || session->was.cut_out ||
+             session->was.style != GIMP_SHOWCASE_PLAIN);
+  for (list = filters; list; list = g_list_next (list))
     {
-      session->now.cut_out = TRUE;
-      showcase_find ();
+      const gchar *name = gimp_object_get_name (list->data);
+      GtkWidget   *check;
+
+      /*  the templates were made in English  */
+      check = tools_check_new (tools, name && *name ? gettext (name) : _("Effect"),
+                               "filter", G_CALLBACK (tools_filter_toggled));
+      g_object_set_data_full (G_OBJECT (check), "filter",
+                              g_object_ref (list->data), g_object_unref);
+    }
+  g_list_free (filters);
+
+  if (! any)
+    {
+      gtk_box_pack_start (GTK_BOX (tools->checks),
+                          gimp_easy_label_new (_("The design does not change its "
+                                                 "picture."), "page-text"),
+                          FALSE, FALSE, 0);
+    }
+  else
+    {
+      GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+      GtkWidget *button;
+
+      gtk_widget_set_margin_top (row, 4);
+      gtk_box_pack_start (GTK_BOX (tools->checks), row, FALSE, FALSE, 0);
+
+      button = gtk_button_new_with_label (_("Remove all"));
+      gtk_style_context_add_class (gtk_widget_get_style_context (button), "framed");
+      gtk_widget_set_tooltip_text (button, _("Only your photo, as it is"));
+      g_signal_connect (button, "clicked", G_CALLBACK (tools_all_clicked), tools);
+      gtk_box_pack_start (GTK_BOX (row), button, TRUE, TRUE, 0);
+
+      button = gtk_button_new_with_label (_("As in the design"));
+      gtk_style_context_add_class (gtk_widget_get_style_context (button), "framed");
+      g_object_set_data (G_OBJECT (button), "active", GINT_TO_POINTER (TRUE));
+      g_signal_connect (button, "clicked", G_CALLBACK (tools_all_clicked), tools);
+      gtk_box_pack_start (GTK_BOX (row), button, TRUE, TRUE, 0);
     }
 
-  showcase_render ();
-  showcase_changed ();
+  gtk_widget_show_all (tools->checks);
+  gtk_widget_set_visible (tools->edited, session->edited);
+}
+
+/*  How many effects the picture has now, and which  */
+static void
+tools_effects_sync (Tools *tools)
+{
+  GList *filters = showcase_get_filters ();
+  GList *list;
+  gint   n       = 0;
+  gchar *text;
+
+  for (list = filters; list; list = g_list_next (list))
+    n += gimp_filter_get_active (list->data);
+  g_list_free (filters);
+
+  n += session->now.style != GIMP_SHOWCASE_PLAIN;
+  n += session->now.cut_out;
+
+  text = n ? g_strdup_printf ("%s (%d)", _("Effects"), n) : g_strdup (_("Effects"));
+  gtk_label_set_text (GTK_LABEL (tools->looks_label), text);
+  g_free (text);
+
+  list = gtk_container_get_children (GTK_CONTAINER (tools->checks));
+  for (; list; list = g_list_delete_link (list, list))
+    {
+      const gchar *kind   = g_object_get_data (list->data, "kind");
+      gboolean     active = FALSE;
+
+      if (! kind)
+        continue;
+
+      if (! strcmp (kind, "style"))
+        active = session->now.style == session->was.style;
+      else if (! strcmp (kind, "cut-out"))
+        active = session->now.cut_out;
+      else
+        active = gimp_filter_get_active (g_object_get_data (list->data, "filter"));
+
+      gtk_toggle_button_set_active (list->data, active);
+    }
+
+  list = gtk_container_get_children (GTK_CONTAINER (tools->grid));
+  for (; list; list = g_list_delete_link (list, list))
+    gtk_toggle_button_set_active (list->data,
+                                  GPOINTER_TO_INT (g_object_get_data (list->data,
+                                                                      "style")) ==
+                                  session->now.style);
 }
 
 /*  How the new picture would look like  */
@@ -739,6 +1066,8 @@ tools_looks_shown (GtkWidget *popover,
 
   if (! session || ! session->photo)
     return;
+
+  tools_checks_fill (tools);
 
   /*  one small copy, for all of them  */
   width  = gegl_buffer_get_width  (session->photo);
@@ -834,6 +1163,10 @@ tools_looks_shown (GtkWidget *popover,
 
   gtk_widget_show_all (tools->grid);
 
+  tools->updating = TRUE;
+  tools_effects_sync (tools);
+  tools->updating = FALSE;
+
   g_object_unref (photo);
   g_clear_object (&mask);
 }
@@ -847,29 +1180,8 @@ tools_part_toggled (GtkToggleButton *button,
   if (tools->updating || ! session)
     return;
 
-  session->now.cut_out = cut_out;
-  session->placed      = FALSE;
-
-  if (cut_out && ! session->mask)
-    {
-      /*  until then the photo stays as it is  */
-      showcase_find ();
-    }
-  else if (cut_out)
-    {
-      showcase_reset_place ();
-    }
-  else
-    {
-      if (session->now.style == GIMP_SHOWCASE_STICKER)
-        session->now.style = GIMP_SHOWCASE_PLAIN;
-
-      showcase_reset_place ();
-      showcase_find_place ();
-    }
-
-  showcase_render ();
-  showcase_changed ();
+  showcase_set_cut_out (cut_out);
+  showcase_update ();
 }
 
 static void
@@ -884,7 +1196,11 @@ tools_place_changed (GtkRange *range,
   session->now.y    = gtk_range_get_value (GTK_RANGE (tools->sliders[2])) / 100.0;
   session->placed   = TRUE;
 
-  showcase_render ();
+  /*  not the whole update, that would move the slider under the mouse  */
+  if (session->reopened && session->now.cut_out && ! session->mask)
+    showcase_update ();
+  else
+    showcase_render ();
 }
 
 static void
@@ -921,7 +1237,8 @@ tools_popover_new (GtkWidget   *button,
   if (child)
     gtk_widget_destroy (child);
 
-  gtk_container_add (GTK_CONTAINER (button), gtk_label_new (text));
+  child = gtk_label_new (text);
+  gtk_container_add (GTK_CONTAINER (button), child);
   gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);
   gtk_widget_set_can_focus (button, FALSE);
   gtk_widget_set_valign (button, GTK_ALIGN_CENTER);
@@ -936,6 +1253,30 @@ tools_popover_new (GtkWidget   *button,
                     G_CALLBACK (tools_popover_toggled), NULL);
 
   return popover;
+}
+
+static gboolean
+tools_show_effects (gpointer data)
+{
+  GtkWidget *button = data;
+
+  if (session && session->show_effects && gtk_widget_get_mapped (button))
+    {
+      session->show_effects = FALSE;
+      gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), TRUE);
+    }
+
+  return G_SOURCE_REMOVE;
+}
+
+/*  "Effects" was clicked for a picture of before: they open with this bar  */
+static void
+tools_looks_mapped (GtkWidget *button,
+                    gpointer   data)
+{
+  if (session && session->show_effects)
+    g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, tools_show_effects,
+                     g_object_ref (button), g_object_unref);
 }
 
 static void
@@ -973,6 +1314,8 @@ tools_update (gpointer data)
   gtk_range_set_value (GTK_RANGE (tools->sliders[1]), session->now.x * 100.0);
   gtk_range_set_value (GTK_RANGE (tools->sliders[2]), session->now.y * 100.0);
 
+  tools_effects_sync (tools);
+
   tools->updating = FALSE;
 }
 
@@ -1004,6 +1347,7 @@ gimp_studio_showcase_tools_new (GtkWidget *easy_panel)
   Tools     *tools = g_new0 (Tools, 1);
   GtkWidget *hbox  = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 3);
   GtkWidget *grid;
+  GtkWidget *box;
   GtkWidget *popover;
   GtkWidget *button;
   GtkWidget *row;
@@ -1038,10 +1382,31 @@ gimp_studio_showcase_tools_new (GtkWidget *easy_panel)
   gtk_grid_set_column_spacing (GTK_GRID (tools->grid), 4);
   gtk_grid_set_row_spacing (GTK_GRID (tools->grid), 4);
 
+  tools->checks = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  tools->edited = gimp_easy_label_new (_("This begins with your photo again. What "
+                                         "you have changed in it since then goes "
+                                         "away."), "page-text");
+  gtk_widget_set_no_show_all (tools->edited, TRUE);
+
+  box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+  gtk_box_pack_start (GTK_BOX (box),
+                      gimp_easy_label_new (_("Effects of the design"), "page-heading"),
+                      FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (box), tools->checks, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (box), tools->edited, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (box),
+                      gimp_easy_label_new (_("Or another look"), "page-heading"),
+                      FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (box), tools->grid, FALSE, FALSE, 0);
+
   tools->looks = gtk_menu_button_new ();
-  popover = tools_popover_new (tools->looks, tools->grid, _("Look"));
+  popover = tools_popover_new (tools->looks, box, _("Effects"));
+  tools->looks_label = gtk_bin_get_child (GTK_BIN (tools->looks));
   gtk_widget_set_tooltip_text (tools->looks,
-                               _("As in the design, or something else"));
+                               _("Keep what the design does to the picture, take "
+                                 "it away, or choose something else"));
+  g_signal_connect_after (tools->looks, "map",
+                          G_CALLBACK (tools_looks_mapped), NULL);
   g_signal_connect (popover, "show", G_CALLBACK (tools_looks_shown), tools);
   gtk_box_pack_start (GTK_BOX (hbox), tools->looks, FALSE, FALSE, 0);
 

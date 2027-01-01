@@ -678,13 +678,8 @@ class Window(window_parts.Parts):
         self._show_more()
 
     def _open_page(self, name, page):
-        # the browser needs its own libraries, not the ones of our package
-        context = Gio.AppLaunchContext()
-        for variable in ('LD_PRELOAD', 'GIO_MODULE_DIR', 'GTK_PATH', 'GTK_IM_MODULE_FILE', 'GI_TYPELIB_PATH',
-                         'GDK_PIXBUF_MODULEDIR', 'GDK_PIXBUF_MODULE_FILE') if os.environ.get('APPDIR') else ():
-            context.unsetenv(variable)
         try:
-            Gio.AppInfo.launch_default_for_uri(page, context)
+            window_parts.open_address(page)
             text = _("The page opens in your browser now. If you do not see it, paste this address there. "
                      "It is copied already:")
         except GLib.Error as error:

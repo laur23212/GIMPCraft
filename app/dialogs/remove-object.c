@@ -17,7 +17,7 @@
 
 /* remove-object.c — Removes what is selected from a photo, in the background.
  *
- * exports: remove_object_start(), remove_object_get_model(),
+ * exports: remove_object_start(), remove_object_get_model(), remove_object_find_model(),
  *          remove_object_get_download(), remove_object_download_now(),
  *          remove_object_remove_download(), remove_object_is_busy()
  * used_by: app/actions/edit-commands.c, app/dialogs/optional-features.c
@@ -709,7 +709,8 @@ remove_object_question_response (GtkWidget *dialog,
 }
 
 static void
-remove_object_ask (Job *job)
+remove_object_ask (Job       *job,
+                   GtkWidget *parent)
 {
   GtkWidget *dialog;
 
@@ -727,6 +728,7 @@ remove_object_ask (Job *job)
 
   dialog = gimp_message_dialog_new (job->func ? _("Make Editable") :
                                                 _("Remove from Photo"), GIMP_ICON_DIALOG_QUESTION,
+                                    parent ? parent :
                                     GTK_WIDGET (gimp_display_get_shell (job->display)),
                                     GTK_DIALOG_DESTROY_WITH_PARENT,
                                     gimp_standard_help_func,
@@ -876,15 +878,32 @@ remove_object_start (GimpDisplay *display,
                     G_CALLBACK (remove_object_disconnect), job);
 
   if (remove_object_get_missing (job) > 0)
-    remove_object_ask (job);
+    remove_object_ask (job, NULL);
   else if (! remove_object_is_prepared (job))
     remove_object_download (job);
   else
     remove_object_find (job);
 }
 
+gchar *
+remove_object_find_model (void)
+{
+  Job    job   = { 0, };
+  gchar *model = NULL;
+
+  remove_object_init_job (&job, FALSE);
+
+  if (gimp_photo_filler_is_supported () && ! remove_object_get_missing (&job))
+    model = g_build_filename (job.folder, job.files[0].name, NULL);
+
+  g_free (job.folder);
+
+  return model;
+}
+
 void
 remove_object_get_model (GimpDisplay           *display,
+                         GtkWidget             *parent,
                          RemoveObjectModelFunc  func)
 {
   Job *job;
@@ -916,8 +935,11 @@ remove_object_get_model (GimpDisplay           *display,
   job = running = g_new0 (Job, 1);
 
   job->display = display;
-  job->image   = g_object_ref (gimp_display_get_image (display));
   job->func    = func;
+
+  /*  the start page of the Studio has none  */
+  if (gimp_display_get_image (display))
+    job->image = g_object_ref (gimp_display_get_image (display));
 
   remove_object_init_job (job, FALSE);
 
@@ -925,7 +947,7 @@ remove_object_get_model (GimpDisplay           *display,
                     G_CALLBACK (remove_object_disconnect), job);
 
   if (remove_object_get_missing (job) > 0)
-    remove_object_ask (job);
+    remove_object_ask (job, parent);
   else
     remove_object_give_model (job, TRUE);
 }

@@ -23,6 +23,8 @@ icons = [
   'scalable/gimp-clothes-symbolic.svg',
   'scalable/gimp-collage-symbolic.svg',
   'scalable/gimp-split-symbolic.svg',
+  'scalable/gimp-storage-symbolic.svg',
+  'scalable/gimp-photo-template-symbolic.svg',
   'scalable/gimp-default-colors-symbolic.svg',
   'scalable/gimp-duplicate-symbolic.svg',
   'scalable/gimp-effects-symbolic.svg',

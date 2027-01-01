@@ -47,6 +47,7 @@ libappdialogs_sources = [
   'path-export-dialog.c',
   'path-import-dialog.c',
   'path-options-dialog.c',
+  'photo-template-dialog.c',
   'preferences-dialog-utils.c',
   'preferences-dialog.c',
   'print-size-dialog.c',

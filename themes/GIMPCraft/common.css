@@ -1409,3 +1409,14 @@ button.studio-format:hover {
 popover.studio-popover #gimp-layout-chooser {
   padding: 8px;
 }
+
+/*  "Show all" below a group of elements  */
+#gimp-easy-panel button.more {
+  padding:    2px 6px;
+  min-height: 0;
+}
+
+#gimp-easy-panel button.more label {
+  font-size: 92%;
+  color:     @accent-color;
+}

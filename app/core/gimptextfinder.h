@@ -44,5 +44,11 @@ gboolean   gimp_text_finder_is_available (void);
 /*  GimpTextLine, from the top to the bottom. Free it with g_ptr_array_unref()  */
 GPtrArray * gimp_text_finder_find        (GeglBuffer *picture);
 
+/*  Reads what is at a place that is known already. @line gets its text, free that.
+ *  FALSE if there is nothing to read
+ */
+gboolean    gimp_text_finder_read        (GeglBuffer   *picture,
+                                          GimpTextLine *line);
+
 
 G_END_DECLS

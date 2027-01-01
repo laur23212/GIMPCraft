@@ -568,3 +568,31 @@ gimp_text_finder_find (GeglBuffer *picture)
 
   return result;
 }
+
+gboolean
+gimp_text_finder_read (GeglBuffer   *picture,
+                       GimpTextLine *line)
+{
+  g_return_val_if_fail (GEGL_IS_BUFFER (picture), FALSE);
+  g_return_val_if_fail (line != NULL, FALSE);
+
+  line->text = NULL;
+
+#ifdef HAVE_ONNXRUNTIME
+  Network *network = get_network ();
+
+  if (network && line->width >= 2.0 && line->height >= 2.0)
+    {
+      try
+        {
+          read_line (network, picture, *line);
+        }
+      catch (const std::exception &e)
+        {
+          g_printerr ("Text finder: %s\n", e.what ());
+        }
+    }
+#endif
+
+  return line->text && line->text[0];
+}

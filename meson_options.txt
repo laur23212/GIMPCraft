@@ -23,6 +23,10 @@ option('gimpcraft-version', type: 'string',  value: '0.0.0', description: 'Versi
 option('gimpcraft-update-feed', type: 'string', value: 'https://api.github.com/repos/laur23212/GIMPCraft/releases/latest',
                             description: 'Where GIMPCraft looks up its new versions (if empty, new versions of GIMP are looked up instead)')
 
+option('templates',         type: 'combo', value: 'all',
+                            description: 'Install all files of the templates, or only their previews: then each one is downloaded from the repository of GIMPCraft when it is used, and can really be deleted',
+                            choices: [ 'all', 'previews' ])
+
 option('bug-report-url',    type: 'string',  value: '',   description: 'URL used by the debug dialog to report bugs')
 option('gimpdir',           type: 'string',  value: '',   description: 'Change default gimpdir from ~/.config/GIMP/3.0 to ~/.config/DIR/3.0 (if relative), or to DIR (if absolute)')
 option('icc-directory',     type: 'string',  value: '',   description: 'Path to default color profiles for this system')

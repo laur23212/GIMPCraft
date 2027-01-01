@@ -26,6 +26,8 @@
  *          possible at the moment are the same as in the menus.
  *          Never take the keyboard focus, the shortcuts of the tools need it.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-23 | selection bar | created
+ *          claude-opus-5-6 | anthropic | 2027-01-01 | live selection brushes | "Add" and
+ *          "Reduce"
  */
 
 #include "config.h"
@@ -50,6 +52,8 @@
 #include "core/gimpimage-undo.h"
 #include "core/gimpundo.h"
 #include "core/gimpundostack.h"
+#include "core/gimptoolinfo.h"
+#include "core/gimptooloptions.h"
 
 #include "text/gimptextlayer.h"
 
@@ -78,6 +82,14 @@
 
 #define QUIET_KEY   "gimp-selection-bar-quiet"
 #define CUT_OUT_KEY "gimp-selection-bar-cut-out"
+#define TOOL_KEY    "gimp-selection-bar-tool"   /*  what was used before  */
+#define BUTTONS_KEY "gimp-selection-bar-buttons"
+
+#define SPACING   2
+#define MAX_ROWS  4
+
+#define SMALLEST_BRUSH 20.0  /*  on the screen, smaller ones are made larger  */
+#define GOOD_BRUSH     40.0
 
 
 typedef enum
@@ -95,11 +107,21 @@ typedef struct
   const gchar *label;    /*  NULL shows the icon of the action     */
   const gchar *tooltip;  /*  NULL shows the tooltip of the action  */
   gboolean     cut_out;  /*  hide all but what the action selects  */
+  const gchar *icon;     /*  in front of the label, or NULL        */
+  gint         brush;    /*  1 paints more to it, -1 takes away    */
 } BarButton;
 
 
 static const BarButton buttons[] =
 {
+  { WHEN_SELECTED, "tools",  "tools-paint-select",
+    NC_("selection-bar", "Add"),
+    N_("Drag over the picture to select more. The selection grows while you drag, "
+       "and stops at edges"), FALSE, GIMP_ICON_SELECTION_ADD, 1 },
+  { WHEN_SELECTED, "tools",  "tools-paint-select",
+    NC_("selection-bar", "Reduce"),
+    N_("Drag over what should not be selected. The selection shrinks while you "
+       "drag"), FALSE, GIMP_ICON_SELECTION_SUBTRACT, -1 },
   { WHEN_ALWAYS,   "edit",   "edit-ai-fill",                     N_("AI Fill"),     NULL },
   { WHEN_ALWAYS,   "edit",   "edit-ask-qwen",                    N_("Ask Qwen"),    NULL },
   { WHEN_NOTHING_SELECTED, "select", "select-subject",      N_("Select Subject"),    NULL },
@@ -119,6 +141,95 @@ static const BarButton buttons[] =
 
 
 /*  private functions  */
+
+static GimpToolInfo *
+selection_bar_get_brush (GimpDisplayShell *shell)
+{
+  return gimp_get_tool_info (shell->display->gimp, "gimp-paint-select-tool");
+}
+
+/*  What the brush does at the moment, see BarButton. 0 if it is not used  */
+static gint
+selection_bar_get_brush_state (GimpDisplayShell *shell)
+{
+  GimpContext    *context = gimp_get_user_context (shell->display->gimp);
+  GimpToolInfo   *brush   = selection_bar_get_brush (shell);
+  GimpChannelOps  operation;
+
+  if (! brush || gimp_context_get_tool (context) != brush)
+    return 0;
+
+  g_object_get (brush->tool_options, "operation", &operation, NULL);
+
+  return operation == GIMP_CHANNEL_OP_SUBTRACT ? -1 : 1;
+}
+
+/*  "Add" and "Reduce" stay pressed while one paints. Another click gives the tool
+ *  back that was used before.
+ */
+static void
+selection_bar_brush_clicked (GtkWidget        *button,
+                             GimpDisplayShell *shell)
+{
+  const BarButton *item    = g_object_get_data (G_OBJECT (button), "bar-button");
+  Gimp            *gimp    = shell->display->gimp;
+  GimpContext     *context = gimp_get_user_context (gimp);
+  GimpImage       *image   = gimp_display_get_image (shell->display);
+  GimpToolInfo    *brush   = selection_bar_get_brush (shell);
+  GimpToolInfo    *tool    = gimp_context_get_tool (context);
+  gint             state   = selection_bar_get_brush_state (shell);
+
+  if (! brush || ! image)
+    return;
+
+  gimp_context_set_display (context, shell->display);
+
+  if (state == item->brush)
+    {
+      tool = g_object_get_data (G_OBJECT (shell), TOOL_KEY);
+      gimp_context_set_tool (context,
+                             tool ? tool : gimp_get_tool_info (gimp,
+                                                               "gimp-move-tool"));
+    }
+  else
+    {
+      GList   *drawables = gimp_image_get_selected_drawables (image);
+      gboolean on_screen;
+      gint     width;
+
+      if (! state)
+        g_object_set_data_full (G_OBJECT (shell), TOOL_KEY,
+                                tool ? g_object_ref (tool) : NULL,
+                                g_object_unref);
+
+      g_object_get (brush->tool_options,
+                    "screen-size",  &on_screen,
+                    "stroke-width", &width,
+                    NULL);
+
+      /*  a brush for a small picture is hard to see on a large one  */
+      if (! on_screen && width * shell->scale_x < SMALLEST_BRUSH)
+        width = MIN (6000, ceil (GOOD_BRUSH / shell->scale_x));
+
+      g_object_set (brush->tool_options,
+                    "operation",    item->brush > 0 ? GIMP_CHANNEL_OP_ADD :
+                                                      GIMP_CHANNEL_OP_SUBTRACT,
+                    "mode",         0, /*  the brush, not the rectangle  */
+                    "stroke-width", width,
+                    NULL);
+
+      /*  it needs one layer, or looks at all of them  */
+      if (! drawables || drawables->next ||
+          gimp_viewable_get_children (drawables->data))
+        g_object_set (brush->tool_options, "sample-merged", TRUE, NULL);
+
+      g_list_free (drawables);
+
+      gimp_context_set_tool (context, brush);
+    }
+
+  gimp_display_shell_selection_bar_update (shell);
+}
 
 /*  "Remove Background": hides the rest once the subject is selected  */
 static gboolean
@@ -181,6 +292,8 @@ selection_bar_create (GimpDisplayShell *shell)
 {
   GimpUIManager *manager;
   GtkWidget     *box;
+  GtkWidget     *row;
+  GPtrArray     *all = g_ptr_array_new ();
   gint           i;
 
   manager = menus_get_image_manager_singleton (shell->display->gimp);
@@ -191,9 +304,18 @@ selection_bar_create (GimpDisplayShell *shell)
                     G_CALLBACK (gtk_widget_destroyed),
                     &shell->selection_bar);
 
-  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 2);
+  g_object_set_data_full (G_OBJECT (shell->selection_bar), BUTTONS_KEY, all,
+                          (GDestroyNotify) g_ptr_array_unref);
+
+  box = gtk_box_new (GTK_ORIENTATION_VERTICAL, SPACING);
   gtk_container_add (GTK_CONTAINER (shell->selection_bar), box);
   gtk_widget_show (box);
+
+  /*  see selection_bar_arrange()  */
+  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, SPACING);
+  gtk_widget_set_halign (row, GTK_ALIGN_CENTER);
+  gtk_box_pack_start (GTK_BOX (box), row, FALSE, FALSE, 0);
+  gtk_widget_show (row);
 
   for (i = 0; i < G_N_ELEMENTS (buttons); i++)
     {
@@ -206,7 +328,17 @@ selection_bar_create (GimpDisplayShell *shell)
       if (! action)
         continue;
 
-      if (buttons[i].label)
+      if (buttons[i].brush)
+        {
+          button = gtk_toggle_button_new_with_label (g_dpgettext2 (NULL,
+                                                                   "selection-bar",
+                                                                   buttons[i].label));
+          gtk_button_set_image (GTK_BUTTON (button),
+                                gtk_image_new_from_icon_name (buttons[i].icon,
+                                                              GTK_ICON_SIZE_MENU));
+          gtk_button_set_always_show_image (GTK_BUTTON (button), TRUE);
+        }
+      else if (buttons[i].label)
         button = gtk_button_new_with_label (gettext (buttons[i].label));
       else
         button = gtk_button_new_from_icon_name (gimp_action_get_icon_name (action),
@@ -233,12 +365,26 @@ selection_bar_create (GimpDisplayShell *shell)
       g_object_set_data (G_OBJECT (button), "bar-button",
                          (gpointer) &buttons[i]);
       g_signal_connect (button, "clicked",
+                        buttons[i].brush ?
+                        G_CALLBACK (selection_bar_brush_clicked) :
                         G_CALLBACK (selection_bar_clicked),
                         shell);
 
-      gtk_box_pack_start (GTK_BOX (box), button, FALSE, FALSE, 0);
+      gtk_box_pack_start (GTK_BOX (row), button, FALSE, FALSE, 0);
       gtk_widget_show (button);
+      g_ptr_array_add (all, button);
     }
+
+  /*  another tool was chosen, or Ctrl is pressed while painting  */
+  g_signal_connect_object (gimp_get_user_context (shell->display->gimp),
+                           "tool-changed",
+                           G_CALLBACK (gimp_display_shell_selection_bar_update),
+                           shell, G_CONNECT_SWAPPED);
+  if (selection_bar_get_brush (shell))
+    g_signal_connect_object (selection_bar_get_brush (shell)->tool_options,
+                             "notify::operation",
+                             G_CALLBACK (gimp_display_shell_selection_bar_update),
+                             shell, G_CONNECT_SWAPPED);
 
   gimp_overlay_box_add_child (GIMP_OVERLAY_BOX (shell->canvas),
                               shell->selection_bar, 0.0, 0.0);
@@ -314,26 +460,109 @@ static void
 selection_bar_show_buttons (GimpDisplayShell *shell)
 {
   GimpImage *image = gimp_display_get_image (shell->display);
-  GtkWidget *box   = gtk_bin_get_child (GTK_BIN (shell->selection_bar));
+  GPtrArray *all   = g_object_get_data (G_OBJECT (shell->selection_bar), BUTTONS_KEY);
   gboolean   empty = gimp_channel_is_empty (gimp_image_get_mask (image));
+  gint       state = selection_bar_get_brush_state (shell);
+  gint       i;
+
+  for (i = 0; i < all->len; i++)
+    {
+      GtkWidget       *button = g_ptr_array_index (all, i);
+      const BarButton *item   = g_object_get_data (G_OBJECT (button), "bar-button");
+      GimpAction      *action = g_object_get_data (G_OBJECT (button), "bar-action");
+
+      if (item->brush)
+        {
+          g_signal_handlers_block_by_func (button,
+                                           selection_bar_brush_clicked, shell);
+          gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button),
+                                        state == item->brush);
+          g_signal_handlers_unblock_by_func (button,
+                                             selection_bar_brush_clicked, shell);
+        }
+
+      /*  with the brush one can also begin again with nothing  */
+      gtk_widget_set_visible (button,
+                              gimp_action_get_visible (action) &&
+                              (item->when == WHEN_ALWAYS ||
+                               (item->brush && state)    ||
+                               (item->when == WHEN_NOTHING_SELECTED) == empty));
+    }
+}
+
+/*  With large letters, or in a small window, the bar gets more than one row  */
+static void
+selection_bar_arrange (GimpDisplayShell *shell)
+{
+  GPtrArray *all   = g_object_get_data (G_OBJECT (shell->selection_bar), BUTTONS_KEY);
+  GtkWidget *box   = gtk_bin_get_child (GTK_BIN (shell->selection_bar));
+  gint       room  = shell->disp_width - 2 * MARGIN - 24;
+  gint       total = 0;
+  gint       used  = 0;
+  gint       row   = 0;
+  GtkWidget *rows[MAX_ROWS];
   GList     *children;
-  GList     *list;
+  gint       n_rows, width, i;
+
+  for (i = 0; i < all->len; i++)
+    if (gtk_widget_get_visible (g_ptr_array_index (all, i)))
+      {
+        gtk_widget_get_preferred_width (g_ptr_array_index (all, i), NULL, &width);
+        total += width + SPACING;
+      }
+
+  n_rows = CLAMP ((total + MAX (room, 1) - 1) / MAX (room, 1), 1, MAX_ROWS);
 
   children = gtk_container_get_children (GTK_CONTAINER (box));
 
-  for (list = children; list; list = g_list_next (list))
+  for (i = 0; i < MAX_ROWS; i++)
     {
-      const BarButton *item = g_object_get_data (list->data, "bar-button");
+      rows[i] = g_list_nth_data (children, i);
 
-      GimpAction      *action = g_object_get_data (list->data, "bar-action");
-
-      gtk_widget_set_visible (list->data,
-                              gimp_action_get_visible (action) &&
-                              (item->when == WHEN_ALWAYS ||
-                               (item->when == WHEN_NOTHING_SELECTED) == empty));
+      if (! rows[i])
+        {
+          rows[i] = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, SPACING);
+          gtk_widget_set_halign (rows[i], GTK_ALIGN_CENTER);
+          gtk_box_pack_start (GTK_BOX (box), rows[i], FALSE, FALSE, 0);
+        }
     }
 
   g_list_free (children);
+
+  for (i = 0; i < all->len; i++)
+    {
+      GtkWidget *button = g_ptr_array_index (all, i);
+
+      if (gtk_widget_get_visible (button))
+        {
+          gtk_widget_get_preferred_width (button, NULL, &width);
+          width += SPACING;
+
+          /*  all rows are about as long as each other  */
+          if (used > 0 && row < MAX_ROWS - 1 &&
+              (used + width > room || used + width / 2 > total / n_rows))
+            {
+              row++;
+              used = 0;
+            }
+
+          used += width;
+        }
+
+      if (gtk_widget_get_parent (button) != rows[row])
+        {
+          g_object_ref (button);
+          gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (button)),
+                                button);
+          gtk_box_pack_start (GTK_BOX (rows[row]), button, FALSE, FALSE, 0);
+          g_object_unref (button);
+        }
+
+      gtk_box_reorder_child (GTK_BOX (rows[row]), button, i);
+    }
+
+  for (i = 0; i < MAX_ROWS; i++)
+    gtk_widget_set_visible (rows[i], i <= row);
 }
 
 static gboolean
@@ -374,6 +603,7 @@ selection_bar_idle (gpointer data)
         selection_bar_create (shell);
 
       selection_bar_show_buttons (shell);
+      selection_bar_arrange (shell);
 
       /*  hidden widgets have no size  */
       gtk_widget_show (shell->selection_bar);

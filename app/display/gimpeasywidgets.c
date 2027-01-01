@@ -511,7 +511,8 @@ gimp_easy_select_photo (GimpImage *image)
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BLEND)    ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PETALS)   ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_EDGE)     ||
-        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER))
+        gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_BORDER)   ||
+        gimp_layer_is_scene (list->data))
       {
         GimpLayer *photo = gimp_image_get_photo (image);
 

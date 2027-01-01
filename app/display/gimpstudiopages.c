@@ -410,6 +410,17 @@ gimp_studio_get_design_name (GimpImage *image)
 }
 
 void
+gimp_studio_image_set_name (GimpImage   *image,
+                            const gchar *name)
+{
+  g_return_if_fail (GIMP_IS_IMAGE (image));
+
+  /*  a name of a template is never freed, and this is the same key  */
+  g_object_set_data (G_OBJECT (image), NAME_KEY,
+                     (gpointer) g_intern_string (name));
+}
+
+void
 gimp_studio_new_page (GimpContext *context,
                       gint         width,
                       gint         height,
@@ -1142,10 +1153,9 @@ static void
 templates_fill (Templates *templates)
 {
   const gchar      *text = gtk_entry_get_text (GTK_ENTRY (templates->search));
-  const GimpDesign *designs;
+  GPtrArray        *designs;
   gint              heights[2][2] = { { 0, 0 }, { 0, 0 } };
   gint              found[2]      = { 0, 0 };
-  gint              n_designs;
   gint              i, p;
 
   for (p = 0; p < 2; p++)
@@ -1154,18 +1164,16 @@ templates_fill (Templates *templates)
                              (GtkCallback) gtk_widget_destroy, NULL);
 
   templates->shape = templates_get_shape (templates);
-  designs          = gimp_designs_get (&n_designs);
+  designs          = gimp_designs_find (text);
 
-  for (i = 0; i < n_designs; i++)
+  for (i = 0; i < designs->len; i++)
     {
-      GtkWidget *button;
-      gint       height;
-      gint       column;
+      const GimpDesign *design = g_ptr_array_index (designs, i);
+      GtkWidget        *button;
+      gint              height;
+      gint              column;
 
-      if (! gimp_design_matches (&designs[i], text))
-        continue;
-
-      button = gimp_studio_design_button_new (templates->context, &designs[i],
+      button = gimp_studio_design_button_new (templates->context, design,
                                               COLUMN_WIDTH - 8, -1);
       height = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button),
                                                    "image-height"));
@@ -1181,6 +1189,8 @@ templates_fill (Templates *templates)
       found[p]++;
     }
 
+  g_ptr_array_unref (designs);
+
   gtk_widget_set_visible (templates->titles[0], found[0] > 0);
   gtk_widget_set_visible (templates->titles[1], found[0] > 0 && found[1] > 0);
   gtk_widget_set_visible (templates->none, found[0] + found[1] == 0);
@@ -1191,6 +1201,18 @@ templates_free (Templates *templates)
 {
   g_object_unref (templates->context);
   g_free (templates);
+}
+
+/*  Some were deleted, are there again, or are new  */
+static void
+templates_changed (GtkWidget *box)
+{
+  Templates *templates = g_object_get_data (G_OBJECT (box), "templates");
+
+  if (gtk_widget_get_mapped (box))
+    templates_fill (templates);
+  else
+    templates->shape = -1.0;
 }
 
 /*  Again only for a page with another shape  */
@@ -1233,6 +1255,14 @@ gimp_studio_templates_new (GimpContext *context)
                                      FALSE);
   if (button)
     gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  button = studio_action_button_new (context, "image-template-from-photo",
+                                     "gimp-photo-template",
+                                     _("Make one from a photo"), FALSE);
+  if (button)
+    gtk_box_pack_start (GTK_BOX (vbox), button, FALSE, FALSE, 0);
+
+  gimp_designs_connect (G_CALLBACK (templates_changed), G_OBJECT (vbox));
 
   templates->none =
     gimp_easy_label_new (_("Nothing was found. Try one word, like: card, "

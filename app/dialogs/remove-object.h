@@ -34,8 +34,16 @@ typedef void (* RemoveObjectModelFunc) (GimpDisplay *display,
 void   remove_object_start     (GimpDisplay           *display,
                                 gboolean               reimagine);
 
-/*  Asks before a download. Only calls @func while @display is open  */
+/*  The model that remove_object_get_model() would give, NULL if it has to be
+ *  downloaded first
+ */
+gchar * remove_object_find_model (void);
+
+/*  Asks before a download, above @parent or the window of @display if that is
+ *  NULL. Only calls @func while @display is open
+ */
 void   remove_object_get_model (GimpDisplay           *display,
+                                GtkWidget             *parent,
                                 RemoveObjectModelFunc  func);
 
 /*  For the list of optional features. @reimagine is the AI, else what continues

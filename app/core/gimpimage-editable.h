@@ -38,6 +38,7 @@ typedef struct
 
 GimpAsync * gimp_editable_look_async (GimpImage           *image,
                                       const gchar         *fill_model,
+                                      gboolean             any_font,
                                       gint                *percent);
 gboolean    gimp_editable_apply      (GimpEditable        *editable,
                                       GimpImage           *image,
@@ -49,4 +50,5 @@ void        gimp_editable_free       (GimpEditable        *editable);
 gboolean    gimp_image_make_editable (GimpImage           *image,
                                       GimpContext         *context,
                                       const gchar         *fill_model,
+                                      gboolean             any_font,
                                       GimpEditableResult  *result);

@@ -49,7 +49,9 @@ import local_downloads
 import easy_edit
 import picture_window
 import qwen_engine
+import save_template
 import slow_ops
+import storage_window
 import templates
 import window_parts
 
@@ -629,7 +631,8 @@ class LocalAi(Gimp.PlugIn):
     def do_query_procedures(self):
         return [PROC_NAME, ai_fill.PROC_NAME, ai_reimagine.PROC_NAME, ai_smile.PROC_NAME, FEATURES_PROC_NAME,
                 create_ai.PROC_NAME, design_jobs.PROC_NAME, templates.PROC_NAME, background_window.PROC_NAME,
-                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME, picture_window.PROC_NAME, design_extras.PROC_NAME]
+                easy_edit.PROC_NAME, easy_edit.HUE_PROC_NAME, picture_window.PROC_NAME, design_extras.PROC_NAME,
+                storage_window.PROC_NAME, storage_window.GET_PROC_NAME, save_template.PROC_NAME]
 
     def do_create_procedure(self, name):
         if name == ai_fill.PROC_NAME:
@@ -644,6 +647,10 @@ class LocalAi(Gimp.PlugIn):
             return design_jobs.create_procedure(self)
         if name == templates.PROC_NAME:
             return templates.create_procedure(self)
+        if name in storage_window.create_procedures():
+            return storage_window.create_procedures()[name](self)
+        if name == save_template.PROC_NAME:
+            return save_template.create_procedure(self)
         if name == background_window.PROC_NAME:
             return background_window.create_procedure(self)
         if name == picture_window.PROC_NAME:

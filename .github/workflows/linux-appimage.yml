@@ -138,6 +138,7 @@ jobs:
                       -Dgi-docgen=disabled -Dcheck-update=yes \
                       -Dobject-selection=enabled \
                       -Dgimpcraft-version="$VERSION" \
+                      -Dtemplates=previews \
                       -Dbuild-id=org.gimp.GIMP_official.AppImage.x86_64
           ninja -C _build-x86_64
           ninja -C _build-x86_64 install > ninja_install.log 2>&1 || { cat ninja_install.log; exit 1; }

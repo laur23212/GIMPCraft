@@ -264,7 +264,7 @@ test_undo_opaque (void)
                            babl_format ("R'G'B'A u8"));
   gimp_showcase_examine (layer, &look);
   result = gimp_showcase_render (photo, NULL, &look, &x, &y);
-  gimp_showcase_apply (layer, &look, result, x, y, "New", TRUE);
+  gimp_showcase_apply (layer, &look, NULL, NULL, result, x, y, "New", TRUE);
   g_assert_true (gimp_drawable_has_alpha (GIMP_DRAWABLE (layer)));
 
   g_assert_true (gimp_image_undo (image));
@@ -343,7 +343,7 @@ test_pop_colors (void)
     g_assert_cmpfloat (fabsf (found.tones[i / 3][i % 3] - tones[i / 3][i % 3]), <, 0.02f);
 
   result = gimp_showcase_render (photo, NULL, &found, &x, &y);
-  gimp_showcase_apply (layer, &found, result, x, y, "New", TRUE);
+  gimp_showcase_apply (layer, &found, NULL, NULL, result, x, y, "New", TRUE);
   gimp_showcase_examine (layer, &again);
 
   g_assert_cmpint (again.style,   ==, GIMP_SHOWCASE_POP);
@@ -429,7 +429,7 @@ test_undo_and_again (void)
     {
       other.zoom = 1.0 - 0.1 * i;
       result = gimp_showcase_render (photo, mask, &other, &x, &y);
-      gimp_showcase_apply (layer, &was, result, x, y, "New", i == 0);
+      gimp_showcase_apply (layer, &was, NULL, NULL, result, x, y, "New", i == 0);
       g_object_unref (result);
     }
 
@@ -464,6 +464,105 @@ test_undo_and_again (void)
   g_object_unref (image);
 }
 
+/*  The effects can be taken away later: the photo is still there, in color  */
+static void
+test_keeps_the_photo (void)
+{
+  GimpShowcase  look = get_look (GIMP_SHOWCASE_MONO, FALSE);
+  GimpShowcase  was, now;
+  GimpImage    *image;
+  GimpLayer    *layer = new_design (&image, &look);
+  GeglBuffer   *mask;
+  GeglBuffer   *photo = new_photo (&mask);
+  GeglBuffer   *kept;
+  GeglBuffer   *result;
+  GBytes       *packed;
+  guchar        before[4], after[4];
+  gboolean      edited;
+  gint          x, y, i;
+
+  g_assert_false (gimp_showcase_has_photo (layer));
+
+  gimp_showcase_examine (layer, &was);
+  g_assert_cmpint (was.style, ==, GIMP_SHOWCASE_MONO);
+
+  now      = was;
+  now.zoom = 1.5;
+  now.x    = 0.25;
+
+  packed = gimp_showcase_pack_photo (photo);
+  g_assert_nonnull (packed);
+
+  result = gimp_showcase_render (photo, NULL, &now, &x, &y);
+  gimp_showcase_apply (layer, &was, &now, packed, result, x, y, "New", TRUE);
+  g_object_unref (result);
+  g_bytes_unref (packed);
+
+  /*  it is black and white now, but the photo is not  */
+  g_assert_true (gimp_showcase_has_photo (layer));
+  kept = gimp_showcase_get_photo (layer);
+  g_assert_nonnull (kept);
+  g_assert_cmpint (gegl_buffer_get_width  (kept), ==, PHOTO_WIDTH);
+  g_assert_cmpint (gegl_buffer_get_height (kept), ==, PHOTO_HEIGHT);
+
+  gegl_buffer_get (photo, GEGL_RECTANGLE (300, 300, 1, 1), 1.0,
+                   babl_format ("R'G'B'A u8"), before,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+  gegl_buffer_get (kept, GEGL_RECTANGLE (300, 300, 1, 1), 1.0,
+                   babl_format ("R'G'B'A u8"), after,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+  for (i = 0; i < 4; i++)
+    g_assert_cmpint (ABS (before[i] - after[i]), <, 12);
+
+  /*  what the design had, and what it is now  */
+  gimp_showcase_examine (layer, &was);
+  now = was;
+  gimp_showcase_get_now (layer, kept, &now, &edited);
+  g_assert_false (edited);
+  g_assert_cmpint (was.style, ==, GIMP_SHOWCASE_MONO);
+  g_assert_cmpint (now.style, ==, GIMP_SHOWCASE_MONO);
+  g_assert_cmpfloat_with_epsilon (now.zoom, 1.5,  0.002);
+  g_assert_cmpfloat_with_epsilon (now.x,    0.25, 0.002);
+
+  /*  without the effect  */
+  now.style = GIMP_SHOWCASE_PLAIN;
+  result = gimp_showcase_render (kept, NULL, &now, &x, &y);
+  gimp_showcase_apply (layer, &was, &now, NULL, result, x, y, NULL, TRUE);
+  g_object_unref (result);
+
+  g_assert_cmpstr (gimp_object_get_name (layer), ==, "New");
+  gegl_buffer_get (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
+                   GEGL_RECTANGLE (5, 5, 1, 1), 1.0,
+                   babl_format ("R'G'B'A u8"), after,
+                   GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+  g_assert_cmpint (after[2], >, after[0] + 60);
+
+  gimp_showcase_examine (layer, &was);
+  now = was;
+  gimp_showcase_get_now (layer, kept, &now, &edited);
+  g_assert_cmpint (was.style, ==, GIMP_SHOWCASE_MONO);
+  g_assert_cmpint (now.style, ==, GIMP_SHOWCASE_PLAIN);
+  g_assert_false (edited);
+
+  /*  somebody paints on it  */
+  after[0] = 255 - after[0];
+  gegl_buffer_set (gimp_drawable_get_buffer (GIMP_DRAWABLE (layer)),
+                   GEGL_RECTANGLE (5, 5, 1, 1), 0,
+                   babl_format ("R'G'B'A u8"), after, GEGL_AUTO_ROWSTRIDE);
+  gimp_showcase_get_now (layer, kept, &now, &edited);
+  g_assert_true (edited);
+
+  gimp_image_undo (image);
+  gimp_image_undo (image);
+  g_assert_false (gimp_showcase_has_photo (layer));
+  g_assert_cmpstr (gimp_object_get_name (layer), ==, "Showcase");
+
+  g_object_unref (kept);
+  g_object_unref (photo);
+  g_object_unref (mask);
+  g_object_unref (image);
+}
+
 int
 main (int    argc,
       char **argv)
@@ -480,6 +579,7 @@ main (int    argc,
   g_test_add_func ("/gimp-showcase/finds-the-look",  test_finds_the_look);
   g_test_add_func ("/gimp-showcase/fits-the-place",  test_fits_the_place);
   g_test_add_func ("/gimp-showcase/undo-and-again",  test_undo_and_again);
+  g_test_add_func ("/gimp-showcase/keeps-the-photo", test_keeps_the_photo);
   g_test_add_func ("/gimp-showcase/undo-opaque",     test_undo_opaque);
   g_test_add_func ("/gimp-showcase/pop-colors",      test_pop_colors);
   g_test_add_func ("/gimp-showcase/printed-on-paper", test_printed_on_paper);

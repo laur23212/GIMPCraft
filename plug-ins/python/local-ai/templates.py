@@ -21,6 +21,8 @@ rules:   the same layouts as in "Create with AI", with sample words, and the fin
 agent:   claude-opus-5-6 | anthropic | 2026-12-27 | created
 """
 
+import os
+
 import gi
 gi.require_version('Gimp', '3.0')
 from gi.repository import Gimp, GLib, GObject
@@ -32,6 +34,7 @@ import design_layouts as dl
 import design_occasions as occasions
 import easy_edit
 import ready_designs
+import storage_window
 import window_parts
 
 def N_(message): return message
@@ -101,7 +104,8 @@ class Window(window_parts.Parts):
         self.window.connect('destroy', lambda _window: GLib.source_remove(self.redraw_id) if self.redraw_id else None)
         whole = self._box(spacing=10, margin=14)
         self.window.add(whole)
-        kinds = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=10)
+        # without a minimum the window gets as high as if they were in one column, higher than most screens
+        kinds = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=10, min_children_per_line=4)
         self.search = Gtk.SearchEntry(placeholder_text=_("Search, for example: birthday, poster, menu"))
         self.search.connect('search-changed', lambda _entry: self._searched())
         self.search.connect('stop-search', lambda entry: entry.set_text('') if entry.get_text() else self.window.close())
@@ -112,7 +116,9 @@ class Window(window_parts.Parts):
                             and self._typed(event))
         _box, self.kinds = self._choices(kinds_of, lambda entry: self._label(_(entry[1]), wrap=False), '',
                                          self._choose_occasion, kinds)
-        whole.pack_start(kinds, False, False, 0)
+        self.kind_names = {entry[0]: _(entry[1]) for entry in kinds_of}
+        self.kinds_fold = self._folding(kinds)
+        whole.pack_start(self.kinds_fold, False, False, 0)
         self.own_line = self._own_line()
         whole.pack_start(self.own_line, False, False, 0)
 
@@ -158,6 +164,10 @@ class Window(window_parts.Parts):
         self.looks.pack_start(self.swatches, False, False, 0)
 
         line = self._box(False, 8)
+        line.pack_start(self._button(_("_Storage…"), self._storage, tooltip_text=_("Delete templates, or get them again")),
+                        False, False, 0)
+        self.drop = self._button(_("_Delete…"), self._delete, tooltip_text=_("Delete the chosen template from this computer"))
+        line.pack_start(self.drop, False, False, 0)
         line.pack_start(self._label(_("You change the words, pictures and colors in the next step."), 'create-dim'), True, True, 0)
         line.pack_start(self._button(_("_Close"), self.window.destroy), False, False, 0)
         self.main = self._button(_("_Use this template"), self._open, True)
@@ -172,6 +182,43 @@ class Window(window_parts.Parts):
         self.main.grab_focus()                          # else the search does not say what it is for
         self.window.show()
         self._changed()
+
+    # ---- The categories -----------------------------------------------------
+
+    def _folding(self, kinds):
+        """The categories can be folded away, which leaves more room for the templates. The title says which one is
+        chosen, also when they are hidden. The next window begins as this one was left."""
+        remember = os.path.join(Gimp.directory(), 'local-ai', 'templates-categories.txt')
+        try:
+            with open(remember, encoding='utf-8') as file:
+                hidden = file.read().strip() == 'hidden'
+        except (OSError, UnicodeDecodeError):
+            hidden = False
+
+        def folded(fold, _property):
+            try:
+                os.makedirs(os.path.dirname(remember), exist_ok=True)
+                with open(remember, 'w', encoding='utf-8') as file:
+                    file.write('shown' if fold.get_expanded() else 'hidden')
+            except OSError:
+                pass                                    # then the next window shows them
+            if not fold.get_expanded():
+                GLib.idle_add(self._back_on_screen)     # when it is known how much room they leave
+
+        fold = self.Gtk.Expander(label=_("Category: %s") % self.kind_names[self.occasion], expanded=not hidden, spacing=6)
+        fold.add(kinds)
+        fold.connect('notify::expanded', folded)
+        return fold
+
+    def _back_on_screen(self):
+        """The categories can make the window higher than the screen, and GTK never makes it lower again by itself"""
+        inside = self.window.get_window()
+        if inside and not self.window.is_maximized():
+            area = self.window.get_display().get_monitor_at_window(inside).get_workarea()
+            width, height = self.window.get_size()
+            if inside.get_frame_extents().y + inside.get_frame_extents().height > area.y + area.height:
+                self.window.resize(width, min(height, self.window.get_default_size()[1]))
+        return False
 
     def _choose_occasion(self, name):
         self.occasion = name
@@ -200,8 +247,6 @@ class Window(window_parts.Parts):
         Gtk = self.Gtk
         line = self._box(False, 8)
         line.pack_start(self._button(_("_Add a PSD or XCF file…"), self._add), False, False, 0)
-        self.remove = self._button(_("_Delete"), self._delete)
-        line.pack_start(self.remove, False, False, 0)
         more = Gtk.MenuButton(label=_("Find more online"))
         popover, inside = Gtk.Popover.new(more), self._box(spacing=2, margin=12)
         inside.pack_start(self._label(_("Download a PSD file there, then add it here. Each website has its own license, "
@@ -235,16 +280,31 @@ class Window(window_parts.Parts):
     def _delete(self):
         Gtk = self.Gtk
         entry = self.ready[self.layout]
+        own = entry[3] == ready_designs.OWN
         ask = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.QUESTION,
-                                text=_("Delete the template \"%s\"?") % entry[1],
-                                secondary_text=_("It cannot be brought back."))
+                                text=_("Delete the template \"%s\"?") % (entry[1] if own else _(entry[1])),
+                                secondary_text=_("It cannot be brought back.") if own else
+                                _("You can get it again from GitHub, under Storage."))
         ask.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
         ask.add_button(_("_Delete"), Gtk.ResponseType.OK)
         answer = ask.run()
         ask.destroy()
         if answer == Gtk.ResponseType.OK:
-            ready_designs.delete_own(entry)
-            self._read_own('')
+            if own:
+                ready_designs.delete_own(entry)
+            else:
+                ready_designs.store().delete([entry[0].partition(':')[2]])
+            self._read_again()
+
+    def _storage(self):
+        storage_window.Window(self.window, True)
+        self.Gtk.main()                                 # until it is closed
+        self._read_again()
+
+    def _read_again(self):
+        """Some were deleted, or are here again"""
+        self.ready = {entry[0]: entry for entry in ready_designs.ready() + ready_designs.own()}
+        self._fill_cards()
 
     def _read_own(self, chosen):
         self.ready = {name: entry for name, entry in self.ready.items() if entry[3] != ready_designs.OWN}
@@ -286,9 +346,14 @@ class Window(window_parts.Parts):
                 """Those that were made for the occasion that was asked for come first"""
                 return min([kind[2].index(entry[0]) for kind in occasions.OCCASIONS if entry[0] in kind[2] and any(
                     (' ' + word) in ' ' + occasions.plain(names[kind[0]]).casefold() for word in words)], default=99)
-            return sorted((entry for number, entry in count if number == best), key=place) if best else []
+
+            def named(entry):
+                """A word like "christening" also belongs to all other templates for a party"""
+                return all((' ' + word) in ' ' + occasions.plain(_(entry[1]) + ' ' + entry[1]).casefold() for word in words)
+            return sorted((entry for number, entry in count if number == best),
+                          key=lambda entry: (place(entry), not named(entry))) if best else []
         if self.occasion:
-            ready = [entry for entry in ready if entry[3] == self.occasion]
+            ready = [entry for entry in ready if self.occasion in (entry[3], entry.category)]
             names = next((entry[2] for entry in occasions.OCCASIONS if entry[0] == self.occasion), ())
             layouts = [dl.find(dl.LAYOUTS, name) for name in names]
         first = [entry for entry in ready if entry[3] == ready_designs.OWN]
@@ -316,8 +381,9 @@ class Window(window_parts.Parts):
         self.looks.set_visible(entry is None and bool(self.layout))
         self.format_label.set_visible(entry is not None)
         self.format_label.set_text(_(entry[2]) if entry else '')
+        self.kinds_fold.set_label(_("Category: %s") % self.kind_names[self.occasion])
         self.own_line.set_visible(self.occasion == ready_designs.OWN and not self.search.get_text())
-        self.remove.set_sensitive(entry is not None and entry[3] == ready_designs.OWN)
+        self.drop.set_sensitive(entry is not None)
         self.main.set_sensitive(bool(self.layout))
 
     def _fill_cards(self):
@@ -328,7 +394,8 @@ class Window(window_parts.Parts):
             self.nothing.set_text(_("Nothing was found. Try one word, like: card, sale, photos."))
         else:
             self.nothing.set_text(_("Your own templates come here. Open a design, then choose "
-                                    "File > Save to Template Gallery, or add a file."))
+                                    "File > Save as a Template, or add a file. File > Template from a Photo "
+                                    "makes one out of a picture."))
         self.nothing.set_visible(not entries)
         if self.layout not in [entry[0] for entry in entries]:
             self.layout, self.palette = entries[0][0] if entries else '', None
@@ -443,7 +510,7 @@ def create_procedure(plug_in):
     procedure = Gimp.Procedure.new(plug_in, PROC_NAME, Gimp.PDBProcType.PLUGIN, _run, None)
     procedure.set_sensitivity_mask(Gimp.ProcedureSensitivityMask.ALWAYS)
     procedure.set_documentation(_("Choose a design and change its words and pictures"),
-                                _("Posters, cards and posts for many occasions. Needs no AI and no internet."), PROC_NAME)
+                                _("Posters, cards and posts for many occasions. Needs no AI."), PROC_NAME)
     procedure.set_menu_label(_("_Templates..."))
     procedure.set_attribution('GIMPCraft', 'GIMPCraft', '2026')
     procedure.add_menu_path('<Image>/File/Create')

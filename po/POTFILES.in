@@ -199,6 +199,7 @@ app/core/gimpimage-resize.c
 app/core/gimpimage-sample-points.c
 app/core/gimpimage-savable.c
 app/core/gimpimage-scale.c
+app/core/gimpimage-scene.c
 app/core/gimpimage-smart-size.c
 app/core/gimpimage-titles.c
 app/core/gimpimage-transform.c
@@ -266,6 +267,7 @@ app/dialogs/item-options-dialog.c
 app/dialogs/keyboard-shortcuts-dialog.c
 app/dialogs/layer-add-mask-dialog.c
 app/dialogs/layer-comps-dialog.c
+app/dialogs/photo-template-dialog.c
 app/dialogs/pixel-check-dialog.c
 app/dialogs/layer-options-dialog.c
 app/dialogs/lebl-dialog.c
@@ -340,6 +342,7 @@ app/display/gimpeasysplit.c
 app/display/gimpeasyportrait.c
 app/display/gimpeasystickers-craft.h
 app/display/gimpeasystickers-data.h
+app/display/gimpeasystickers-pictures.h
 app/display/gimpeasystickers.c
 app/display/gimpeasytitles.c
 app/display/gimpeasywidgets.c

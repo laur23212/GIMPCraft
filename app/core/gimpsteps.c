@@ -191,7 +191,7 @@ is_of_photo (GimpLayer *layer)
     if (gimp_layer_has_photo_job (layer, jobs[i]))
       return TRUE;
 
-  return FALSE;
+  return gimp_layer_is_scene (layer);
 }
 
 /*  Pixels as large as the picture were made from this photo, or painted  */

@@ -13,15 +13,19 @@
 
 """The templates that are finished files: those of design-templates, and those that people saved themselves.
 
-exports: READY, KINDS, WEBSITES, Ready, ready, own, open_ready, add_own, delete_own
-used_by: templates.py
+exports: READY, KINDS, WEBSITES, Ready, store, known, ready, own, categories, open_ready, add_own,
+         own_path, save_own, export, delete_own
+used_by: templates.py, storage_window.py, save_template.py
 rules:   the same files as in the gallery of app/dialogs/template-gallery-dialog.c, which is only used without Python.
          The preview is a PNG of the same name, for the own ones the whole name plus ".png".
+         Next to these is also a ".json" with the category. gimpdesigns.c reads it, and waits for it: write it last.
 agent:   claude-opus-5-6 | anthropic | 2026-12-28 | created
 """
 
 import json
 import os
+import tempfile
+import threading
 
 import gi
 gi.require_version('Gimp', '3.0')
@@ -29,6 +33,9 @@ gi.require_version('Gegl', '0.4')
 from gi.repository import GdkPixbuf, Gegl, Gimp, Gio, GLib
 
 import design_builder
+import design_occasions as occasions
+import template_package
+import template_store
 
 def N_(message): return message
 def _(message): return GLib.dgettext(None, message)
@@ -46,6 +53,16 @@ KINDS = (('wedding', N_("Weddings")), ('photos', N_("My photos")), ('social', N_
 
 # (file, name, what it is, occasion, later: after those that can have any size and color)
 READY = (
+    ('card/magnolia-wedding', N_("Magnolia wedding"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('card/spring-wedding', N_("Spring wedding"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('card/summer-wedding', N_("Summer wedding"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('card/autumn-wedding', N_("Autumn wedding"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('card/winter-wedding-roses', N_("Winter wedding"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('card/champagne-wishes', N_("Champagne wishes"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('card/wildflower-arch', N_("Wildflower arch"), N_("Card, 5 × 7 inches"), 'wedding', False),
+    ('story/boho-phone-invitation', N_("Boho invitation for the phone"), N_("Phone, tall"), 'wedding', False),
+    ('sign/welcome-white-roses', N_("Welcome sign, white roses"), N_("Large sign"), 'wedding', False),
+    ('sign/welcome-peach-peonies', N_("Welcome sign, peach peonies"), N_("Large sign"), 'wedding', False),
     ('card/meadow-invitation', N_("Meadow invitation"), N_("Card, 5 × 7 inches"), 'wedding', False),
     ('card/ribbon-invitation', N_("Ribbon invitation"), N_("Card, 5 × 7 inches"), 'wedding', False),
     ('card/lemon-invitation', N_("Lemon invitation"), N_("Card, 5 × 7 inches"), 'wedding', False),
@@ -300,6 +317,13 @@ READY = (
     ('card/kids-party', N_("Kids party"), N_("Card, 5 × 7 inches"), 'party', False),
     ('card/baby-shower', N_("Baby shower"), N_("Card, 5 × 7 inches"), 'party', False),
     ('card/christening', N_("Christening"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/new-home', N_("We moved into a new home"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/balloon-teddy-christening', N_("Christening, teddy with balloons"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/pilot-teddy-christening', N_("Christening, teddy in a plane"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/heart-balloon-christening', N_("Christening, heart balloons"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/elephant-christening', N_("Christening, elephant"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/fairy-christening', N_("Christening, fairies"), N_("Card, 5 × 7 inches"), 'party', False),
+    ('card/blossom-christening', N_("Christening, blossom trees"), N_("Card, 5 × 7 inches"), 'party', False),
     ('card/for-mum', N_("For Mum"), N_("Card, 5 × 7 inches"), 'greeting', False),
     ('card/birthday-invitation', N_("Birthday invitation"), N_("A5 card"), 'party', False),
     ('card/boo-party', N_("Halloween party"), N_("Card, 5 × 7 inches"), 'party', False),
@@ -408,6 +432,51 @@ READY = (
     ('bookmark/bouquet', N_("Bouquet with a name"), N_("Bookmark"), 'bookmarks', False),
     ('bookmark/reading-list', N_("Reading list"), N_("Bookmark"), 'bookmarks', False),
     ('bookmark/three-to-print', N_("Three travel bookmarks"), N_("Page with bookmarks"), 'bookmarks', False),
+    ('bookmark/best-kindergarten-teacher', N_("For the kindergarten teacher"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/for-the-teacher', N_("For the primary school teacher"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/for-the-form-teacher', N_("For the form teacher"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-teacher', N_("Best teacher"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-mum', N_("Best mum"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-dad', N_("Best dad"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-husband', N_("Best husband"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-wife', N_("Best wife"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-friend', N_("Best friend"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-sister', N_("Best sister"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-brother', N_("Best brother"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-grandma', N_("Best grandma"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/best-grandpa', N_("Best grandpa"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/christmas-mouse', N_("Mouse with sparklers"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/winter-fox', N_("Winter fox"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/spring-squirrel', N_("Spring squirrel"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/easter-rabbit', N_("Easter rabbit with a basket"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/summer-bear', N_("Bear at the sea"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/holiday-mouse', N_("Happy holidays in the mountains"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/autumn-hedgehog', N_("Autumn hedgehog"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/stitch-chain', N_("Folk cross-stitch, spirals"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/stitch-butterflies', N_("Folk cross-stitch, butterflies"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/stitch-vine', N_("Folk cross-stitch, vine"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/stitch-hearts', N_("Folk cross-stitch, hearts"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/folk-have-a-book', N_("Proverb about books"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/folk-drop-by-drop', N_("Proverb: drop by drop"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/you-can-do-it', N_("You can do it"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/step-by-step', N_("Step by step"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/be-the-light', N_("Be the light"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/peace-of-god', N_("The peace of God"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/flower-calendar', N_("Calendar 2027 for the back"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/painted-tulips', N_("Painted tulips"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/painted-lavender', N_("Painted lavender"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/painted-magnolia', N_("Painted magnolia"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/field-flowers', N_("Field flowers"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/real-gerbera', N_("Gerbera photo"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/real-camellia', N_("Camellia photo"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/real-white-flower', N_("White flower photo"), N_("Bookmark"), 'bookmarks', False),
+    ('bookmark/love-heart-dots', N_("Love you, dotted heart"), N_("Bookmark tag"), 'bookmarks', False),
+    ('bookmark/love-heart-rings', N_("Love you, green heart"), N_("Bookmark tag"), 'bookmarks', False),
+    ('bookmark/love-heart-folk', N_("Love you, heart with flowers"), N_("Bookmark tag"), 'bookmarks', False),
+    ('bookmark/love-heart-leaves', N_("Love you, heart with leaves"), N_("Bookmark tag"), 'bookmarks', False),
+    ('bookmark/love-heart-plain', N_("Love you, turquoise heart"), N_("Bookmark tag"), 'bookmarks', False),
+    ('bookmark/love-heart-tape', N_("Love you, tape measure"), N_("Bookmark tag"), 'bookmarks', False),
+    ('bookmark/love-hearts-page', N_("Six love you tags"), N_("Page with bookmarks"), 'bookmarks', False),
     ('cover/aloud-magazine', N_("Loud magazine"), N_("Magazine cover"), 'covers', False),
     ('cover/elsewhere-magazine', N_("Travel magazine"), N_("Magazine cover"), 'covers', False),
     ('cover/quiet-gardener', N_("Garden magazine"), N_("Magazine cover"), 'covers', False),
@@ -473,6 +542,7 @@ WEBSITES = (('PSDFreebies', 'https://www.psdfreebies.com/'),
 class Ready(tuple):
     """(id, name, what it is, occasion, later), and where its files are"""
     file = preview = None
+    category = ''           # of an own one, next to "My templates"
 
 
 def _make(file, preview, *entry):
@@ -481,13 +551,31 @@ def _make(file, preview, *entry):
     return made
 
 
-def ready():
+def store():
+    return template_store.Store(template_store.user_folder(GLib.get_user_data_dir()),
+                                os.path.join(Gimp.data_directory(), FOLDER))
+
+
+def categories():
+    """(id, name) of all, in the order of the window"""
+    return [entry[:2] for entry in occasions.OCCASIONS + KINDS]
+
+
+def known(files):
+    """All that there are, also those that are not on this computer. Their ids are those of catalogue.json"""
     found = []
     for name, *rest in READY:
-        path = os.path.join(Gimp.data_directory(), FOLDER, *name.split('/'))
-        if os.path.isfile(path + '.xcf.xz'):
-            found.append(_make(path + '.xcf.xz', path + '.png', 'file:' + name, *rest))
+        if name in files.templates:
+            found.append(_make(files.find(name + '.xcf.xz'), os.path.join(files.packaged, *name.split('/')) + '.png', name, *rest))
     return found
+
+
+def ready():
+    """Those that nobody has deleted. One that is not on this computer yet has no file, open_ready() gets it"""
+    files = store()
+    deleted = files.deleted()
+    return [_make(entry.file, entry.preview, 'file:' + entry[0], *entry[1:]) for entry in known(files)
+            if entry[0] not in deleted]
 
 
 def own_folder():
@@ -495,14 +583,18 @@ def own_folder():
 
 
 def own():
-    """Those that somebody saved with "Save to Template Gallery" or added here"""
+    """Those that somebody saved with "Save as a Template" or added here"""
     try:
         names = sorted(os.listdir(own_folder()), key=str.casefold)
     except OSError:
         return []
-    return [_make(os.path.join(own_folder(), name), os.path.join(own_folder(), name + '.png'),
-                  'own:' + name, os.path.splitext(name)[0], N_("My templates"), OWN, False)
-            for name in names if not name.startswith('.') and not name.endswith('.png')]
+    found = []
+    for name in names:
+        if not name.startswith('.') and not name.endswith(('.png', '.json')):
+            path = os.path.join(own_folder(), name)
+            found.append(_make(path, path + '.png', 'own:' + name, os.path.splitext(name)[0], N_("My templates"), OWN, False))
+            found[-1].category = template_package.read_note(path).get('category', '')
+    return found
 
 
 def _load(path):
@@ -567,13 +659,14 @@ def note_texts(image):
 
 def add_pictures(image):
     """The photos are next to the templates and not in them. The same as gimpdesigns.c does"""
+    files = store()
     for layer in _all(image.get_layers()):
         note = layer.get_parasite(PICTURE)
         if not note:
             continue
         name = bytes(note.get_data()).rstrip(b'\0').decode()
-        path = os.path.join(Gimp.data_directory(), FOLDER, 'pictures', os.path.basename(name))
-        if os.path.isfile(path):
+        path = files.find('pictures/' + os.path.basename(name))
+        if path:
             picture_ = _load(path)
             area = Gegl.Rectangle.new(0, 0, layer.get_width(), layer.get_height())
             target = layer.get_buffer()
@@ -591,9 +684,30 @@ def _all(layers):
             yield from _all(layer.get_children())
 
 
+def _get(name):
+    """Downloads what is missing of it, while the window goes on"""
+    files, problem, waiting = store(), [], GLib.MainLoop()
+    if files.is_here(name):
+        return files
+
+    def work():
+        try:
+            files.get([name])
+        except OSError as error:
+            problem.append(error)
+        GLib.idle_add(waiting.quit)
+    threading.Thread(target=work, daemon=True).start()
+    waiting.run()
+    if problem:
+        raise OSError(_("This template is downloaded when it is used for the first time, and that did not work. "
+                        "Is there internet?\n\n%s") % problem[0])
+    return files
+
+
 def open_ready(entry):
     """Shows a copy that has no file yet, so that saving asks for a name and the template stays as it is"""
-    loaded = _load(entry.file)
+    kind, _colon, name = entry[0].partition(':')
+    loaded = _load(_get(name).find(name + '.xcf.xz') if kind == 'file' else entry.file)
     add_pictures(loaded)
     image = loaded.duplicate()
     loaded.delete()
@@ -606,27 +720,68 @@ def open_ready(entry):
 
 def add_own(path):
     """A PSD or XCF file becomes a template. Returns its id"""
-    os.makedirs(own_folder(), exist_ok=True)
-    name, number = os.path.splitext(os.path.basename(path))[0], 1
-    file = name + '.xcf'
-    while os.path.exists(os.path.join(own_folder(), file)):
+    name = template_package.clean_name(os.path.splitext(os.path.basename(path))[0])
+    free, number = name, 1
+    while os.path.exists(own_path(free)):
         number += 1
-        file = '%s %d.xcf' % (name, number)
-    target = os.path.join(own_folder(), file)
+        free = '%s %d' % (name, number)
     image = _load(path)
     try:
-        Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, image, Gio.File.new_for_path(target), None)
-        scale = min(1, PREVIEW / max(image.get_width(), image.get_height()))
-        small = image.get_thumbnail(max(1, round(image.get_width() * scale)), max(1, round(image.get_height() * scale)),
-                                    Gimp.PixbufTransparency.KEEP_ALPHA)
-        small.savev(target + '.png', 'png', [], [])
+        return save_own(image, free)
     finally:
         image.delete()
-    return 'own:' + file
+
+
+def own_path(name):
+    return os.path.join(own_folder(), template_package.clean_name(name) + '.xcf')
+
+
+def save_own(image, name, category=''):
+    """A copy of it is a template then. One with this name is replaced. Returns its id"""
+    os.makedirs(own_folder(), exist_ok=True)
+    target, part = own_path(name), os.path.join(own_folder(), '.part.xcf')
+    try:
+        write_files(image, part, part + '.png')
+        os.replace(part, target)
+        os.replace(part + '.png', target + '.png')
+    finally:
+        for path in (part, part + '.png'):
+            if os.path.exists(path):
+                os.remove(path)
+    template_package.write_note(target, category)       # the last one: gimpdesigns.c waits for it
+    return 'own:' + os.path.basename(target)
+
+
+def write_files(image, xcf, preview):
+    """Of a copy, so that the image keeps its own file and its unsaved changes"""
+    copy = image.duplicate()
+    try:
+        Gimp.file_save(Gimp.RunMode.NONINTERACTIVE, copy, Gio.File.new_for_path(xcf), None)
+        scale = min(1, PREVIEW / max(copy.get_width(), copy.get_height()))
+        small = copy.get_thumbnail(max(1, round(copy.get_width() * scale)), max(1, round(copy.get_height() * scale)),
+                                   Gimp.PixbufTransparency.KEEP_ALPHA)
+        small.savev(preview, 'png', [], [])
+    finally:
+        copy.delete()
+
+
+def export(image, name, category, path):
+    """The file for the creator of GIMPCraft, see template_package.py"""
+    texts = [layer for layer in _all(image.get_layers()) if layer.is_text_layer()]
+    about = {'name': name, 'category': category, 'width': image.get_width(), 'height': image.get_height(),
+             'fonts': sorted({layer.get_font().get_name() for layer in texts if layer.get_font()}),
+             'texts': [layer.get_text() or '' for layer in texts]}
+    with tempfile.TemporaryDirectory() as folder:
+        xcf = os.path.join(folder, 'template.xcf')
+        write_files(image, xcf, xcf + '.png')
+        template_package.write(path, xcf, xcf + '.png', about)
 
 
 def delete_own(entry):
-    for path in (entry.file, entry.preview):
+    note = template_package.note_path(entry.file)
+    if os.path.dirname(note) == own_folder():
+        open(note, 'a').close()                         # older ones have none, and gimpdesigns.c waits for this
+    for path in (entry.file, entry.preview, note):
         if os.path.dirname(path) == own_folder() and os.path.isfile(path):
             os.remove(path)
 

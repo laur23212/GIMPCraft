@@ -35,6 +35,10 @@ GtkWidget * gimp_studio_design_button_new   (GimpContext       *context,
                                              gint               width,
                                              gint               height);
 
+/*  What the Studio calls it while it has no file  */
+void        gimp_studio_image_set_name     (GimpImage         *image,
+                                            const gchar       *name);
+
 /*  A new white page, which goes away again if a template is chosen instead  */
 void        gimp_studio_new_page            (GimpContext       *context,
                                              gint               width,

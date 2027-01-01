@@ -141,7 +141,7 @@ ART = (
     ("Tulip in ink", 300, 480, 27, 2, single('tulip', '#f6d58c')),
     ("Bouquet in ink", 400, 500, 28, 2, bunch),
     ("Champagne glass", 240, 320, 29, 2, lambda a: a.coupe(120, 300, 272, INK, 7, '#f3dba2')),
-    ("Dove in ink", 340, 260, 30, 1.5, lambda a: a.dove(150, 178, 176, '#34548c', 7, '#ffffff')),
+    ("Dove in ink", 340, 300, 30, 1, lambda a: a.dove(150, 218, 162, '#34548c', 5, '#ffffff')),
     ("Three candles", 260, 330, 31, 1.5, lambda a: [a.candle(x, 326, 46, h, '#f6eedd') for x, h in ((60, 150), (130, 214), (200, 124))]),
     ("Wavy frame", 500, 700, 32, 0, outline(lambda a: wavy(16, 16, 468, 668, 7, 32), '#7c1f33', 5)),
     ("Hand-drawn frame", 500, 700, 33, 1.5, lambda a: rough_frame(a, 18, 18, 464, 664, INK, 5)),

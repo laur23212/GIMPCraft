@@ -64,6 +64,15 @@ struct _GimpPaintSelectTool
   GimpImage             *reduced_image;  /*  weak  */
   gpointer               reduced_source; /*  only to compare it  */
 
+  struct _GimpSelectDrops *drops;        /*  what is painted on, while it is     */
+  GeglBuffer            *live_before;    /*  the selection before that           */
+  GeglBuffer            *live_outline;   /*  the selection now, as it is seen    */
+  GeglBuffer            *live_tint;      /*  what has changed in it              */
+  GeglRectangle          live_area;      /*  of both, in pixels of the screen    */
+  gdouble                live_scale;
+  GeglRectangle          live_changed;   /*  not shown yet, in the image         */
+  guint                  live_id;
+
   GimpBoundSeg          *segs;           /*  the outline while painting          */
   gint                   n_segs;
 

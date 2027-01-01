@@ -617,32 +617,6 @@ def baby():
     d.save('card', 'baby-shower', 300)
 
 
-def christening():
-    d = Page(CARD, '#f7f3ea')
-    blue, sage, gold = '#5f7ea8', '#8d9f7d', '#b08d4f'
-
-    def wreath(a):
-        for side in (-1, 1):
-            p = [polar(750, 640, 90 + side * t, 385) for t in (8, 50, 95, 140, 172)]
-            a.olive(p, sage, '#6f7650', 84, 19, 6)
-            for t in (30, 72, 118, 158):
-                x, y = polar(750, 640, 90 + side * t, 392)
-                a.petals(x, y, 5, 4, 44, .62, '#ffffff', a.r.uniform(0, 70), .03, .95, 0, '#d8d8cc')
-                a.dot(x, y, 9, '#dcb35c')
-        a.dove(750, 690, 215, blue, 7, '#ffffff')
-        a.line([(642, 676), (590, 700), (560, 745)], 5, 4, sage)
-        for t, b in ((600, 60), (580, 130), (566, 30)):
-            a.leaf(t, 700 + (600 - t) * .9, b, 52, sage, .34)
-    d.art('Wreath and dove', wreath, seed=6)
-    d.stack(750, 1170, (
-        ('THE CHRISTENING OF', GARAMOND, 42, gold, .26, 10),
-        ('Matei Ioan', COPPER, 230, blue, 0, 20),
-        ('Sunday, 16 May 2027, at noon', GARAMOND_IT, 66, '#4c5548', 0, 6),
-        ('Church of the Holy Trinity', GARAMOND_IT, 66, '#4c5548', 0, 44),
-        ('LUNCH WITH THE FAMILY AFTER THAT', GARAMOND, 38, gold, .2, 0)), maxw=1200, until=1890)
-    d.save('card', 'christening', 300)
-
-
 def birthday_adult():
     d = Page(CARD, '#fbe9e3')
     red = '#b3202f'
@@ -780,7 +754,7 @@ for _name, _make in (
         ('first-coffee', coffee_story), ('this-or-that', this_or_that), ('only-24-hours', flash_story),
         ('jazz-night', jazz), ('saturday-market', market), ('flower-workshop', flower_workshop),
         ('films-under-the-stars', cinema), ('yoga-in-the-park', yoga), ('paper-exhibition', exhibition), ('summer-all-day', festival),
-        ('baby-shower', baby), ('christening', christening), ('forty', birthday_adult), ('kids-party', kids_party), ('for-mum', for_mum),
+        ('baby-shower', baby), ('forty', birthday_adult), ('kids-party', kids_party), ('for-mum', for_mum),
         ('gift-voucher', voucher), ('thanks-for-your-order', order_thanks), ('restaurant-menu', restaurant)):
     if only(_name):
         _make()

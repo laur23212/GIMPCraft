@@ -541,18 +541,28 @@ class Art:
             self.dot(x + self.r.uniform(-.2, .2) * s, y - s * self.r.uniform(.68, .8), w * .8, ink)
 
     def dove(self, x, y, size, ink, w, fill=None, flip=1):
+        """It flies to the left. x, y: the middle of its body, size: a little less than its length"""
         def at(u, v):
             return x + flip * u * size, y + v * size
-        body = [at(-.52, -.05), at(-.36, -.16), at(-.2, -.12), at(-.02, -.04), at(.22, .06), at(.5, .1), at(.78, .02),
-                at(.98, .1), at(.8, .2), at(.96, .3), at(.66, .3), at(.34, .3), at(.04, .28), at(-.24, .14), at(-.38, .02)]
-        wing = [at(-.1, .0), at(-.04, -.34), at(.16, -.66), at(.4, -.84), at(.4, -.64), at(.54, -.62), at(.48, -.44),
-                at(.56, -.36), at(.42, -.2), at(.38, .06)]
-        for pts in (body, wing):
-            self.path(smooth(pts, True), fill or 'none', ink, w)
-        for k in range(3):
-            self.line([at(.06 + .1 * k, -.02), at(.12 + .1 * k, -.26 - .04 * k), at(.26 + .08 * k, -.46)], w * .7, w * .4, ink)
-        self.line([at(-.5, -.05), at(-.62, -.01), at(-.5, .0)], w * .9, w * .6, ink)
-        self.dot(*at(-.39, -.06), w * .9, ink)
+
+        def feather(u, v, angle, length, width):
+            a = math.radians(angle)
+            c, s = math.cos(a), math.sin(a)
+            self.path(smooth([at(u + length * p * c - width * q * s, v + length * p * s + width * q * c)
+                              for p, q in ((0, 0), (.4, -.42), (.8, -.48), (1, 0), (.8, .48), (.4, .42))], True),
+                      fill or 'none', ink, w * .8)
+        for i in range(5):                                      # the wing behind
+            feather(-.24 - .01 * i, -.1 - .1 * i, -46 - 15 * i, .5 + .05 * i, .2)
+        for angle in (34, -2, 25, 7, 16):                       # tail
+            feather(.42, .11, angle, .46, .15)
+        self.path(smooth([at(-.62, -.1), at(-.56, -.2), at(-.44, -.21), at(-.3, -.11), at(.05, -.03), at(.44, .06), at(.5, .15),
+                          at(.2, .25), at(-.12, .25), at(-.38, .12), at(-.52, -.03)], True), fill or 'none', ink, w)
+        for i in range(7):                                      # the wing in front, and its short feathers
+            feather(.06 - .045 * i, .06 - .1 * i, 4 - 12.5 * i, .58 + .03 * i, .2)
+        for i in range(6):
+            feather(.02 - .045 * i, .05 - .1 * i, 2 - 12.5 * i, .28, .17)
+        self.line([at(-.61, -.13), at(-.7, -.085), at(-.6, -.06)], w * .9, w * .8, ink)
+        self.dot(*at(-.5, -.12), w * .95, ink)
 
     def candle(self, x, y, width, height, color, flame='#f2b34a', drip=True):
         self.path('M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fZ' % (

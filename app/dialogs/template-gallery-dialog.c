@@ -236,10 +236,13 @@ save_preview (GimpImage    *image,
 static void
 delete_template (GFile *file)
 {
-  gchar *preview = g_strconcat (g_file_peek_path (file), ".png", NULL);
+  gchar *preview = g_strconcat (g_file_peek_path (file), ".png",  NULL);
+  gchar *note    = g_strconcat (g_file_peek_path (file), ".json", NULL);
 
   g_file_delete (file, NULL, NULL);
   g_unlink (preview);
+  g_unlink (note);
+  g_free (note);
   g_free (preview);
 }
 
@@ -451,8 +454,18 @@ template_gallery_save_image (GimpImage     *image,
                           error) == GIMP_PDB_SUCCESS &&
                save_preview (image, file, error));
 
-  if (! success)
-    delete_template (file);
+  if (success)
+    {
+      /*  gimpdesigns.c waits for it  */
+      gchar *note = g_strconcat (g_file_peek_path (file), ".json", NULL);
+
+      g_file_set_contents (note, "{}", -1, NULL);
+      g_free (note);
+    }
+  else
+    {
+      delete_template (file);
+    }
 
   g_object_unref (file);
 
@@ -586,7 +599,9 @@ template_gallery_add_own (TemplateGallery *gallery)
       if (! name)
         break;
 
-      if (name[0] != '.' && ! g_str_has_suffix (name, ".png"))
+      /*  a preview and a note are next to each of them  */
+      if (name[0] != '.' && ! g_str_has_suffix (name, ".png") &&
+          ! g_str_has_suffix (name, ".json"))
         g_ptr_array_add (names, g_strdup (name));
     }
 
@@ -635,7 +650,8 @@ template_gallery_reload (TemplateGallery *gallery)
       GFile *file    = gimp_design_get_file (&designs[i]);
       GFile *preview = gimp_design_get_preview (&designs[i]);
 
-      if (g_file_query_exists (file, NULL))
+      /*  one that is not on this computer yet is downloaded when it is used  */
+      if (! gimp_design_is_deleted (&designs[i]))
         template_gallery_add (gallery, file, preview, &designs[i]);
 
       g_object_unref (preview);

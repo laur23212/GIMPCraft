@@ -2008,6 +2008,11 @@ msgstr "Felicitare"
 msgid "Everything"
 msgstr "Orice"
 
+#: plug-ins/python/local-ai/templates.py
+#, python-format
+msgid "Category: %s"
+msgstr "Categorie: %s"
+
 #: plug-ins/python/local-ai/design_occasions.py
 msgid "Book cover"
 msgstr "Copertă de carte"
@@ -5759,3 +5764,562 @@ msgstr "Pagină de calendar"
 #: plug-ins/python/local-ai/ready_designs.py
 msgid "LinkedIn banner"
 msgstr "Banner LinkedIn"
+
+msgid "The page opens in your browser now. If you do not see it, paste this address there. It is copied already:"
+msgstr "Pagina se deschide acum în browser. Dacă nu o vezi, lipește acolo această adresă. Este deja copiată:"
+
+#, python-format
+msgid "The browser could not be started (%s). Paste this address into it. It is copied already:"
+msgstr "Browserul nu a putut fi pornit (%s). Lipește în el această adresă. Este deja copiată:"
+
+msgid "Messages at midnight"
+msgstr "Mesaje la miezul nopții"
+
+msgid "New album"
+msgstr "Album nou"
+
+msgid "Before the photo"
+msgstr "Înainte de fotografie"
+
+msgid "A pile of prints"
+msgstr "Un teanc de fotografii"
+
+msgid "Selected shots"
+msgstr "Cadre alese"
+
+msgid "Mood board"
+msgstr "Panou de inspirație"
+
+msgid "A film with a fox"
+msgstr "Un film cu o vulpe"
+
+msgid "Movie poster"
+msgstr "Afiș de film"
+
+msgid "Game day"
+msgstr "Ziua meciului"
+
+msgid "Admit one"
+msgstr "Bilet de intrare"
+
+msgid "Recipe card"
+msgstr "Fișă de rețetă"
+
+msgid "Card"
+msgstr "Felicitare"
+
+msgid "Contact sheet"
+msgstr "Planșă contact"
+
+msgid "Photo booth"
+msgstr "Cabină foto"
+
+msgid "Vision board"
+msgstr "Panou de vise"
+
+msgid "Postage stamps"
+msgstr "Timbre"
+
+msgid "Four moods"
+msgstr "Patru stări"
+
+msgid "Our song"
+msgstr "Cântecul nostru"
+
+msgid "In the museum"
+msgstr "La muzeu"
+
+msgid "One good day"
+msgstr "O zi bună"
+
+msgid "Slow summer"
+msgstr "Vară liniștită"
+
+msgid "Echoes"
+msgstr "Ecouri"
+
+msgid "New roots"
+msgstr "Rădăcini noi"
+
+msgid "Long way home"
+msgstr "Drum lung spre casă"
+
+#, python-format
+msgid ""
+"This template is downloaded when it is used for the first time, and that did not work. Is there internet?\n"
+"\n"
+"%s"
+msgstr "Acest șablon se descarcă la prima folosire, iar asta nu a mers. Există internet?\n\n%s"
+
+msgid "Save as a Template"
+msgstr "Salvează ca șablon"
+
+msgid "Name of the template"
+msgstr "Numele șablonului"
+
+msgid "Category"
+msgstr "Categorie"
+
+msgid "Only \"My templates\""
+msgstr "Doar „Șabloanele mele”"
+
+msgid "_Save to My Templates"
+msgstr "_Salvează la Șabloanele mele"
+
+msgid "Export for the creator"
+msgstr "Export pentru creator"
+
+msgid "Should everybody have this template? Export it and send the file to the creator of GIMPCraft, so that he can integrate it in future versions."
+msgstr "Să aibă toată lumea acest șablon? Exportă-l și trimite fișierul creatorului GIMPCraft, ca să-l poată integra în versiunile viitoare."
+
+msgid "Only send what you made yourself, with pictures that everybody may use. All layers are in the file, also the hidden ones."
+msgstr "Trimite doar ce ai făcut tu, cu imagini pe care le poate folosi oricine. Fișierul conține toate straturile, și cele ascunse."
+
+msgid "_Export for the Creator…"
+msgstr "_Exportă pentru creator…"
+
+msgid "Show the _File"
+msgstr "Arată _fișierul"
+
+msgid "Open the _Page to Send It"
+msgstr "Deschide _pagina de trimitere"
+
+msgid "My template"
+msgstr "Șablonul meu"
+
+msgid "_Replace the Template"
+msgstr "Î_nlocuiește șablonul"
+
+msgid "You already have a template with this name."
+msgstr "Ai deja un șablon cu acest nume."
+
+msgid "Saved. You find it in Templates, under \"My templates\"."
+msgstr "Salvat. Îl găsești în Șabloane, la „Șabloanele mele”."
+
+msgid "Export for the Creator of GIMPCraft"
+msgstr "Export pentru creatorul GIMPCraft"
+
+#, python-format
+msgid ""
+"Exported: %s\n"
+"\n"
+"Send this file to the creator of GIMPCraft, so that he can integrate the template in future GIMPCraft versions. On the page, sign in to GitHub and drag the file into the message. Everybody can see it there."
+msgstr "Exportat: %s\n\nTrimite acest fișier creatorului GIMPCraft, ca să poată integra șablonul în versiunile viitoare. Pe pagină, conectează-te la GitHub și trage fișierul în mesaj. Acolo îl poate vedea oricine."
+
+msgid "It is larger than 25 MB, which is too much for the page. Put it in an online storage, and send the link."
+msgstr "Are peste 25 MB, prea mult pentru pagină. Pune-l într-un spațiu online și trimite linkul."
+
+msgid "Keep this design as a template, or export it for the creator of GIMPCraft"
+msgstr "Păstrează modelul ca șablon sau exportă-l pentru creatorul GIMPCraft"
+
+msgid "File > Save as a Template opens it."
+msgstr "Se deschide din Fișier > Salvează ca șablon."
+
+msgid "Save as a _Template..."
+msgstr "Salvează ca șa_blon..."
+
+msgid "AI models"
+msgstr "Modele AI"
+
+msgid "Cache"
+msgstr "Memorie temporară"
+
+msgid "The program"
+msgstr "Programul"
+
+msgid "Settings and your own things"
+msgstr "Setările și lucrurile tale"
+
+msgid "Select Subject"
+msgstr "Selectare subiect"
+
+msgid "Selects the person or thing in a photo with one click, also hair"
+msgstr "Selectează cu un clic persoana sau obiectul dintr-o fotografie, și părul"
+
+msgid "Remove from Photo"
+msgstr "Elimină din fotografie"
+
+msgid "Removes people and things, and continues what was behind them"
+msgstr "Elimină oameni și lucruri și continuă ce era în spatele lor"
+
+msgid "Remove from Photo with AI"
+msgstr "Elimină din fotografie cu AI"
+
+msgid "The same for difficult places, an AI draws what could be there"
+msgstr "Același lucru pentru locuri dificile, un AI desenează ce ar putea fi acolo"
+
+msgid "Choose which ones to keep"
+msgstr "Alege pe care le păstrezi"
+
+msgid "Those you made or added. They can not be downloaded again"
+msgstr "Cele făcute sau adăugate de tine. Nu pot fi descărcate din nou"
+
+msgid "AI Fill and AI Reimagine"
+msgstr "Umplere cu AI și Reimaginare cu AI"
+
+msgid "Draws what you describe, or a layer in another style"
+msgstr "Desenează ce descrii sau un strat în alt stil"
+
+msgid "Local AI assistant"
+msgstr "Asistent AI local"
+
+msgid "Edits the picture when you ask for it in a chat"
+msgstr "Modifică imaginea când îi ceri într-o conversație"
+
+msgid "Small copies of pictures. They are made again when they are needed"
+msgstr "Copii mici ale imaginilor. Se refac atunci când e nevoie"
+
+msgid "Updates"
+msgstr "Actualizări"
+
+msgid "Left from the last update"
+msgstr "Rămase de la ultima actualizare"
+
+msgid "The program itself"
+msgstr "Programul în sine"
+
+msgid "Brushes, settings, downloaded pictures"
+msgstr "Pensule, setări, imagini descărcate"
+
+#, python-format
+msgid "%.1f GB"
+msgstr "%.1f GB"
+
+#, python-format
+msgid "%d MB"
+msgstr "%d MB"
+
+#, python-format
+msgid "%d kB"
+msgstr "%d kB"
+
+msgid "Storage"
+msgstr "Spațiu de stocare"
+
+msgid "Press again to delete"
+msgstr "Apasă din nou ca să ștergi"
+
+msgid "Counting…"
+msgstr "Calculez…"
+
+msgid "_Count again"
+msgstr "_Calculează din nou"
+
+msgid "Used by GIMPCraft on this computer. Your own photos and designs are not counted."
+msgstr "Folosit de GIMPCraft pe acest calculator. Fotografiile și modelele tale nu sunt numărate."
+
+#, python-format
+msgid "%s are free on this computer."
+msgstr "%s liberi pe acest calculator."
+
+msgid "Open this folder"
+msgstr "Deschide dosarul"
+
+msgid "C_hoose…"
+msgstr "A_lege…"
+
+msgid "Clear"
+msgstr "Golește"
+
+msgid "Delete"
+msgstr "Șterge"
+
+#, python-format
+msgid "It could not be deleted, maybe it is in use: %s"
+msgstr "Nu a putut fi șters, poate este folosit: %s"
+
+msgid "Your templates"
+msgstr "Șabloanele tale"
+
+msgid "Get from GitHub"
+msgstr "Adu de pe GitHub"
+
+msgid "Delete what you do not need, its files are really gone then. You can get it again from GitHub at any time."
+msgstr "Șterge ce nu îți trebuie, fișierele chiar dispar. Le poți lua din nou de pe GitHub oricând."
+
+msgid "These templates are not on this computer. Choose what you want: one is there after about a second."
+msgstr "Aceste șabloane nu sunt pe calculator. Alege ce vrei: unul ajunge în aproximativ o secundă."
+
+msgid "You have deleted all templates."
+msgstr "Ai șters toate șabloanele."
+
+msgid "You have all templates."
+msgstr "Ai toate șabloanele."
+
+msgid "Not downloaded yet"
+msgstr "Încă nedescărcate"
+
+msgid "Choose none"
+msgstr "Nu alege nimic"
+
+msgid "Choose the whole category"
+msgstr "Alege toată categoria"
+
+msgid "Choose all"
+msgstr "Alege tot"
+
+msgid "Chosen"
+msgstr "Alese"
+
+msgid "Download"
+msgstr "Descarcă"
+
+msgid "They are hidden now. Their files are a part of the program that can not be changed."
+msgstr "Acum sunt ascunse. Fișierele lor fac parte din program și nu pot fi schimbate."
+
+#, python-format
+msgid ""
+"The download did not work. Is there internet?\n"
+"\n"
+"%s"
+msgstr "Descărcarea nu a mers. Există internet?\n\n%s"
+
+msgid "See how much room GIMPCraft takes, and delete what you do not need"
+msgstr "Vezi cât loc ocupă GIMPCraft și șterge ce nu îți trebuie"
+
+msgid "Templates that were deleted can be downloaded again."
+msgstr "Șabloanele șterse pot fi descărcate din nou."
+
+msgid "_Storage..."
+msgstr "S_pațiu de stocare..."
+
+msgid "_Storage…"
+msgstr "S_pațiu de stocare…"
+
+msgid "Delete templates, or get them again"
+msgstr "Șterge șabloane sau adu-le înapoi"
+
+msgid "_Delete…"
+msgstr "Ște_rge…"
+
+msgid "Delete the chosen template from this computer"
+msgstr "Șterge șablonul ales de pe acest calculator"
+
+msgid "_Add a PSD or XCF file…"
+msgstr "_Adaugă un fișier PSD sau XCF…"
+
+msgid "Find more online"
+msgstr "Găsește mai multe online"
+
+msgid "Download a PSD file there, then add it here. Each website has its own license, so check what it allows."
+msgstr "Descarcă de acolo un fișier PSD, apoi adaugă-l aici. Fiecare site are licența lui, așa că verifică ce permite."
+
+msgid "Add a template"
+msgstr "Adaugă un șablon"
+
+msgid "Templates (PSD, XCF)"
+msgstr "Șabloane (PSD, XCF)"
+
+#, python-format
+msgid "Delete the template \"%s\"?"
+msgstr "Ștergi șablonul „%s”?"
+
+msgid "It cannot be brought back."
+msgstr "Nu poate fi adus înapoi."
+
+msgid "You can get it again from GitHub, under Storage."
+msgstr "Îl poți lua din nou de pe GitHub, la Spațiu de stocare."
+
+msgid "_Delete"
+msgstr "Ște_rge"
+
+msgid "Nothing was found. Try one word, like: card, sale, photos."
+msgstr "Nu s-a găsit nimic. Încearcă un singur cuvânt, de exemplu: felicitare, reducere, fotografii."
+
+msgid "Your own templates come here. Open a design, then choose File > Save as a Template, or add a file. File > Template from a Photo makes one out of a picture."
+msgstr "Aici vin șabloanele tale. Deschide un model, apoi alege Fișier > Salvează ca șablon sau adaugă un fișier. Fișier > Șablon dintr-o fotografie face unul dintr-o imagine."
+
+msgid "Opening…"
+msgstr "Se deschide…"
+
+msgid "Posters, cards and posts for many occasions. Needs no AI."
+msgstr "Afișe, felicitări și postări pentru multe ocazii. Nu are nevoie de AI."
+
+msgid "For the kindergarten teacher"
+msgstr "Pentru doamna educatoare"
+
+msgid "For the primary school teacher"
+msgstr "Pentru doamna învățătoare"
+
+msgid "For the form teacher"
+msgstr "Pentru doamna dirigintă"
+
+msgid "Best teacher"
+msgstr "Cea mai bună profesoară"
+
+msgid "Best mum"
+msgstr "Cea mai bună mamă"
+
+msgid "Best dad"
+msgstr "Cel mai bun tată"
+
+msgid "Best husband"
+msgstr "Cel mai bun soț"
+
+msgid "Best wife"
+msgstr "Cea mai bună soție"
+
+msgid "Best friend"
+msgstr "Cea mai bună prietenă"
+
+msgid "Best sister"
+msgstr "Cea mai bună soră"
+
+msgid "Best brother"
+msgstr "Cel mai bun frate"
+
+msgid "Best grandma"
+msgstr "Cea mai bună bunică"
+
+msgid "Best grandpa"
+msgstr "Cel mai bun bunic"
+
+msgid "Mouse with sparklers"
+msgstr "Șoricel cu artificii"
+
+msgid "Winter fox"
+msgstr "Vulpea iernii"
+
+msgid "Spring squirrel"
+msgstr "Veverița primăverii"
+
+msgid "Easter rabbit with a basket"
+msgstr "Iepuraș cu coș de Paște"
+
+msgid "Bear at the sea"
+msgstr "Urs la mare"
+
+msgid "Happy holidays in the mountains"
+msgstr "Vacanță la munte"
+
+msgid "Autumn hedgehog"
+msgstr "Ariciul toamnei"
+
+msgid "Folk cross-stitch, spirals"
+msgstr "Cusătură tradițională, spirale"
+
+msgid "Folk cross-stitch, butterflies"
+msgstr "Cusătură tradițională, fluturi"
+
+msgid "Folk cross-stitch, vine"
+msgstr "Cusătură tradițională, viță"
+
+msgid "Folk cross-stitch, hearts"
+msgstr "Cusătură tradițională, inimi"
+
+msgid "Proverb about books"
+msgstr "Ai carte, ai parte"
+
+msgid "Proverb: drop by drop"
+msgstr "Picătură cu picătură"
+
+msgid "You can do it"
+msgstr "You can do it"
+
+msgid "Step by step"
+msgstr "Pas cu pas"
+
+msgid "Be the light"
+msgstr "Fii lumina"
+
+msgid "The peace of God"
+msgstr "Pacea lui Dumnezeu"
+
+msgid "Calendar 2027 for the back"
+msgstr "Calendar 2027 pentru verso"
+
+msgid "Painted tulips"
+msgstr "Lalele pictate"
+
+msgid "Painted lavender"
+msgstr "Lavandă pictată"
+
+msgid "Painted magnolia"
+msgstr "Magnolie pictată"
+
+msgid "Field flowers"
+msgstr "Flori de câmp"
+
+msgid "Gerbera photo"
+msgstr "Gerbera, fotografie"
+
+msgid "Camellia photo"
+msgstr "Camelie, fotografie"
+
+msgid "White flower photo"
+msgstr "Floare albă, fotografie"
+
+msgid "Love you, dotted heart"
+msgstr "Love you, inimă cu buline"
+
+msgid "Love you, green heart"
+msgstr "Love you, inimă verde"
+
+msgid "Love you, heart with flowers"
+msgstr "Love you, inimă cu flori"
+
+msgid "Love you, heart with leaves"
+msgstr "Love you, inimă cu frunze"
+
+msgid "Love you, turquoise heart"
+msgstr "Love you, inimă turcoaz"
+
+msgid "Love you, tape measure"
+msgstr "Love you, inimă din centimetru"
+
+msgid "Six love you tags"
+msgstr "Șase etichete love you"
+
+msgid "Magnolia wedding"
+msgstr "Nuntă cu magnolii"
+
+msgid "Spring wedding"
+msgstr "Nuntă de primăvară"
+
+msgid "Summer wedding"
+msgstr "Nuntă de vară"
+
+msgid "Autumn wedding"
+msgstr "Nuntă de toamnă"
+
+msgid "Champagne wishes"
+msgstr "Casă de piatră"
+
+msgid "Wildflower arch"
+msgstr "Arcadă cu flori de câmp"
+
+msgid "Boho invitation for the phone"
+msgstr "Invitație boho pentru telefon"
+
+msgid "Welcome sign, white roses"
+msgstr "Bun venit, trandafiri albi"
+
+msgid "Welcome sign, peach peonies"
+msgstr "Bine ați venit, bujori"
+
+msgid "We moved into a new home"
+msgstr "Casă nouă"
+
+msgid "Christening, teddy with balloons"
+msgstr "Botez, ursuleț cu baloane"
+
+msgid "Christening, teddy in a plane"
+msgstr "Botez, ursuleț în avion"
+
+msgid "Christening, heart balloons"
+msgstr "Botez, baloane inimă"
+
+msgid "Christening, elephant"
+msgstr "Botez, elefănțel"
+
+msgid "Christening, fairies"
+msgstr "Botez, zâne"
+
+msgid "Christening, blossom trees"
+msgstr "Botez, pomi înfloriți"
+
+msgid "Bookmark tag"
+msgstr "Etichetă semn de carte"
+
+msgid "Phone, tall"
+msgstr "Telefon, înalt"

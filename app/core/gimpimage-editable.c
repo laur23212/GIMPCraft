@@ -83,6 +83,9 @@
 
 #define MIN_CONFIDENCE  0.6     /*  of a text, others stay pixels          */
 #define MIN_ALIKE       0.6     /*  of a written text and the picture      */
+#define MIN_ALIKE_ANY   0.2     /*  if another font is fine as well        */
+#define MIN_ALIKE_LARGE 0.45    /*  for a thing that may be a large letter */
+#define MAX_CROOKED     3.0     /*  degrees, in something that was scanned */
 #define N_COLORS        6
 #define MAX_ELEMENTS    30
 #define MAX_POINTS      5       /*  for the outline of an element          */
@@ -156,6 +159,7 @@ struct _GimpEditable
   GeglBuffer      *background;
 
   /*  only while it is looking  */
+  gboolean         any_font;  /*  it becomes a template, words are the point */
   Picture          picture;
   GimpFontMatcher *matcher;
   gchar           *fill_model;
@@ -1218,7 +1222,7 @@ fit_text (GimpFontMatcher     *matcher,
       g_free (test);
 
       if (try_space != 0.0)
-        score -= 0.01;
+        score -= 0.01 + 1.0 * fabs (try_space) / try_size;
       if (try_size != RINT (try_size))
         score -= 0.005;
 
@@ -1243,13 +1247,118 @@ text_free (Text *text)
   g_free (text);
 }
 
+/*  how different two colors are  */
+static gdouble
+color_distance (const gfloat *a,
+                const gfloat *b)
+{
+  return sqrt (SQR (a[0] - b[0]) + SQR (a[1] - b[1]) + SQR (a[2] - b[2]));
+}
+
+/*  what is around the letters, at the edge of their box  */
+static void
+measure_behind (const gfloat *pixels,
+                gint          width,
+                gint          height,
+                gfloat       *color)
+{
+  gfloat *values = g_new (gfloat, 2 * (width + height));
+  gint    c, i;
+
+  for (c = 0; c < 3; c++)
+    {
+      gint n = 0;
+
+      for (i = 0; i < width; i++)
+        {
+          values[n++] = pixels[4 * i + c];
+          values[n++] = pixels[4 * ((gsize) (height - 1) * width + i) + c];
+        }
+      for (i = 0; i < height; i++)
+        {
+          values[n++] = pixels[4 * ((gsize) i * width) + c];
+          values[n++] = pixels[4 * ((gsize) i * width + width - 1) + c];
+        }
+
+      qsort (values, n, sizeof (gfloat), compare_floats);
+      color[c] = values[n / 2];
+    }
+
+  g_free (values);
+}
+
+/*  How different the most different things in a box are from what is behind them  */
+static gdouble
+measure_contrast (const gfloat *pixels,
+                  gsize         n,
+                  const gfloat *behind)
+{
+  gfloat  *values = g_new (gfloat, n);
+  gdouble  most;
+  gsize    i;
+
+  for (i = 0; i < n; i++)
+    values[i] = color_distance (pixels + 4 * i, behind);
+
+  qsort (values, n, sizeof (gfloat), compare_floats);
+  most = values[n * 97 / 100];
+  g_free (values);
+
+  return most;
+}
+
+/*  In a photo small letters are blurred, and lighter than they were printed: what is
+ *  most different from the paper is the nearest to that.
+ */
+static void
+measure_print (const gfloat *pixels,
+               gsize         n,
+               const gfloat *mask,
+               const gfloat *behind,
+               gfloat       *color)
+{
+  gfloat  *values = g_new (gfloat, n);
+  gdouble  sum[3] = { 0.0, };
+  gfloat   limit;
+  gint     count  = 0;
+  gsize    i;
+  gint     c;
+
+  for (i = 0; i < n; i++)
+    if (mask[i] > 0.5f)
+      values[count++] = color_distance (pixels + 4 * i, behind);
+
+  if (count < 8)
+    {
+      g_free (values);
+      return;
+    }
+
+  qsort (values, count, sizeof (gfloat), compare_floats);
+  limit = values[count * 4 / 5];
+  g_free (values);
+
+  for (i = 0, count = 0; i < n; i++)
+    if (mask[i] > 0.5f && color_distance (pixels + 4 * i, behind) >= limit)
+      {
+        for (c = 0; c < 3; c++)
+          sum[c] += pixels[4 * i + c];
+        count++;
+      }
+
+  for (c = 0; c < 3; c++)
+    color[c] = sum[c] / count;
+}
+
 /*  Reads the pixels along the line, and finds out how to write the text again. NULL
- *  if this does not look like letters. @alike: how much it does
+ *  if this does not look like letters. @alike: how much it does. @wanted: the font
+ *  to take, or NULL
  */
 static Text *
 look_along (GimpEditable       *editable,
             const GimpTextLine *line,
             GList              *used,
+            GimpFont           *wanted,
             gdouble            *alike)
 {
   Picture       *picture = &editable->picture;
@@ -1261,6 +1370,8 @@ look_along (GimpEditable       *editable,
   gfloat        *pixels;
   gfloat        *mask;
   gfloat         rgb[4]  = { 0.0f, 0.0f, 0.0f, 1.0f };
+  gfloat         behind[3];
+  gdouble        contrast;
   GeglRectangle  rect;
   GeglRectangle  area;
   GeglRectangle  real;
@@ -1315,6 +1426,8 @@ look_along (GimpEditable       *editable,
 
   *alike = -1.0;
 
+  measure_behind (pixels, width, height, behind);
+  contrast = measure_contrast (pixels, (gsize) width * height, behind);
   mask = separate_letters (pixels, width, height, rgb);
   drop_neighbors (mask, width, height);
   found = (crop_letters (mask, width, height, &rect) &&
@@ -1324,7 +1437,8 @@ look_along (GimpEditable       *editable,
                                    &rect, used, &score);
 
   /*  something else is there too, like a photo. Then it is one of its colors  */
-  if (score < 0.6)
+  if (score < 0.6 && ! (editable->any_font && score > 0.25 &&
+                        color_distance (rgb, behind) > 0.7 * contrast))
     {
       gdouble colors[N_COLORS][3];
 
@@ -1332,11 +1446,19 @@ look_along (GimpEditable       *editable,
 
       for (i = 0; i < N_COLORS; i++)
         {
-          gfloat        *other = separate_color (pixels, width, height, colors[i]);
+          gfloat         color[3] = { colors[i][0], colors[i][1], colors[i][2] };
+          gfloat        *other;
           GimpFont      *other_font  = NULL;
           GeglRectangle  other_rect;
           gdouble        other_score = -1.0;
 
+          /*  what is between the letters looks like a word in a heavy font  */
+          if (editable->any_font &&
+              (color_distance (color, behind) < 0.15 ||
+               color_distance (color, behind) < 0.55 * contrast))
+            continue;
+
+          other = separate_color (pixels, width, height, colors[i]);
           drop_neighbors (other, width, height);
 
           if (crop_letters (other, width, height, &other_rect) &&
@@ -1369,14 +1491,27 @@ look_along (GimpEditable       *editable,
       gdouble exact[3];
 
       measure_color (pixels, width, height, mask, rgb);
+      if (editable->any_font)
+        measure_print (pixels, (gsize) width * height, mask, behind, rgb);
 
       for (i = 0; i < 3; i++)
         exact[i] = rgb[i];
       refine_letters (pixels, width, height, exact, mask);
-      drop_neighbors (mask, width, height);
-      found = crop_letters (mask, width, height, &rect);
 
-      if (found)
+      /*  sharp again, a font has no blurred letters  */
+      if (editable->any_font)
+        {
+          for (i = 0; i < width * height; i++)
+            mask[i] = CLAMP ((mask[i] - 0.55f) * 3.0f + 0.5f, 0.0f, 1.0f);
+          found = color_distance (rgb, behind) > 0.12;
+        }
+
+      drop_neighbors (mask, width, height);
+      found = found && crop_letters (mask, width, height, &rect);
+
+      if (found && wanted)
+        font = wanted;
+      else if (found)
         font = gimp_font_matcher_find (editable->matcher, line->text, mask, width,
                                        &rect, used, &score);
     }
@@ -1396,7 +1531,7 @@ look_along (GimpEditable       *editable,
            line->angle, gimp_object_get_name (font), size, space, score);
 
   /*  it would look different, so it stays as it is  */
-  if (score < MIN_ALIKE)
+  if (score < (editable->any_font ? MIN_ALIKE_ANY : MIN_ALIKE))
     {
       g_free (mask);
       return NULL;
@@ -1429,7 +1564,10 @@ look_along (GimpEditable       *editable,
   /*  The old letters, with their soft edges and what JPEG has done around them.
    *  There is some space around the hole, to see what goes on there.
    */
-  reach = MAX (3, (gint) RINT (rect.height * 0.06));
+  if (editable->any_font)
+    reach = MAX (5, (gint) RINT (rect.height * 0.10));
+  else
+    reach = MAX (3, (gint) RINT (rect.height * 0.06));
 
   {
     gdouble half_x = (fabs (width * c) + fabs (height * s)) / 2.0 + reach + 24;
@@ -1472,13 +1610,26 @@ look_along (GimpEditable       *editable,
 static Text *
 look_at_text (GimpEditable        *editable,
               const GimpTextLine  *line,
-              GList              **used)
+              GList              **used,
+              GimpFont            *wanted,
+              gdouble             *how_alike)
 {
-  gdouble  alike;
-  Text    *text = look_along (editable, line, *used, &alike);
+  gdouble  alike = -1.0;
+  Text    *text  = NULL;
+
+  /*  nobody prints a line that is a bit crooked, the card was not quite flat  */
+  if (! (editable->any_font && fabs (line->angle) < MAX_CROOKED))
+    text = look_along (editable, line, *used, wanted, &alike);
 
   /*  letters that jump up and down, or one long tail, only seem to be turned  */
-  if (alike < 0.8 && fabs (line->angle) > 0.4 && fabs (line->angle) < 9.0)
+  if (! text && editable->any_font && fabs (line->angle) <= 0.4)
+    {
+      GimpTextLine straight = *line;
+
+      straight.angle = 0.0;
+      text = look_along (editable, &straight, *used, wanted, &alike);
+    }
+  else if (alike < 0.8 && fabs (line->angle) > 0.4 && fabs (line->angle) < 9.0)
     {
       GimpTextLine  straight = *line;
       gdouble       straight_alike;
@@ -1487,7 +1638,7 @@ look_at_text (GimpEditable        *editable,
       straight.angle   = 0.0;
       straight.height += line->width * fabs (sin (gimp_deg_to_rad (line->angle)));
 
-      other = look_along (editable, &straight, *used, &straight_alike);
+      other = look_along (editable, &straight, *used, wanted, &straight_alike);
 
       if (other && straight_alike > alike)
         {
@@ -1495,6 +1646,7 @@ look_at_text (GimpEditable        *editable,
 
           text  = other;
           other = worse;
+          alike = straight_alike;
         }
 
       if (other)
@@ -1504,7 +1656,221 @@ look_at_text (GimpEditable        *editable,
   if (text && ! g_list_find (*used, text->font))
     *used = g_list_append (*used, text->font);
 
+  *how_alike = alike;
+
   return text;
+}
+
+/*  A few letters say little about a font. If they are as large and have the color of
+ *  a line that was settled, it is the same font.
+ */
+static gboolean
+is_like_others (GPtrArray      *texts,
+                const gboolean *settled,
+                gint            which,
+                gdouble         worse)
+{
+  const Text *text = g_ptr_array_index (texts, which);
+  gint        i;
+
+  if (worse > 0.13 + 0.5 / g_utf8_strlen (text->text, -1))
+    return FALSE;
+
+  for (i = 0; i < texts->len; i++)
+    {
+      const Text *other = g_ptr_array_index (texts, i);
+
+      if (settled[i]                          &&
+          other->size < 1.25 * text->size     &&
+          text->size < 1.25 * other->size     &&
+          color_distance (text->rgb, other->rgb) < 0.35)
+        return TRUE;
+    }
+
+  return FALSE;
+}
+
+/*  Each line has a font that is only similar, so each of them found another one. But
+ *  a design has one or two: the lines agree on the fonts which suit most letters.
+ *  @lines is what was read, in the same order as the texts.
+ */
+static void
+agree_on_fonts (GimpEditable *editable,
+                GPtrArray    *lines,
+                GArray       *alike)
+{
+  GPtrArray *texts   = editable->texts;
+  GPtrArray *fonts   = g_ptr_array_new ();
+  gint       n       = texts->len;
+  gdouble   *scores;
+  Text     **tries;
+  gboolean  *settled = g_new0 (gboolean, n);
+  GList     *used    = NULL;
+  gint       left    = n;
+  gint       i, j, f;
+
+  for (i = 0; i < n && fonts->len < 6; i++)
+    {
+      Text *text = g_ptr_array_index (texts, i);
+
+      if (! g_ptr_array_find (fonts, text->font, NULL))
+        g_ptr_array_add (fonts, text->font);
+    }
+
+  if (fonts->len < 2)
+    {
+      g_ptr_array_unref (fonts);
+      g_free (settled);
+      return;
+    }
+
+  scores = g_new (gdouble, (gsize) n * fonts->len);
+  tries  = g_new0 (Text *, (gsize) n * fonts->len);
+
+  for (i = 0; i < n; i++)
+    for (f = 0; f < fonts->len; f++)
+      {
+        Text    *text  = g_ptr_array_index (texts, i);
+        gdouble *score = &scores[i * fonts->len + f];
+
+        *score = -1.0;
+        if (canceled (editable))
+          continue;
+
+        if (text->font == g_ptr_array_index (fonts, f))
+          *score = g_array_index (alike, gdouble, i);
+        else
+          tries[i * fonts->len + f] =
+            look_at_text (editable, g_ptr_array_index (lines, i), &used,
+                          g_ptr_array_index (fonts, f), score);
+      }
+
+  while (left && ! canceled (editable))
+    {
+      gdouble most   = -1.0;
+      gint    best   = 0;
+      gint    before = left;
+
+      for (f = 0; f < fonts->len; f++)
+        {
+          gdouble sum = 0.0;
+
+          for (i = 0; i < n; i++)
+            if (! settled[i])
+              sum += (MAX (scores[i * fonts->len + f], 0.0) *
+                      g_utf8_strlen (((Text *) g_ptr_array_index (texts, i))->text, -1));
+
+          if (sum > most)
+            {
+              most = sum;
+              best = f;
+            }
+        }
+
+      /*  first who is sure, then the short words which are like them  */
+      for (j = 0; j < 2 * n; j++)
+        if (! settled[i = j % n])
+          {
+            gdouble own = -1.0;
+
+            for (f = 0; f < fonts->len; f++)
+              own = MAX (own, scores[i * fonts->len + f]);
+
+            if (scores[i * fonts->len + best] > own - 0.13 ||
+                (j >= n && is_like_others (texts, settled, i,
+                                           own - scores[i * fonts->len + best])))
+              {
+                Text **other = &tries[i * fonts->len + best];
+
+                if (*other)
+                  {
+                    Text *text = g_ptr_array_index (texts, i);
+
+                    g_ptr_array_index (texts, i) = *other;
+                    *other = text;
+                  }
+                settled[i] = TRUE;
+                left--;
+              }
+          }
+
+      /*  nobody wants this one again  */
+      for (i = 0; i < n; i++)
+        scores[i * fonts->len + best] = -1.0;
+
+      if (left == before && most <= 0.0)
+        break;
+    }
+
+  for (i = 0; i < n * (gint) fonts->len; i++)
+    g_clear_pointer (&tries[i], text_free);
+
+  g_list_free (used);
+  g_free (tries);
+  g_free (scores);
+  g_free (settled);
+  g_ptr_array_unref (fonts);
+}
+
+
+/*  Small letters are lighter in a photo than they were printed. If there are larger
+ *  ones, and these could be the same color mixed with the paper, they have it.
+ */
+static void
+agree_on_colors (GimpEditable    *editable,
+                 const GimpPaper *paper)
+{
+  GPtrArray *texts = editable->texts;
+  gint       i, j, c;
+
+  for (i = 0; i < texts->len; i++)
+    {
+      Text    *text = g_ptr_array_index (texts, i);
+      gdouble  most = text->height;
+      gfloat   behind[4];
+      gfloat   color[3];
+      gboolean found = FALSE;
+
+      gimp_paper_get (paper, CLAMP (text->x, 0, editable->width  - 1),
+                      CLAMP (text->y, 0, editable->height - 1), behind);
+
+      for (j = 0; j < texts->len; j++)
+        {
+          const Text *other = g_ptr_array_index (texts, j);
+          gdouble     both  = 0.0;
+          gdouble     far   = 0.0;
+          gdouble     miss  = 0.0;
+          gdouble     k;
+
+          if (other->height <= most)
+            continue;
+
+          for (c = 0; c < 3; c++)
+            {
+              both += (text->rgb[c] - behind[c]) * (other->rgb[c] - behind[c]);
+              far  += SQR (other->rgb[c] - behind[c]);
+            }
+
+          k = both / MAX (far, 1e-6);
+          for (c = 0; c < 3; c++)
+            miss += SQR (text->rgb[c] - behind[c] - k * (other->rgb[c] - behind[c]));
+
+          if (k > 0.45 && k < 1.1 && sqrt (miss) < 0.07)
+            {
+              most  = other->height;
+              found = TRUE;
+              memcpy (color, other->rgb, sizeof (color));
+            }
+        }
+
+      if (found)
+        memcpy (text->rgb, color, sizeof (color));
+      else if (MAX (MAX (text->rgb[0], text->rgb[1]), text->rgb[2]) < 0.36 &&
+               color_distance (text->rgb, behind) > 0.6)
+        for (c = 0; c < 3; c++)
+          text->rgb[c] = MAX (0.0f, text->rgb[c] - 0.5f *
+                              MIN (MIN (text->rgb[0], text->rgb[1]), text->rgb[2]));
+    }
 }
 
 
@@ -3012,12 +3378,181 @@ fill_with_paper (Picture         *picture,
   return TRUE;
 }
 
+/*  A very large letter is not seen as a text in the whole picture. What has one color
+ *  is read again, alone and smaller.
+ */
+static void
+read_elements (GimpEditable    *editable,
+               const GimpPaper *paper)
+{
+  GList *used = NULL;
+  gint   i;
+
+  for (i = 0; i < editable->texts->len; i++)
+    {
+      const Text *text = g_ptr_array_index (editable->texts, i);
+
+      if (! g_list_find (used, text->font))
+        used = g_list_append (used, text->font);
+    }
+
+  for (i = 0; i < editable->elements->len && ! canceled (editable); i++)
+    {
+      Element       *element = g_ptr_array_index (editable->elements, i);
+      Picture        whole   = editable->picture;
+      Picture        alone;
+      gint           pad     = MAX (element->area.width, element->area.height) * 3 / 4;
+      gfloat        *pixels;
+      gfloat         behind[4];
+      gdouble        sum[3]  = { 0.0, };
+      gint           count   = 0;
+      gint           same    = 0;
+      GimpTextLine   line    = { 0, };
+      GeglBuffer    *buffer;
+      GeglBuffer    *small;
+      gdouble        scale;
+      gsize          n       = (gsize) element->area.width * element->area.height;
+      gsize          k;
+      gint           x, y, c;
+
+      if (element->name || element->area.height < 40 ||
+          n > 0.5 * editable->width * editable->height)
+        continue;
+
+      pixels = g_new (gfloat, n * 4);
+      gegl_buffer_get (element->pixels, NULL, 1.0, babl_format ("R'G'B'A float"),
+                       pixels, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (k = 0; k < n; k++)
+        if (pixels[4 * k + 3] > 0.9f)
+          {
+            for (c = 0; c < 3; c++)
+              sum[c] += pixels[4 * k + c];
+            count++;
+          }
+
+      for (k = 0; k < n && count; k++)
+        if (pixels[4 * k + 3] > 0.9f)
+          same += (fabs (pixels[4 * k]     - sum[0] / count) < 0.10 &&
+                   fabs (pixels[4 * k + 1] - sum[1] / count) < 0.10 &&
+                   fabs (pixels[4 * k + 2] - sum[2] / count) < 0.10);
+
+      g_debug ("element %d: %d x %d, %.2f of it has one color", i,
+               element->area.width, element->area.height,
+               (gdouble) same / MAX (count, 1));
+
+      if (count < 200 || same < 0.8 * count)
+        {
+          g_free (pixels);
+          continue;
+        }
+
+      gimp_paper_get (paper, element->area.x + element->area.width  / 2,
+                      element->area.y + element->area.height / 2, behind);
+
+      alone.width  = element->area.width  + 2 * pad;
+      alone.height = element->area.height + 2 * pad;
+      alone.pixels = g_new (gfloat, (gsize) alone.width * alone.height * 4);
+
+      for (k = 0; k < (gsize) alone.width * alone.height; k++)
+        {
+          for (c = 0; c < 3; c++)
+            alone.pixels[4 * k + c] = behind[c];
+          alone.pixels[4 * k + 3] = 1.0f;
+        }
+      for (y = 0; y < element->area.height; y++)
+        for (x = 0; x < element->area.width; x++)
+          {
+            const gfloat *p = pixels + 4 * ((gsize) y * element->area.width + x);
+            gfloat       *q = at (&alone, pad + x, pad + y);
+
+            for (c = 0; c < 3; c++)
+              q[c] = p[c] * p[3] + behind[c] * (1.0f - p[3]);
+          }
+      g_free (pixels);
+
+      scale  = MIN (1.0, 90.0 / element->area.height);
+      buffer = picture_to_buffer (&alone);
+      small  = gegl_buffer_new (GEGL_RECTANGLE (0, 0,
+                                                MAX (1, alone.width  * scale),
+                                                MAX (1, alone.height * scale)),
+                                babl_format ("R'G'B'A float"));
+      pixels = g_new (gfloat, (gsize) gegl_buffer_get_width (small) *
+                              gegl_buffer_get_height (small) * 4);
+      gegl_buffer_get (buffer, gegl_buffer_get_extent (small), scale,
+                       babl_format ("R'G'B'A float"), pixels,
+                       GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_CLAMP);
+      gegl_buffer_set (small, NULL, 0, babl_format ("R'G'B'A float"), pixels,
+                       GEGL_AUTO_ROWSTRIDE);
+      g_free (pixels);
+
+      line.x      = alone.width  * scale / 2.0;
+      line.y      = alone.height * scale / 2.0;
+      line.height = (element->area.height + 8) * scale * 1.15;
+      /*  a letter without room around it is not seen  */
+      line.width  = alone.width * scale;
+      line.angle  = 0.0;
+
+      if (gimp_text_finder_read (small, &line))
+        {
+          g_debug ("element %d says '%s', %.2f", i, line.text, line.confidence);
+
+          /*  a ring is no O: there has to be something that can only be read  */
+          if (line.confidence > 0.7 &&
+              strspn (line.text, "oO0QcCDIiLl1JUVTX|/\\-_=~.,:;*+'\"()<>") < strlen (line.text))
+            {
+              Text    *text;
+              gdouble  alike;
+
+              line.x      = alone.width  / 2.0;
+              line.y      = alone.height / 2.0;
+              line.width  = element->area.width  + 8;
+              line.height = element->area.height + 8;
+
+              editable->picture = alone;
+              text = look_at_text (editable, &line, &used, NULL, &alike);
+              editable->picture = whole;
+
+              /*  many things look a little like some letter  */
+              if (text && alike < MIN_ALIKE_LARGE)
+                g_clear_pointer (&text, text_free);
+
+              if (text)
+                {
+                  text->x += element->area.x - pad;
+                  text->y += element->area.y - pad;
+                  g_clear_pointer (&text->hole, g_free);
+                  g_ptr_array_add (editable->texts, text);
+                  g_ptr_array_remove_index (editable->elements, i--);
+                }
+            }
+        }
+
+      g_object_unref (small);
+      g_object_unref (buffer);
+      g_free (line.text);
+      g_free (alone.pixels);
+    }
+
+  g_list_free (used);
+}
+
 static gpointer
-get_ready (gpointer model)
+get_ready_in_thread (gpointer model)
 {
   gimp_photo_filler_prepare (model);
+  g_free (model);
 
   return NULL;
+}
+
+/*  It takes seconds, and is often not needed: nobody waits for it at the end  */
+static void
+get_ready (const gchar *model)
+{
+  if (model)
+    g_thread_unref (g_thread_new ("take-apart", get_ready_in_thread,
+                                  g_strdup (model)));
 }
 
 static void
@@ -3030,8 +3565,9 @@ look (GimpEditable *editable)
   GeglBuffer *reduced = NULL;
   guchar     *later   = g_new0 (guchar, n);
   GimpPaper  *paper;
+  GPtrArray  *written = g_ptr_array_new ();
+  GArray     *alike   = g_array_new (FALSE, FALSE, sizeof (gdouble));
   GList      *used    = NULL;
-  GThread    *helper  = NULL;
   gint        i;
 
   g_object_unref (flat);
@@ -3039,13 +3575,17 @@ look (GimpEditable *editable)
 
   for (i = 0; i < lines->len && ! canceled (editable); i++)
     {
-      const GimpTextLine *line = g_ptr_array_index (lines, i);
-      Text               *text;
+      GimpTextLine *line = g_ptr_array_index (lines, i);
+      Text         *text;
+      gdouble       score;
 
-      if (line->confidence < (line->text[1] ? MIN_CONFIDENCE : 0.85))
+      g_debug ("read '%s', %.2f", line->text, line->confidence);
+
+      if (line->confidence < (g_utf8_strlen (line->text, -1) >
+                              (editable->any_font ? 2 : 1) ? MIN_CONFIDENCE : 0.85))
         continue;
 
-      text = look_at_text (editable, line, &used);
+      text = look_at_text (editable, line, &used, NULL, &score);
 
       if (! text)
         {
@@ -3067,20 +3607,31 @@ look (GimpEditable *editable)
         }
       else
         {
-          gint x, y;
-
           g_ptr_array_add (editable->texts, text);
-
-          for (y = 0; y < text->area.height; y++)
-            for (x = 0; x < text->area.width; x++)
-              if (text->hole[(gsize) y * text->area.width + x])
-                later[(gsize) (text->area.y + y) * picture->width +
-                      text->area.x + x] = 1;
+          g_ptr_array_add (written, line);
+          g_array_append_val (alike, score);
         }
 
       set_percent (editable, 12 + 18.0 * (i + 1) / lines->len);
     }
 
+  if (editable->any_font)
+    agree_on_fonts (editable, written, alike);
+
+  for (i = 0; i < editable->texts->len; i++)
+    {
+      const Text *text = g_ptr_array_index (editable->texts, i);
+      gint        x, y;
+
+      for (y = 0; y < text->area.height; y++)
+        for (x = 0; x < text->area.width; x++)
+          if (text->hole[(gsize) y * text->area.width + x])
+            later[(gsize) (text->area.y + y) * picture->width +
+                  text->area.x + x] = 1;
+    }
+
+  g_array_unref (alike);
+  g_ptr_array_unref (written);
   g_ptr_array_unref (lines);
   g_list_free (used);
 
@@ -3111,9 +3662,8 @@ look (GimpEditable *editable)
     g_free (letters);
   }
 
-  /*  it takes seconds to get ready, and will be needed in a moment  */
-  if (editable->fill_model && ! paper && gimp_object_finder_is_available ())
-    helper = g_thread_new ("take-apart", get_ready, editable->fill_model);
+  if (! paper && gimp_object_finder_is_available ())
+    get_ready (editable->fill_model);
 
   draw_holes (editable, later);
   if (paper)
@@ -3137,8 +3687,7 @@ look (GimpEditable *editable)
         {
           GPtrArray *guesses;
 
-          if (editable->fill_model)
-            helper = g_thread_new ("take-apart", get_ready, editable->fill_model);
+          get_ready (editable->fill_model);
 
           guesses = find_things (editable, reduced, where, 40, 65);
           drop_whole_pieces (editable, guesses, pieces);
@@ -3176,7 +3725,12 @@ look (GimpEditable *editable)
                                  at (picture, piece->area.x + x, piece->area.y + y));
 
           cut_element (picture, piece);
-          g_ptr_array_add (editable->elements, piece);
+
+          /*  a speck is from the photo, not from the design  */
+          if (editable->any_font && piece->size < 0.0003 * n)
+            element_free (piece);
+          else
+            g_ptr_array_add (editable->elements, piece);
         }
 
       g_ptr_array_set_free_func (pieces, NULL);
@@ -3190,20 +3744,32 @@ look (GimpEditable *editable)
       g_ptr_array_unref (guesses);
     }
 
-  if (helper)
-    g_thread_join (helper);
-
   if (! canceled (editable))
     {
       keep_scraps_together (editable);
       keep_letters_together (editable);
     }
 
-  gimp_paper_free (paper);
-  g_clear_object (&reduced);
+  /*  one clean color is better to change than the grain of a photo  */
+  if (paper && editable->any_font && ! canceled (editable))
+    {
+      gint x, y;
+
+      read_elements (editable, paper);
+      agree_on_colors (editable, paper);
+
+      for (y = 0; y < picture->height; y++)
+        for (x = 0; x < picture->width; x++)
+          if (gimp_paper_differs (paper, x, y, at (picture, x, y)) < 2)
+            gimp_paper_get (paper, x, y, at (picture, x, y));
+    }
 
   if (! canceled (editable))
     editable->background = picture_to_buffer (picture);
+
+  gimp_paper_free (paper);
+  g_clear_object (&reduced);
+
 
   set_percent (editable, 100);
 }
@@ -3231,6 +3797,7 @@ stop_looking (GimpEditable *editable)
 static GimpEditable *
 editable_new (GimpImage   *image,
               const gchar *fill_model,
+              gboolean     any_font,
               gint        *percent)
 {
   GimpEditable *editable = g_new0 (GimpEditable, 1);
@@ -3241,6 +3808,7 @@ editable_new (GimpImage   *image,
   editable->texts    = g_ptr_array_new_with_free_func ((GDestroyNotify) text_free);
   editable->elements = g_ptr_array_new_with_free_func ((GDestroyNotify) element_free);
   editable->percent  = percent;
+  editable->any_font = any_font;
   editable->unread   = g_array_new (FALSE, FALSE, sizeof (Line));
   g_array_set_clear_func (editable->unread, (GDestroyNotify) line_clear);
 
@@ -3263,8 +3831,16 @@ editable_new (GimpImage   *image,
                    GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
 
   gimp_data_factory_data_wait (image->gimp->font_factory);
-  editable->matcher =
-    gimp_font_matcher_new (gimp_data_factory_get_container (image->gimp->font_factory));
+
+  /*  a template has to look the same on other computers, which only have our fonts  */
+  {
+    gchar *folder = any_font ? g_build_filename (gimp_data_directory (), "fonts", NULL) : NULL;
+
+    editable->matcher =
+      gimp_font_matcher_new (gimp_data_factory_get_container (image->gimp->font_factory),
+                             folder);
+    g_free (folder);
+  }
 
   return editable;
 }
@@ -3379,6 +3955,8 @@ gimp_editable_free (GimpEditable *editable)
  * gimp_editable_look_async:
  * @image:      the flat picture
  * @fill_model: the file of the network that draws what is behind something, or %NULL
+ * @any_font:   write each text again, also if the font is only similar, and make a
+ *              plain background clean. Else everything looks as before
  * @percent:    gets how far it is. It must stay there until this has ended
  *
  * Looks for the texts and the elements in @image, which is not changed.
@@ -3389,13 +3967,14 @@ gimp_editable_free (GimpEditable *editable)
 GimpAsync *
 gimp_editable_look_async (GimpImage   *image,
                           const gchar *fill_model,
+                          gboolean     any_font,
                           gint        *percent)
 {
   GimpEditable *editable;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
-  editable = editable_new (image, fill_model, percent);
+  editable = editable_new (image, fill_model, any_font, percent);
 
   if (! editable)
     return NULL;
@@ -3505,6 +4084,7 @@ gboolean
 gimp_image_make_editable (GimpImage          *image,
                           GimpContext        *context,
                           const gchar        *fill_model,
+                          gboolean            any_font,
                           GimpEditableResult *result)
 {
   GimpEditable *editable;
@@ -3517,7 +4097,7 @@ gimp_image_make_editable (GimpImage          *image,
 
   memset (result, 0, sizeof (GimpEditableResult));
 
-  editable = editable_new (image, fill_model, NULL);
+  editable = editable_new (image, fill_model, any_font, NULL);
 
   if (! editable)
     return FALSE;

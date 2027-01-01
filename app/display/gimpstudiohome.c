@@ -363,9 +363,8 @@ static void
 home_search (Home *home)
 {
   const gchar      *text = gtk_entry_get_text (GTK_ENTRY (home->search));
-  const GimpDesign *designs;
-  gint              n_designs;
-  gint              n = 0;
+  GPtrArray        *designs;
+  gint              n;
   gint              i;
 
   gtk_container_foreach (GTK_CONTAINER (home->flow),
@@ -377,17 +376,16 @@ home_search (Home *home)
   if (! *text)
     return;
 
-  designs = gimp_designs_get (&n_designs);
+  designs = gimp_designs_find (text);
+  n       = designs->len;
 
-  for (i = 0; i < n_designs; i++)
-    if (gimp_design_matches (&designs[i], text))
-      {
-        gtk_container_add (GTK_CONTAINER (home->flow),
-                           gimp_studio_design_button_new (home->context,
-                                                          &designs[i],
-                                                          -1, SHELF_HEIGHT));
-        n++;
-      }
+  for (i = 0; i < n; i++)
+    gtk_container_add (GTK_CONTAINER (home->flow),
+                       gimp_studio_design_button_new (home->context,
+                                                      g_ptr_array_index (designs, i),
+                                                      -1, SHELF_HEIGHT));
+
+  g_ptr_array_unref (designs);
 
   gtk_widget_show_all (home->flow);
 
@@ -405,6 +403,71 @@ home_search (Home *home)
                           _("Nothing was found. Try one word, like: card, "
                             "sale, photos."));
     }
+}
+
+/*  The shelves. What is looked for most comes first, and the pages without a
+ *  purpose never
+ */
+static const GimpDesignPurpose purposes[] =
+{
+  GIMP_DESIGN_OWN,      /*  all of them, also those with a purpose  */
+  GIMP_DESIGN_SOCIAL, GIMP_DESIGN_WEDDING, GIMP_DESIGN_CELEBRATE,
+  GIMP_DESIGN_EVENT, GIMP_DESIGN_VIDEO, GIMP_DESIGN_BOOKMARK,
+  GIMP_DESIGN_COVER, GIMP_DESIGN_SELL, GIMP_DESIGN_TICKET, GIMP_DESIGN_WORK,
+  GIMP_DESIGN_PLAN, GIMP_DESIGN_WALL, GIMP_DESIGN_BANNER, GIMP_DESIGN_BRAND,
+  GIMP_DESIGN_PHOTOS
+};
+
+/*  One shelf for each purpose, without those where everything was deleted  */
+static void
+home_fill_shelves (Home *home)
+{
+  GPtrArray *designs;
+  gint       i, p;
+
+  gtk_container_foreach (GTK_CONTAINER (home->shelves),
+                         (GtkCallback) gtk_widget_destroy, NULL);
+
+  designs = gimp_designs_list ();
+
+  for (p = 0; p < G_N_ELEMENTS (purposes); p++)
+    {
+      GtkWidget *box = NULL;
+
+      for (i = 0; i < designs->len; i++)
+        {
+          const GimpDesign *design = g_ptr_array_index (designs, i);
+
+          if (design->purpose != purposes[p] &&
+              ! (design->own && purposes[p] == GIMP_DESIGN_OWN))
+            continue;
+
+          if (! box)
+            box = home_shelf_new (home, home->shelves,
+                                  gimp_design_purpose_get_name (purposes[p]),
+                                  NULL);
+
+          gtk_box_pack_start (GTK_BOX (box),
+                              gimp_studio_design_button_new (home->context,
+                                                             design,
+                                                             -1, SHELF_HEIGHT),
+                              FALSE, FALSE, 0);
+        }
+    }
+
+  g_ptr_array_unref (designs);
+
+  gtk_container_foreach (GTK_CONTAINER (home->shelves),
+                         (GtkCallback) gtk_widget_show_all, NULL);
+}
+
+static void
+home_designs_changed (GtkWidget *box)
+{
+  Home *home = g_object_get_data (G_OBJECT (box), "home");
+
+  home_fill_shelves (home);
+  home_search (home);
 }
 
 static gboolean
@@ -611,25 +674,13 @@ gimp_studio_home_new (GimpContext *context,
                       GCallback    back,
                       gpointer     back_data)
 {
-  /*  what is looked for most, and the pages without a purpose never  */
-  static const GimpDesignPurpose purposes[] =
-  {
-    GIMP_DESIGN_SOCIAL, GIMP_DESIGN_WEDDING, GIMP_DESIGN_CELEBRATE,
-    GIMP_DESIGN_EVENT, GIMP_DESIGN_VIDEO, GIMP_DESIGN_BOOKMARK,
-    GIMP_DESIGN_COVER, GIMP_DESIGN_SELL, GIMP_DESIGN_TICKET, GIMP_DESIGN_WORK,
-    GIMP_DESIGN_PLAN, GIMP_DESIGN_WALL, GIMP_DESIGN_BANNER, GIMP_DESIGN_BRAND,
-    GIMP_DESIGN_PHOTOS
-  };
-
   Home             *home;
   GtkWidget        *page;
   GtkWidget        *hero;
   GtkWidget        *body;
   GtkWidget        *box;
   GtkWidget        *label;
-  const GimpDesign *designs;
-  gint              n_designs;
-  gint              i, p;
+  gint              i;
 
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
 
@@ -689,6 +740,8 @@ gimp_studio_home_new (GimpContext *context,
                    _("Create with AI"));
   home_add_action (home, box, "python-fu-templates", "gimp-templates",
                    _("All templates"));
+  home_add_action (home, box, "image-template-from-photo",
+                   "gimp-photo-template", _("Template from a photo"));
   home_add_action (home, box, "image-new", "document-new",
                    _("Custom size"));
 
@@ -767,21 +820,10 @@ gimp_studio_home_new (GimpContext *context,
   home->shelves = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
   gtk_box_pack_start (GTK_BOX (body), home->shelves, FALSE, FALSE, 0);
 
-  designs = gimp_designs_get (&n_designs);
+  home_fill_shelves (home);
 
-  for (p = 0; p < G_N_ELEMENTS (purposes); p++)
-    {
-      box = home_shelf_new (home, home->shelves,
-                            gimp_design_purpose_get_name (purposes[p]), NULL);
-
-      for (i = 0; i < n_designs; i++)
-        if (designs[i].purpose == purposes[p])
-          gtk_box_pack_start (GTK_BOX (box),
-                              gimp_studio_design_button_new (context,
-                                                             &designs[i],
-                                                             -1, SHELF_HEIGHT),
-                              FALSE, FALSE, 0);
-    }
+  gimp_designs_connect (G_CALLBACK (home_designs_changed),
+                        G_OBJECT (home->box));
 
   gtk_widget_show_all (page);
   gtk_widget_show (home->box);

@@ -112,6 +112,7 @@ typedef enum
   ITEM_ALIGN,
   ITEM_CASE,
   ITEM_REPLACE,      /*  by another picture, the look stays  */
+  ITEM_EFFECTS,      /*  of the design, on a replaced one    */
   ITEM_PAGE,         /*  "name" is a page of the panel    */
   ITEM_ACTION,
   ITEM_BACKGROUND,   /*  takes it away                    */
@@ -156,6 +157,8 @@ static const BarItem bar_items[] =
 
   { ITEM_REPLACE,    CHOSEN_IMAGE | CHOSEN_STICKER, NULL, NULL, N_("Replace"),
     N_("Another picture in this place, with the same look") },
+  { ITEM_EFFECTS,    CHOSEN_IMAGE | CHOSEN_STICKER, NULL, NULL, N_("Effects"),
+    N_("What the design does to your photo: keep it, take it away or change it") },
   { ITEM_PAGE,       CHOSEN_IMAGE, "studio-photo", NULL, N_("Edit Photo"),
     N_("Light, colors, faces, filters and repairs") },
   { ITEM_BACKGROUND, CHOSEN_IMAGE, NULL, NULL, N_("Remove Background"),
@@ -246,6 +249,7 @@ typedef struct
   GtkWidget   *lock;
   GtkWidget   *light;         /*  how strong                     */
   GtkWidget   *light_off;
+  GtkWidget   *effects;       /*  only for a replaced picture    */
   GtkWidget   *recolor[3];    /*  hue, strong, light             */
   GList       *styles;
 } StudioBar;
@@ -664,6 +668,16 @@ studio_bar_replace_clicked (GtkWidget *widget,
       gimp_studio_showcase_start (bar->context, layer);
       gimp_easy_panel_open (bar->easy_panel, "studio-uploads");
     }
+}
+
+static void
+studio_bar_effects_clicked (GtkWidget *widget,
+                            StudioBar *bar)
+{
+  GimpLayer *layer = studio_bar_get_layer (bar);
+
+  if (layer && gimp_showcase_is_possible (layer))
+    gimp_studio_showcase_reopen (bar->context, layer);
 }
 
 static void
@@ -1167,6 +1181,13 @@ studio_bar_item_new (StudioBar     *bar,
                         G_CALLBACK (studio_bar_replace_clicked), bar);
       break;
 
+    case ITEM_EFFECTS:
+      widget = studio_bar_button_new (item, FALSE);
+      g_signal_connect (widget, "clicked",
+                        G_CALLBACK (studio_bar_effects_clicked), bar);
+      bar->effects = widget;
+      break;
+
     case ITEM_BACKGROUND:
       widget = studio_bar_button_new (item, FALSE);
       g_signal_connect (widget, "clicked",
@@ -1259,6 +1280,7 @@ studio_bar_build (StudioBar *bar)
   bar->light      = NULL;
   bar->lock       = NULL;
   bar->light_off  = NULL;
+  bar->effects    = NULL;
   bar->recolor[0] = NULL;
   g_clear_pointer (&bar->styles, g_list_free);
 
@@ -1347,6 +1369,11 @@ studio_bar_sync (StudioBar *bar)
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (bar->lock),
                                     layer && gimp_item_get_lock_position (GIMP_ITEM (layer)));
     }
+
+  if (bar->effects)
+    gtk_widget_set_visible (bar->effects,
+                            layer && gimp_showcase_is_possible (layer) &&
+                            gimp_showcase_has_photo (layer));
 
   if (bar->recolor[0] && layer)
     {
@@ -1555,6 +1582,9 @@ gimp_studio_bar_new (GimpContext   *context,
                               (GimpStudioShowcaseFunc) studio_bar_queue_update, bar);
 
   gtk_widget_show_all (bar->stack);
+
+  /*  else it begins with the only one that was shown before, for replacing  */
+  gtk_stack_set_visible_child (GTK_STACK (bar->stack), bar->items);
 
   g_signal_connect (context, "image-changed",
                     G_CALLBACK (studio_bar_image_changed), bar);

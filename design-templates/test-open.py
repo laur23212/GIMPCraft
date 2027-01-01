@@ -1,18 +1,21 @@
-# Opens every template of an installed GIMPCraft, with its pictures. For the tests of the finished downloads.
+# Opens every template with an installed GIMPCraft, with its pictures. For the tests of the finished downloads.
 #
 #   gimp-console-3.3 -i --batch-interpreter python-fu-eval --batch "exec(open('.../test-open.py').read())" --quit
 """exports: the line "TEMPLATES OK <number>" or "TEMPLATES BAD <what>", also in the file $TEMPLATES_RESULT
 used_by: .github/workflows/linux-flatpak.yml, build/windows/installer/4_test-updater.ps1
-rules:   uses only what is installed, not this repository
+rules:   the templates are those of $TEMPLATES_FOLDER, else the installed ones. A release has only previews, and it
+         must know every template: one which is not in its catalogue.json can't be downloaded
 agent:   claude-opus-5-6 | anthropic | 2026-12-31 | smaller templates | created
 """
 
 import glob
+import json
 import os
 
 from gi.repository import Gimp, Gio
 
-FOLDER = os.path.join(Gimp.data_directory(), 'design-templates')
+INSTALLED = os.path.join(Gimp.data_directory(), 'design-templates')
+FOLDER = os.environ.get('TEMPLATES_FOLDER') or INSTALLED
 
 
 def _load(path):
@@ -29,11 +32,15 @@ def _every(layers):
 def _check():
     paths = sorted(glob.glob(os.path.join(FOLDER, '*', '*.xcf.xz')))
     used, bad = set(), []
+    with open(os.path.join(INSTALLED, 'catalogue.json'), encoding='utf-8') as file:
+        known = json.load(file)['files']
     for path in paths:
         name = os.path.relpath(path, FOLDER)
+        if name.replace(os.sep, '/') not in known:
+            bad.append(name + ': not in catalogue.json')
         try:
             image = _load(path)
-            if not os.path.isfile(path[:-len('.xcf.xz')] + '.png'):
+            if not os.path.isfile(os.path.join(INSTALLED, name[:-len('.xcf.xz')] + '.png')):
                 bad.append(name + ': no preview')
             for layer in _every(image.get_layers()):
                 note = layer.get_parasite('gimpcraft-picture')

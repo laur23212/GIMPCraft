@@ -85,6 +85,7 @@
 #include "module-dialog.h"
 #include "optional-features.h"
 #include "palette-import-dialog.h"
+#include "photo-template-dialog.h"
 #include "preferences-dialog.h"
 #include "quit-dialog.h"
 #include "template-gallery-dialog.h"
@@ -117,6 +118,15 @@ dialogs_template_gallery_new (GimpDialogFactory *factory,
                               gint               view_size)
 {
   return template_gallery_dialog_new (context);
+}
+
+GtkWidget *
+dialogs_photo_template_new (GimpDialogFactory *factory,
+                            GimpContext       *context,
+                            GimpUIManager     *ui_manager,
+                            gint               view_size)
+{
+  return photo_template_dialog_new (context);
 }
 
 GtkWidget *

@@ -61,6 +61,7 @@
 #include "core/gimpimage-frames.h"
 #include "core/gimpimage-id-photo.h"
 #include "core/gimpimage-photo-jobs.h"
+#include "core/gimpimage-scene.h"
 #include "core/gimpimage-smart-size.h"
 #include "core/gimpimage-titles.h"
 #include "core/gimpimage-select-search.h"
@@ -158,6 +159,7 @@ typedef enum
   JOB_COLOR_POP,          /*  these need the subject                          */
   JOB_FRONT,
   JOB_STICKER,
+  JOB_SCENE,              /*  "value" is a GimpScene, most need the subject   */
   JOB_WIDGET,             /*  "create" makes it                               */
   JOB_COLORS,             /*  a choice of colors                              */
   JOB_LANGUAGE,           /*  a choice of languages                           */
@@ -250,6 +252,9 @@ static const Job start_jobs[] =
   { JOB_ACTION, "python-fu-templates", "gimp-tool-artboard",
     N_("Templates"),
     N_("Choose a design, then change its words and pictures") },
+  { JOB_ACTION, "image-template-from-photo", "gimp-photo-template",
+    N_("Template from a photo"),
+    N_("Photograph a card or a poster, then change its words") },
   { JOB_ACTION, "python-fu-create-with-ai", "gimp-reimagine",
     N_("Create with AI"),
     N_("A poster, a card or a post, from your words and pictures") },
@@ -269,10 +274,16 @@ static const Job start_jobs[] =
   { JOB_ACTION, "file-save", GIMP_ICON_DOCUMENT_SAVE,
     N_("Save to continue later"),
     N_("Keeps the layers and texts, so that you can change them again") },
+  { JOB_ACTION, "image-save-as-template", "gimp-templates",
+    N_("Save as my template"),
+    N_("To use it again, or to send it to the creator of GIMPCraft") },
   { JOB_HEADING, NULL, NULL, N_("More features") },
   { JOB_ACTION, "dialogs-optional-features", "gimp-reimagine",
     N_("Optional features"),
     N_("Download the AI helpers you want, or remove them") },
+  { JOB_ACTION, "python-fu-storage", "gimp-storage",
+    N_("Storage"),
+    N_("See what takes up room, delete templates or get them again") },
   { JOB_HEADING, NULL, NULL, N_("Language") },
   { JOB_LANGUAGE },
   { JOB_END }
@@ -283,6 +294,9 @@ static const Job design_jobs[] =
   { JOB_ACTION, "python-fu-templates", "gimp-collage",
     N_("Templates"),
     N_("Choose a design, then change its words and pictures") },
+  { JOB_ACTION, "image-template-from-photo", "gimp-photo-template",
+    N_("Template from a photo"),
+    N_("Photograph a card or a poster, then change its words") },
   { JOB_ACTION, "python-fu-backgrounds", GIMP_ICON_IMAGE,
     N_("Backgrounds"),
     N_("Snow, a village, flowers or shapes that fit every page") },
@@ -302,6 +316,9 @@ static const Job design_jobs[] =
   { JOB_ACTION, "python-fu-hue", "gimp-tool-hue-saturation",
     N_("Hue"),
     N_("Turns all colors at once, like from blue to green") },
+  { JOB_ACTION, "image-save-as-template", "gimp-templates",
+    N_("Save as a template"),
+    N_("Keep it among your templates, or export it for the creator") },
   { JOB_END }
 };
 
@@ -415,13 +432,18 @@ static const Job cut_out_jobs[] =
     N_("Click on a thing"), N_("A person, a car, a flower"),
     N_("Point at something. When it turns blue, click. Click or paint on more "
        "to add it. To take something away, hold Ctrl and paint over it. For "
-       "a small part, like the eyes, choose “Paint over it”."),
+       "a small part, like the eyes, choose “Add to the selection”."),
     "simple", GIMP_PAINT_SELECT_SIMPLE_THINGS },
-  { JOB_TOOL, "gimp-paint-select-tool", "gimp-tool-paint-select",
-    N_("Paint over it"), N_("Also small parts, like the eyes or the hair"),
-    N_("Paint over what you want, little by little. The edges are found for "
-       "you. For small things, zoom in or make the brush smaller. To take "
-       "something away, hold Ctrl and paint over it.") },
+  { JOB_TOOL, "gimp-paint-select-tool", GIMP_ICON_SELECTION_ADD,
+    N_("Add to the selection"),
+    N_("It grows while you drag. Also for small parts, like the eyes or the hair"),
+    N_("Drag over what you want, little by little. The selection grows while you "
+       "drag, and stops at edges. For small things, zoom in or make the brush "
+       "smaller."), "operation", GIMP_CHANNEL_OP_ADD },
+  { JOB_TOOL, "gimp-paint-select-tool", GIMP_ICON_SELECTION_SUBTRACT,
+    N_("Reduce the selection"), N_("It shrinks while you drag"),
+    N_("Drag over what should not be selected. Only what is around the brush is "
+       "taken away."), "operation", GIMP_CHANNEL_OP_SUBTRACT },
   { JOB_TOOL, "gimp-rect-select-tool", "gimp-tool-rect-select",
     N_("Draw a box"), N_("A simple rectangle"),
     N_("Drag from one corner to the other.") },
@@ -659,6 +681,20 @@ static const Job text_jobs[] =
 
 static const Job effect_jobs[] =
 {
+  { JOB_HEADING, NULL, NULL, N_("Photo tricks") },
+  { JOB_SCENE, NULL, "gimp-tool-clone",
+    N_("Clones"), N_("The same person again and again, side by side"),
+    NULL, NULL, GIMP_SCENE_CLONES },
+  { JOB_SCENE, NULL, "gimp-tool-exposure",
+    N_("Flash at night"), N_("Day becomes night, and a flash lights the person"),
+    NULL, NULL, GIMP_SCENE_NIGHT_FLASH },
+  { JOB_SCENE, NULL, "gimp-shape-circle",
+    N_("Fisheye"), N_("Round, as through the hole in a door"),
+    NULL, NULL, GIMP_SCENE_FISHEYE },
+  { JOB_SCENE, NULL, "gimp-tool-smudge",
+    N_("Ghosts"), N_("Blurred copies float around the person"),
+    NULL, NULL, GIMP_SCENE_PHANTOM },
+  { JOB_HEADING, NULL, NULL, N_("Looks") },
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_looks_new },
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0, gimp_easy_petals_new },
   { JOB_HEADING, NULL, NULL, N_("More effects") },
@@ -840,6 +876,9 @@ static const Job studio_background_jobs[] =
 {
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
     gimp_studio_page_colors_new },
+  { JOB_HEADING, NULL, NULL, N_("Painted") },
+  { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+    gimp_easy_backgrounds_new },
   { JOB_HEADING, NULL, NULL, N_("Patterns and pictures") },
   { JOB_WIDGET, NULL, NULL, NULL, NULL, NULL, NULL, 0,
     gimp_studio_backgrounds_new },
@@ -879,6 +918,9 @@ static const Job studio_ai_jobs[] =
   { JOB_ACTION, "dialogs-optional-features", "gimp-reimagine",
     N_("Optional features"),
     N_("Download the AI helpers you want, or remove them") },
+  { JOB_ACTION, "python-fu-storage", "gimp-storage",
+    N_("Storage"),
+    N_("See what takes up room, delete templates or get them again") },
   { JOB_END }
 };
 
@@ -891,6 +933,12 @@ static const Job studio_more_jobs[] =
   { JOB_ACTION, "python-fu-easy-edit", "gimp-tool-text",
     N_("Change words, pictures and colors"),
     N_("All of a design in one list, with new colors for all of it") },
+  { JOB_ACTION, "image-template-from-photo", "gimp-photo-template",
+    N_("Template from a photo"),
+    N_("Photograph a card or a poster, then change its words") },
+  { JOB_ACTION, "image-save-as-template", "gimp-templates",
+    N_("Save as my template"),
+    N_("To use it again, or to send it to the creator of GIMPCraft") },
   { JOB_ACTION, "python-fu-hue", "gimp-tool-hue-saturation",
     N_("Hue"),
     N_("Turns all colors at once, like from blue to green") },
@@ -900,6 +948,9 @@ static const Job studio_more_jobs[] =
   { JOB_ACTION, "dialogs-action-search", "edit-find",
     N_("Find Anything"),
     N_("Type what you want to do. All tools and effects can be found here") },
+  { JOB_ACTION, "python-fu-storage", "gimp-storage",
+    N_("Storage"),
+    N_("See what takes up room, delete templates or get them again") },
   { JOB_HEADING, NULL, NULL, N_("Language") },
   { JOB_LANGUAGE },
   { JOB_END }
@@ -1074,6 +1125,10 @@ easy_panel_update_cards (EasyPanel *panel)
 
   /*  another one was chosen, with a key for example  */
   if (panel->current && g_strcmp0 (panel->current->name, tool))
+    panel->current = NULL;
+
+  /*  the bar on the picture can turn "Add" into "Reduce"  */
+  if (panel->current && ! g_strcmp0 (panel->current->option, "operation"))
     panel->current = NULL;
 
   easy_panel_set_quiet (panel,
@@ -1482,6 +1537,18 @@ easy_panel_cut_out_finish (EasyPanel *panel,
       gimp_image_flush (image);
       return;
 
+    case JOB_SCENE:
+      if (! gimp_image_set_scene (image, panel->cut_out_job->value))
+        gimp_message_literal (panel->gimp,
+                              G_OBJECT (gimp_context_get_display (panel->context)),
+                              GIMP_MESSAGE_INFO,
+                              _("There is no room next to the person. Choose a photo "
+                                "in which the person is smaller, or make the "
+                                "picture larger first."));
+      gimp_easy_select_photo (image);
+      gimp_image_flush (image);
+      return;
+
     case JOB_GRAB:
       easy_panel_grab (panel, image);
       return;
@@ -1538,7 +1605,7 @@ easy_panel_cut_out_start (EasyPanel *panel,
       ((job->type != JOB_GRAB &&
         gimp_image_photo_is_cut_out (image)) ||
        ((job->type == JOB_COLOR_POP || job->type == JOB_FRONT ||
-         job->type == JOB_STICKER) &&
+         job->type == JOB_STICKER   || job->type == JOB_SCENE) &&
         gimp_image_has_subject (image)) ||
        ! gimp_channel_is_empty (gimp_image_get_mask (image))))
     {
@@ -1648,6 +1715,10 @@ easy_panel_choose_tool (EasyPanel *panel,
 
   if (job->option)
     g_object_set (tool_info->tool_options, job->option, job->value, NULL);
+
+  /*  the brush, not the rectangle  */
+  if (! strcmp (job->name, "gimp-paint-select-tool"))
+    g_object_set (tool_info->tool_options, "mode", 0, NULL);
 
   /*  what is moved keeps its colors, only what was around it fits in  */
   if (! strcmp (job->name, "gimp-content-move-tool"))
@@ -2129,6 +2200,19 @@ easy_panel_card_clicked (GtkWidget *card,
     case JOB_FRONT:
     case JOB_STICKER:
       easy_panel_cut_out_start (panel, job, NULL, NULL);
+      return;
+
+    case JOB_SCENE:
+      if (gimp_scene_needs_subject (job->value))
+        {
+          easy_panel_cut_out_start (panel, job, NULL, NULL);
+        }
+      else if (image)
+        {
+          gimp_image_set_scene (image, job->value);
+          gimp_easy_select_photo (image);
+          gimp_image_flush (image);
+        }
       return;
 
     case JOB_STRAIGHTEN:
@@ -3254,6 +3338,14 @@ easy_panel_color_changed (GimpContext *context,
 }
 
 static void
+easy_panel_operation_changed (GObject          *options,
+                              const GParamSpec *pspec,
+                              GtkWidget        *box)
+{
+  easy_panel_update_cards (g_object_get_data (G_OBJECT (box), "gimp-easy-panel"));
+}
+
+static void
 easy_panel_tool_changed (GimpContext  *context,
                          GimpToolInfo *tool_info,
                          EasyPanel    *panel)
@@ -3406,6 +3498,14 @@ gimp_easy_panel_new (GimpContext *context)
   g_signal_connect_after (context, "tool-changed",
                           G_CALLBACK (easy_panel_tool_changed),
                           panel);
+
+  /*  "Add" and "Reduce", also from the bar on the picture or with Ctrl  */
+  if (gimp_get_tool_info (context->gimp, "gimp-paint-select-tool"))
+    g_signal_connect_object (gimp_get_tool_info (context->gimp,
+                                                 "gimp-paint-select-tool")->tool_options,
+                             "notify::operation",
+                             G_CALLBACK (easy_panel_operation_changed),
+                             panel->box, 0);
   g_signal_connect_after (panel->box, "map",
                           G_CALLBACK (easy_panel_map),
                           panel);

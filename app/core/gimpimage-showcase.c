@@ -57,6 +57,8 @@
 
 
 #define PARASITE   "gimpcraft-showcase"
+#define NOW        "gimpcraft-showcase-now"
+#define PHOTO      "gimpcraft-showcase-photo"
 #define LUM(p)     (0.299f * (p)[0] + 0.587f * (p)[1] + 0.114f * (p)[2])
 #define MAX_LAG    64      /*  the largest dots that are searched  */
 
@@ -1288,6 +1290,15 @@ gimp_showcase_examine (GimpLayer    *layer,
       /*  the drawing in it only says that a photo belongs there  */
       if (gimp_layer_is_empty_frame (layer))
         return;
+
+      if (read_parasite (layer, showcase))
+        {
+          /*  the frame says where  */
+          showcase->box     = rect;
+          showcase->cut_out = FALSE;
+          showcase->bottom  = FALSE;
+          return;
+        }
     }
   else if (read_parasite (layer, showcase))
     {
@@ -1642,9 +1653,240 @@ gimp_showcase_render (GeglBuffer         *photo,
   return result;
 }
 
+/*  Only to see whether somebody else has changed the pixels  */
+static guint32
+get_sum (GimpLayer *layer)
+{
+  GeglBuffer *buffer = gimp_drawable_get_buffer (GIMP_DRAWABLE (layer));
+  const Babl *format = babl_format ("R'G'B'A u8");
+  gint        width  = gegl_buffer_get_width  (buffer);
+  gint        height = gegl_buffer_get_height (buffer);
+  guint32    *line   = g_new (guint32, width);
+  guint32     sum    = 2166136261u;
+  gint        x, y;
+
+  for (y = 0; y < height; y++)
+    {
+      gegl_buffer_get (buffer, GEGL_RECTANGLE (0, y, width, 1), 1.0, format,
+                       line, GEGL_AUTO_ROWSTRIDE, GEGL_ABYSS_NONE);
+
+      for (x = 0; x < width; x++)
+        sum = (sum ^ line[x]) * 16777619u;
+    }
+
+  g_free (line);
+
+  return sum;
+}
+
+static void
+attach (GimpLayer     *layer,
+        const gchar   *name,
+        gconstpointer  data,
+        gsize          size,
+        gboolean       push_undo)
+{
+  GimpParasite *parasite;
+
+  parasite = gimp_parasite_new (name,
+                                GIMP_PARASITE_PERSISTENT |
+                                (push_undo ? GIMP_PARASITE_UNDOABLE : 0),
+                                size, data);
+  gimp_item_parasite_attach (GIMP_ITEM (layer), parasite, push_undo);
+  gimp_parasite_free (parasite);
+}
+
+static void
+write_now (GimpLayer          *layer,
+           const GimpShowcase *s,
+           gboolean            push_undo)
+{
+  gchar *text = g_strdup_printf ("1 %d %d %d %d %d %u",
+                                 s->style, s->cut_out,
+                                 (gint) RINT (s->zoom * 1000.0),
+                                 (gint) RINT (s->x    * 1000.0),
+                                 (gint) RINT (s->y    * 1000.0),
+                                 get_sum (layer));
+
+  attach (layer, NOW, text, strlen (text) + 1, push_undo);
+  g_free (text);
+}
+
+GBytes *
+gimp_showcase_pack_photo (GeglBuffer *photo)
+{
+  const Babl *format = babl_format_with_space ("R'G'B'A u8", babl_space ("sRGB"));
+  GdkPixbuf  *pixbuf;
+  GError     *error  = NULL;
+  gchar      *data   = NULL;
+  gsize       size   = 0;
+  gboolean    opaque = TRUE;
+  gint        width, height, stride;
+  gint        x, y;
+  guchar     *pixels;
+
+  g_return_val_if_fail (GEGL_IS_BUFFER (photo), NULL);
+
+  width  = gegl_buffer_get_width  (photo);
+  height = gegl_buffer_get_height (photo);
+  pixbuf = gdk_pixbuf_new (GDK_COLORSPACE_RGB, TRUE, 8, width, height);
+
+  if (! pixbuf)
+    return NULL;
+
+  pixels = gdk_pixbuf_get_pixels (pixbuf);
+  stride = gdk_pixbuf_get_rowstride (pixbuf);
+
+  gegl_buffer_get (photo, NULL, 1.0, format, pixels, stride, GEGL_ABYSS_NONE);
+
+  for (y = 0; y < height && opaque; y++)
+    for (x = 0; x < width && opaque; x++)
+      opaque = pixels[(gsize) y * stride + x * 4 + 3] == 255;
+
+  /*  a photo is ten times smaller as a JPEG, but that has no transparency  */
+  if (! opaque ||
+      ! gdk_pixbuf_save_to_buffer (pixbuf, &data, &size, "jpeg", NULL,
+                                   "quality", "95", NULL))
+    {
+      if (! gdk_pixbuf_save_to_buffer (pixbuf, &data, &size, "png", &error,
+                                       "compression", "3", NULL))
+        {
+          g_printerr ("%s: %s\n", G_STRFUNC, error->message);
+          g_clear_error (&error);
+        }
+    }
+
+  g_object_unref (pixbuf);
+
+  return data ? g_bytes_new_take (data, size) : NULL;
+}
+
+gboolean
+gimp_showcase_has_photo (GimpLayer *layer)
+{
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), FALSE);
+
+  return gimp_item_parasite_find (GIMP_ITEM (layer), PHOTO) != NULL;
+}
+
+GeglBuffer *
+gimp_showcase_get_photo (GimpLayer *layer)
+{
+  const GimpParasite *parasite;
+  GdkPixbufLoader    *loader;
+  GdkPixbuf          *pixbuf;
+  GeglBuffer         *photo = NULL;
+  gconstpointer       data;
+  guint32             size;
+  gboolean            success;
+
+  g_return_val_if_fail (GIMP_IS_LAYER (layer), NULL);
+
+  parasite = gimp_item_parasite_find (GIMP_ITEM (layer), PHOTO);
+
+  if (! parasite)
+    return NULL;
+
+  data    = gimp_parasite_get_data (parasite, &size);
+  loader  = gdk_pixbuf_loader_new ();
+  success = gdk_pixbuf_loader_write (loader, data, size, NULL);
+  success = gdk_pixbuf_loader_close (loader, NULL) && success;
+  pixbuf  = success ? gdk_pixbuf_loader_get_pixbuf (loader) : NULL;
+
+  if (pixbuf)
+    {
+      const Babl *format;
+
+      format = babl_format_with_space (gdk_pixbuf_get_has_alpha (pixbuf) ?
+                                       "R'G'B'A u8" : "R'G'B' u8",
+                                       babl_space ("sRGB"));
+      photo  = gegl_buffer_new (GEGL_RECTANGLE (0, 0,
+                                                gdk_pixbuf_get_width  (pixbuf),
+                                                gdk_pixbuf_get_height (pixbuf)),
+                                babl_format_with_space ("R'G'B'A u8",
+                                                        babl_space ("sRGB")));
+      gegl_buffer_set (photo, NULL, 0, format,
+                       gdk_pixbuf_get_pixels (pixbuf),
+                       gdk_pixbuf_get_rowstride (pixbuf));
+    }
+
+  g_object_unref (loader);
+
+  return photo;
+}
+
+void
+gimp_showcase_get_now (GimpLayer    *layer,
+                       GeglBuffer   *photo,
+                       GimpShowcase *showcase,
+                       gboolean     *edited)
+{
+  const GimpParasite *parasite;
+  gchar              *text;
+  guint32             size;
+  gint                style, cut_out, zoom, x, y;
+  guint               sum;
+
+  g_return_if_fail (GIMP_IS_LAYER (layer));
+  g_return_if_fail (GEGL_IS_BUFFER (photo));
+  g_return_if_fail (showcase != NULL && edited != NULL);
+
+  *edited  = FALSE;
+  parasite = gimp_item_parasite_find (GIMP_ITEM (layer), NOW);
+
+  if (! parasite)
+    return;
+
+  text = (gchar *) gimp_parasite_get_data (parasite, &size);
+  text = g_strndup (text, size);
+
+  if (sscanf (text, "1 %d %d %d %d %d %u",
+              &style, &cut_out, &zoom, &x, &y, &sum) == 6 &&
+      style >= 0 && style < GIMP_SHOWCASE_N_STYLES && zoom > 0)
+    {
+      showcase->style   = style;
+      showcase->cut_out = cut_out != 0;
+      showcase->zoom    = zoom / 1000.0;
+      showcase->x       = CLAMP (x / 1000.0, -1.0, 1.0);
+      showcase->y       = CLAMP (y / 1000.0, -1.0, 1.0);
+
+      *edited = sum != get_sum (layer);
+    }
+
+  g_free (text);
+
+  /*  in a frame it may have been moved with the mouse  */
+  if (showcase->whole)
+    {
+      const GeglRectangle *box    = &showcase->box;
+      gint                 width  = gimp_item_get_width  (GIMP_ITEM (layer));
+      gint                 height = gimp_item_get_height (GIMP_ITEM (layer));
+      gdouble              scale  = (gdouble) width / gegl_buffer_get_width (photo);
+      gint                 off_x, off_y;
+
+      gimp_item_get_offset (GIMP_ITEM (layer), &off_x, &off_y);
+
+      if (fabs (gegl_buffer_get_height (photo) * scale - height) < 3.0)
+        {
+          showcase->zoom = MAX (1.0, scale /
+                                MAX ((gdouble) box->width  / gegl_buffer_get_width  (photo),
+                                     (gdouble) box->height / gegl_buffer_get_height (photo)));
+
+          if (width > box->width)
+            showcase->x = CLAMP (2.0 * (box->x - off_x) /
+                                 (width - box->width) - 1.0, -1.0, 1.0);
+          if (height > box->height)
+            showcase->y = CLAMP (2.0 * (box->y - off_y) /
+                                 (height - box->height) - 1.0, -1.0, 1.0);
+        }
+    }
+}
+
 void
 gimp_showcase_apply (GimpLayer          *layer,
                      const GimpShowcase *was,
+                     const GimpShowcase *now,
+                     GBytes             *photo,
                      GeglBuffer         *buffer,
                      gint                x,
                      gint                y,
@@ -1673,8 +1915,13 @@ gimp_showcase_apply (GimpLayer          *layer,
   if (! gimp_drawable_has_alpha (drawable))
     gimp_layer_add_alpha (layer);
 
-  /*  it belonged to the old picture  */
-  if (push_undo && gimp_layer_get_mask (layer))
+  /*  It belonged to the old picture. If only the look of the same one changes, it
+   *  still fits
+   */
+  if (push_undo && gimp_layer_get_mask (layer) &&
+      (photo || ! now || ! gimp_showcase_has_photo (layer)   ||
+       width  != gimp_item_get_width  (GIMP_ITEM (layer))    ||
+       height != gimp_item_get_height (GIMP_ITEM (layer))))
     gimp_layer_apply_mask (layer, GIMP_MASK_DISCARD, TRUE);
 
   own = gegl_buffer_new (GEGL_RECTANGLE (0, 0, width, height),
@@ -1696,8 +1943,13 @@ gimp_showcase_apply (GimpLayer          *layer,
         gimp_item_rename (GIMP_ITEM (layer), name, NULL);
     }
 
-  if (! was->whole)
-    write_parasite (layer, was, x, y, width, height, push_undo);
+  write_parasite (layer, was, x, y, width, height, push_undo);
+
+  if (photo)
+    attach (layer, PHOTO, g_bytes_get_data (photo, NULL),
+            g_bytes_get_size (photo), push_undo);
+  if (now)
+    write_now (layer, now, push_undo);
 
   if (push_undo)
     gimp_image_undo_group_end (image);

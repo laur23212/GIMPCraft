@@ -32,7 +32,9 @@
 typedef struct _GimpFontMatcher GimpFontMatcher;
 
 
-GimpFontMatcher * gimp_font_matcher_new   (GimpContainer       *fonts);
+/*  @folder: only the fonts in there, or NULL. All, if there are none  */
+GimpFontMatcher * gimp_font_matcher_new   (GimpContainer       *fonts,
+                                           const gchar         *folder);
 void              gimp_font_matcher_free  (GimpFontMatcher     *matcher);
 
 /*  @mask says from 0 to 1 how much of a letter each pixel is, @rect is where the

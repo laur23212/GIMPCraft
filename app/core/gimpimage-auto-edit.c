@@ -174,6 +174,7 @@ static gboolean
 is_not_plain (GimpLayer *layer)
 {
   return (gimp_layer_is_decoration (layer)                             ||
+          gimp_layer_is_scene (layer)                                  ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_LIGHT)       ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_LOOK)        ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_MATCH)       ||
@@ -189,9 +190,17 @@ static gboolean
 is_not_picture (GimpLayer *layer)
 {
   return (gimp_layer_is_decoration (layer)                             ||
+          (gimp_layer_is_scene (layer) &&
+           ! gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_NIGHT))   ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_FRONT)       ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_STICKER)     ||
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_BORDER));
+}
+
+static gboolean
+is_not_below_scene (GimpLayer *layer)
+{
+  return is_not_picture (layer) || gimp_layer_is_scene (layer);
 }
 
 static GeglBuffer *
@@ -263,16 +272,14 @@ compare_floats (gconstpointer a,
   return x < y ? -1 : x > y;
 }
 
-/*  Where the subject is, "Y float" and as large as the image. From what is
- *  selected, or from what was cut out before. NULL if that is not known.
- */
-static GeglBuffer *
-get_subject (GimpImage *image)
+GeglBuffer *
+gimp_image_get_subject (GimpImage *image)
 {
   GimpChannel         *selection  = gimp_image_get_mask (image);
   GimpLayer           *background = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_BACKGROUND);
   GimpLayer           *gray       = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_COLOR_POP);
   GimpLayer           *front      = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FRONT);
+  GimpLayer           *flash      = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_NIGHT);
   GimpLayer           *photo      = gimp_image_get_photo (image);
   GimpLayer           *layer      = NULL;
   const GeglRectangle  canvas     = { 0, 0, gimp_image_get_width  (image),
@@ -311,6 +318,11 @@ get_subject (GimpImage *image)
           layer  = front;
           format = babl_format ("A float");
         }
+      /*  the upper one is the flash, which is on the subject  */
+      else if (flash && gimp_layer_get_mask (flash))
+        {
+          layer = flash;
+        }
 
       if (! layer)
         return NULL;
@@ -343,14 +355,16 @@ get_subject (GimpImage *image)
   return dest;
 }
 
-/*  The subject as a layer of its own, with everything done to the photo  */
-static GimpLayer *
-new_subject_layer (GimpImage   *image,
-                   GeglBuffer  *subject,
-                   const gchar *name,
-                   const gchar *job)
+GimpLayer *
+gimp_image_new_subject_layer (GimpImage   *image,
+                              GeglBuffer  *subject,
+                              const gchar *name,
+                              const gchar *job,
+                              gboolean     below_scene)
 {
-  GeglBuffer         *picture = render_without (image, is_not_picture);
+  GeglBuffer         *picture = render_without (image,
+                                                below_scene ? is_not_below_scene :
+                                                              is_not_picture);
   GimpLayer          *layer;
   GeglBufferIterator *iter;
   const Babl         *format;
@@ -1111,15 +1125,18 @@ gboolean
 gimp_image_has_subject (GimpImage *image)
 {
   GimpLayer *gray;
+  GimpLayer *flash;
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), FALSE);
 
-  gray = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_COLOR_POP);
+  gray  = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_COLOR_POP);
+  flash = gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_NIGHT);
 
   return (! gimp_channel_is_empty (gimp_image_get_mask (image)) ||
           gimp_image_photo_is_cut_out (image)                   ||
           gimp_image_find_photo_job (image, GIMP_PHOTO_JOB_FRONT) ||
-          (gray && gimp_layer_get_mask (gray)));
+          (gray  && gimp_layer_get_mask (gray))                 ||
+          (flash && gimp_layer_get_mask (flash)));
 }
 
 GimpLayer *
@@ -1132,7 +1149,7 @@ gimp_image_color_pop (GimpImage *image)
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
-  subject = get_subject (image);
+  subject = gimp_image_get_subject (image);
   if (! subject)
     return NULL;
 
@@ -1308,7 +1325,7 @@ gimp_image_bring_to_front (GimpImage *image)
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
-  subject = get_subject (image);
+  subject = gimp_image_get_subject (image);
   if (! subject)
     return NULL;
 
@@ -1317,8 +1334,8 @@ gimp_image_bring_to_front (GimpImage *image)
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Bring to Front"));
 
-  layer = new_subject_layer (image, subject, _("In front of the text"),
-                             GIMP_PHOTO_JOB_FRONT);
+  layer = gimp_image_new_subject_layer (image, subject, _("In front of the text"),
+                                        GIMP_PHOTO_JOB_FRONT, FALSE);
 
   if (old)
     gimp_image_remove_layer (image, old, TRUE, NULL);
@@ -1352,7 +1369,7 @@ gimp_image_make_sticker (GimpImage *image)
 
   g_return_val_if_fail (GIMP_IS_IMAGE (image), NULL);
 
-  subject = get_subject (image);
+  subject = gimp_image_get_subject (image);
   if (! subject)
     return NULL;
 
@@ -1362,8 +1379,8 @@ gimp_image_make_sticker (GimpImage *image)
   gimp_image_undo_group_start (image, GIMP_UNDO_GROUP_LAYER_ADD,
                                C_("undo-type", "Make Sticker"));
 
-  layer = new_subject_layer (image, subject, _("Sticker"),
-                             GIMP_PHOTO_JOB_STICKER);
+  layer = gimp_image_new_subject_layer (image, subject, _("Sticker"),
+                                        GIMP_PHOTO_JOB_STICKER, FALSE);
 
   edge = gimp_layer_new (image,
                          gimp_image_get_width  (image),

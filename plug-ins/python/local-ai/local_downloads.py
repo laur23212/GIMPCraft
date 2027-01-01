@@ -12,8 +12,8 @@
 #   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """What the Local AI plug-in downloads, for the list of optional features. Does not use GIMP.
 
-exports: FEATURES, status(), install(), remove()
-used_by: local-ai.py, for app/dialogs/optional-features.c
+exports: FEATURES, own_paths(), status(), install(), remove()
+used_by: local-ai.py, for app/dialogs/optional-features.c; storage.py
 rules:   remove() only deletes what GIMPCraft has downloaded itself. Models of Dafin, LM Studio, ComfyUI and
          others are used, but they are not ours.
 agent:   claude-opus-5-6 | anthropic | 2026-12-26 | optional features | created
@@ -29,7 +29,9 @@ import qwen_engine as qe
 FEATURES = ('fill', 'chat')     # AI Fill with AI Reimagine, and the assistant
 ENGINE_GB = 0.1
 
-_FOLDERS = {'fill': 'fill-engine', 'chat': 'engine'}
+# 'folders' has second names for the files of a model, see model_folder() of fill_engine.py: as long as they are there,
+# deleting the first ones frees nothing
+_FOLDERS = {'fill': ('fill-engine', 'folders'), 'chat': ('engine',)}
 
 
 def _is_fill_part(name):
@@ -46,6 +48,11 @@ def _own_files(own_dir, feature):
     names = os.listdir(own_dir) if os.path.isdir(own_dir) else []
     return files + [os.path.join(own_dir, name) for name in sorted(names)
                     if name.endswith('.part') and name.startswith('sd-' if feature == 'fill' else 'llama-')]
+
+
+def own_paths(own_dir, feature):
+    """All files and folders that remove() deletes"""
+    return _own_files(own_dir, feature) + [os.path.join(own_dir, folder) for folder in _FOLDERS[feature]]
 
 
 def _size(path):
@@ -77,7 +84,7 @@ def status(own_dir, feature):
     else:
         need_model, need_engine = _chat_needs(own_dir)
         needed, name = need_model * qe.DEFAULT_MODEL_GB + need_engine * ENGINE_GB, qe.DEFAULT_MODEL_NAME
-    freed = sum(map(_size, _own_files(own_dir, feature))) + _size(os.path.join(own_dir, _FOLDERS[feature]))
+    freed = sum(map(_size, _own_files(own_dir, feature))) + _size(os.path.join(own_dir, _FOLDERS[feature][0]))
     return round(needed * 1000), -(-freed // 1000000), name
 
 
@@ -101,8 +108,8 @@ def install(own_dir, feature, progress, cancelled, **api):
 
 
 def remove(own_dir, feature):
-    for path in _own_files(own_dir, feature):
-        os.remove(path)
-    folder = os.path.join(own_dir, _FOLDERS[feature])
-    if os.path.isdir(folder):
-        shutil.rmtree(folder)
+    for path in own_paths(own_dir, feature):
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        elif os.path.lexists(path):
+            os.remove(path)

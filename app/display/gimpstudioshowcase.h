@@ -23,6 +23,9 @@
 /*  "Replace" was clicked: the next picture that is chosen takes its place  */
 void        gimp_studio_showcase_start      (GimpContext *context,
                                              GimpLayer   *layer);
+/*  "Effects" was clicked: what was done to the picture that was replaced before  */
+void        gimp_studio_showcase_reopen     (GimpContext *context,
+                                             GimpLayer   *layer);
 /*  TRUE if @file takes the place of a picture, it is not added then  */
 gboolean    gimp_studio_showcase_take       (GimpContext *context,
                                              GFile       *file);

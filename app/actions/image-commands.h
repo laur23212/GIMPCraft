@@ -24,6 +24,9 @@ void   image_new_cmd_callback                      (GimpAction *action,
 void   image_new_from_template_cmd_callback       (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);
+void   image_template_from_photo_cmd_callback     (GimpAction *action,
+                                                   GVariant   *value,
+                                                   gpointer    data);
 void   image_save_as_template_cmd_callback        (GimpAction *action,
                                                     GVariant   *value,
                                                     gpointer    data);

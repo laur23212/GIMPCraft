@@ -390,7 +390,8 @@ resize (const gfloat *from,
 static Ort::Session *
 load_network (const gchar *model)
 {
-  static Ort::Env     env { ORT_LOGGING_LEVEL_ERROR, "GIMPCraft" };
+  /*  never freed, a thread may still load one when the program ends  */
+  static Ort::Env    &env = *new Ort::Env (ORT_LOGGING_LEVEL_ERROR, "GIMPCraft");
   Ort::SessionOptions options;
 
   /*  leave the processor to the rest of GIMPCraft between two steps  */

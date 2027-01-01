@@ -23,6 +23,9 @@
  * rules:   Every design is a compressed XCF file with a PNG of the same name next
  *          to it. Its photos are in "pictures" and not in the XCF: whoever opens
  *          a design has to use gimp_design_open().
+ *          Releases only have the previews. The other files are in a folder of
+ *          the user, where they can be deleted, see template_store.py. One that
+ *          is not there is downloaded when it is opened.
  * agent:   claude-opus-5-6 | anthropic | 2026-12-30 | studio layout | created
  */
 
@@ -32,6 +35,7 @@
 
 #include <gegl.h>
 #include <gtk/gtk.h>
+#include <json-glib/json-glib.h>
 #include <lzma.h>
 
 #ifdef HAVE_LIBWEBP
@@ -51,6 +55,9 @@
 
 #include "gegl/gimp-gegl-loops.h"
 
+#include "pdb/gimppdb.h"
+#include "pdb/gimpprocedure.h"
+
 #include "file/file-open.h"
 
 #include "xcf/xcf.h"
@@ -62,6 +69,12 @@
 
 #define UNPACK_SIZE      (1 << 20)
 #define DESIGNS_DIR      "design-templates"
+/*  one path in each line, in the folder of the user  */
+#define DELETED_FILE     "deleted.txt"
+/*  next to an own template, what it is  */
+#define NOTE_ENDING      ".json"
+#define LISTENER_KEY     "gimp-designs-changed"
+#define GET_PROCEDURE    "python-fu-get-templates"
 /*  on a layer, the name of the file in "pictures" that belongs into it  */
 #define PICTURE_PARASITE "gimpcraft-picture"
 
@@ -115,6 +128,26 @@ static const gchar * const other_words[] =
 /*  in the order in which they are shown  */
 static const GimpDesign designs[] =
 {
+  { "card/magnolia-wedding",
+    N_("Magnolia wedding"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "card/spring-wedding",
+    N_("Spring wedding"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "card/summer-wedding",
+    N_("Summer wedding"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "card/autumn-wedding",
+    N_("Autumn wedding"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "card/winter-wedding-roses",
+    N_("Winter wedding"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "card/champagne-wishes",
+    N_("Champagne wishes"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "card/wildflower-arch",
+    N_("Wildflower arch"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
+  { "story/boho-phone-invitation",
+    N_("Boho invitation for the phone"), N_("Phone, tall"), GIMP_DESIGN_WEDDING },
+  { "sign/welcome-white-roses",
+    N_("Welcome sign, white roses"), N_("Large sign"), GIMP_DESIGN_WEDDING },
+  { "sign/welcome-peach-peonies",
+    N_("Welcome sign, peach peonies"), N_("Large sign"), GIMP_DESIGN_WEDDING },
   { "card/meadow-invitation",
     N_("Meadow invitation"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_WEDDING },
   { "card/ribbon-invitation",
@@ -623,6 +656,20 @@ static const GimpDesign designs[] =
     N_("Baby shower"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
   { "card/christening",
     N_("Christening"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/new-home",
+    N_("We moved into a new home"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/balloon-teddy-christening",
+    N_("Christening, teddy with balloons"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/pilot-teddy-christening",
+    N_("Christening, teddy in a plane"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/heart-balloon-christening",
+    N_("Christening, heart balloons"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/elephant-christening",
+    N_("Christening, elephant"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/fairy-christening",
+    N_("Christening, fairies"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
+  { "card/blossom-christening",
+    N_("Christening, blossom trees"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
   { "card/for-mum",
     N_("For Mum"), N_("Card, 5 × 7 inches"), GIMP_DESIGN_CELEBRATE },
   { "card/birthday-invitation",
@@ -839,6 +886,96 @@ static const GimpDesign designs[] =
     N_("Reading list"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
   { "bookmark/three-to-print",
     N_("Three travel bookmarks"), N_("Page with bookmarks"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-kindergarten-teacher",
+    N_("For the kindergarten teacher"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/for-the-teacher",
+    N_("For the primary school teacher"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/for-the-form-teacher",
+    N_("For the form teacher"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-teacher",
+    N_("Best teacher"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-mum",
+    N_("Best mum"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-dad",
+    N_("Best dad"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-husband",
+    N_("Best husband"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-wife",
+    N_("Best wife"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-friend",
+    N_("Best friend"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-sister",
+    N_("Best sister"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-brother",
+    N_("Best brother"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-grandma",
+    N_("Best grandma"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/best-grandpa",
+    N_("Best grandpa"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/christmas-mouse",
+    N_("Mouse with sparklers"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/winter-fox",
+    N_("Winter fox"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/spring-squirrel",
+    N_("Spring squirrel"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/easter-rabbit",
+    N_("Easter rabbit with a basket"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/summer-bear",
+    N_("Bear at the sea"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/holiday-mouse",
+    N_("Happy holidays in the mountains"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/autumn-hedgehog",
+    N_("Autumn hedgehog"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/stitch-chain",
+    N_("Folk cross-stitch, spirals"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/stitch-butterflies",
+    N_("Folk cross-stitch, butterflies"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/stitch-vine",
+    N_("Folk cross-stitch, vine"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/stitch-hearts",
+    N_("Folk cross-stitch, hearts"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/folk-have-a-book",
+    N_("Proverb about books"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/folk-drop-by-drop",
+    N_("Proverb: drop by drop"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/you-can-do-it",
+    N_("You can do it"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/step-by-step",
+    N_("Step by step"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/be-the-light",
+    N_("Be the light"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/peace-of-god",
+    N_("The peace of God"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/flower-calendar",
+    N_("Calendar 2027 for the back"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/painted-tulips",
+    N_("Painted tulips"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/painted-lavender",
+    N_("Painted lavender"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/painted-magnolia",
+    N_("Painted magnolia"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/field-flowers",
+    N_("Field flowers"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/real-gerbera",
+    N_("Gerbera photo"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/real-camellia",
+    N_("Camellia photo"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/real-white-flower",
+    N_("White flower photo"), N_("Bookmark"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-heart-dots",
+    N_("Love you, dotted heart"), N_("Bookmark tag"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-heart-rings",
+    N_("Love you, green heart"), N_("Bookmark tag"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-heart-folk",
+    N_("Love you, heart with flowers"), N_("Bookmark tag"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-heart-leaves",
+    N_("Love you, heart with leaves"), N_("Bookmark tag"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-heart-plain",
+    N_("Love you, turquoise heart"), N_("Bookmark tag"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-heart-tape",
+    N_("Love you, tape measure"), N_("Bookmark tag"), GIMP_DESIGN_BOOKMARK },
+  { "bookmark/love-hearts-page",
+    N_("Six love you tags"), N_("Page with bookmarks"), GIMP_DESIGN_BOOKMARK },
   { "cover/aloud-magazine",
     N_("Loud magazine"), N_("Magazine cover"), GIMP_DESIGN_COVER },
   { "cover/elsewhere-magazine",
@@ -948,6 +1085,12 @@ static const GimpDesign designs[] =
 };
 
 
+static GFileMonitor *deleted_monitor = NULL;
+static GFileMonitor *own_monitor     = NULL;
+static GList        *listeners       = NULL;     /*  GObject  */
+static GHashTable   *deleted_paths   = NULL;     /*  NULL if it was not read  */
+
+
 /*  public functions  */
 
 const GimpDesign *
@@ -968,22 +1111,372 @@ gimp_design_purpose_get_name (GimpDesignPurpose purpose)
   return gettext (purposes[purpose]);
 }
 
-static GFile *
-design_get_file (const GimpDesign *design,
-                 const gchar      *extension)
+static gchar *
+designs_get_user_path (const gchar *name)
 {
-  gchar *path = g_strconcat (DESIGNS_DIR "/", design->path, extension, NULL);
-  GFile *file = gimp_data_directory_file (path, NULL);
+  return g_build_filename (g_get_user_data_dir (), "GIMPCraft", DESIGNS_DIR,
+                           name, NULL);
+}
+
+/*  Where the user saves own ones, see ready_designs.py  */
+static gchar *
+designs_get_own_folder (void)
+{
+  return g_build_filename (gimp_directory (), DESIGNS_DIR, NULL);
+}
+
+/*  @name is below the folder of the designs. What the user has comes first  */
+static GFile *
+designs_find_file (const gchar *name)
+{
+  gchar *path = designs_get_user_path (name);
+  GFile *file;
+
+  if (g_file_test (path, G_FILE_TEST_IS_REGULAR))
+    file = g_file_new_for_path (path);
+  else
+    file = gimp_data_directory_file (DESIGNS_DIR, name, NULL);
 
   g_free (path);
 
   return file;
 }
 
+static GFile *
+design_get_file (const GimpDesign *design,
+                 const gchar      *extension)
+{
+  gchar *name = g_strconcat (design->path, extension, NULL);
+  GFile *file = designs_find_file (name);
+
+  g_free (name);
+
+  return file;
+}
+
+static void
+designs_changed (GFileMonitor      *monitor,
+                 GFile             *file,
+                 GFile             *other,
+                 GFileMonitorEvent  event)
+{
+  GList *list;
+  GList *iter;
+
+  if (event != G_FILE_MONITOR_EVENT_CHANGES_DONE_HINT &&
+      event != G_FILE_MONITOR_EVENT_DELETED)
+    return;
+
+  /*  Each own template has three files. The note is written last, so this is
+   *  the one to wait for
+   */
+  if (monitor == own_monitor)
+    {
+      gchar    *name = g_file_get_basename (file);
+      gboolean  note = g_str_has_suffix (name, NOTE_ENDING);
+
+      g_free (name);
+
+      if (! note)
+        return;
+    }
+
+  g_clear_pointer (&deleted_paths, g_hash_table_unref);
+
+  /*  who is told may destroy others  */
+  list = g_list_copy_deep (listeners, (GCopyFunc) g_object_ref, NULL);
+
+  for (iter = list; iter; iter = g_list_next (iter))
+    {
+      void (* changed) (GObject *) =
+        g_object_get_data (iter->data, LISTENER_KEY);
+
+      if (changed)
+        changed (iter->data);
+    }
+
+  g_list_free_full (list, g_object_unref);
+}
+
+static GFileMonitor *
+designs_watch (const gchar *path,
+               gboolean     folder)
+{
+  GFile        *file = g_file_new_for_path (path);
+  GFileMonitor *monitor;
+
+  monitor = (folder ?
+             g_file_monitor_directory (file, G_FILE_MONITOR_NONE, NULL, NULL) :
+             g_file_monitor_file      (file, G_FILE_MONITOR_NONE, NULL, NULL));
+
+  if (monitor)
+    g_signal_connect (monitor, "changed", G_CALLBACK (designs_changed), NULL);
+
+  g_object_unref (file);
+
+  return monitor;
+}
+
+static void
+designs_start_watching (void)
+{
+  if (! deleted_monitor)
+    {
+      gchar *folder = designs_get_user_path (NULL);
+      gchar *path   = designs_get_user_path (DELETED_FILE);
+      gchar *own    = designs_get_own_folder ();
+
+      /*  a folder that is not there yet is only looked for now and then  */
+      g_mkdir_with_parents (folder, 0755);
+      g_mkdir_with_parents (own, 0700);
+
+      deleted_monitor = designs_watch (path, FALSE);
+      own_monitor     = designs_watch (own, TRUE);
+
+      g_free (own);
+      g_free (path);
+      g_free (folder);
+    }
+}
+
+static void
+designs_forget (gpointer  data,
+                GObject  *object)
+{
+  listeners = g_list_remove (listeners, object);
+}
+
+void
+gimp_designs_connect (GCallback  changed,
+                      GObject   *object)
+{
+  g_return_if_fail (changed != NULL);
+  g_return_if_fail (G_IS_OBJECT (object));
+
+  designs_start_watching ();
+
+  g_object_set_data (object, LISTENER_KEY, (gpointer) changed);
+  g_object_weak_ref (object, designs_forget, NULL);
+  listeners = g_list_prepend (listeners, object);
+}
+
+/*  What save_template.py wrote about it: {"category": "wedding", ...}  */
+static GimpDesignPurpose
+designs_read_purpose (const gchar *path)
+{
+  /*  the categories of the window "Templates", which has more of them  */
+  static const struct
+  {
+    const gchar       *name;
+    GimpDesignPurpose  purpose;
+  } categories[] =
+  {
+    { "wedding",    GIMP_DESIGN_WEDDING   }, { "photos",     GIMP_DESIGN_PHOTOS    },
+    { "social",     GIMP_DESIGN_SOCIAL    }, { "video",      GIMP_DESIGN_VIDEO     },
+    { "work",       GIMP_DESIGN_WORK      }, { "brand",      GIMP_DESIGN_BRAND     },
+    { "wall",       GIMP_DESIGN_WALL      }, { "bookmarks",  GIMP_DESIGN_BOOKMARK  },
+    { "covers",     GIMP_DESIGN_COVER     }, { "tickets",    GIMP_DESIGN_TICKET    },
+    { "banners",    GIMP_DESIGN_BANNER    }, { "plans",      GIMP_DESIGN_PLAN      },
+    { "party",      GIMP_DESIGN_CELEBRATE }, { "greeting",   GIMP_DESIGN_CELEBRATE },
+    { "shop",       GIMP_DESIGN_SELL      }, { "book",       GIMP_DESIGN_EVENT     },
+    { "conference", GIMP_DESIGN_EVENT     }, { "university", GIMP_DESIGN_WORK      },
+    { "concert",    GIMP_DESIGN_EVENT     }, { "exhibition", GIMP_DESIGN_EVENT     },
+    { "church",     GIMP_DESIGN_EVENT     }, { "community",  GIMP_DESIGN_EVENT     }
+  };
+  GimpDesignPurpose  purpose = GIMP_DESIGN_OWN;
+  gchar             *note    = g_strconcat (path, NOTE_ENDING, NULL);
+  JsonParser        *parser  = json_parser_new ();
+
+  if (json_parser_load_from_file (parser, note, NULL))
+    {
+      JsonNode    *root = json_parser_get_root (parser);
+      const gchar *name = NULL;
+      gint         i;
+
+      if (root && JSON_NODE_HOLDS_OBJECT (root))
+        name = json_object_get_string_member_with_default (json_node_get_object (root),
+                                                           "category", NULL);
+
+      for (i = 0; name && i < G_N_ELEMENTS (categories); i++)
+        if (! strcmp (name, categories[i].name))
+          purpose = categories[i].purpose;
+    }
+
+  g_object_unref (parser);
+  g_free (note);
+
+  return purpose;
+}
+
+static gint
+designs_compare (gconstpointer a,
+                 gconstpointer b)
+{
+  return g_utf8_collate ((*(const GimpDesign **) a)->name,
+                         (*(const GimpDesign **) b)->name);
+}
+
+GPtrArray *
+gimp_designs_list (void)
+{
+  /*  buttons and menus keep a pointer to them, so they are never freed  */
+  static GHashTable *known = NULL;
+  GPtrArray         *list  = g_ptr_array_new ();
+  gchar             *folder = designs_get_own_folder ();
+  GDir              *dir    = g_dir_open (folder, 0, NULL);
+  const gchar       *name;
+  gint               i;
+
+  if (! known)
+    known = g_hash_table_new (g_str_hash, g_str_equal);
+
+  while (dir && (name = g_dir_read_name (dir)))
+    {
+      GimpDesign *design;
+      gchar      *path = g_build_filename (folder, name, NULL);
+
+      if (name[0] == '.'                          ||
+          g_str_has_suffix (name, ".png")         ||
+          g_str_has_suffix (name, NOTE_ENDING)    ||
+          ! g_file_test (path, G_FILE_TEST_IS_REGULAR))
+        {
+          g_free (path);
+          continue;
+        }
+
+      design = g_hash_table_lookup (known, path);
+
+      if (! design)
+        {
+          gchar *utf8 = g_filename_display_name (name);
+          gchar *dot  = strrchr (utf8, '.');
+
+          if (dot && dot != utf8)
+            *dot = '\0';
+
+          design = g_new0 (GimpDesign, 1);
+
+          design->path   = g_strdup (path);
+          design->name   = utf8;
+          design->format = N_("My templates");
+          design->own    = TRUE;
+          g_hash_table_insert (known, (gchar *) design->path, design);
+        }
+
+      design->purpose = designs_read_purpose (path);
+      g_ptr_array_add (list, design);
+      g_free (path);
+    }
+
+  if (dir)
+    g_dir_close (dir);
+  g_free (folder);
+
+  g_ptr_array_sort (list, designs_compare);
+
+  for (i = 0; i < G_N_ELEMENTS (designs); i++)
+    if (! gimp_design_is_deleted (&designs[i]))
+      g_ptr_array_add (list, (gpointer) &designs[i]);
+
+  return list;
+}
+
+/*  The user does not want to see it any more  */
+gboolean
+gimp_design_is_deleted (const GimpDesign *design)
+{
+  g_return_val_if_fail (design != NULL, FALSE);
+
+  if (! deleted_paths)
+    {
+      gchar *path = designs_get_user_path (DELETED_FILE);
+      gchar *text = NULL;
+
+      designs_start_watching ();
+
+      deleted_paths = g_hash_table_new_full (g_str_hash, g_str_equal,
+                                             g_free, NULL);
+
+      if (g_file_get_contents (path, &text, NULL, NULL))
+        {
+          gchar **lines = g_strsplit_set (text, "\r\n", -1);
+          gint    i;
+
+          for (i = 0; lines[i]; i++)
+            if (*lines[i])
+              g_hash_table_add (deleted_paths, g_strdup (lines[i]));
+
+          g_strfreev (lines);
+        }
+
+      g_free (text);
+      g_free (path);
+    }
+
+  return g_hash_table_contains (deleted_paths, design->path);
+}
+
+/*  Gets its files from the repository of GIMPCraft. This only returns when they
+ *  are there, while the program goes on
+ */
+static gboolean
+design_download (const GimpDesign  *design,
+                 GimpContext       *context,
+                 GError           **error)
+{
+  GimpProcedure  *procedure;
+  GimpValueArray *args;
+  GimpValueArray *values;
+  gboolean        success;
+  gint            i;
+
+  procedure = gimp_pdb_lookup_procedure (context->gimp->pdb, GET_PROCEDURE);
+
+  if (! procedure)
+    {
+      g_set_error_literal (error, G_FILE_ERROR, G_FILE_ERROR_NOENT,
+                           _("The files of this template are missing."));
+      return FALSE;
+    }
+
+  args = gimp_procedure_get_arguments (procedure);
+
+  for (i = 0; i < procedure->num_args; i++)
+    if (! strcmp (g_param_spec_get_name (procedure->args[i]), "names"))
+      g_value_set_string (gimp_value_array_index (args, i), design->path);
+
+  values = gimp_procedure_execute (procedure, context->gimp, context, NULL,
+                                   args, error);
+  gimp_value_array_unref (args);
+
+  success = (g_value_get_enum (gimp_value_array_index (values, 0)) ==
+             GIMP_PDB_SUCCESS);
+
+  if (! success && error && ! *error)
+    {
+      const gchar *message = NULL;
+
+      if (gimp_value_array_length (values) > 1 &&
+          G_VALUE_HOLDS_STRING (gimp_value_array_index (values, 1)))
+        message = g_value_get_string (gimp_value_array_index (values, 1));
+
+      g_set_error_literal (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+                           message ? message :
+                           _("The files of this template are missing."));
+    }
+
+  gimp_value_array_unref (values);
+
+  return success;
+}
+
 GFile *
 gimp_design_get_file (const GimpDesign *design)
 {
   g_return_val_if_fail (design != NULL, NULL);
+
+  if (design->own)
+    return g_file_new_for_path (design->path);
 
   return design_get_file (design, ".xcf.xz");
 }
@@ -992,6 +1485,16 @@ GFile *
 gimp_design_get_preview (const GimpDesign *design)
 {
   g_return_val_if_fail (design != NULL, NULL);
+
+  if (design->own)
+    {
+      gchar *path = g_strconcat (design->path, ".png", NULL);
+      GFile *file = g_file_new_for_path (path);
+
+      g_free (path);
+
+      return file;
+    }
 
   return design_get_file (design, ".png");
 }
@@ -1180,11 +1683,12 @@ design_add_pictures (GimpImage   *image,
       if (! strcmp (name, base))
         {
           DesignPicture *picture = g_new0 (DesignPicture, 1);
+          gchar         *path    = g_build_filename ("pictures", name, NULL);
 
           picture->drawable = iter->data;
-          picture->file     = gimp_data_directory_file (DESIGNS_DIR,
-                                                        "pictures", name, NULL);
+          picture->file     = designs_find_file (path);
           pictures = g_list_prepend (pictures, picture);
+          g_free (path);
         }
       else
         {
@@ -1228,6 +1732,42 @@ design_add_pictures (GimpImage   *image,
   g_list_free (pictures);
 
   return complete;
+}
+
+static void
+design_element_free (guchar   *pixels,
+                     gpointer  data)
+{
+#ifdef HAVE_LIBWEBP
+  WebPFree (pixels);
+#endif
+}
+
+/*  One of the pictures in the folder "elements", or NULL. gimpeasystickers.c
+ *  shows them
+ */
+GdkPixbuf *
+gimp_designs_load_element (const gchar *name)
+{
+  DesignPicture  picture = { 0, };
+  gchar         *path;
+
+  g_return_val_if_fail (name != NULL, NULL);
+
+  path = g_build_filename ("elements", name, NULL);
+  picture.file = designs_find_file (path);
+  g_free (path);
+
+  design_picture_decode (&picture, NULL);
+  g_object_unref (picture.file);
+
+  if (picture.pixels)
+    return gdk_pixbuf_new_from_data (picture.pixels, GDK_COLORSPACE_RGB, TRUE, 8,
+                                     picture.width, picture.height,
+                                     picture.width * 4,
+                                     design_element_free, NULL);
+
+  return picture.pixbuf;
 }
 
 /*  As a new image, so that saving never overwrites the template. @complete:
@@ -1286,6 +1826,29 @@ gimp_design_load (const GimpDesign  *design,
   return image;
 }
 
+/*  A copy without a file, as of all others. It may also be a PSD file  */
+static GimpImage *
+design_open_own (const GimpDesign   *design,
+                 GimpContext        *context,
+                 GObject            *monitor,
+                 GimpPDBStatusType  *status,
+                 GError            **error)
+{
+  GFile     *file = g_file_new_for_path (design->path);
+  GimpImage *image;
+
+  image = file_open_image (context->gimp, context, NULL, file, 0, 0, TRUE,
+                           TRUE, NULL, GIMP_RUN_NONINTERACTIVE, NULL,
+                           status, NULL, error);
+  g_object_unref (file);
+
+  if (image && gimp_create_display (context->gimp, image, gimp_unit_pixel (),
+                                    1.0, monitor))
+    g_object_unref (image);
+
+  return image;
+}
+
 /*  It is only shown when its photos are in it  */
 GimpImage *
 gimp_design_open (const GimpDesign   *design,
@@ -1294,14 +1857,47 @@ gimp_design_open (const GimpDesign   *design,
                   GimpPDBStatusType  *status,
                   GError            **error)
 {
-  GimpImage *image;
-  gboolean   complete;
+  static gboolean  downloading = FALSE;
+  GimpImage       *image       = NULL;
+  GFile           *file;
+  gboolean         complete    = FALSE;
 
   g_return_val_if_fail (design != NULL, NULL);
   g_return_val_if_fail (GIMP_IS_CONTEXT (context), NULL);
   g_return_val_if_fail (status != NULL, NULL);
 
-  image = gimp_design_load (design, context, &complete, error);
+  if (design->own)
+    return design_open_own (design, context, monitor, status, error);
+
+  /*  somebody was impatient  */
+  if (downloading)
+    {
+      *status = GIMP_PDB_CANCEL;
+      return NULL;
+    }
+
+  file = gimp_design_get_file (design);
+
+  if (g_file_query_exists (file, NULL))
+    image = gimp_design_load (design, context, &complete, NULL);
+
+  g_object_unref (file);
+
+  /*  the template or one of its photos is not on this computer  */
+  if (! complete)
+    {
+      gboolean success;
+
+      downloading = TRUE;
+      success = design_download (design, context, image ? NULL : error);
+      downloading = FALSE;
+
+      if (success)
+        {
+          g_clear_object (&image);
+          image = gimp_design_load (design, context, &complete, error);
+        }
+    }
 
   *status = image ? GIMP_PDB_SUCCESS : GIMP_PDB_EXECUTION_ERROR;
 
@@ -1356,17 +1952,71 @@ has_word (const gchar *text,
   return FALSE;
 }
 
+/*  Whether all the words of @text are in @known  */
+static gboolean
+has_all_words (const gchar *known,
+               const gchar *text)
+{
+  gchar     *folded  = get_plain (known);
+  gchar     *wanted  = get_plain (text);
+  gchar    **words   = g_strsplit_set (wanted, " \t", -1);
+  gboolean   matches = TRUE;
+  gint       i;
+
+  for (i = 0; words[i] && matches; i++)
+    matches = has_word (folded, words[i]);
+
+  g_strfreev (words);
+  g_free (wanted);
+  g_free (folded);
+
+  return matches;
+}
+
+/*  Those that match @text. First the ones that are called so: a word like
+ *  "christening" also belongs to every other template for a celebration
+ */
+GPtrArray *
+gimp_designs_find (const gchar *text)
+{
+  GPtrArray *designs = gimp_designs_list ();
+  GPtrArray *found;
+  GPtrArray *others;
+  gint       i;
+
+  if (! text || ! *text)
+    return designs;
+
+  found  = g_ptr_array_new ();
+  others = g_ptr_array_new ();
+
+  for (i = 0; i < designs->len; i++)
+    {
+      const GimpDesign *design = g_ptr_array_index (designs, i);
+      gchar            *names;
+
+      if (! gimp_design_matches (design, text))
+        continue;
+
+      names = g_strjoin (" ", gettext (design->name), design->name, NULL);
+      g_ptr_array_add (has_all_words (names, text) ? found : others,
+                       (gpointer) design);
+      g_free (names);
+    }
+
+  g_ptr_array_extend_and_steal (found, others);
+  g_ptr_array_unref (designs);
+
+  return found;
+}
+
 /*  Whether all the words of @text are in what is known about it  */
 gboolean
 gimp_design_matches (const GimpDesign *design,
                      const gchar      *text)
 {
-  gchar     *known;
-  gchar     *folded;
-  gchar     *wanted;
-  gchar    **words;
-  gboolean   matches = TRUE;
-  gint       i;
+  gchar    *known;
+  gboolean  matches;
 
   g_return_val_if_fail (design != NULL, FALSE);
 
@@ -1376,23 +2026,14 @@ gimp_design_matches (const GimpDesign *design,
   /*  English words work as well, whatever the language is, and so do words
    *  without their accents
    */
-  known  = g_strjoin (" ",
-                      gettext (design->name), design->name,
-                      gettext (design->format), design->format,
-                      gettext (purposes[design->purpose]), design->path,
-                      *other_words[design->purpose] ?
-                      gettext (other_words[design->purpose]) : "",
-                      other_words[design->purpose], NULL);
-  folded = get_plain (known);
-  wanted = get_plain (text);
-  words  = g_strsplit_set (wanted, " \t", -1);
-
-  for (i = 0; words[i] && matches; i++)
-    matches = has_word (folded, words[i]);
-
-  g_strfreev (words);
-  g_free (wanted);
-  g_free (folded);
+  known = g_strjoin (" ",
+                     gettext (design->name), design->name,
+                     gettext (design->format), design->format,
+                     gettext (purposes[design->purpose]), design->path,
+                     *other_words[design->purpose] ?
+                     gettext (other_words[design->purpose]) : "",
+                     other_words[design->purpose], NULL);
+  matches = has_all_words (known, text);
   g_free (known);
 
   return matches;

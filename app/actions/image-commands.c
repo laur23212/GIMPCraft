@@ -263,6 +263,26 @@ image_new_from_template_cmd_callback (GimpAction *action,
     gtk_window_present (GTK_WINDOW (dialog));
 }
 
+void
+image_template_from_photo_cmd_callback (GimpAction *action,
+                                        GVariant   *value,
+                                        gpointer    data)
+{
+  GtkWidget *widget;
+  GtkWidget *dialog;
+  return_if_no_widget (widget, data);
+
+  dialog = gimp_dialog_factory_dialog_new (gimp_dialog_factory_get_singleton (),
+                                           gimp_widget_get_monitor (widget),
+                                           NULL /*ui_manager*/,
+                                           widget,
+                                           "gimp-photo-template-dialog", -1,
+                                           FALSE);
+
+  if (dialog)
+    gtk_window_present (GTK_WINDOW (dialog));
+}
+
 static void
 image_save_as_template_callback (GtkWidget   *box,
                                  const gchar *name,
@@ -295,8 +315,20 @@ image_save_as_template_cmd_callback (GimpAction *action,
   GtkWidget *dialog;
   gchar     *name;
   gchar     *dot;
+  GAction   *save;
   return_if_no_image (image, data);
   return_if_no_widget (widget, data);
+
+  /*  This window also asks for the category, and exports it for the creator
+   *  of GIMPCraft. What is below is for when there is no Python.
+   */
+  save = g_action_map_lookup_action (G_ACTION_MAP (image->gimp->app),
+                                     "python-fu-save-template");
+  if (save && g_action_get_enabled (save))
+    {
+      gimp_action_activate (GIMP_ACTION (save));
+      return;
+    }
 
   if (gimp_image_get_file (image))
     name = g_file_get_basename (gimp_image_get_file (image));
@@ -307,7 +339,7 @@ image_save_as_template_cmd_callback (GimpAction *action,
   if (dot && dot != name)
     *dot = '\0';
 
-  dialog = gimp_query_string_box (_("Save to Template Gallery"),
+  dialog = gimp_query_string_box (_("Save as a Template"),
                                   gtk_widget_get_toplevel (widget),
                                   gimp_standard_help_func, GIMP_HELP_FILE_NEW,
                                   _("Name of the template:"), name,

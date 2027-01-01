@@ -49,12 +49,24 @@ typedef struct
   const gchar       *name;      /*  not translated yet     */
   const gchar       *format;
   GimpDesignPurpose  purpose;
+  gboolean           own;       /*  the user made it, @path is a file  */
 } GimpDesign;
 
 
+/*  a picture of the folder "elements"  */
+GdkPixbuf        * gimp_designs_load_element    (const gchar       *name);
+
 const GimpDesign * gimp_designs_get             (gint              *n_designs);
+/*  Those to show: what the user made, then all that were not deleted  */
+GPtrArray        * gimp_designs_list            (void);
+GPtrArray        * gimp_designs_find            (const gchar       *text);
 /*  translated  */
 const gchar      * gimp_design_purpose_get_name (GimpDesignPurpose  purpose);
+
+/*  calls @changed (@object) when other templates are there now  */
+void               gimp_designs_connect         (GCallback           changed,
+                                                 GObject            *object);
+gboolean           gimp_design_is_deleted       (const GimpDesign  *design);
 
 GFile            * gimp_design_get_file         (const GimpDesign  *design);
 GFile            * gimp_design_get_preview      (const GimpDesign  *design);

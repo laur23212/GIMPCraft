@@ -40487,3 +40487,2318 @@ msgstr "Biscuite"
 msgctxt "title-style"
 msgid "Spray paint"
 msgstr "Spray"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Filter visibility"
+msgstr "Vizibilitatea filtrului"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Click a picture. It takes the place of the one in the design, and gets the same look. You can change that under Effects."
+msgstr "Apasă pe o imagine. Ea ia locul celei din model și primește același aspect. Poți schimba asta la Efecte."
+
+#: app/display/gimpstudioshowcase.c
+msgid "As it is"
+msgstr "Așa cum este"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Two colors"
+msgstr "Două culori"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Photocopy"
+msgstr "Fotocopie"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Shadow play"
+msgstr "Teatru de umbre"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Paper sticker"
+msgstr "Autocolant de hârtie"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Pop art"
+msgstr "Pop art"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Only the subject"
+msgstr "Doar subiectul"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Effect"
+msgstr "Efect"
+
+#: app/display/gimpstudioshowcase.c
+msgid "The design does not change its picture."
+msgstr "Modelul nu își modifică imaginea."
+
+#: app/display/gimpstudioshowcase.c
+msgid "Remove all"
+msgstr "Elimină tot"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Only your photo, as it is"
+msgstr "Doar fotografia ta, așa cum este"
+
+#: app/display/gimpstudioshowcase.c
+msgid "As in the design"
+msgstr "Ca în model"
+
+#: app/display/gimpstudioshowcase.c
+msgid "as in the design"
+msgstr "ca în model"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Left and right"
+msgstr "Stânga și dreapta"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Up and down"
+msgstr "Sus și jos"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Choose the new picture on the left"
+msgstr "Alege imaginea nouă din stânga"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Another picture"
+msgstr "Altă imagine"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Or only click another one on the left"
+msgstr "Sau apasă pur și simplu pe alta din stânga"
+
+#: app/display/gimpstudioshowcase.c
+msgid "The person, the animal or the thing, without what is behind it"
+msgstr "Persoana, animalul sau obiectul, fără ce este în spate"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Whole photo"
+msgstr "Toată fotografia"
+
+#: app/display/gimpstudioshowcase.c
+msgid "With its background"
+msgstr "Cu tot cu fundal"
+
+#: app/display/gimpstudioshowcase.c
+msgid "This begins with your photo again. What you have changed in it since then goes away."
+msgstr "Se pornește din nou de la fotografia ta. Ce ai modificat în ea de atunci se pierde."
+
+#: app/display/gimpstudioshowcase.c
+msgid "Effects of the design"
+msgstr "Efectele modelului"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Or another look"
+msgstr "Sau alt aspect"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Keep what the design does to the picture, take it away, or choose something else"
+msgstr "Păstrează ce face modelul cu imaginea, elimină sau alege altceva"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Size and place"
+msgstr "Mărime și poziție"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Cutting it out…"
+msgstr "Se decupează…"
+
+#: app/display/gimpstudioshowcase.c
+msgid "Shadow"
+msgstr "Umbră"
+
+#: app/display/gimpstudiobar.c
+msgid "Another picture in this place, with the same look"
+msgstr "Altă imagine în acest loc, cu același aspect"
+
+#: app/display/gimpstudiobar.c
+msgid "What the design does to your photo: keep it, take it away or change it"
+msgstr "Ce face modelul cu fotografia ta: păstrează, elimină sau schimbă"
+
+msgctxt "image-action"
+msgid "Template _from a Photo..."
+msgstr "Șablon _dintr-o fotografie..."
+
+msgctxt "image-action"
+msgid "Turn photos of cards, posters or bookmarks into templates that you can edit"
+msgstr "Transformă fotografii cu felicitări, afișe sau semne de carte în șabloane pe care le poți modifica"
+
+msgctxt "image-action"
+msgid "Save as a Te_mplate..."
+msgstr "Salvează ca șa_blon..."
+
+msgctxt "image-action"
+msgid "Keep it under \"My templates\", or export it for the creator of GIMPCraft"
+msgstr "Păstrează-l la „Șabloanele mele” sau exportă-l pentru creatorul GIMPCraft"
+
+msgctxt "image-action"
+msgid "Content-_Aware Scale..."
+msgstr "Scalare după _conținut..."
+
+msgctxt "image-action"
+msgid "Change the width or the height without squashing people. What is selected is kept too."
+msgstr "Schimbă lățimea sau înălțimea fără să turtească oamenii. Și ce e selectat se păstrează."
+
+msgid "Save as a Template"
+msgstr "Salvează ca șablon"
+
+msgid "Content-Aware Scale"
+msgstr "Scalare după conținut"
+
+#, c-format
+msgid "There was not enough empty space for this size. People and what was selected changed by %d%%."
+msgstr "Nu a fost destul spațiu gol pentru această dimensiune. Oamenii și ce era selectat s-au schimbat cu %d%%."
+
+msgid "Another size, nobody is squashed"
+msgstr "Altă dimensiune, nimeni nu e turtit"
+
+msgid "People are found and keep their shape. To protect something else, select it first."
+msgstr "Oamenii sunt găsiți și își păstrează forma. Ca să protejezi altceva, selectează-l mai întâi."
+
+msgid "What is selected keeps its shape."
+msgstr "Ce e selectat își păstrează forma."
+
+msgctxt "undo-type"
+msgid "Layer via Cut"
+msgstr "Strat prin decupare"
+
+msgctxt "undo-type"
+msgid "Layer via Copy"
+msgstr "Strat prin copiere"
+
+msgid "The selected layers have nothing where the selection is."
+msgstr "Straturile alese nu au nimic în locul selecției."
+
+msgid "Cannot merge a pass through layer group."
+msgstr "Nu se poate îmbina un grup de straturi cu trecere directă."
+
+msgid "_Delete It"
+msgstr "Șt_erge-o"
+
+msgid "_Keep My Photo"
+msgstr "_Păstrează fotografia"
+
+msgid "This is your photo. Without it, the page is empty."
+msgstr "Aceasta este fotografia ta. Fără ea, pagina e goală."
+
+msgid "Rasterize Layers"
+msgstr "Rasterizează straturile"
+
+msgid "Revert Rasterize"
+msgstr "Anulează rasterizarea"
+
+msgid "Set layer's mode"
+msgstr "Stabilește modul stratului"
+
+msgctxt "undo-type"
+msgid "Ungroup Layers"
+msgstr "Degrupează straturile"
+
+msgctxt "undo-type"
+msgid "Replace Picture"
+msgstr "Înlocuiește imaginea"
+
+msgid "There is not enough free memory for this picture."
+msgstr "Nu este destulă memorie liberă pentru această imagine."
+
+#, c-format
+msgid "%d template is open now."
+msgid_plural "%d templates are open now, each in its own tab."
+msgstr[0] "%d șablon este deschis acum."
+msgstr[1] "%d șabloane sunt deschise acum, fiecare în fila lui."
+msgstr[2] "%d de șabloane sunt deschise acum, fiecare în fila lui."
+
+msgid "Click on a text to write something else, and compare the words with your photo: small ones may have been misread."
+msgstr "Dă clic pe un text ca să scrii altceva și compară cuvintele cu fotografia: cele mici pot fi citite greșit."
+
+msgid "No texts or elements were found in some of them, these are still one picture."
+msgstr "În unele nu s-au găsit texte sau elemente, acestea sunt tot o singură imagine."
+
+msgid "To find it again under \"My templates\", or to send it to the creator of GIMPCraft, choose File > Save as a Template."
+msgstr "Ca să-l regăsești la „Șabloanele mele” sau ca să-l trimiți creatorului GIMPCraft, alege Fișier > Salvează ca șablon."
+
+msgid "Photos, scans and pictures from a shop all work, also when the card lies at an angle."
+msgstr "Merg fotografii, scanări și imagini din magazine, chiar dacă felicitarea stă oblic."
+
+msgid "Looking for cards, posters and bookmarks…"
+msgstr "Caut felicitări, afișe și semne de carte…"
+
+msgid "What has a green frame becomes a template. Click in a frame to leave it out, and drag its corners if they are not right."
+msgstr "Ce are ramă verde devine șablon. Dă clic într-o ramă ca să o lași deoparte și trage-i colțurile dacă nu se potrivesc."
+
+#, c-format
+msgid "_Make %d Template"
+msgid_plural "_Make %d Templates"
+msgstr[0] "_Fă %d șablon"
+msgstr[1] "_Fă %d șabloane"
+msgstr[2] "_Fă %d de șabloane"
+
+msgid "_Make the Template"
+msgstr "_Fă șablonul"
+
+msgid "Turning it to the front"
+msgstr "Îl întorc din față"
+
+msgid "Reading the texts"
+msgstr "Citesc textele"
+
+msgid "Looking for elements"
+msgstr "Caut elementele"
+
+msgid "Cutting out the elements"
+msgstr "Decupez elementele"
+
+#, c-format
+msgid "%s (%d of %d)"
+msgstr "%s (%d din %d)"
+
+msgid "Drop photos here, or click to choose them"
+msgstr "Trage fotografii aici sau dă clic ca să le alegi"
+
+msgid "The file could not be read."
+msgstr "Fișierul nu a putut fi citit."
+
+msgid "Choose Photos"
+msgstr "Alege fotografii"
+
+msgid "Template from a Photo"
+msgstr "Șablon dintr-o fotografie"
+
+msgid "_Add Photos..."
+msgstr "_Adaugă fotografii..."
+
+msgid "Add a _Frame"
+msgstr "Adaugă o _ramă"
+
+msgid "For a card that was not found. Drag its corners to those of the card"
+msgstr "Pentru o felicitare care nu a fost găsită. Trage colțurile ramei peste colțurile ei"
+
+msgid "_Turn"
+msgstr "Rote_ște"
+
+msgid "The small arrow shows which side is up. This moves it to the next side"
+msgstr "Săgeata mică arată care parte e sus. Butonul o mută pe latura următoare"
+
+msgid "Remove _Photo"
+msgstr "Elimină _fotografia"
+
+msgid "_Remove shadows and uneven light"
+msgstr "Elimină _umbrele și lumina inegală"
+
+msgid "Everything stays on this computer. Use designs that you made, or that you may copy."
+msgstr "Totul rămâne pe acest calculator. Folosește modele făcute de tine sau pe care ai voie să le copiezi."
+
+msgid "A picture is being taken apart already. Please wait until it is done, or cancel it."
+msgstr "O imagine este deja desfăcută în elemente. Așteaptă să se termine sau anulează."
+
+msgctxt "selection-bar"
+msgid "Add"
+msgstr "Adaugă"
+
+msgid "Drag over the picture to select more. The selection grows while you drag, and stops at edges"
+msgstr "Trage peste imagine ca să selectezi mai mult. Selecția crește în timp ce tragi și se oprește la margini"
+
+msgctxt "selection-bar"
+msgid "Reduce"
+msgstr "Redu"
+
+msgid "Drag over what should not be selected. The selection shrinks while you drag"
+msgstr "Trage peste ce nu trebuie selectat. Selecția se micșorează în timp ce tragi"
+
+msgid "Template from a photo"
+msgstr "Șablon dintr-o fotografie"
+
+msgid "Photograph a card or a poster, then change its words"
+msgstr "Fotografiază o felicitare sau un afiș, apoi schimbă-i cuvintele"
+
+msgid "Split screens and collages"
+msgstr "Ecrane împărțite și colaje"
+
+msgid "Two to nine photos on one page, also torn, as a comic or a heart"
+msgstr "De la două la nouă fotografii pe o pagină, și rupte, ca benzi desenate sau inimă"
+
+msgid "Save as my template"
+msgstr "Salvează ca șablonul meu"
+
+msgid "To use it again, or to send it to the creator of GIMPCraft"
+msgstr "Ca să-l folosești din nou sau să-l trimiți creatorului GIMPCraft"
+
+msgid "Storage"
+msgstr "Spațiu de stocare"
+
+msgid "See what takes up room, delete templates or get them again"
+msgstr "Vezi ce ocupă loc, șterge șabloane sau adu-le înapoi"
+
+msgid "Another shape, nobody is squashed"
+msgstr "Altă formă, nimeni nu e turtit"
+
+msgid "The empty places get smaller, not the people"
+msgstr "Se micșorează locurile goale, nu oamenii"
+
+msgid "For a passport or an ID"
+msgstr "Pentru pașaport sau buletin"
+
+msgid "35 × 45 mm"
+msgstr "35 × 45 mm"
+
+msgid "Most countries. Finds the face and cuts it right"
+msgstr "Majoritatea țărilor. Găsește fața și taie corect"
+
+msgid "2 × 2 inches"
+msgstr "2 × 2 inci"
+
+msgid "For the USA"
+msgstr "Pentru SUA"
+
+msgid "Many on one paper"
+msgstr "Mai multe pe o foaie"
+
+msgid "To print on 10 × 15 cm and cut out"
+msgstr "De tipărit pe 10 × 15 cm și de decupat"
+
+msgid "Put it in the middle"
+msgstr "Pune-l la mijloc"
+
+msgid "The text or picture that is chosen"
+msgstr "Textul sau imaginea aleasă"
+
+msgid "Point at something. When it turns blue, click. Click or paint on more to add it. To take something away, hold Ctrl and paint over it. For a small part, like the eyes, choose “Add to the selection”."
+msgstr "Indică ceva. Când devine albastru, dă clic. Dă clic sau pictează în continuare ca să adaugi. Ca să scoți ceva, ține apăsat Ctrl și pictează peste el. Pentru o parte mică, cum ar fi ochii, alege „Adaugă la selecție”."
+
+msgid "Add to the selection"
+msgstr "Adaugă la selecție"
+
+msgid "It grows while you drag. Also for small parts, like the eyes or the hair"
+msgstr "Crește în timp ce tragi. Și pentru părți mici, cum ar fi ochii sau părul"
+
+msgid "Drag over what you want, little by little. The selection grows while you drag, and stops at edges. For small things, zoom in or make the brush smaller."
+msgstr "Trage peste ce vrei, puțin câte puțin. Selecția crește în timp ce tragi și se oprește la margini. Pentru lucruri mici, apropie imaginea sau micșorează pensula."
+
+msgid "Reduce the selection"
+msgstr "Redu selecția"
+
+msgid "It shrinks while you drag"
+msgstr "Se micșorează în timp ce tragi"
+
+msgid "Drag over what should not be selected. Only what is around the brush is taken away."
+msgstr "Trage peste ce nu trebuie selectat. Se scoate doar ce e în jurul pensulei."
+
+msgid "Better faces from other shots"
+msgstr "Fețe mai bune din alte cadre"
+
+msgid "Click on a face in your group photo and choose its best shot"
+msgstr "Dă clic pe o față din fotografia de grup și alege cel mai bun cadru al ei"
+
+msgid "Do the same to other photos"
+msgstr "Fă la fel cu alte fotografii"
+
+msgid "Record what you do once, repeat it with one click"
+msgstr "Înregistrează o dată ce faci, repetă cu un clic"
+
+msgid "My logo on many photos"
+msgstr "Logoul meu pe multe fotografii"
+
+msgid "For photographers: your logo in the same place on all of them"
+msgstr "Pentru fotografi: logoul tău în același loc pe toate"
+
+msgid "Say or show with a picture what should be there, an AI draws it"
+msgstr "Spune sau arată cu o imagine ce să fie acolo, un AI desenează"
+
+msgid "A wall, a shirt or a drawn shape"
+msgstr "Un perete, o cămașă sau o formă desenată"
+
+msgid "Click on what should get this color."
+msgstr "Dă clic pe ce trebuie să primească această culoare."
+
+msgid "Choose the photo, then click on who you want"
+msgstr "Alege fotografia, apoi dă clic pe cine vrei"
+
+msgid "Split"
+msgstr "Împarte"
+
+msgid "Several photos on one page"
+msgstr "Mai multe fotografii pe o pagină"
+
+msgid "\"Remove something small\" continues what is around it and is quick. \"Remove a person\" is for large things. \"AI Fill\" is the only one that lets an AI draw something new."
+msgstr "„Elimină ceva mic” continuă ce e în jur și e rapid. „Elimină o persoană” e pentru lucruri mari. „Umplere cu AI” e singura care lasă un AI să deseneze ceva nou."
+
+msgid "If nothing happens when you paint or move, another layer is chosen. Look which one is marked on the right."
+msgstr "Dacă nu se întâmplă nimic când pictezi sau muți, e ales alt strat. Uită-te în dreapta care este marcat."
+
+msgid "One moment, the last picture is still being cut out."
+msgstr "O clipă, ultima imagine se decupează încă."
+
+msgid "Looking for the same faces"
+msgstr "Caut aceleași fețe"
+
+msgid "Enough, show me these"
+msgstr "Ajunge, arată-mi-le pe acestea"
+
+msgid "In your photo"
+msgstr "În fotografia ta"
+
+#, c-format
+msgid "Shot %d of %d"
+msgstr "Cadrul %d din %d"
+
+msgid "These photos do not show the same moment. Choose other shots from the same series, taken from the same place."
+msgstr "Aceste fotografii nu arată același moment. Alege alte cadre din aceeași serie, făcute din același loc."
+
+msgid "Nobody of your photo was found at the same place in the others."
+msgstr "Nimeni din fotografia ta nu a fost găsit în același loc în celelalte."
+
+msgid "Choose other shots of the same moment"
+msgstr "Alege alte cadre ale aceluiași moment"
+
+#, c-format
+msgid "Look at these (%d)"
+msgstr "Uită-te la acestea (%d)"
+
+msgid "1 of 2: Choose the photo with the person"
+msgstr "1 din 2: Alege fotografia cu persoana"
+
+msgid "No face was found. Use a photo of one person who looks straight into the camera."
+msgstr "Nu s-a găsit nicio față. Folosește fotografia unei singure persoane care privește drept în cameră."
+
+msgid "The head is too close to the edge of this photo, so an office may not accept it. Better use one with more space around the head."
+msgstr "Capul e prea aproape de marginea fotografiei, așa că un birou ar putea să o refuze. Mai bine folosește una cu mai mult spațiu în jurul capului."
+
+msgid "First click on one of the two sizes above."
+msgstr "Dă mai întâi clic pe una dintre cele două dimensiuni de mai sus."
+
+msgctxt "undo-type"
+msgid "Change Text"
+msgstr "Schimbă textul"
+
+msgid "Template from a photo…"
+msgstr "Șablon dintr-o fotografie…"
+
+msgid "For yourself, or to send it to the creator of GIMPCraft"
+msgstr "Pentru tine sau ca să-l trimiți creatorului GIMPCraft"
+
+msgid "Photo collage"
+msgstr "Colaj foto"
+
+msgid "Split screens"
+msgstr "Ecrane împărțite"
+
+msgid "Remove background"
+msgstr "Elimină fundalul"
+
+msgid "One click: finds the main subject of the chosen picture and hides everything else"
+msgstr "Un clic: găsește subiectul principal al imaginii alese și ascunde restul"
+
+msgid "Select subject"
+msgstr "Selectează subiectul"
+
+msgid "Selects the person, the animal or the thing in the chosen picture"
+msgstr "Selectează persoana, animalul sau obiectul din imaginea aleasă"
+
+msgid "Make one from a photo"
+msgstr "Fă unul dintr-o fotografie"
+
+msgid "Messages at midnight"
+msgstr "Mesaje la miezul nopții"
+
+msgid "New album"
+msgstr "Album nou"
+
+msgid "Before the photo"
+msgstr "Înainte de fotografie"
+
+msgid "A pile of prints"
+msgstr "Un teanc de fotografii"
+
+msgid "Selected shots"
+msgstr "Cadre alese"
+
+msgid "Mood board"
+msgstr "Panou de inspirație"
+
+msgid "A film with a fox"
+msgstr "Un film cu o vulpe"
+
+msgid "Movie poster"
+msgstr "Afiș de film"
+
+msgid "Game day"
+msgstr "Ziua meciului"
+
+msgid "Admit one"
+msgstr "Bilet de intrare"
+
+msgid "Recipe card"
+msgstr "Fișă de rețetă"
+
+msgid "Card"
+msgstr "Felicitare"
+
+msgid "Thank you"
+msgstr "Mulțumesc"
+
+msgid "Contact sheet"
+msgstr "Planșă contact"
+
+msgid "Photo booth"
+msgstr "Cabină foto"
+
+msgid "Vision board"
+msgstr "Panou de vise"
+
+msgid "Postage stamps"
+msgstr "Timbre"
+
+msgid "Four moods"
+msgstr "Patru stări"
+
+msgid "Our song"
+msgstr "Cântecul nostru"
+
+msgid "In the museum"
+msgstr "La muzeu"
+
+msgid "One good day"
+msgstr "O zi bună"
+
+msgid "Slow summer"
+msgstr "Vară liniștită"
+
+msgid "Echoes"
+msgstr "Ecouri"
+
+msgid "New roots"
+msgstr "Rădăcini noi"
+
+msgid "Long way home"
+msgstr "Drum lung spre casă"
+
+msgid "The files of this template are missing."
+msgstr "Fișierele acestui șablon lipsesc."
+
+msgid "The file is damaged."
+msgstr "Fișierul este deteriorat."
+
+msgid "Photo tricks"
+msgstr "Trucuri foto"
+
+msgid "Clones"
+msgstr "Clone"
+
+msgid "The same person again and again, side by side"
+msgstr "Aceeași persoană de mai multe ori, una lângă alta"
+
+msgid "Flash at night"
+msgstr "Bliț în noapte"
+
+msgid "Day becomes night, and a flash lights the person"
+msgstr "Ziua devine noapte, iar un bliț luminează persoana"
+
+msgid "Round, as through the hole in a door"
+msgstr "Rotund, ca prin vizorul ușii"
+
+msgid "Ghosts"
+msgstr "Fantome"
+
+msgid "Blurred copies float around the person"
+msgstr "Copii neclare plutesc în jurul persoanei"
+
+#, c-format
+msgid "Clone %d"
+msgstr "Clona %d"
+
+#, c-format
+msgid "Ghost %d"
+msgstr "Fantoma %d"
+
+msgid "In front"
+msgstr "În față"
+
+msgid "Flash"
+msgstr "Bliț"
+
+msgid "GIMPCraft was not closed properly the last time."
+msgstr "GIMPCraft nu a fost închis corect data trecută."
+
+msgctxt "undo-type"
+msgid "Clones"
+msgstr "Clone"
+
+msgctxt "undo-type"
+msgid "Flash at Night"
+msgstr "Bliț în noapte"
+
+msgctxt "undo-type"
+msgid "Fisheye"
+msgstr "Ochi de pește"
+
+msgctxt "undo-type"
+msgid "Ghosts"
+msgstr "Fantome"
+
+msgid "Unsaved Pictures"
+msgstr "Imagini nesalvate"
+
+msgid "_Throw Away"
+msgstr "_Renunță"
+
+#, c-format
+msgid "What you were working on was kept for you. Open it again?"
+msgid_plural "%d pictures you were working on were kept for you. Open them again?"
+msgstr[0] "Imaginea la care lucrai a fost păstrată. O deschizi din nou?"
+msgstr[1] "%d imagini la care lucrai au fost păstrate. Le deschizi din nou?"
+msgstr[2] "%d de imagini la care lucrai au fost păstrate. Le deschizi din nou?"
+
+msgid "_Open Again"
+msgstr "_Deschide din nou"
+
+msgid "There is no room next to the person. Choose a photo in which the person is smaller, or make the picture larger first."
+msgstr "Nu este loc lângă persoană. Alege o fotografie în care persoana este mai mică sau mărește întâi imaginea."
+
+msgid "Save as a template"
+msgstr "Salvează ca șablon"
+
+msgid "Keep it among your templates, or export it for the creator"
+msgstr "Păstrează-l printre șabloanele tale sau exportă-l pentru creator"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Painted flowers"
+msgstr "Flori pictate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Flowers for corners and edges"
+msgstr "Flori pentru colțuri și margini"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Wreaths and frames"
+msgstr "Coronițe și chenare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Painted animals and fairies"
+msgstr "Animale și zâne pictate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Painted things"
+msgstr "Obiecte pictate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Folk patterns and hearts"
+msgstr "Motive tradiționale și inimi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Cheerful drawings"
+msgstr "Desene vesele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Cut out of photos and old paintings"
+msgstr "Decupaje din poze și picturi vechi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink peony"
+msgstr "Bujor roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Peach peony"
+msgstr "Bujor piersiciu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink garden rose"
+msgstr "Trandafir roz de grădină"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cream rose"
+msgstr "Trandafir crem"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Open white rose"
+msgstr "Trandafir alb deschis"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wine-red rose"
+msgstr "Trandafir vișiniu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Magnolia"
+msgstr "Magnolie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted tulip"
+msgstr "Lalea pictată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cherry blossom"
+msgstr "Floare de cireș"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lilac flower"
+msgstr "Floare lila"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White flower"
+msgstr "Floare albă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Orange flower"
+msgstr "Floare portocalie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Forget-me-not"
+msgstr "Nu-mă-uita"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pansy"
+msgstr "Panseluță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White orchid"
+msgstr "Orhidee albă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cheerful daisy"
+msgstr "Margaretă veselă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Large lilac flower"
+msgstr "Floare mare lila"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Large pink flower"
+msgstr "Floare mare roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green branch"
+msgstr "Creangă verde"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dark green branch"
+msgstr "Creangă verde-închis"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted eucalyptus"
+msgstr "Eucalipt pictat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sprig of lavender"
+msgstr "Fir de lavandă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Baby's breath"
+msgstr "Floarea-miresei"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Branch with berries"
+msgstr "Creangă cu bobițe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Flowering twig"
+msgstr "Crenguță înflorită"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pampas grass"
+msgstr "Iarbă de pampas"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dried fern"
+msgstr "Ferigă uscată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dried palm leaf"
+msgstr "Frunză uscată de palmier"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bouquet with a bow"
+msgstr "Buchet cu fundă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bunch of daisies"
+msgstr "Mănunchi de margarete"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lavender with leaves"
+msgstr "Lavandă cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bunch of lavender"
+msgstr "Buchet de lavandă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Two tall tulips"
+msgstr "Două lalele înalte"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Tulips in a jug"
+msgstr "Lalele în ulcior"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Magnolia for a corner"
+msgstr "Magnolie pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Magnolia for the lower corner"
+msgstr "Magnolie pentru colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cherry twigs for a corner"
+msgstr "Crengi de cireș pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cherry twigs for the lower corner"
+msgstr "Crengi de cireș pentru colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Summer flowers for a corner"
+msgstr "Flori de vară pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Summer flowers for the lower corner"
+msgstr "Flori de vară pentru colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Autumn flowers for a corner"
+msgstr "Flori de toamnă pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Autumn flowers for the lower corner"
+msgstr "Flori de toamnă pentru colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Winter roses for a corner"
+msgstr "Trandafiri de iarnă pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Winter roses for the lower corner"
+msgstr "Trandafiri de iarnă pentru colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White roses for a corner"
+msgstr "Trandafiri albi pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Leaves for the right edge"
+msgstr "Frunze pentru marginea dreaptă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Peonies for a corner"
+msgstr "Bujori pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Peonies with lavender"
+msgstr "Bujori cu lavandă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Peach flowers for a corner"
+msgstr "Flori piersicii pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Peach flowers for the lower corner"
+msgstr "Flori piersicii pentru colțul de jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink flowers for a corner"
+msgstr "Flori roz pentru colț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink flowers left and right"
+msgstr "Flori roz în stânga și în dreapta"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Branch with a red flower"
+msgstr "Creangă cu floare roșie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cream roses with leaves"
+msgstr "Trandafiri crem cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White flowers with leaves"
+msgstr "Flori albe cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Orchids and pampas grass"
+msgstr "Orhidee și iarbă de pampas"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Small meadow"
+msgstr "Pajiște mică"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blossom tree on the left"
+msgstr "Pom înflorit în stânga"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blossom tree on the right"
+msgstr "Pom înflorit în dreapta"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wreath of sage leaves"
+msgstr "Coroniță din frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blossom wreath"
+msgstr "Coroniță de flori roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Twig wreath with orchids"
+msgstr "Coroniță boho cu orhidee"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Ring of twigs"
+msgstr "Cerc din nuiele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Heart of roses"
+msgstr "Inimă din trandafiri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Winter wreath"
+msgstr "Coroniță de iarnă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Easter wreath"
+msgstr "Coroniță de Paște"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wreath with a dove"
+msgstr "Coroniță cu porumbel"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Oval of autumn leaves"
+msgstr "Oval din frunze de toamnă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gold arch"
+msgstr "Arcadă aurie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Art deco frame"
+msgstr "Chenar art deco"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wide art deco frame"
+msgstr "Chenar art deco lat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden picture frame"
+msgstr "Ramă aurie de tablou"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Frame with a bow"
+msgstr "Chenar cu fundă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Frame of blue tiles"
+msgstr "Chenar din faianță albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Honey label"
+msgstr "Etichetă de miere"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Strawberry label"
+msgstr "Etichetă cu căpșuni"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Frame of bows"
+msgstr "Chenar de fundițe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Back of a postcard"
+msgstr "Spate de carte poștală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Torn note"
+msgstr "Bilet rupt"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sticky notes"
+msgstr "Bilețele adezive"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wavy frame with hearts"
+msgstr "Chenar ondulat cu inimi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gold line with leaves"
+msgstr "Linie aurie cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Line with a heart"
+msgstr "Linie cu inimă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Heart with rays"
+msgstr "Inimă cu raze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green bunting"
+msgstr "Stegulețe verzi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sitting teddy bear"
+msgstr "Ursuleț care stă jos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sleeping teddy bear"
+msgstr "Ursuleț adormit"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Teddy bear holding on"
+msgstr "Ursuleț care se ține de baloane"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Teddy bear in a plane"
+msgstr "Ursuleț în avion"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Two teddy bears"
+msgstr "Doi ursuleți"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Elephant with a bow"
+msgstr "Elefănțel cu fundiță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Christmas mouse"
+msgstr "Șoricel de Crăciun"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Fox with a lantern"
+msgstr "Vulpe cu felinar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Squirrel with snowdrops"
+msgstr "Veveriță cu ghiocei"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Easter rabbit"
+msgstr "Iepuraș de Paște"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bear with ice cream"
+msgstr "Urs cu înghețată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Travelling mouse"
+msgstr "Șoricel călător"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Hedgehog with an umbrella"
+msgstr "Arici cu umbrelă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink fairy"
+msgstr "Zână roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lilac fairy"
+msgstr "Zână lila"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden fairy"
+msgstr "Zână aurie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Coral fairy"
+msgstr "Zână corai"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted butterfly"
+msgstr "Fluture pictat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bunch of balloons"
+msgstr "Mănunchi de baloane"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bunch of heart balloons"
+msgstr "Mănunchi de baloane inimă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Heart balloon"
+msgstr "Balon inimă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink balloon"
+msgstr "Balon roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green balloon"
+msgstr "Balon verde"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cream balloon"
+msgstr "Balon crem"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Caramel balloon"
+msgstr "Balon caramel"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green bow"
+msgstr "Fundă verde"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink satin bow"
+msgstr "Fundă roz de satin"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White cloud"
+msgstr "Nor alb"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink cloud"
+msgstr "Nor roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green cloud"
+msgstr "Nor verzui"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Soft clouds"
+msgstr "Nori pufoși"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gold star"
+msgstr "Stea aurie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gold sparkle"
+msgstr "Sclipire aurie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Champagne glass, left"
+msgstr "Pahar de șampanie, stânga"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Champagne glass, right"
+msgstr "Pahar de șampanie, dreapta"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden bubbles"
+msgstr "Bule aurii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Little house"
+msgstr "Căsuță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White fence"
+msgstr "Gard alb"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Grass"
+msgstr "Iarbă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Young tree"
+msgstr "Copăcel"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Autumn twig"
+msgstr "Crenguță de toamnă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Snowy fir tree"
+msgstr "Brad înzăpezit"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Smiling sun"
+msgstr "Soare zâmbitor"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Yellow paper plane"
+msgstr "Avion galben de hârtie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Colorful books"
+msgstr "Cărți colorate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "School books"
+msgstr "Cărți de școală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Purple books"
+msgstr "Cărți mov"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue books"
+msgstr "Cărți albastre"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Brown books"
+msgstr "Cărți maro"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Open book"
+msgstr "Carte deschisă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Smiling cup of pencils"
+msgstr "Cană zâmbitoare cu creioane"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pencils in a holder"
+msgstr "Creioane în suport"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pencil"
+msgstr "Creion"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Globe"
+msgstr "Glob pământesc"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Apple"
+msgstr "Măr"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Reading glasses"
+msgstr "Ochelari de citit"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mug with a heart"
+msgstr "Cană cu inimă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mug with a moustache"
+msgstr "Cană cu mustață"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Two smiling mugs"
+msgstr "Două căni zâmbitoare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Balls of yarn"
+msgstr "Gheme de lână"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Football"
+msgstr "Minge de fotbal"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Treble clef"
+msgstr "Cheia sol"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Music note"
+msgstr "Notă muzicală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Two music notes"
+msgstr "Două note muzicale"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Guitar strings in blue"
+msgstr "Corzi de chitară în albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Piano keys in blue"
+msgstr "Clape de pian în albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue splash"
+msgstr "Pată albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cross-stitch with spirals"
+msgstr "Cusătură cu spirale"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cross-stitch with butterflies"
+msgstr "Cusătură cu fluturi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cross-stitch with a vine"
+msgstr "Cusătură cu viță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cross-stitch with hearts"
+msgstr "Cusătură cu inimi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cross-stitch band"
+msgstr "Bandă cusută"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Red folk border"
+msgstr "Chenar tradițional roșu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Two folk bands"
+msgstr "Două benzi tradiționale"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stitched tree of life"
+msgstr "Pomul vieții cusut"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dotted heart"
+msgstr "Inimă cu buline"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green patterned heart"
+msgstr "Inimă verde cu model"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Heart with flowers"
+msgstr "Inimă cu flori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Heart with leaves"
+msgstr "Inimă cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Turquoise heart"
+msgstr "Inimă turcoaz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Tape measure heart"
+msgstr "Inimă din centimetru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Church"
+msgstr "Biserică"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Two glasses"
+msgstr "Două pahare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cat asleep on books"
+msgstr "Pisică adormită pe cărți"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cat on a stack of books"
+msgstr "Pisică pe un teanc de cărți"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Running dog"
+msgstr "Câine care aleargă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bear in a bowl of soup"
+msgstr "Urs în castronul cu supă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Giraffe"
+msgstr "Girafă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Night of paper layers"
+msgstr "Noapte din straturi de hârtie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Embroidery hoop"
+msgstr "Gherghef cu flori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Hot-air balloons"
+msgstr "Baloane cu aer cald"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rainbow with clouds"
+msgstr "Curcubeu cu nori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rainbow with a heart"
+msgstr "Curcubeu cu inimă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Toast in love"
+msgstr "Pâini prăjite îndrăgostite"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Coffee on a walk"
+msgstr "Cafea la plimbare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cookies"
+msgstr "Fursecuri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cake on a table"
+msgstr "Tort pe masă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cake and balloons"
+msgstr "Tort și baloane"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink gift"
+msgstr "Cadou roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Love letter in the air"
+msgstr "Scrisoare de dragoste în zbor"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Screwdriver and wrench"
+msgstr "Șurubelniță și cheie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Double bass"
+msgstr "Contrabas"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stones and leaves"
+msgstr "Pietre și frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Beach"
+msgstr "Plajă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Six round stickers"
+msgstr "Șase abțibilduri rotunde"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Christmas tags"
+msgstr "Etichete de Crăciun"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Line of flowers"
+msgstr "Șir de flori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Striped awning"
+msgstr "Copertină în dungi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Three drawn tulips"
+msgstr "Trei lalele desenate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Large lightning"
+msgstr "Fulger mare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Planet with orbits"
+msgstr "Planetă cu orbite"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Retro flower"
+msgstr "Floare retro"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mimosa"
+msgstr "Mimoză"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bouquet with colored flowers"
+msgstr "Buchet desenat, colorat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Three drawn flowers"
+msgstr "Trei flori desenate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Drawn red flower"
+msgstr "Floare roșie desenată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lemons with leaves"
+msgstr "Lămâi cu frunze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Loaf of bread"
+msgstr "Pâine"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Popcorn"
+msgstr "Floricele de porumb"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mountain badge"
+msgstr "Insignă cu munți"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wedding car"
+msgstr "Mașina mirilor"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "House with a cat"
+msgstr "Casă cu pisică"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Little shop"
+msgstr "Magazin mic"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Villa with cypresses"
+msgstr "Vilă cu chiparoși"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Camera and photos"
+msgstr "Aparat foto și poze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cake and two glasses"
+msgstr "Tort și două pahare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Real gerbera"
+msgstr "Gerbera reală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Real gazania"
+msgstr "Gazania reală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Real camellia"
+msgstr "Camelie reală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Real white flower"
+msgstr "Floare albă reală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted tulip"
+msgstr "Lalea din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted poppy"
+msgstr "Mac din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted cornflower"
+msgstr "Albăstrea din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted daisies"
+msgstr "Margarete din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted thistle"
+msgstr "Scaiete din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted mallow"
+msgstr "Nalbă din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted cranesbill"
+msgstr "Ciocul-berzei din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted foxglove"
+msgstr "Degețel din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted scabious"
+msgstr "Mușcatul-dracului din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old painted toadflax"
+msgstr "Linariță din pictură veche"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Kingfisher"
+msgstr "Pescăruș albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Raven"
+msgstr "Corb"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Real fox"
+msgstr "Vulpe reală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Shiba dog"
+msgstr "Câine shiba"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Guitar"
+msgstr "Chitară"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old books"
+msgstr "Cărți vechi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old camera"
+msgstr "Aparat foto vechi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Typewriter"
+msgstr "Mașină de scris"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Old radio"
+msgstr "Radio vechi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Headphones"
+msgstr "Căști audio"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Iced tea"
+msgstr "Ceai cu gheață"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cocktail"
+msgstr "Cocteil"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Tomatoes"
+msgstr "Roșii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Plate of pasta"
+msgstr "Farfurie cu paste"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted egg"
+msgstr "Ou pictat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sneakers"
+msgstr "Teniși"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dumbbells"
+msgstr "Gantere"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink watercolor edge"
+msgstr "Margine acuarelă roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Peach watercolor edge"
+msgstr "Margine acuarelă piersică"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Yellow watercolor edge"
+msgstr "Margine acuarelă galbenă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mint watercolor edge"
+msgstr "Margine acuarelă mentă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Turquoise watercolor edge"
+msgstr "Margine acuarelă turcoaz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue watercolor edge"
+msgstr "Margine acuarelă albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lilac watercolor edge"
+msgstr "Margine acuarelă lila"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sand watercolor edge"
+msgstr "Margine acuarelă nisip"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cream watercolor"
+msgstr "Acuarelă crem"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Beige watercolor"
+msgstr "Acuarelă bej"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blush watercolor"
+msgstr "Acuarelă somon"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rust watercolor"
+msgstr "Acuarelă ruginie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink watercolor"
+msgstr "Acuarelă roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sage watercolor"
+msgstr "Acuarelă verde-salvie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Ice-blue watercolor"
+msgstr "Acuarelă bleu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wild flowers all around"
+msgstr "Flori de câmp de jur împrejur"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gold dust"
+msgstr "Praf auriu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cloth for cross-stitch"
+msgstr "Pânză de cusut"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Winter forest in the sun"
+msgstr "Pădure de iarnă în soare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Snowfall with fir trees"
+msgstr "Ninsoare cu brazi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Spring meadow"
+msgstr "Pajiște de primăvară"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Village church in spring"
+msgstr "Biserică de sat primăvara"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Summer at the sea"
+msgstr "Vară la mare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Path to the mountains"
+msgstr "Cărare spre munți"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Autumn forest"
+msgstr "Pădure de toamnă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Flag on the summit"
+msgstr "Steag pe vârf"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lighthouse"
+msgstr "Far"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Orange rays"
+msgstr "Raze portocalii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink stripes"
+msgstr "Dungi roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mint stripes"
+msgstr "Dungi mentă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lines of a map"
+msgstr "Linii de hartă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue gingham"
+msgstr "Pânză în carouri albastre"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Christmas village"
+msgstr "Sat de Crăciun"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Snow and fir trees at night"
+msgstr "Zăpadă și brazi noaptea"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Forest with mushrooms"
+msgstr "Pădure cu ciuperci"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cornflower meadow"
+msgstr "Pajiște cu albăstrele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Hills in the evening"
+msgstr "Dealuri seara"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Clouds of color"
+msgstr "Nori de culoare"
+
+msgid "For the kindergarten teacher"
+msgstr "Pentru doamna educatoare"
+
+msgid "For the primary school teacher"
+msgstr "Pentru doamna învățătoare"
+
+msgid "For the form teacher"
+msgstr "Pentru doamna dirigintă"
+
+msgid "Best teacher"
+msgstr "Cea mai bună profesoară"
+
+msgid "Best mum"
+msgstr "Cea mai bună mamă"
+
+msgid "Best dad"
+msgstr "Cel mai bun tată"
+
+msgid "Best husband"
+msgstr "Cel mai bun soț"
+
+msgid "Best wife"
+msgstr "Cea mai bună soție"
+
+msgid "Best friend"
+msgstr "Cea mai bună prietenă"
+
+msgid "Best sister"
+msgstr "Cea mai bună soră"
+
+msgid "Best brother"
+msgstr "Cel mai bun frate"
+
+msgid "Best grandma"
+msgstr "Cea mai bună bunică"
+
+msgid "Best grandpa"
+msgstr "Cel mai bun bunic"
+
+msgid "Mouse with sparklers"
+msgstr "Șoricel cu artificii"
+
+msgid "Winter fox"
+msgstr "Vulpea iernii"
+
+msgid "Spring squirrel"
+msgstr "Veverița primăverii"
+
+msgid "Easter rabbit with a basket"
+msgstr "Iepuraș cu coș de Paște"
+
+msgid "Bear at the sea"
+msgstr "Urs la mare"
+
+msgid "Happy holidays in the mountains"
+msgstr "Vacanță la munte"
+
+msgid "Autumn hedgehog"
+msgstr "Ariciul toamnei"
+
+msgid "Folk cross-stitch, spirals"
+msgstr "Cusătură tradițională, spirale"
+
+msgid "Folk cross-stitch, butterflies"
+msgstr "Cusătură tradițională, fluturi"
+
+msgid "Folk cross-stitch, vine"
+msgstr "Cusătură tradițională, viță"
+
+msgid "Folk cross-stitch, hearts"
+msgstr "Cusătură tradițională, inimi"
+
+msgid "Proverb about books"
+msgstr "Ai carte, ai parte"
+
+msgid "Proverb: drop by drop"
+msgstr "Picătură cu picătură"
+
+msgid "You can do it"
+msgstr "You can do it"
+
+msgid "Step by step"
+msgstr "Pas cu pas"
+
+msgid "Be the light"
+msgstr "Fii lumina"
+
+msgid "The peace of God"
+msgstr "Pacea lui Dumnezeu"
+
+msgid "Calendar 2027 for the back"
+msgstr "Calendar 2027 pentru verso"
+
+msgid "Painted tulips"
+msgstr "Lalele pictate"
+
+msgid "Painted lavender"
+msgstr "Lavandă pictată"
+
+msgid "Painted magnolia"
+msgstr "Magnolie pictată"
+
+msgid "Field flowers"
+msgstr "Flori de câmp"
+
+msgid "Gerbera photo"
+msgstr "Gerbera, fotografie"
+
+msgid "Camellia photo"
+msgstr "Camelie, fotografie"
+
+msgid "White flower photo"
+msgstr "Floare albă, fotografie"
+
+msgid "Love you, dotted heart"
+msgstr "Love you, inimă cu buline"
+
+msgid "Love you, green heart"
+msgstr "Love you, inimă verde"
+
+msgid "Love you, heart with flowers"
+msgstr "Love you, inimă cu flori"
+
+msgid "Love you, heart with leaves"
+msgstr "Love you, inimă cu frunze"
+
+msgid "Love you, turquoise heart"
+msgstr "Love you, inimă turcoaz"
+
+msgid "Love you, tape measure"
+msgstr "Love you, inimă din centimetru"
+
+msgid "Six love you tags"
+msgstr "Șase etichete love you"
+
+msgid "Magnolia wedding"
+msgstr "Nuntă cu magnolii"
+
+msgid "Spring wedding"
+msgstr "Nuntă de primăvară"
+
+msgid "Summer wedding"
+msgstr "Nuntă de vară"
+
+msgid "Autumn wedding"
+msgstr "Nuntă de toamnă"
+
+msgid "Champagne wishes"
+msgstr "Casă de piatră"
+
+msgid "Wildflower arch"
+msgstr "Arcadă cu flori de câmp"
+
+msgid "Boho invitation for the phone"
+msgstr "Invitație boho pentru telefon"
+
+msgid "Welcome sign, white roses"
+msgstr "Bun venit, trandafiri albi"
+
+msgid "Welcome sign, peach peonies"
+msgstr "Bine ați venit, bujori"
+
+msgid "We moved into a new home"
+msgstr "Casă nouă"
+
+msgid "Christening, teddy with balloons"
+msgstr "Botez, ursuleț cu baloane"
+
+msgid "Christening, teddy in a plane"
+msgstr "Botez, ursuleț în avion"
+
+msgid "Christening, heart balloons"
+msgstr "Botez, baloane inimă"
+
+msgid "Christening, elephant"
+msgstr "Botez, elefănțel"
+
+msgid "Christening, fairies"
+msgstr "Botez, zâne"
+
+msgid "Christening, blossom trees"
+msgstr "Botez, pomi înfloriți"
+
+msgid "Bookmark tag"
+msgstr "Etichetă semn de carte"
+
+msgid "Phone, tall"
+msgstr "Telefon, înalt"
+
+#, c-format
+msgid "Show all %d"
+msgstr "Arată toate (%d)"
+
+msgid "Show fewer"
+msgstr "Arată mai puține"
+
+#: app/display/gimpeasypanel.c
+msgid "Painted"
+msgstr "Pictate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Olive wreath"
+msgstr "Coroniță de măslin"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dove with an olive twig"
+msgstr "Porumbel cu ramură de măslin"

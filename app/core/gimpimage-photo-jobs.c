@@ -147,6 +147,15 @@ gimp_layer_is_decoration (GimpLayer *layer)
           gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_STICKER));
 }
 
+gboolean
+gimp_layer_is_scene (GimpLayer *layer)
+{
+  return (gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_CLONE)   ||
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_PHANTOM) ||
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_NIGHT)   ||
+          gimp_layer_has_photo_job (layer, GIMP_PHOTO_JOB_FISHEYE));
+}
+
 /*  Below the texts and the border, which keep their colors  */
 gint
 gimp_image_get_index_above_photos (GimpImage *image)
@@ -291,6 +300,7 @@ gimp_image_render_photo (GimpImage *image)
     if (gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_LOOK)     ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_PORTRAIT) ||
         gimp_layer_has_photo_job (list->data, GIMP_PHOTO_JOB_CLOTHES)  ||
+        gimp_layer_is_scene (list->data)                               ||
         gimp_layer_is_decoration (list->data))
       gimp_image_remove_layer (copy, list->data, FALSE, NULL);
 

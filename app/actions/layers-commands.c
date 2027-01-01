@@ -874,7 +874,7 @@ layers_make_editable_cmd_callback (GimpAction *action,
     }
 
   /*  a neural network draws what was hidden, it asks before its download  */
-  remove_object_get_model (display, layers_make_editable);
+  remove_object_get_model (display, NULL, layers_make_editable);
 }
 
 void

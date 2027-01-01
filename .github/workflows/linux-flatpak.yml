@@ -38,7 +38,7 @@ jobs:
         with:
           sparse-checkout: |
             /build/linux/flatpak/
-            /design-templates/test-open.py
+            /design-templates/
           sparse-checkout-cone-mode: false
 
       - name: Install Flatpak
@@ -97,7 +97,8 @@ jobs:
       - name: Open all templates
         if: inputs.version
         run: |
-          timeout 900 dbus-run-session -- flatpak run --env=TEMPLATES_RESULT="$PWD/templates.txt" "$APP" \
+          timeout 900 dbus-run-session -- flatpak run --env=TEMPLATES_RESULT="$PWD/templates.txt" \
+            --env=TEMPLATES_FOLDER="$PWD/design-templates" "$APP" \
             --no-interface --quit --batch-interpreter=python-fu-eval \
             --batch "exec(open('$PWD/design-templates/test-open.py').read())" > templates.log 2>&1 || tail -40 templates.log
           cat templates.txt

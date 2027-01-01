@@ -66,7 +66,21 @@ class Board(Page):
         if shadow:
             self.shadow(layer, *shadow)
         self.last = (nx + big[0], ny + big[1], nx + big[2], ny + big[3])
+        self.crowded(text)
         return layer
+
+    # Says where a text lies over another one or leaves the page. For whoever draws the templates
+    def crowded(self, text):
+        x1, y1, x2, y2 = self.last
+        boxes = self.__dict__.setdefault('_texts', [])
+        if os.environ.get('CROWDED'):
+            if x1 < 0 or y1 < 0 or x2 > self.w or y2 > self.h:
+                print('crowded: %r leaves the page' % text[:30])
+            for other, (u1, v1, u2, v2) in boxes:
+                wide, high = min(x2, u2) - max(x1, u1), min(y2, v2) - max(y1, v1)
+                if wide > 4 and high > 4:
+                    print('crowded: %r and %r by %d x %d' % (text[:30], other[:30], wide, high))
+        boxes.append((text, self.last))
 
     # An effect of the layer, so it follows when somebody writes something else
     def shadow(self, layer, dx, dy, value, blur=0.0, opacity=1.0, grow=0.0):

@@ -18,7 +18,8 @@
 /* gimpimage-auto-edit.h — Whole edits of a photo in one step.
  *
  * exports: see below
- * used_by: app/display/gimpeasyauto.c, app/display/gimpeasypanel.c
+ * used_by: app/display/gimpeasyauto.c, app/display/gimpeasypanel.c,
+ *          app/core/gimpimage-scene.c
  * related: app/core/gimpimage-photo-jobs.h, app/operations/gimplightcolor.h
  * rules:   Like for all photo jobs: one step to undo, the photo itself stays
  *          unchanged, and what is there already is changed, not added again.
@@ -112,6 +113,18 @@ GimpLayer  * gimp_image_match_colors        (GimpImage                  *image,
 
 /*  Is it known what is in front? From a selection, or from an earlier job  */
 gboolean     gimp_image_has_subject         (GimpImage                  *image);
+/*  Where it is, "Y float" and as large as the image. From what is selected, or from
+ *  what was cut out before. NULL if that is not known.
+ */
+GeglBuffer * gimp_image_get_subject         (GimpImage                  *image);
+/*  The subject as a layer, with everything done to the photo. @below_scene: without
+ *  the night, see gimpimage-scene.h. It is not added to the image.
+ */
+GimpLayer  * gimp_image_new_subject_layer   (GimpImage                  *image,
+                                             GeglBuffer                 *subject,
+                                             const gchar                *name,
+                                             const gchar                *job,
+                                             gboolean                    below_scene);
 /*  These need it  */
 GimpLayer  * gimp_image_color_pop           (GimpImage                  *image);
 GimpLayer  * gimp_image_bring_to_front      (GimpImage                  *image);

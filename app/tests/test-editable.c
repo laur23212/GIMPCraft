@@ -187,7 +187,7 @@ poster (void)
 
   image = new_image (before);
   g_assert_true (gimp_image_make_editable (image, gimp_get_user_context (gimp),
-                                           NULL, &result));
+                                           NULL, FALSE, &result));
   g_assert_cmpint (result.n_texts, ==, 2);
   g_assert_cmpint (result.n_elements, ==, 1);
   g_assert_nonnull (result.background);
@@ -250,7 +250,7 @@ nothing_to_find (void)
   g_free (pixels);
 
   g_assert_false (gimp_image_make_editable (image, gimp_get_user_context (gimp),
-                                            NULL, &result));
+                                            NULL, FALSE, &result));
   g_assert_cmpint (gimp_image_get_n_layers (image), ==, 1);
   g_assert_true (gimp_item_get_visible (gimp_image_get_layer_iter (image)->data));
 
