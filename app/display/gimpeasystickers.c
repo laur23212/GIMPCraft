@@ -129,6 +129,10 @@ groups[] =
   { N_("Wreaths and frames"), wreaths, G_N_ELEMENTS (wreaths), 0.8 },
   { N_("Diplomas and prizes"), honors, G_N_ELEMENTS (honors), 0.36 },
   { N_("University and science"), university, G_N_ELEMENTS (university), 0.36 },
+  { N_("Babies"), babies, G_N_ELEMENTS (babies), 0.36 },
+  { N_("Birthdays and new homes"), parties, G_N_ELEMENTS (parties), 0.36 },
+  { N_("School and kindergarten"), school, G_N_ELEMENTS (school), 0.36 },
+  { N_("Products to sell"), goods, G_N_ELEMENTS (goods), 0.36 },
   { N_("Backgrounds"), scenes, G_N_ELEMENTS (scenes), 1.0 },
   { N_("Painted animals and fairies"), animals, G_N_ELEMENTS (animals), 0.4 },
   { N_("Painted things"), things, G_N_ELEMENTS (things), 0.36 },
@@ -749,7 +753,6 @@ gimp_easy_stickers_filter (GtkWidget   *stickers,
                                                                    "group"));
       GtkWidget     *more;
       gchar         *known;
-      gchar         *folded;
 
       if (g_object_get_data (G_OBJECT (button), "grid") != grid)
         {
@@ -760,13 +763,12 @@ gimp_easy_stickers_filter (GtkWidget   *stickers,
       if (gtk_widget_get_parent (button))
         gtk_container_remove (GTK_CONTAINER (grid), button);
 
-      known  = g_strjoin (" ", sticker->name,
-                          g_dpgettext2 (NULL, "sticker", sticker->name),
-                          groups[group].title, gettext (groups[group].title),
-                          NULL);
-      folded = g_utf8_casefold (known, -1);
+      known = g_strjoin (" ", sticker->name,
+                         g_dpgettext2 (NULL, "sticker", sticker->name),
+                         groups[group].title, gettext (groups[group].title),
+                         NULL);
 
-      if (strstr (folded, text))
+      if (gimp_designs_has_text (known, text))
         {
           if (*text || n < FEW || g_object_get_data (G_OBJECT (grid), "open"))
             gtk_grid_attach (GTK_GRID (grid), button,
@@ -775,7 +777,6 @@ gimp_easy_stickers_filter (GtkWidget   *stickers,
           total++;
         }
 
-      g_free (folded);
       g_free (known);
 
       gtk_widget_set_visible (grid, n > 0);

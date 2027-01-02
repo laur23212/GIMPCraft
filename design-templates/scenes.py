@@ -253,6 +253,7 @@ SCENES = {
     'tom': lambda a: _portrait(a, '#8fb9c4', '#e2ab84', '#3a2a26', '#f0c04a', 1),
     'mia': lambda a: _portrait(a, '#e9c46a', '#c98a62', '#2b1d1f', '#d8484a', 2),
     'leo': lambda a: _portrait(a, '#a9c3a0', '#8a5a40', '#1f1717', '#fff3df', 3, 'glasses'),
+    'eva': lambda a: _portrait(a, '#a9bfd8', '#f4d0b5', '#d8a24a', '#7a4a8c', 2, 'glasses'),
     'gamer': lambda a: _portrait(a, '#3d2f8f', '#f1c6a5', '#8a3f2a', '#1f2238', 1, 'headphones'),
 }
 

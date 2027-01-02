@@ -1486,11 +1486,9 @@ static gboolean
 shape_matches (const Shape *shape,
                const gchar *text)
 {
-  gchar    *known  = g_strconcat (shape->words, " ", gettext (shape->name), NULL);
-  gchar    *folded = g_utf8_casefold (known, -1);
-  gboolean  found  = strstr (folded, text) != NULL;
+  gchar    *known = g_strconcat (shape->words, " ", gettext (shape->name), NULL);
+  gboolean  found = gimp_designs_has_text (known, text);
 
-  g_free (folded);
   g_free (known);
 
   return found;
@@ -1499,7 +1497,7 @@ shape_matches (const Shape *shape,
 static void
 elements_search (Elements *elements)
 {
-  gchar *text = g_utf8_casefold (gtk_entry_get_text (GTK_ENTRY (elements->search)), -1);
+  gchar *text = g_strdup (gtk_entry_get_text (GTK_ENTRY (elements->search)));
   gint   n    = 0;
   gint   found;
   gint   i;

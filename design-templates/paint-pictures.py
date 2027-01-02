@@ -2,7 +2,7 @@
 # Paints the watercolor pictures of the templates, and the painted stickers of the panel "Elements".
 """exports: nothing, it is a program:   python3 paint-pictures.py FOLDER [name ...]      without names: all
 used_by: whoever changes a picture. make-more-watercolor.py places them, with PHOTOS set to FOLDER
-related: watercolor.py, flora.py, props.py, fauna.py, honors.py, scholar.py. make-stickers.py makes the stickers from them
+related: watercolor.py, flora.py, props.py, fauna.py, honors.py, scholar.py, cradle.py, goods.py, classroom.py, farmyard.py. make-stickers.py makes the stickers from them
 rules:   every thing is a picture of its own, so that people can move it, change it and use it somewhere else
 agent:   claude-opus-5-6 | anthropic | 2027-01-01 | watercolor templates | created
 """
@@ -21,6 +21,10 @@ from flora import *
 from flora import _along
 from props import *
 from fauna import *
+import classroom
+import cradle
+import farmyard
+import goods
 import honors
 import scholar
 
@@ -1400,6 +1404,126 @@ make('theatre-masks', 1000, 800)(lambda a: scholar.masks(a, 480, 380, 460))
 make('old-camera', 900, 640)(lambda a: scholar.camera(a, 450, 330, 410))
 make('milk-tooth', 680, 760)(lambda a: scholar.tooth(a, 340, 370, 380))
 
+# for a baby
+make('stork-pink', 1100, 1000)(lambda a: cradle.stork(a, 690, 960, 330))
+make('stork-blue', 1100, 1000)(lambda a: cradle.stork(a, 690, 960, 330, '#a9c7de'))
+make('baby-in-pink', 620, 900)(lambda a: cradle.swaddled(a, 310, 450, 420))
+make('baby-in-blue', 620, 900)(lambda a: cradle.swaddled(a, 310, 450, 420, '#a9c7de'))
+make('pram-blue', 1000, 920)(lambda a: cradle.pram(a, 430, 890, 400))
+make('pram-pink', 1000, 920)(lambda a: cradle.pram(a, 430, 890, 400, '#f0aeb6'))
+make('pram-sage', 1000, 920)(lambda a: cradle.pram(a, 430, 890, 400, '#a3b598'))
+make('pacifier-coral', 760, 860)(lambda a: cradle.pacifier(a, 370, 420, 360))
+make('pacifier-blue', 760, 860)(lambda a: cradle.pacifier(a, 370, 420, 360, '#9cc3dc'))
+make('baby-bottle', 480, 960)(lambda a: cradle.bottle(a, 240, 480, 440))
+make('onesie-pink', 900, 860)(lambda a: cradle.onesie(a, 450, 430, 420))
+make('onesie-blue', 900, 860)(lambda a: cradle.onesie(a, 450, 430, 420, '#a9c7de', 'star'))
+make('onesie-striped', 900, 860)(lambda a: cradle.onesie(a, 450, 430, 420, '#b5c4a4', 'stripes'))
+make('bootees-blue', 900, 800)(lambda a: cradle.bootees(a, 400, 770, 460))
+make('bootees-pink', 900, 800)(lambda a: cradle.bootees(a, 400, 770, 460, '#f2b6bd'))
+make('baby-rattle', 760, 860)(lambda a: cradle.rattle(a, 360, 420, 380))
+make('footprints-pink', 760, 720)(lambda a: cradle.footprints(a, 380, 340, 350))
+make('footprints-blue', 760, 720)(lambda a: cradle.footprints(a, 380, 340, 350, '#8fb4d4'))
+make('crib-mobile', 1000, 900)(lambda a: cradle.mobile(a, 500, 10, 440))
+make('rubber-duck', 900, 800)(lambda a: cradle.duck(a, 460, 760, 370))
+make('bear-on-the-moon', 1000, 960)(lambda a: cradle.moon_bear(a, 480, 480, 440))
+make('baby-washing-line', 1500, 420)(lambda a: cradle.washing_line(a, 750, 40, 720))
+make('rocking-horse', 1000, 920)(lambda a: cradle.rocking_horse(a, 500, 880, 400))
+make('first-haircut', 1060, 860)(lambda a: cradle.curl_and_scissors(a, 460, 420, 420))
+make('dinosaur', 1100, 1000)(lambda a: cradle.dinosaur(a, 470, 960, 390))
+
+# to celebrate, for a new home, and for a shop
+make('birthday-cake', 1000, 1000)(lambda a: goods.cake(a, 500, 950, 460))
+make('chocolate-cake', 1000, 1000)(lambda a: goods.cake(a, 500, 950, 460, '#9a6242', '#5a3322', '#e9a53a', 3, plate='#e9dcc6'))
+make('white-gold-cake', 900, 1240)(lambda a: goods.cake(a, 450, 1200, 420, '#fbf7ee', '#dcb25c', '#e8c77c', 1, 3, '#e9dcc6'))
+make('cupcake-candle', 720, 1000)(lambda a: goods.cupcake(a, 360, 960, 400))
+make('gift-coral', 900, 920)(lambda a: goods.gift_box(a, 450, 880, 440))
+make('gift-blue', 900, 920)(lambda a: goods.gift_box(a, 450, 880, 440, '#5f8fb4', '#f6d9a0'))
+make('wine-and-glass', 900, 1120)(lambda a: goods.wine(a, 390, 1080, 510))
+make('balloons-black-gold', 900, 1300)(lambda a: goods.balloon_bunch(a, 450, 1160, 410))
+make('balloons-pink', 900, 1300)(lambda a: goods.balloon_bunch(a, 450, 1160, 410, ('#f2a9b6', '#fbe3e4', '#e8909f', '#f8cdb9', '#f6c0c6'), '#e8909f'))
+make('balloons-blue', 900, 1300)(lambda a: goods.balloon_bunch(a, 450, 1160, 410, ('#9cc0de', '#e3eef6', '#7ba6cc', '#f3ecd8', '#b9d3e8'), '#7ba6cc'))
+make('balloons-rainbow', 900, 1300)(lambda a: goods.balloon_bunch(a, 450, 1160, 410, ('#ee6b5f', '#f7c548', '#5fb39a', '#5f97d4', '#b583cf'), '#f7c548'))
+make('house-key', 1000, 960)(lambda a: goods.house_key(a, 500, 460, 430))
+make('moving-box', 1100, 1040)(lambda a: goods.moving_box(a, 550, 1000, 410))
+make('monstera', 1100, 1240)(lambda a: goods.monstera(a, 550, 1200, 430))
+make('cactus', 700, 1000)(lambda a: goods.cactus(a, 350, 960, 460))
+make('armchair', 1000, 920)(lambda a: goods.armchair(a, 500, 890, 450))
+make('floor-lamp', 760, 1160)(lambda a: goods.floor_lamp(a, 380, 1120, 530))
+make('front-door', 1100, 1000)(lambda a: goods.front_door(a, 550, 970, 400))
+make('place-setting', 1000, 900)(lambda a: goods.place_setting(a, 500, 450, 440))
+make('perfume-bottle', 760, 1000)(lambda a: goods.perfume(a, 380, 950, 460))
+make('cream-jar', 1000, 800)(lambda a: goods.cream_jar(a, 500, 700, 450))
+make('serum-bottle', 560, 1100)(lambda a: goods.serum(a, 280, 1050, 510))
+make('headphones', 1000, 920)(lambda a: goods.headphones(a, 500, 480, 450))
+make('honey-jar', 1100, 1000)(lambda a: goods.honey_jar(a, 460, 950, 450))
+make('coffee-bag', 1000, 1120)(lambda a: goods.coffee_bag(a, 500, 1010, 480))
+make('candle-jar', 1100, 1240)(lambda a: goods.candle_jar(a, 550, 1140, 480))
+make('wrist-watch', 760, 1100)(lambda a: goods.watch(a, 370, 550, 520))
+make('smartphone', 820, 1120)(lambda a: goods.phone(a, 400, 550, 490))
+make('chocolate-bar', 860, 1140)(lambda a: goods.chocolate(a, 420, 560, 490))
+make('juice-bottle', 900, 1100)(lambda a: goods.juice(a, 380, 1050, 530))
+make('handbag', 1000, 920)(lambda a: goods.handbag(a, 500, 870, 460))
+
+
+# for the nursery, the school and the desk of a student
+make('backpack', 1000, 1140)(lambda a: classroom.backpack(a, 500, 1090, 490))
+make('school-bus', 1400, 900)(lambda a: classroom.school_bus(a, 680, 850, 520))
+make('blackboard', 1500, 1040)(lambda a: classroom.blackboard(a, 750, 510, 470))
+make('hand-bell', 1000, 1000)(lambda a: classroom.hand_bell(a, 500, 540, 400))
+make('ruler-and-square', 1100, 1000)(lambda a: classroom.rulers(a, 540, 500, 470))
+make('stacking-rings', 760, 1000)(lambda a: classroom.stacking_rings(a, 380, 960, 500))
+make('toy-train', 1500, 860)(lambda a: classroom.toy_train(a, 750, 810, 430))
+make('little-chick', 900, 1000)(lambda a: classroom.chick(a, 450, 950, 480))
+make('handprints', 1100, 1000)(lambda a: classroom.handprints(a, 520, 500, 440))
+make('crayons', 900, 1000)(lambda a: classroom.crayons(a, 450, 960, 500))
+make('soap-bottle', 1000, 1000)(lambda a: classroom.soap(a, 500, 950, 470))
+make('little-bed', 1100, 800)(lambda a: classroom.cot(a, 550, 760, 470))
+make('magnifying-glass', 1000, 1000)(lambda a: classroom.magnifier(a, 470, 470, 470))
+make('light-bulb', 1100, 1160)(lambda a: classroom.light_bulb(a, 550, 600, 480))
+make('telescope', 1100, 1100)(lambda a: classroom.telescope(a, 470, 1060, 430))
+make('spiral-notebook', 1000, 1060)(lambda a: classroom.notebook(a, 490, 530, 470))
+make('laptop', 1200, 760)(lambda a: classroom.laptop(a, 600, 710, 470))
+make('school-house', 1500, 1060)(lambda a: classroom.school_house(a, 750, 1010, 410))
+make('lunch-plate', 900, 900)(lambda a: classroom.lunch_plate(a, 440, 440, 490))
+make('alarm-clock', 900, 1000)(lambda a: classroom.alarm_clock(a, 450, 960, 470))
+make('calculator', 820, 1060)(lambda a: classroom.calculator(a, 410, 530, 470))
+make('paint-box', 1100, 1000)(lambda a: classroom.paint_box(a, 550, 400, 490))
+
+
+# animals of a farm and of the sea, food, and things of a trade
+make('cow-head', 1000, 1000)(lambda a: farmyard.cow(a, 500, 520, 370))
+make('pig-head', 900, 900)(lambda a: farmyard.pig(a, 450, 480, 410))
+make('sheep-head', 1000, 900)(lambda a: farmyard.sheep(a, 500, 500, 430))
+make('white-hen', 1100, 1000)(lambda a: farmyard.hen(a, 480, 950, 460))
+make('dog-head', 900, 900)(lambda a: farmyard.dog(a, 450, 440, 420))
+make('cat-head', 900, 900)(lambda a: farmyard.cat(a, 450, 480, 430))
+make('blue-whale', 1400, 860)(lambda a: farmyard.whale(a, 600, 500, 400))
+make('octopus', 1000, 1000)(lambda a: farmyard.octopus(a, 500, 480, 410))
+make('orange-fish', 1000, 760)(lambda a: farmyard.fish(a, 460, 390, 410))
+make('pink-fish', 1000, 760)(lambda a: farmyard.fish(a, 460, 390, 410, '#ee8fa0', '#fff6e6'))
+make('painted-bee', 900, 800)(lambda a: farmyard.bee(a, 440, 470, 400))
+make('caterpillar', 1500, 640)(lambda a: farmyard.caterpillar(a, 760, 600, 360))
+make('pizza', 1100, 1100)(lambda a: farmyard.pizza(a, 530, 560, 480))
+make('ice-cream', 700, 1200)(lambda a: farmyard.ice_cream(a, 350, 1180, 400))
+make('jar-of-zacusca', 800, 960)(lambda a: farmyard.jar(a, 400, 920, 500))
+make('jar-of-jam', 800, 960)(lambda a: farmyard.jar(a, 400, 920, 500, '#a8243c', '#5f8f6a'))
+make('jar-of-pickles', 800, 960)(lambda a: farmyard.jar(a, 400, 920, 500, '#8fa63c', '#3f6fa8'))
+make('grapes', 900, 1000)(lambda a: farmyard.grapes(a, 440, 520, 430))
+make('red-eggs', 1100, 900)(lambda a: farmyard.red_eggs(a, 550, 850, 460))
+make('suitcase', 1000, 820)(lambda a: farmyard.suitcase(a, 500, 770, 460))
+make('bicycle', 1200, 880)(lambda a: farmyard.bicycle(a, 560, 840, 440))
+make('little-robot', 1000, 1120)(lambda a: farmyard.robot(a, 480, 1080, 450))
+make('violin', 1000, 1100)(lambda a: farmyard.violin(a, 500, 570, 380))
+make('wheat-sheaf', 1000, 1200)(lambda a: farmyard.wheat(a, 500, 1160, 470))
+make('sealed-envelope', 1100, 800)(lambda a: farmyard.envelope(a, 550, 400, 490))
+make('piggy-bank', 1060, 900)(lambda a: farmyard.piggy_bank(a, 500, 850, 430))
+make('watering-can', 1060, 1040)(lambda a: farmyard.watering_can(a, 540, 1000, 430))
+make('cleaning-bucket', 1000, 1100)(lambda a: farmyard.bucket(a, 480, 1060, 410))
+make('scissors-and-comb', 1000, 1040)(lambda a: farmyard.scissors_and_comb(a, 480, 480, 440))
+make('fishing-rod', 1000, 960)(lambda a: farmyard.fishing_rod(a, 480, 480, 440))
+make('firefly-lantern', 1000, 1240)(lambda a: farmyard.lantern(a, 500, 1140, 440))
+make('christmas-tree', 900, 1200)(lambda a: farmyard.fir_tree(a, 450, 1160, 480))
+make('black-belt', 1000, 800)(lambda a: farmyard.belt(a, 500, 300, 440))
 
 if __name__ == '__main__':
     folder = sys.argv[1]
