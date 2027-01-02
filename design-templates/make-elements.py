@@ -117,6 +117,13 @@ gold-line; drawn:gold-line; Gold line with leaves; Linie aurie cu frunze; c; .5
 heart-line; drawn:heart-line; Line with a heart; Linie cu inimă; c; .5
 heart-with-rays; drawn:heart-with-rays; Heart with rays; Inimă cu raze; c; .3
 bunting-sage; paint:bunting-sage; Green bunting; Stegulețe verzi; t; .7
+deco-fans; layer:table-deco~golden-fans; Golden fans; Evantaie aurii; cover
+gold-rays-frame; layer:seating-black-gold~golden-frame; Golden frame with rays; Chenar auriu cu raze; cover
+blue-wavy-frame; layer:blue-bow-birthday~wavy-frame; Blue wavy frame; Chenar albastru ondulat; cover
+woven-border; layer:byzantine-symposium~woven-border; Woven border; Bordură împletită; cover
+wine-label; layer:table-wine-label~label; Wine label; Etichetă de vin; cover
+golden-rain; layer:golden-fifty~golden-rain; Golden confetti with a frame; Confetti aurii cu chenar; cover
+blue-line-bow; layer:blue-bow-birthday~bow; Blue brush bow; Fundă albastră din linie; t; .4
 '''),
     ('honors', 'Diplomas and prizes', 'Diplome și premii', 0.36, '''
 graduation-cap; paint:graduation-cap; Graduation cap; Tocă de absolvent
@@ -190,6 +197,98 @@ hexagon-pattern; layer:student-science-session~hexagons; Pastel hexagons; Hexago
 blueprint-plan; layer:architecture-studio~blueprint; Blueprint of a house; Planul unei case; cover
 court-columns; layer:moot-court~columns; Hall with columns; Sală cu coloane; cover
 '''),
+    ('babies', 'Babies', 'Bebeluși', 0.36, '''
+stork-pink; paint:stork-pink; Stork with a baby in pink; Barză cu bebe în roz; c; .5
+stork-blue; paint:stork-blue; Stork with a baby in blue; Barză cu bebe în albastru; c; .5
+baby-in-pink; paint:baby-in-pink; Baby in a pink blanket; Bebe în păturică roz
+baby-in-blue; paint:baby-in-blue; Baby in a blue blanket; Bebe în păturică albastră
+pram-pink; paint:pram-pink; Pink pram; Căruț roz; c; .44
+pram-blue; paint:pram-blue; Blue pram; Căruț albastru; c; .44
+pram-sage; paint:pram-sage; Green pram; Căruț verde; c; .44
+onesie-pink; paint:onesie-pink; Pink onesie; Body roz de bebe
+onesie-blue; paint:onesie-blue; Blue onesie; Body albastru de bebe
+onesie-striped; paint:onesie-striped; Striped onesie; Body în dungi
+pacifier-coral; paint:pacifier-coral; Coral pacifier; Suzetă corai; c; .26
+pacifier-blue; paint:pacifier-blue; Blue pacifier; Suzetă albastră; c; .26
+baby-bottle; paint:baby-bottle; Baby bottle; Biberon; c; .2
+bootees-pink; paint:bootees-pink; Pink bootees; Botoșei roz; c; .3
+bootees-blue; paint:bootees-blue; Blue bootees; Botoșei albaștri; c; .3
+baby-rattle; paint:baby-rattle; Rattle; Zornăitoare; c; .28
+footprints-pink; paint:footprints-pink; Pink baby footprints; Urme roz de piciorușe; c; .26
+footprints-blue; paint:footprints-blue; Blue baby footprints; Urme albastre de piciorușe; c; .26
+crib-mobile; paint:crib-mobile; Mobile for the crib; Carusel de pătuț; t; .5
+rubber-duck; paint:rubber-duck; Rubber duck; Rățușcă de cauciuc; c; .28
+bear-on-the-moon; paint:bear-on-the-moon; Bear asleep on the moon; Ursuleț adormit pe lună; c; .5
+baby-washing-line; paint:baby-washing-line; Baby clothes on a line; Hăinuțe de bebe pe sfoară; t; .9
+rocking-horse; paint:rocking-horse; Rocking horse; Căluț balansoar
+first-haircut; paint:first-haircut; Scissors and a curl; Foarfecă și buclă
+'''),
+    ('parties', 'Birthdays and new homes', 'Aniversări și casă nouă', 0.36, '''
+birthday-cake; paint:birthday-cake; Birthday cake with candles; Tort cu lumânări; c; .46
+chocolate-cake; paint:chocolate-cake; Chocolate cake; Tort de ciocolată; c; .42
+white-gold-cake; paint:white-gold-cake; White and gold cake; Tort alb cu auriu; c; .42
+cupcake-candle; paint:cupcake-candle; Cupcake with a candle; Brioșă cu lumânare; c; .24
+gift-coral; paint:gift-coral; Coral gift; Cadou corai; c; .3
+gift-blue; paint:gift-blue; Blue gift; Cadou albastru; c; .3
+balloons-black-gold; paint:balloons-black-gold; Black and gold balloons; Baloane negre și aurii; c; .44
+balloons-pink; paint:balloons-pink; Pink balloons; Baloane roz; c; .44
+balloons-blue; paint:balloons-blue; Blue balloons; Baloane albastre; c; .44
+balloons-rainbow; paint:balloons-rainbow; Colorful balloons; Baloane colorate; c; .44
+wine-and-glass; paint:wine-and-glass; Bottle of wine and a glass; Sticlă de vin și pahar; c; .42
+place-setting; paint:place-setting; Plate with cutlery; Farfurie cu tacâmuri; c; .44
+dinosaur; paint:dinosaur; Little dinosaur; Dinozaur mic; c; .44
+house-key; paint:house-key; Key of the house; Cheia casei
+front-door; paint:front-door; Front door with a wreath; Ușă cu coroniță; c; .5
+moving-box; paint:moving-box; Moving box; Cutie de mutare; c; .44
+armchair; paint:armchair; Armchair; Fotoliu; c; .44
+floor-lamp; paint:floor-lamp; Floor lamp; Lampadar
+monstera; paint:monstera; Monstera in a pot; Monstera în ghiveci; c; .42
+cactus; paint:cactus; Cactus in a pot; Cactus în ghiveci; c; .24
+'''),
+    ('goods', 'Products to sell', 'Produse de vândut', 0.36, '''
+perfume-bottle; paint:perfume-bottle; Perfume bottle; Sticlă de parfum
+serum-bottle; paint:serum-bottle; Bottle with a dropper; Flacon cu pipetă; c; .26
+cream-jar; paint:cream-jar; Jar of cream; Borcan de cremă
+candle-jar; paint:candle-jar; Candle in a glass; Lumânare în pahar
+honey-jar; paint:honey-jar; Jar of honey; Borcan de miere; c; .42
+coffee-bag; paint:coffee-bag; Bag of coffee; Pungă de cafea
+chocolate-bar; paint:chocolate-bar; Bar of chocolate; Tabletă de ciocolată
+juice-bottle; paint:juice-bottle; Bottle of juice; Sticlă de suc
+painted-headphones; paint:headphones; Painted headphones; Căști pictate
+wrist-watch; paint:wrist-watch; Wrist watch; Ceas de mână; c; .28
+smartphone; paint:smartphone; Smartphone; Telefon; c; .32
+handbag; paint:handbag; Handbag; Geantă
+pizza; paint:pizza; Pizza; Pizza; c; .5
+ice-cream; paint:ice-cream; Ice cream; Înghețată; c; .3
+jar-of-zacusca; paint:jar-of-zacusca; Jar of vegetable spread; Borcan cu zacuscă; c; .32
+jar-of-jam; paint:jar-of-jam; Jar of jam; Borcan cu dulceață; c; .32
+jar-of-pickles; paint:jar-of-pickles; Jar of pickles; Borcan cu murături; c; .32
+grapes; paint:grapes; Bunch of grapes; Ciorchine de struguri; c; .36
+'''),
+    ('school', 'School and kindergarten', 'Școală și grădiniță', 0.36, '''
+backpack; paint:backpack; School backpack; Ghiozdan; c; .42
+school-bus; paint:school-bus; School bus; Autobuz școlar; c; .5
+school-house; paint:school-house; School building; Clădirea școlii; c; .55
+blackboard-with-chalk; paint:blackboard; Blackboard with chalk; Tablă de scris cu cretă; c; .55
+hand-bell; paint:hand-bell; School bell; Clopoțel de școală; c; .3
+ruler-and-square; paint:ruler-and-square; Ruler and set square; Riglă și echer
+crayons; paint:crayons; Wax crayons; Creioane cerate; c; .34
+paint-box; paint:paint-box; Box of watercolors; Cutie cu acuarele; c; .42
+spiral-notebook; paint:spiral-notebook; Spiral notebook; Caiet cu spirală; c; .34
+calculator; paint:calculator; Calculator; Calculator de buzunar; c; .28
+alarm-clock; paint:alarm-clock; Alarm clock; Ceas deșteptător; c; .34
+light-bulb; paint:light-bulb; Shining light bulb; Bec aprins; c; .34
+magnifying-glass; paint:magnifying-glass; Magnifying glass; Lupă; c; .32
+telescope; paint:telescope; Telescope; Telescop; c; .42
+laptop; paint:laptop; Laptop; Laptop; c; .46
+stacking-rings; paint:stacking-rings; Stacking rings; Turn cu inele; c; .32
+toy-train; paint:toy-train; Toy train; Trenuleț de jucărie; c; .6
+little-chick; paint:little-chick; Chick in an eggshell; Pui în găoace; c; .36
+handprints; paint:handprints; Colorful handprints; Urme colorate de palme; c; .42
+soap-bottle; paint:soap-bottle; Bottle of soap; Sticlă cu săpun; c; .3
+little-bed; paint:little-bed; Cot with a teddy; Pătuț cu ursuleț; c; .48
+lunch-plate; paint:lunch-plate; Lunch plate for children; Farfurie cu prânzul; c; .34
+'''),
     ('animals', 'Painted animals and fairies', 'Animale și zâne pictate', 0.4, '''
 teddy-sitting; paint:teddy-sitting; Sitting teddy bear; Ursuleț care stă jos
 teddy-sleeping; paint:teddy-sleeping; Sleeping teddy bear; Ursuleț adormit
@@ -210,6 +309,18 @@ fairy-lilac; paint:fairy-lilac; Lilac fairy; Zână lila
 fairy-gold; paint:fairy-gold; Golden fairy; Zână aurie
 fairy-coral; paint:fairy-coral; Coral fairy; Zână corai
 butterfly; paint:butterfly; Painted butterfly; Fluture pictat; c; .24
+cow-head; paint:cow-head; Cow; Văcuță; c; .4
+pig-head; paint:pig-head; Pig; Porcușor; c; .4
+sheep-head; paint:sheep-head; Sheep; Oiță; c; .4
+white-hen; paint:white-hen; White hen; Găină albă; c; .4
+dog-head; paint:dog-head; Puppy; Cățeluș; c; .4
+cat-head; paint:cat-head; Gray kitten; Pisicuță gri; c; .4
+blue-whale; paint:blue-whale; Blue whale; Balenă albastră; c; .55
+octopus; paint:octopus; Octopus; Caracatiță; c; .42
+orange-fish; paint:orange-fish; Striped orange fish; Pește portocaliu cu dungi; c; .3
+pink-fish; paint:pink-fish; Striped pink fish; Pește roz cu dungi; c; .3
+painted-bee; paint:painted-bee; Painted bee; Albină pictată; c; .34
+caterpillar; paint:caterpillar; Caterpillar; Omidă; c; .5
 '''),
     ('things', 'Painted things', 'Obiecte pictate', 0.36, '''
 balloons-bunch; paint:balloons-bunch; Bunch of balloons; Mănunchi de baloane; c; .5
@@ -261,6 +372,21 @@ music-notes; paint:music-notes; Two music notes; Două note muzicale; c; .18
 music-strings; paint:music-strings; Guitar strings in blue; Corzi de chitară în albastru; c; .6
 piano-keys; paint:piano-keys; Piano keys in blue; Clape de pian în albastru; b; 1
 blue-splash; paint:blue-splash; Blue splash; Pată albastră
+red-eggs; paint:red-eggs; Basket with red eggs; Coș cu ouă roșii; c; .5
+christmas-tree; paint:christmas-tree; Christmas tree; Brad de Crăciun; c; .5
+suitcase; paint:suitcase; Travel suitcase; Valiză de călătorie; c; .46
+bicycle; paint:bicycle; Bicycle with flowers; Bicicletă cu flori; c; .56
+little-robot; paint:little-robot; Friendly robot; Robot prietenos; c; .42
+violin; paint:violin; Violin; Vioară; c; .42
+wheat-sheaf; paint:wheat-sheaf; Sheaf of wheat; Snop de grâu; c; .42
+sealed-envelope; paint:sealed-envelope; Envelope with a wax seal; Plic cu sigiliu de ceară; c; .48
+piggy-bank; paint:piggy-bank; Piggy bank; Pușculiță; c; .42
+watering-can; paint:watering-can; Watering can with flowers; Stropitoare cu flori; c; .44
+cleaning-bucket; paint:cleaning-bucket; Bucket with foam; Găleată cu spumă; c; .4
+scissors-and-comb; paint:scissors-and-comb; Scissors and comb; Foarfecă și pieptene; c; .36
+fishing-rod; paint:fishing-rod; Fishing rod with a fish; Undiță cu pește; c; .46
+firefly-lantern; paint:firefly-lantern; Jar with fireflies; Borcan cu licurici; c; .34
+black-belt; paint:black-belt; Black belt; Centură neagră; c; .5
 '''),
     ('folk', 'Folk patterns and hearts', 'Motive tradiționale și inimi', 0.4, '''
 stitch-chain; drawn:stitch-chain; Cross-stitch with spirals; Cusătură cu spirale; c; .3
@@ -415,6 +541,38 @@ concert-lights; layer:singing-contest~stage; Lights of a stage; Lumini de scenă
 sunny-hills; layer:academic-summer-school~sunny-hills; Sunny hills; Dealuri însorite; cover
 cork-board-notes; layer:best-colleague~cork-board; Cork board with notes; Panou de plută cu bilețele; cover
 pixel-night; layer:hackathon-winner~pixel-night; Night in pixels; Noapte în pixeli; cover
+pink-baby-gingham; layer:its-a-girl~checks; Pink gingham page; Pagină în carouri roz; cover
+blue-baby-gingham; layer:its-a-boy~checks; Blue gingham page; Pagină în carouri bleu; cover
+soft-sky; layer:shower-in-the-clouds~sky; Soft sky with clouds; Cer pal cu nori; cover
+party-stripes; layer:turning-one~party; Stripes with bunting; Dungi cu stegulețe; cover
+pink-silk; layer:perfume-poster~silk; Pink silk; Mătase roz; cover
+honeycomb; layer:honey-poster~honeycomb; Honeycomb; Fagure de miere; cover
+melted-chocolate; layer:chocolate-poster~melted-chocolate; Melted chocolate; Ciocolată topită; cover
+orange-slices; layer:juice-poster~oranges; Slices of orange; Felii de portocală; cover
+neon-wall; layer:neon-eighteen~neon-wall; Neon on a brick wall; Neon pe zid de cărămidă; cover
+sunset-blur; layer:sunset-lunch~colors-of-the-evening; Colors of the evening; Culorile serii; cover
+pastel-light; layer:phone-launch~color-light; Pastel light; Lumină pastel; cover
+wooden-wall; layer:seating-hanging-cards~wood-and-string; Wood with strings; Lemn cu sfori; cover
+airmail-postcard; layer:table-city-postcard~postcard; Airmail postcard; Carte poștală par avion; cover
+geometric-shapes; layer:best-poster-award~shapes; Geometric shapes; Forme geometrice; r; .9
+blue-waves; layer:conference-blue-waves~waves; Blue waves; Valuri albastre; b; 1
+tall-buildings; layer:architecture-talks~city; Colorful buildings; Clădiri colorate; b; 1
+living-room; layer:plants-housewarming~room; Room with a window; Cameră cu fereastră; cover
+soft-jungle; layer:name-poster~jungle; Soft green jungle; Junglă verde pală; cover
+green-blackboard; layer:first-school-day~blackboard; Green blackboard; Tablă verde de școală; cover
+theater-curtain; layer:kindergarten-show~stage; Stage with a red curtain; Scenă cu cortină roșie; cover
+planets-page; layer:solar-system~planets; Sun and planets; Soarele și planetele; cover
+mountains-and-sea; layer:water-cycle~landscape; Mountains, river and sea; Munți, râu și mare; cover
+disco-dance-floor; layer:freshers-ball~dance-floor; Dance floor with a mirror ball; Ring de dans cu glob; cover
+arches-and-columns; layer:public-lecture~hall; Red arches and blue columns; Arcade roșii și coloane albastre; b; 1
+searchlight-night; layer:museum-night~night; Night with searchlights; Noapte cu reflectoare; cover
+harvest-hills; layer:harvest-day~hills; Hills at harvest; Dealuri la recoltă; cover
+christmas-town; layer:christmas-market~town; Christmas market at night; Târg de Crăciun noaptea; cover
+misty-firs; layer:forest-cleanup~forest; Fir forest in the morning; Pădure de brazi dimineața; cover
+green-rows; layer:farming-forum~field; Field with green rows; Câmp cu rânduri verzi; cover
+neon-road; layer:night-drive~road; Neon road at night; Drum cu neoane noaptea; cover
+deep-sea; layer:deep-whale~sea; Depth of the sea; Adâncul mării; cover
+stained-window; layer:stained-glass~glass; Stained glass; Vitraliu colorat; c; .8
 '''),
 )
 

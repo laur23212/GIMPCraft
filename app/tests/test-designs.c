@@ -119,6 +119,21 @@ designs_are_found (void)
   g_ptr_array_unref (designs);
 }
 
+/*  "barza" finds "Barza" with its accent, and the other way round  */
+static void
+accents_are_optional (void)
+{
+  g_assert_true  (gimp_designs_has_text ("Barză cu bebe în roz", "barza"));
+  g_assert_true  (gimp_designs_has_text ("Barză cu bebe în roz", "BARZĂ"));
+  g_assert_true  (gimp_designs_has_text ("Rățușcă", "ratusca"));
+  g_assert_true  (gimp_designs_has_text ("Bebeluși", "bebelusi"));
+  g_assert_true  (gimp_designs_has_text ("Peony", "péony"));
+  g_assert_true  (gimp_designs_has_text ("Stork Аист", "аист"));
+  g_assert_true  (gimp_designs_has_text ("Barză", ""));
+  g_assert_false (gimp_designs_has_text ("Barză", "berze"));
+  g_assert_false (gimp_designs_has_text ("Аист", "?"));
+}
+
 static void
 designs_open (gconstpointer data)
 {
@@ -268,6 +283,8 @@ elements_are_added (void)
   g_assert_cmpint (gimp_easy_stickers_filter (stickers, ""), ==,
                    g_list_length (list));
   g_assert_cmpint (gimp_easy_stickers_filter (stickers, "peony"), >, 1);
+  g_assert_cmpint (gimp_easy_stickers_filter (stickers, "péony"), ==,
+                   gimp_easy_stickers_filter (stickers, "peony"));
   g_assert_cmpint (gimp_easy_stickers_filter (stickers, "no such thing"), ==, 0);
   gimp_easy_stickers_filter (stickers, "");
 
@@ -345,6 +362,7 @@ main (int    argc,
 
   g_test_add_func ("/gimp-designs/listed", designs_are_listed);
   g_test_add_func ("/gimp-designs/found", designs_are_found);
+  g_test_add_func ("/gimp-designs/accents", accents_are_optional);
 
   /*  only the buttons of the elements need a display  */
   if (gtk_init_check (&argc, &argv))

@@ -41,6 +41,12 @@ typedef enum
   GIMP_DESIGN_PLAN,
   GIMP_DESIGN_DIPLOMA,
   GIMP_DESIGN_UNIVERSITY,
+  GIMP_DESIGN_CONFERENCE,
+  GIMP_DESIGN_SEATING,
+  GIMP_DESIGN_BABY,
+  GIMP_DESIGN_NURSERY,
+  GIMP_DESIGN_SCHOOL,
+  GIMP_DESIGN_CAMPUS,
   GIMP_DESIGN_OWN,
   GIMP_DESIGN_N_PURPOSES
 } GimpDesignPurpose;
@@ -62,6 +68,8 @@ const GimpDesign * gimp_designs_get             (gint              *n_designs);
 /*  Those to show: what the user made, then all that were not deleted  */
 GPtrArray        * gimp_designs_list            (void);
 GPtrArray        * gimp_designs_find            (const gchar       *text);
+gboolean           gimp_designs_has_text        (const gchar       *known,
+                                                 const gchar       *text);
 /*  translated  */
 const gchar      * gimp_design_purpose_get_name (GimpDesignPurpose  purpose);
 

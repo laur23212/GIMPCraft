@@ -39649,8 +39649,8 @@ msgid "wedding marriage bride groom married engagement"
 msgstr "nuntă căsătorie mireasă mire miri logodnă invitație"
 
 #: app/widgets/gimpdesigns.c
-msgid "birthday party invitation greeting card present love baby"
-msgstr "zi de naștere aniversare petrecere invitație felicitare cadou dragoste botez bebeluș"
+msgid "birthday party invitation greeting card present love"
+msgstr "zi de naștere aniversare petrecere invitație felicitare cadou dragoste"
 
 #: app/widgets/gimpdesigns.c
 msgid "photo picture collage album family"
@@ -43572,3 +43572,1937 @@ msgstr "Diplome universitare"
 #: app/widgets/gimpdesigns.c
 msgid "university academic degree diploma bachelor master doctor professor student scholarship conference"
 msgstr "universitate facultate academic diplomă licență masterat doctorat profesor student bursă conferință"
+
+#: app/widgets/gimpdesigns.c
+msgid "Certificate with blue waves"
+msgstr "Certificat cu valuri albastre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Keynote speaker"
+msgstr "Vorbitor principal"
+
+#: app/widgets/gimpdesigns.c
+msgid "Medical congress"
+msgstr "Congres medical"
+
+#: app/widgets/gimpdesigns.c
+msgid "Byzantine symposium"
+msgstr "Simpozion bizantin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Technology summit"
+msgstr "Summit de tehnologie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Best poster award"
+msgstr "Premiu pentru cel mai bun poster"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thanks to the organizers"
+msgstr "Mulțumire pentru organizatori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Session moderator"
+msgstr "Moderator de secțiune"
+
+#: app/widgets/gimpdesigns.c
+msgid "Teachers' conference"
+msgstr "Conferința cadrelor didactice"
+
+#: app/widgets/gimpdesigns.c
+msgid "History symposium"
+msgstr "Simpozion de istorie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cardiology congress"
+msgstr "Congres de cardiologie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Artificial intelligence conference"
+msgstr "Conferință despre inteligența artificială"
+
+#: app/widgets/gimpdesigns.c
+msgid "Climate conference"
+msgstr "Conferință despre climă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Education conference"
+msgstr "Conferință de educație"
+
+#: app/widgets/gimpdesigns.c
+msgid "Women who lead"
+msgstr "Femei care conduc"
+
+#: app/widgets/gimpdesigns.c
+msgid "Architecture talks"
+msgstr "Zilele arhitecturii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Literature colloquium"
+msgstr "Colocviu de literatură"
+
+#: app/widgets/gimpdesigns.c
+msgid "Startup summit"
+msgstr "Summit pentru startupuri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Call for papers"
+msgstr "Apel la lucrări"
+
+#: app/widgets/gimpdesigns.c
+msgid "Conference program"
+msgstr "Programul conferinței"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan with peonies"
+msgstr "Așezarea la mese, cu bujori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan, green arch"
+msgstr "Așezarea la mese, arcadă verde"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan, black and gold"
+msgstr "Așezarea la mese, negru și auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan on hanging cards"
+msgstr "Așezarea la mese, cartonașe pe sfoară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plan of the room with tables"
+msgstr "Planul sălii cu mese"
+
+#: app/widgets/gimpdesigns.c
+msgid "Guests from A to Z"
+msgstr "Invitații de la A la Z"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan, departures board"
+msgstr "Așezarea la mese, panou de plecări"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christening seating plan"
+msgstr "Așezarea la mese la botez"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan with lavender"
+msgstr "Așezarea la mese, cu lavandă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Conference dinner tables"
+msgstr "Mesele de la cina conferinței"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with flowers"
+msgstr "Număr de masă cu flori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number, green and gold"
+msgstr "Număr de masă, verde și auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number in a wreath"
+msgstr "Număr de masă în coroniță"
+
+#: app/widgets/gimpdesigns.c
+msgid "Very large table number"
+msgstr "Număr de masă foarte mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number, wine label"
+msgstr "Număr de masă, etichetă de vin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number, old book"
+msgstr "Număr de masă, carte veche"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number, starry night"
+msgstr "Număr de masă, noapte înstelată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number, postcard"
+msgstr "Număr de masă, carte poștală"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with a teddy"
+msgstr "Număr de masă cu ursuleț"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number, autumn"
+msgstr "Număr de masă, toamnă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table with the names of guests"
+msgstr "Masă cu numele invitaților"
+
+#: app/widgets/gimpdesigns.c
+msgid "Four table numbers to cut out"
+msgstr "Patru numere de masă de decupat"
+
+#: app/widgets/gimpdesigns.c
+msgid "It's a girl"
+msgstr "Este fetiță"
+
+#: app/widgets/gimpdesigns.c
+msgid "It's a boy"
+msgstr "Este băiat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Girl or boy? Invitation"
+msgstr "Fetiță sau băiat? Invitație"
+
+#: app/widgets/gimpdesigns.c
+msgid "Girl or boy? Vote"
+msgstr "Fetiță sau băiat? Votează"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baby shower on the moon"
+msgstr "Petrecerea burticii pe lună"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baby shower, tiny clothes"
+msgstr "Petrecerea burticii, hăinuțe la uscat"
+
+#: app/widgets/gimpdesigns.c
+msgid "We are expecting"
+msgstr "Vom avea un bebe"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birth poster with numbers"
+msgstr "Afiș de naștere cu cifre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Twins were born"
+msgstr "S-au născut gemenii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Welcome home, baby"
+msgstr "Bine ai venit acasă, bebe"
+
+#: app/widgets/gimpdesigns.c
+msgid "Month cards to cut out"
+msgstr "Cartonașe cu luni, de decupat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Month by month"
+msgstr "Lună de lună"
+
+#: app/widgets/gimpdesigns.c
+msgid "Photos of the first year"
+msgstr "Pozele primului an"
+
+#: app/widgets/gimpdesigns.c
+msgid "First birthday"
+msgstr "Prima aniversare"
+
+#: app/widgets/gimpdesigns.c
+msgid "First haircut"
+msgstr "Tăierea moțului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christening with a pram"
+msgstr "Botez cu căruț"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christening menu"
+msgstr "Meniu de botez"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thank-you tags for favors"
+msgstr "Etichete pentru mărturii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baby is sleeping"
+msgstr "Bebe doarme"
+
+#: app/widgets/gimpdesigns.c
+msgid "Name for the nursery"
+msgstr "Nume pentru camera copilului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Neon eighteen"
+msgstr "Majorat în neon"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thirty on vinyl"
+msgstr "30 de ani pe vinil"
+
+#: app/widgets/gimpdesigns.c
+msgid "Forty, limited edition"
+msgstr "40 de ani, ediție limitată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Golden fifty"
+msgstr "50 de ani în auriu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sixty in the garden"
+msgstr "60 de ani în grădină"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seventy with a photo"
+msgstr "70 de ani cu fotografie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday with wine"
+msgstr "Aniversare la un pahar de vin"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday at sunset"
+msgstr "Aniversare la apus"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday with a large cake"
+msgstr "Aniversare cu tort mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday invitation for the phone"
+msgstr "Invitație de ziua mea, pentru telefon"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday with a blue bow"
+msgstr "Aniversare cu fundă albastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Dinosaur birthday"
+msgstr "Aniversare cu dinozaur"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday in space"
+msgstr "Aniversare în spațiu"
+
+#: app/widgets/gimpdesigns.c
+msgid "The key to our home"
+msgstr "Cheia casei noastre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Housewarming with plants"
+msgstr "Casă nouă cu plante"
+
+#: app/widgets/gimpdesigns.c
+msgid "We have moved"
+msgstr "Ne-am mutat"
+
+#: app/widgets/gimpdesigns.c
+msgid "House blessing"
+msgstr "Sfințirea casei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Housewarming, building plan"
+msgstr "Casă nouă, plan de arhitect"
+
+#: app/widgets/gimpdesigns.c
+msgid "Rules of our home"
+msgstr "Regulile casei noastre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Perfume"
+msgstr "Parfum"
+
+#: app/widgets/gimpdesigns.c
+msgid "Face serum with benefits"
+msgstr "Ser de față cu beneficii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Headphones"
+msgstr "Căști audio"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sneakers on sale"
+msgstr "Teniși la reducere"
+
+#: app/widgets/gimpdesigns.c
+msgid "Honey from the beekeeper"
+msgstr "Miere de la stupină"
+
+#: app/widgets/gimpdesigns.c
+msgid "Coffee beans"
+msgstr "Cafea boabe"
+
+#: app/widgets/gimpdesigns.c
+msgid "Scented candle"
+msgstr "Lumânare parfumată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wrist watch"
+msgstr "Ceas de mână"
+
+#: app/widgets/gimpdesigns.c
+msgid "New phone"
+msgstr "Telefon nou"
+
+#: app/widgets/gimpdesigns.c
+msgid "Chocolate"
+msgstr "Ciocolată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Handbag"
+msgstr "Geantă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Fresh juice"
+msgstr "Suc proaspăt"
+
+#: app/widgets/gimpdesigns.c
+msgid "Armchair on sale"
+msgstr "Fotoliu la reducere"
+
+#: app/widgets/gimpdesigns.c
+msgid "Conferences"
+msgstr "Conferințe"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plans and table numbers"
+msgstr "Așezare la mese și numere de masă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baby and christening"
+msgstr "Bebe și botez"
+
+#: app/widgets/gimpdesigns.c
+msgid "conference congress symposium seminar summit speaker participation certificate poster program"
+msgstr "conferință congres simpozion seminar summit vorbitor participare diplomă certificat afiș program"
+
+#: app/widgets/gimpdesigns.c
+msgid "seating chart plan table number guest list wedding christening party dinner"
+msgstr "așezare mese plan listă invitați număr masă nuntă botez petrecere cină"
+
+#: app/widgets/gimpdesigns.c
+msgid "baby birth newborn girl boy gender reveal shower pregnancy christening baptism first year haircut"
+msgstr "bebe bebeluș naștere nou-născut fată fetiță băiat băiețel sarcină gravidă botez primul an moț tăierea turtei"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Babies"
+msgstr "Bebeluși"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Birthdays and new homes"
+msgstr "Aniversări și casă nouă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "Products to sell"
+msgstr "Produse de vândut"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden fans"
+msgstr "Evantaie aurii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden frame with rays"
+msgstr "Chenar auriu cu raze"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue wavy frame"
+msgstr "Chenar albastru ondulat"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Woven border"
+msgstr "Bordură împletită"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wine label"
+msgstr "Etichetă de vin"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Golden confetti with a frame"
+msgstr "Confetti aurii cu chenar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue brush bow"
+msgstr "Fundă albastră din linie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stork with a baby in pink"
+msgstr "Barză cu bebe în roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stork with a baby in blue"
+msgstr "Barză cu bebe în albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Baby in a pink blanket"
+msgstr "Bebe în păturică roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Baby in a blue blanket"
+msgstr "Bebe în păturică albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink pram"
+msgstr "Căruț roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue pram"
+msgstr "Căruț albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green pram"
+msgstr "Căruț verde"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink onesie"
+msgstr "Body roz de bebe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue onesie"
+msgstr "Body albastru de bebe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Striped onesie"
+msgstr "Body în dungi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Coral pacifier"
+msgstr "Suzetă corai"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue pacifier"
+msgstr "Suzetă albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Baby bottle"
+msgstr "Biberon"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink bootees"
+msgstr "Botoșei roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue bootees"
+msgstr "Botoșei albaștri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rattle"
+msgstr "Zornăitoare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink baby footprints"
+msgstr "Urme roz de piciorușe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue baby footprints"
+msgstr "Urme albastre de piciorușe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mobile for the crib"
+msgstr "Carusel de pătuț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rubber duck"
+msgstr "Rățușcă de cauciuc"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bear asleep on the moon"
+msgstr "Ursuleț adormit pe lună"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Baby clothes on a line"
+msgstr "Hăinuțe de bebe pe sfoară"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Rocking horse"
+msgstr "Căluț balansoar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Scissors and a curl"
+msgstr "Foarfecă și buclă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Birthday cake with candles"
+msgstr "Tort cu lumânări"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Chocolate cake"
+msgstr "Tort de ciocolată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White and gold cake"
+msgstr "Tort alb cu auriu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cupcake with a candle"
+msgstr "Brioșă cu lumânare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Coral gift"
+msgstr "Cadou corai"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue gift"
+msgstr "Cadou albastru"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Black and gold balloons"
+msgstr "Baloane negre și aurii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink balloons"
+msgstr "Baloane roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue balloons"
+msgstr "Baloane albastre"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Colorful balloons"
+msgstr "Baloane colorate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bottle of wine and a glass"
+msgstr "Sticlă de vin și pahar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Plate with cutlery"
+msgstr "Farfurie cu tacâmuri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Little dinosaur"
+msgstr "Dinozaur mic"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Key of the house"
+msgstr "Cheia casei"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Front door with a wreath"
+msgstr "Ușă cu coroniță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Moving box"
+msgstr "Cutie de mutare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Armchair"
+msgstr "Fotoliu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Floor lamp"
+msgstr "Lampadar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Monstera in a pot"
+msgstr "Monstera în ghiveci"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cactus in a pot"
+msgstr "Cactus în ghiveci"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Perfume bottle"
+msgstr "Sticlă de parfum"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bottle with a dropper"
+msgstr "Flacon cu pipetă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Jar of cream"
+msgstr "Borcan de cremă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Candle in a glass"
+msgstr "Lumânare în pahar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Jar of honey"
+msgstr "Borcan de miere"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bag of coffee"
+msgstr "Pungă de cafea"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bar of chocolate"
+msgstr "Tabletă de ciocolată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bottle of juice"
+msgstr "Sticlă de suc"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted headphones"
+msgstr "Căști pictate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wrist watch"
+msgstr "Ceas de mână"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Smartphone"
+msgstr "Telefon"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Handbag"
+msgstr "Geantă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink gingham page"
+msgstr "Pagină în carouri roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue gingham page"
+msgstr "Pagină în carouri bleu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Soft sky with clouds"
+msgstr "Cer pal cu nori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stripes with bunting"
+msgstr "Dungi cu stegulețe"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pink silk"
+msgstr "Mătase roz"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Honeycomb"
+msgstr "Fagure de miere"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Melted chocolate"
+msgstr "Ciocolată topită"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Slices of orange"
+msgstr "Felii de portocală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Neon on a brick wall"
+msgstr "Neon pe zid de cărămidă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Colors of the evening"
+msgstr "Culorile serii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pastel light"
+msgstr "Lumină pastel"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wood with strings"
+msgstr "Lemn cu sfori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Airmail postcard"
+msgstr "Carte poștală par avion"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Geometric shapes"
+msgstr "Forme geometrice"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue waves"
+msgstr "Valuri albastre"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Colorful buildings"
+msgstr "Clădiri colorate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Room with a window"
+msgstr "Cameră cu fereastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Soft green jungle"
+msgstr "Junglă verde pală"
+
+#: app/widgets/gimpdesigns.c
+msgid "My day at the nursery"
+msgstr "Ziua mea la creșă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Questions about a semester abroad"
+msgstr "Întrebări despre un semestru în străinătate"
+
+#: app/widgets/gimpdesigns.c
+msgid "School timetable"
+msgstr "Orar de școală"
+
+#: app/widgets/gimpdesigns.c
+msgid "Multiplication table"
+msgstr "Tabla înmulțirii"
+
+#: app/widgets/gimpdesigns.c
+msgid "The alphabet with pictures"
+msgstr "Alfabetul cu imagini"
+
+#: app/widgets/gimpdesigns.c
+msgid "Research poster"
+msgstr "Poster științific"
+
+#: app/widgets/gimpdesigns.c
+msgid "Week of a teacher"
+msgstr "Săptămâna profesorului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Solar system"
+msgstr "Sistemul solar"
+
+#: app/widgets/gimpdesigns.c
+msgid "Study plan for the final exam"
+msgstr "Plan de învățare pentru BAC"
+
+#: app/widgets/gimpdesigns.c
+msgid "Our day at the nursery"
+msgstr "Programul zilei la creșă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Name of the group on the door"
+msgstr "Numele grupei pe ușă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Color cards to cut out"
+msgstr "Cartonașe cu culori de decupat"
+
+#: app/widgets/gimpdesigns.c
+msgid "First week at the nursery"
+msgstr "Prima săptămână la creșă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Nursery enrolment"
+msgstr "Înscrieri la creșă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Counting to ten"
+msgstr "Numărăm până la zece"
+
+#: app/widgets/gimpdesigns.c
+msgid "Friendly shapes"
+msgstr "Formele prietene"
+
+#: app/widgets/gimpdesigns.c
+msgid "How do you feel today?"
+msgstr "Cum te simți azi?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Today is... calendar for the class"
+msgstr "Astăzi este... calendarul grupei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Helpers of the day"
+msgstr "Ajutoarele zilei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Labels for the coat hooks"
+msgstr "Etichete pentru cuiere"
+
+#: app/widgets/gimpdesigns.c
+msgid "Kindergarten show"
+msgstr "Serbare la grădiniță"
+
+#: app/widgets/gimpdesigns.c
+msgid "Tracing letters"
+msgstr "Scriem litere pe puncte"
+
+#: app/widgets/gimpdesigns.c
+msgid "Washing hands in six steps"
+msgstr "Spălatul pe mâini în șase pași"
+
+#: app/widgets/gimpdesigns.c
+msgid "First day of school"
+msgstr "Prima zi de școală"
+
+#: app/widgets/gimpdesigns.c
+msgid "Reading journal"
+msgstr "Jurnal de lectură"
+
+#: app/widgets/gimpdesigns.c
+msgid "Path of stars for good deeds"
+msgstr "Drumul stelelor pentru fapte bune"
+
+#: app/widgets/gimpdesigns.c
+msgid "Parts of speech"
+msgstr "Părțile de vorbire"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sums up to twenty"
+msgstr "Adunări și scăderi până la 20"
+
+#: app/widgets/gimpdesigns.c
+msgid "Parents' meeting"
+msgstr "Ședință cu părinții"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthdays of the class"
+msgstr "Zilele de naștere ale clasei"
+
+#: app/widgets/gimpdesigns.c
+msgid "What time is it?"
+msgstr "Cât este ceasul?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Spelling with a hyphen"
+msgstr "Cu sau fără cratimă?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Water cycle"
+msgstr "Circuitul apei în natură"
+
+#: app/widgets/gimpdesigns.c
+msgid "Fractions with pizza"
+msgstr "Fracții cu pizza"
+
+#: app/widgets/gimpdesigns.c
+msgid "Book report"
+msgstr "Fișă de lectură"
+
+#: app/widgets/gimpdesigns.c
+msgid "Stop bullying"
+msgstr "Stop bullying-ului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Romanian history timeline"
+msgstr "Axa istoriei României"
+
+#: app/widgets/gimpdesigns.c
+msgid "Rules in the laboratory"
+msgstr "Reguli în laborator"
+
+#: app/widgets/gimpdesigns.c
+msgid "Areas and perimeters"
+msgstr "Arii și perimetre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Essay in five steps"
+msgstr "Eseul în cinci pași"
+
+#: app/widgets/gimpdesigns.c
+msgid "Career day"
+msgstr "Ziua carierei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Freshers' ball"
+msgstr "Balul bobocilor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Graduation ceremony"
+msgstr "Curs festiv"
+
+#: app/widgets/gimpdesigns.c
+msgid "Page for class notes"
+msgstr "Pagină de notițe"
+
+#: app/widgets/gimpdesigns.c
+msgid "School magazine"
+msgstr "Revista școlii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thesis defense"
+msgstr "Susținerea lucrării de licență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Research results"
+msgstr "Rezultatele cercetării"
+
+#: app/widgets/gimpdesigns.c
+msgid "Course outline"
+msgstr "Programa cursului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Public lecture"
+msgstr "Prelegere publică"
+
+#: app/widgets/gimpdesigns.c
+msgid "University admission"
+msgstr "Admitere la facultate"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cover of a thesis"
+msgstr "Coperta lucrării de licență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Exam session"
+msgstr "Sesiunea de examene"
+
+#: app/widgets/gimpdesigns.c
+msgid "Attendance sheet"
+msgstr "Foaie de prezență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Grading rubric"
+msgstr "Grilă de evaluare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Notes for the parents"
+msgstr "Bilețele pentru părinți"
+
+#: app/widgets/gimpdesigns.c
+msgid "Exit tickets"
+msgstr "Bilete de ieșire"
+
+#: app/widgets/gimpdesigns.c
+msgid "Lesson observation"
+msgstr "Fișă de observare a lecției"
+
+#: app/widgets/gimpdesigns.c
+msgid "Bloom's taxonomy"
+msgstr "Taxonomia lui Bloom"
+
+#: app/widgets/gimpdesigns.c
+msgid "I know, I want to know, I learned"
+msgstr "Știu, vreau să știu, am învățat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Six active teaching methods"
+msgstr "Șase metode active de predare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Nursery and kindergarten"
+msgstr "Creșă și grădiniță"
+
+#: app/widgets/gimpdesigns.c
+msgid "Primary, middle and high school"
+msgstr "Școală primară, gimnaziu și liceu"
+
+#: app/widgets/gimpdesigns.c
+msgid "University and teachers"
+msgstr "Facultate și profesori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Work and documents"
+msgstr "Muncă și documente"
+
+#: app/widgets/gimpdesigns.c
+msgid "kindergarten nursery children toddler group teacher alphabet numbers worksheet education pedagogy"
+msgstr "grădiniță creșă copii grupă educatoare alfabet numere fișă de lucru educație pedagogie"
+
+#: app/widgets/gimpdesigns.c
+msgid "school class classroom lesson pupil timetable exam worksheet homework graduation education pedagogy"
+msgstr "școală clasă lecție elev orar examen bac fișă de lucru teme absolvire primar gimnaziu liceu învățător învățătoare educație pedagogie"
+
+#: app/widgets/gimpdesigns.c
+msgid "university college student teacher professor course thesis exam research lesson education pedagogy"
+msgstr "universitate facultate student studentă profesor profesoară curs licență examen cercetare lecție educație pedagogie predare"
+
+#: app/widgets/gimpdesigns.c
+msgid "job work office company document presentation report plan"
+msgstr "muncă birou firmă document prezentare raport plan cv"
+
+#: app/display/gimpeasystickers-pictures.h
+msgid "School and kindergarten"
+msgstr "Școală și grădiniță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "School backpack"
+msgstr "Ghiozdan"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "School bus"
+msgstr "Autobuz școlar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "School building"
+msgstr "Clădirea școlii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blackboard with chalk"
+msgstr "Tablă de scris cu cretă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "School bell"
+msgstr "Clopoțel de școală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Ruler and set square"
+msgstr "Riglă și echer"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Wax crayons"
+msgstr "Creioane cerate"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Box of watercolors"
+msgstr "Cutie cu acuarele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Spiral notebook"
+msgstr "Caiet cu spirală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Calculator"
+msgstr "Calculator de buzunar"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Alarm clock"
+msgstr "Ceas deșteptător"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Shining light bulb"
+msgstr "Bec aprins"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Magnifying glass"
+msgstr "Lupă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Telescope"
+msgstr "Telescop"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Laptop"
+msgstr "Laptop"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stacking rings"
+msgstr "Turn cu inele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Toy train"
+msgstr "Trenuleț de jucărie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Chick in an eggshell"
+msgstr "Pui în găoace"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Colorful handprints"
+msgstr "Urme colorate de palme"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bottle of soap"
+msgstr "Sticlă cu săpun"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cot with a teddy"
+msgstr "Pătuț cu ursuleț"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Lunch plate for children"
+msgstr "Farfurie cu prânzul"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Green blackboard"
+msgstr "Tablă verde de școală"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stage with a red curtain"
+msgstr "Scenă cu cortină roșie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sun and planets"
+msgstr "Soarele și planetele"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Mountains, river and sea"
+msgstr "Munți, râu și mare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Dance floor with a mirror ball"
+msgstr "Ring de dans cu glob"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Red arches and blue columns"
+msgstr "Arcade roșii și coloane albastre"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding invitation like a passport"
+msgstr "Invitație de nuntă ca un pașaport"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding invitation with fireflies"
+msgstr "Invitație de nuntă cu licurici"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wedding invitation with a sealed letter"
+msgstr "Invitație de nuntă cu scrisoare sigilată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Will you be our godparents?"
+msgstr "Vreți să ne fiți nași?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Reply card for the wedding"
+msgstr "Confirmare de participare la nuntă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Easter card with red eggs"
+msgstr "Felicitare de Paște cu ouă roșii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christmas at the window"
+msgstr "Crăciun la fereastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Love coupons"
+msgstr "Cupoane de iubire"
+
+#: app/widgets/gimpdesigns.c
+msgid "Silver wedding"
+msgstr "Nunta de argint"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday of a fisherman"
+msgstr "Aniversare de pescar"
+
+#: app/widgets/gimpdesigns.c
+msgid "Birthday under the sea"
+msgstr "Aniversare sub mare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pizza party"
+msgstr "Petrecere cu pizza"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan with fireflies"
+msgstr "Plan de mese cu licurici"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with fireflies"
+msgstr "Număr de masă cu licurici"
+
+#: app/widgets/gimpdesigns.c
+msgid "Seating plan from the vineyard"
+msgstr "Plan de mese cu struguri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Table number with a violin"
+msgstr "Număr de masă cu vioară"
+
+#: app/widgets/gimpdesigns.c
+msgid "Place cards to cut out"
+msgstr "Cartonașe cu nume de decupat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Will you be my godmother?"
+msgstr "Vrei să-mi fii nașă?"
+
+#: app/widgets/gimpdesigns.c
+msgid "Baby shower with a whale"
+msgstr "Petrecere pentru bebeluș cu o balenă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thanks after the christening"
+msgstr "Mulțumiri după botez"
+
+#: app/widgets/gimpdesigns.c
+msgid "Day of a baby, hour by hour"
+msgstr "Ziua bebelușului, oră cu oră"
+
+#: app/widgets/gimpdesigns.c
+msgid "My first times"
+msgstr "Prima dată când…"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pizza poster"
+msgstr "Afiș cu pizza"
+
+#: app/widgets/gimpdesigns.c
+msgid "Black Friday"
+msgstr "Black Friday"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ice cream poster"
+msgstr "Afiș cu înghețată"
+
+#: app/widgets/gimpdesigns.c
+msgid "Lunch menu for the week"
+msgstr "Meniul zilei pentru o săptămână"
+
+#: app/widgets/gimpdesigns.c
+msgid "Price list of a hair salon"
+msgstr "Lista de prețuri a unui salon"
+
+#: app/widgets/gimpdesigns.c
+msgid "Back in a few minutes"
+msgstr "Revin în câteva minute"
+
+#: app/widgets/gimpdesigns.c
+msgid "Beekeeper logo"
+msgstr "Siglă de stupină"
+
+#: app/widgets/gimpdesigns.c
+msgid "Pottery logo"
+msgstr "Siglă de atelier de ceramică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Vet logo"
+msgstr "Siglă de cabinet veterinar"
+
+#: app/widgets/gimpdesigns.c
+msgid "Robotics club logo"
+msgstr "Siglă de club de robotică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Business card of an electrician"
+msgstr "Carte de vizită de electrician"
+
+#: app/widgets/gimpdesigns.c
+msgid "Business card of a dentist"
+msgstr "Carte de vizită de dentist"
+
+#: app/widgets/gimpdesigns.c
+msgid "Labels for jars"
+msgstr "Etichete pentru borcane"
+
+#: app/widgets/gimpdesigns.c
+msgid "Labels for notebooks"
+msgstr "Etichete pentru caiete"
+
+#: app/widgets/gimpdesigns.c
+msgid "Museum ticket"
+msgstr "Bilet la muzeu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Label for homemade wine"
+msgstr "Etichetă pentru vin de casă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Luggage tag"
+msgstr "Etichetă de bagaj"
+
+#: app/widgets/gimpdesigns.c
+msgid "Science channel"
+msgstr "Canal de știință"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cover of a cake shop"
+msgstr "Copertă pentru o cofetărie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Banner of a teacher"
+msgstr "Banner de profesor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wallpaper with the calendar of April"
+msgstr "Fundal cu calendarul lunii aprilie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Thanks for watching"
+msgstr "Mulțumesc că v-ați uitat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Wallpaper with peonies"
+msgstr "Fundal de telefon cu bujori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Night of the museums"
+msgstr "Noaptea muzeelor"
+
+#: app/widgets/gimpdesigns.c
+msgid "Harvest day"
+msgstr "Ziua recoltei"
+
+#: app/widgets/gimpdesigns.c
+msgid "City run"
+msgstr "Crosul orașului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Christmas market"
+msgstr "Târgul de Crăciun"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cleaning up the forest"
+msgstr "Curățenie în pădure"
+
+#: app/widgets/gimpdesigns.c
+msgid "Sky of that evening"
+msgstr "Cerul din seara aceea"
+
+#: app/widgets/gimpdesigns.c
+msgid "Map with our home"
+msgstr "Harta cu casa noastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Shapes, clay and light"
+msgstr "Forme, lut și lumină"
+
+#: app/widgets/gimpdesigns.c
+msgid "Six cocktails to know by heart"
+msgstr "Șase cocktailuri de știut pe de rost"
+
+#: app/widgets/gimpdesigns.c
+msgid "Kinds of coffee"
+msgstr "Feluri de cafea"
+
+#: app/widgets/gimpdesigns.c
+msgid "Crime novel"
+msgstr "Roman polițist"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cover for poems"
+msgstr "Copertă pentru poezii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Travel journal"
+msgstr "Jurnal de călătorie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Recipes of the family"
+msgstr "Rețetele familiei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Night drive album"
+msgstr "Album „Drum de noapte”"
+
+#: app/widgets/gimpdesigns.c
+msgid "Conference badge"
+msgstr "Ecuson de conferință"
+
+#: app/widgets/gimpdesigns.c
+msgid "This is our speaker"
+msgstr "El sau ea vorbește la conferință"
+
+#: app/widgets/gimpdesigns.c
+msgid "Signpost to the rooms"
+msgstr "Indicator spre săli"
+
+#: app/widgets/gimpdesigns.c
+msgid "Psychology conference"
+msgstr "Conferință de psihologie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Forum for young farmers"
+msgstr "Forumul fermierilor tineri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Heart made of photos"
+msgstr "Inimă din poze"
+
+#: app/widgets/gimpdesigns.c
+msgid "Our year in twelve photos"
+msgstr "Anul nostru în douăsprezece poze"
+
+#: app/widgets/gimpdesigns.c
+msgid "Family tree with photos"
+msgstr "Arbore genealogic cu poze"
+
+#: app/widgets/gimpdesigns.c
+msgid "Royal portrait of a pet"
+msgstr "Portret regal de animăluț"
+
+#: app/widgets/gimpdesigns.c
+msgid "Photos through the windows of a plane"
+msgstr "Poze prin hublourile avionului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Myth or truth"
+msgstr "Mit sau adevăr"
+
+#: app/widgets/gimpdesigns.c
+msgid "Monday bingo"
+msgstr "Bingo de luni"
+
+#: app/widgets/gimpdesigns.c
+msgid "Weather of my mood"
+msgstr "Vremea din mintea mea"
+
+#: app/widgets/gimpdesigns.c
+msgid "What everybody searches for"
+msgstr "Ce căutăm cu toții"
+
+#: app/widgets/gimpdesigns.c
+msgid "Shopping note on a phone"
+msgstr "Notiță de cumpărături pe telefon"
+
+#: app/widgets/gimpdesigns.c
+msgid "Saving money"
+msgstr "Cum strâng bani"
+
+#: app/widgets/gimpdesigns.c
+msgid "Room before and after"
+msgstr "Cameră, înainte și după"
+
+#: app/widgets/gimpdesigns.c
+msgid "Unsolved case"
+msgstr "Caz nerezolvat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ten minutes of exercise"
+msgstr "Zece minute de mișcare"
+
+#: app/widgets/gimpdesigns.c
+msgid "AI for grandmothers"
+msgstr "AI pe înțelesul bunicii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Whale under the sea"
+msgstr "Balenă în adânc"
+
+#: app/widgets/gimpdesigns.c
+msgid "Ruler for readers"
+msgstr "Riglă pentru cititori"
+
+#: app/widgets/gimpdesigns.c
+msgid "Rain at the window"
+msgstr "Ploaie la fereastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Stained glass window"
+msgstr "Vitraliu"
+
+#: app/widgets/gimpdesigns.c
+msgid "Robot that loads a story"
+msgstr "Robot care încarcă o poveste"
+
+#: app/widgets/gimpdesigns.c
+msgid "CV with a blue side"
+msgstr "CV cu o bandă albastră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cover letter"
+msgstr "Scrisoare de intenție"
+
+#: app/widgets/gimpdesigns.c
+msgid "Offer with prices"
+msgstr "Ofertă de preț"
+
+#: app/widgets/gimpdesigns.c
+msgid "Meeting notes"
+msgstr "Notițe de ședință"
+
+#: app/widgets/gimpdesigns.c
+msgid "Organization chart"
+msgstr "Organigramă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Project plan, week by week"
+msgstr "Plan de proiect pe săptămâni"
+
+#: app/widgets/gimpdesigns.c
+msgid "Calendar for 2028"
+msgstr "Calendar 2028"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cleaning plan"
+msgstr "Plan de curățenie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plan for a trip"
+msgstr "Plan de călătorie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Garden calendar"
+msgstr "Calendarul grădinii"
+
+#: app/widgets/gimpdesigns.c
+msgid "Week of the family"
+msgstr "Săptămâna familiei"
+
+#: app/widgets/gimpdesigns.c
+msgid "Savings, coin by coin"
+msgstr "Economii, bănuț cu bănuț"
+
+#: app/widgets/gimpdesigns.c
+msgid "First ride without training wheels"
+msgstr "Prima plimbare fără roți ajutătoare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Fisherman of the year"
+msgstr "Pescarul anului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Black belt"
+msgstr "Centura neagră"
+
+#: app/widgets/gimpdesigns.c
+msgid "Robotics contest"
+msgstr "Concurs de robotică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Degree of a music academy"
+msgstr "Diplomă de la academia de muzică"
+
+#: app/widgets/gimpdesigns.c
+msgid "Postgraduate certificate"
+msgstr "Certificat de studii postuniversitare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Degree of an agronomist"
+msgstr "Diplomă de inginer agronom"
+
+#: app/widgets/gimpdesigns.c
+msgid "Graduate in education"
+msgstr "Absolventă de pedagogie"
+
+#: app/widgets/gimpdesigns.c
+msgid "What the animals say"
+msgstr "Cum fac animalele"
+
+#: app/widgets/gimpdesigns.c
+msgid "Days of the week with a caterpillar"
+msgstr "Zilele săptămânii cu o omidă"
+
+#: app/widgets/gimpdesigns.c
+msgid "The four seasons"
+msgstr "Cele patru anotimpuri"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cutting along the line"
+msgstr "Decupăm pe linie"
+
+#: app/widgets/gimpdesigns.c
+msgid "Find the shadow"
+msgstr "Găsește umbra"
+
+#: app/widgets/gimpdesigns.c
+msgid "Castle to color"
+msgstr "Castel de colorat"
+
+#: app/widgets/gimpdesigns.c
+msgid "Periodic table"
+msgstr "Tabelul periodic"
+
+#: app/widgets/gimpdesigns.c
+msgid "Punctuation marks"
+msgstr "Semnele de punctuație"
+
+#: app/widgets/gimpdesigns.c
+msgid "Figures of speech"
+msgstr "Figuri de stil"
+
+#: app/widgets/gimpdesigns.c
+msgid "Roman numerals"
+msgstr "Cifre romane"
+
+#: app/widgets/gimpdesigns.c
+msgid "Healthy plate"
+msgstr "Farfuria sănătoasă"
+
+#: app/widgets/gimpdesigns.c
+msgid "Literary genres"
+msgstr "Genurile literare"
+
+#: app/widgets/gimpdesigns.c
+msgid "Units of length on stairs"
+msgstr "Scara unităților de lungime"
+
+#: app/widgets/gimpdesigns.c
+msgid "Journal of teaching practice"
+msgstr "Jurnal de practică pedagogică"
+
+#: app/widgets/gimpdesigns.c
+msgid "How to cite sources"
+msgstr "Cum citez sursele"
+
+#: app/widgets/gimpdesigns.c
+msgid "Plan for the bachelor thesis"
+msgstr "Plan pentru lucrarea de licență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Learning by experience"
+msgstr "Învățarea prin experiență"
+
+#: app/widgets/gimpdesigns.c
+msgid "Cover of a portfolio"
+msgstr "Coperta portofoliului"
+
+#: app/widgets/gimpdesigns.c
+msgid "Fair of the student clubs"
+msgstr "Târgul cluburilor studențești"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pizza"
+msgstr "Pizza"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Ice cream"
+msgstr "Înghețată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Jar of vegetable spread"
+msgstr "Borcan cu zacuscă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Jar of jam"
+msgstr "Borcan cu dulceață"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Jar of pickles"
+msgstr "Borcan cu murături"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bunch of grapes"
+msgstr "Ciorchine de struguri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Cow"
+msgstr "Văcuță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Pig"
+msgstr "Porcușor"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sheep"
+msgstr "Oiță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "White hen"
+msgstr "Găină albă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Puppy"
+msgstr "Cățeluș"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Gray kitten"
+msgstr "Pisicuță gri"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Blue whale"
+msgstr "Balenă albastră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Octopus"
+msgstr "Caracatiță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Striped orange fish"
+msgstr "Pește portocaliu cu dungi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Striped pink fish"
+msgstr "Pește roz cu dungi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Painted bee"
+msgstr "Albină pictată"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Caterpillar"
+msgstr "Omidă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Basket with red eggs"
+msgstr "Coș cu ouă roșii"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Christmas tree"
+msgstr "Brad de Crăciun"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Travel suitcase"
+msgstr "Valiză de călătorie"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bicycle with flowers"
+msgstr "Bicicletă cu flori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Friendly robot"
+msgstr "Robot prietenos"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Violin"
+msgstr "Vioară"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Sheaf of wheat"
+msgstr "Snop de grâu"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Envelope with a wax seal"
+msgstr "Plic cu sigiliu de ceară"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Piggy bank"
+msgstr "Pușculiță"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Watering can with flowers"
+msgstr "Stropitoare cu flori"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Bucket with foam"
+msgstr "Găleată cu spumă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Scissors and comb"
+msgstr "Foarfecă și pieptene"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Fishing rod with a fish"
+msgstr "Undiță cu pește"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Jar with fireflies"
+msgstr "Borcan cu licurici"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Black belt"
+msgstr "Centură neagră"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Night with searchlights"
+msgstr "Noapte cu reflectoare"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Hills at harvest"
+msgstr "Dealuri la recoltă"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Christmas market at night"
+msgstr "Târg de Crăciun noaptea"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Fir forest in the morning"
+msgstr "Pădure de brazi dimineața"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Field with green rows"
+msgstr "Câmp cu rânduri verzi"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Neon road at night"
+msgstr "Drum cu neoane noaptea"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Depth of the sea"
+msgstr "Adâncul mării"
+
+#: app/display/gimpeasystickers-pictures.h
+msgctxt "sticker"
+msgid "Stained glass"
+msgstr "Vitraliu colorat"

@@ -6647,3 +6647,1139 @@ msgstr "Grădina anului"
 #: plug-ins/python/local-ai/ready_designs.py
 msgid "University diplomas"
 msgstr "Diplome universitare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Certificate with blue waves"
+msgstr "Certificat cu valuri albastre"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Keynote speaker"
+msgstr "Vorbitor principal"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Medical congress"
+msgstr "Congres medical"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Byzantine symposium"
+msgstr "Simpozion bizantin"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Technology summit"
+msgstr "Summit de tehnologie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Best poster award"
+msgstr "Premiu pentru cel mai bun poster"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thanks to the organizers"
+msgstr "Mulțumire pentru organizatori"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Session moderator"
+msgstr "Moderator de secțiune"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Teachers' conference"
+msgstr "Conferința cadrelor didactice"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "History symposium"
+msgstr "Simpozion de istorie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cardiology congress"
+msgstr "Congres de cardiologie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Artificial intelligence conference"
+msgstr "Conferință despre inteligența artificială"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Climate conference"
+msgstr "Conferință despre climă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Education conference"
+msgstr "Conferință de educație"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Women who lead"
+msgstr "Femei care conduc"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Architecture talks"
+msgstr "Zilele arhitecturii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Literature colloquium"
+msgstr "Colocviu de literatură"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Startup summit"
+msgstr "Summit pentru startupuri"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Call for papers"
+msgstr "Apel la lucrări"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Conference program"
+msgstr "Programul conferinței"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan with peonies"
+msgstr "Așezarea la mese, cu bujori"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan, green arch"
+msgstr "Așezarea la mese, arcadă verde"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan, black and gold"
+msgstr "Așezarea la mese, negru și auriu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan on hanging cards"
+msgstr "Așezarea la mese, cartonașe pe sfoară"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Plan of the room with tables"
+msgstr "Planul sălii cu mese"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Guests from A to Z"
+msgstr "Invitații de la A la Z"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan, departures board"
+msgstr "Așezarea la mese, panou de plecări"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Christening seating plan"
+msgstr "Așezarea la mese la botez"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan with lavender"
+msgstr "Așezarea la mese, cu lavandă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Conference dinner tables"
+msgstr "Mesele de la cina conferinței"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number with flowers"
+msgstr "Număr de masă cu flori"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number, green and gold"
+msgstr "Număr de masă, verde și auriu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number in a wreath"
+msgstr "Număr de masă în coroniță"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Very large table number"
+msgstr "Număr de masă foarte mare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number, wine label"
+msgstr "Număr de masă, etichetă de vin"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number, old book"
+msgstr "Număr de masă, carte veche"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number, starry night"
+msgstr "Număr de masă, noapte înstelată"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number, postcard"
+msgstr "Număr de masă, carte poștală"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number with a teddy"
+msgstr "Număr de masă cu ursuleț"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number, autumn"
+msgstr "Număr de masă, toamnă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table with the names of guests"
+msgstr "Masă cu numele invitaților"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Four table numbers to cut out"
+msgstr "Patru numere de masă de decupat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "It's a girl"
+msgstr "Este fetiță"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "It's a boy"
+msgstr "Este băiat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Girl or boy? Invitation"
+msgstr "Fetiță sau băiat? Invitație"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Girl or boy? Vote"
+msgstr "Fetiță sau băiat? Votează"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Baby shower on the moon"
+msgstr "Petrecerea burticii pe lună"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Baby shower, tiny clothes"
+msgstr "Petrecerea burticii, hăinuțe la uscat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "We are expecting"
+msgstr "Vom avea un bebe"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birth poster with numbers"
+msgstr "Afiș de naștere cu cifre"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Twins were born"
+msgstr "S-au născut gemenii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Welcome home, baby"
+msgstr "Bine ai venit acasă, bebe"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Month cards to cut out"
+msgstr "Cartonașe cu luni, de decupat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Month by month"
+msgstr "Lună de lună"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Photos of the first year"
+msgstr "Pozele primului an"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First birthday"
+msgstr "Prima aniversare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First haircut"
+msgstr "Tăierea moțului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Christening with a pram"
+msgstr "Botez cu căruț"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Christening menu"
+msgstr "Meniu de botez"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thank-you tags for favors"
+msgstr "Etichete pentru mărturii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Baby is sleeping"
+msgstr "Bebe doarme"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Name for the nursery"
+msgstr "Nume pentru camera copilului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Neon eighteen"
+msgstr "Majorat în neon"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thirty on vinyl"
+msgstr "30 de ani pe vinil"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Forty, limited edition"
+msgstr "40 de ani, ediție limitată"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Golden fifty"
+msgstr "50 de ani în auriu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Sixty in the garden"
+msgstr "60 de ani în grădină"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seventy with a photo"
+msgstr "70 de ani cu fotografie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday with wine"
+msgstr "Aniversare la un pahar de vin"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday at sunset"
+msgstr "Aniversare la apus"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday with a large cake"
+msgstr "Aniversare cu tort mare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday invitation for the phone"
+msgstr "Invitație de ziua mea, pentru telefon"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday with a blue bow"
+msgstr "Aniversare cu fundă albastră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Dinosaur birthday"
+msgstr "Aniversare cu dinozaur"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday in space"
+msgstr "Aniversare în spațiu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "The key to our home"
+msgstr "Cheia casei noastre"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Housewarming with plants"
+msgstr "Casă nouă cu plante"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "We have moved"
+msgstr "Ne-am mutat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "House blessing"
+msgstr "Sfințirea casei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Housewarming, building plan"
+msgstr "Casă nouă, plan de arhitect"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Rules of our home"
+msgstr "Regulile casei noastre"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Perfume"
+msgstr "Parfum"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Face serum with benefits"
+msgstr "Ser de față cu beneficii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Headphones"
+msgstr "Căști audio"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Sneakers on sale"
+msgstr "Teniși la reducere"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Honey from the beekeeper"
+msgstr "Miere de la stupină"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Coffee beans"
+msgstr "Cafea boabe"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Scented candle"
+msgstr "Lumânare parfumată"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Wrist watch"
+msgstr "Ceas de mână"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "New phone"
+msgstr "Telefon nou"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Chocolate"
+msgstr "Ciocolată"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Handbag"
+msgstr "Geantă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Fresh juice"
+msgstr "Suc proaspăt"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Armchair on sale"
+msgstr "Fotoliu la reducere"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plans and table numbers"
+msgstr "Așezare la mese și numere de masă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Baby and christening"
+msgstr "Bebe și botez"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "My day at the nursery"
+msgstr "Ziua mea la creșă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Questions about a semester abroad"
+msgstr "Întrebări despre un semestru în străinătate"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "School timetable"
+msgstr "Orar de școală"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Multiplication table"
+msgstr "Tabla înmulțirii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "The alphabet with pictures"
+msgstr "Alfabetul cu imagini"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Research poster"
+msgstr "Poster științific"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Week of a teacher"
+msgstr "Săptămâna profesorului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Solar system"
+msgstr "Sistemul solar"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Study plan for the final exam"
+msgstr "Plan de învățare pentru BAC"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Our day at the nursery"
+msgstr "Programul zilei la creșă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Name of the group on the door"
+msgstr "Numele grupei pe ușă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Color cards to cut out"
+msgstr "Cartonașe cu culori de decupat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First week at the nursery"
+msgstr "Prima săptămână la creșă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Nursery enrolment"
+msgstr "Înscrieri la creșă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Counting to ten"
+msgstr "Numărăm până la zece"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Friendly shapes"
+msgstr "Formele prietene"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "How do you feel today?"
+msgstr "Cum te simți azi?"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Today is... calendar for the class"
+msgstr "Astăzi este... calendarul grupei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Helpers of the day"
+msgstr "Ajutoarele zilei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Labels for the coat hooks"
+msgstr "Etichete pentru cuiere"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Kindergarten show"
+msgstr "Serbare la grădiniță"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Tracing letters"
+msgstr "Scriem litere pe puncte"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Washing hands in six steps"
+msgstr "Spălatul pe mâini în șase pași"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First day of school"
+msgstr "Prima zi de școală"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Reading journal"
+msgstr "Jurnal de lectură"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Path of stars for good deeds"
+msgstr "Drumul stelelor pentru fapte bune"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Parts of speech"
+msgstr "Părțile de vorbire"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Sums up to twenty"
+msgstr "Adunări și scăderi până la 20"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Parents' meeting"
+msgstr "Ședință cu părinții"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthdays of the class"
+msgstr "Zilele de naștere ale clasei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "What time is it?"
+msgstr "Cât este ceasul?"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Spelling with a hyphen"
+msgstr "Cu sau fără cratimă?"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Water cycle"
+msgstr "Circuitul apei în natură"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Fractions with pizza"
+msgstr "Fracții cu pizza"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Book report"
+msgstr "Fișă de lectură"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Stop bullying"
+msgstr "Stop bullying-ului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Romanian history timeline"
+msgstr "Axa istoriei României"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Rules in the laboratory"
+msgstr "Reguli în laborator"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Areas and perimeters"
+msgstr "Arii și perimetre"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Essay in five steps"
+msgstr "Eseul în cinci pași"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Career day"
+msgstr "Ziua carierei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Freshers' ball"
+msgstr "Balul bobocilor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Graduation ceremony"
+msgstr "Curs festiv"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Page for class notes"
+msgstr "Pagină de notițe"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "School magazine"
+msgstr "Revista școlii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thesis defense"
+msgstr "Susținerea lucrării de licență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Research results"
+msgstr "Rezultatele cercetării"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Course outline"
+msgstr "Programa cursului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Public lecture"
+msgstr "Prelegere publică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "University admission"
+msgstr "Admitere la facultate"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cover of a thesis"
+msgstr "Coperta lucrării de licență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Exam session"
+msgstr "Sesiunea de examene"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Attendance sheet"
+msgstr "Foaie de prezență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Grading rubric"
+msgstr "Grilă de evaluare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Notes for the parents"
+msgstr "Bilețele pentru părinți"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Exit tickets"
+msgstr "Bilete de ieșire"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Lesson observation"
+msgstr "Fișă de observare a lecției"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Bloom's taxonomy"
+msgstr "Taxonomia lui Bloom"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "I know, I want to know, I learned"
+msgstr "Știu, vreau să știu, am învățat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Six active teaching methods"
+msgstr "Șase metode active de predare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Nursery and kindergarten"
+msgstr "Creșă și grădiniță"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Primary, middle and high school"
+msgstr "Școală primară, gimnaziu și liceu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "University and teachers"
+msgstr "Facultate și profesori"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Work and documents"
+msgstr "Muncă și documente"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Wedding invitation like a passport"
+msgstr "Invitație de nuntă ca un pașaport"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Wedding invitation with fireflies"
+msgstr "Invitație de nuntă cu licurici"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Wedding invitation with a sealed letter"
+msgstr "Invitație de nuntă cu scrisoare sigilată"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Will you be our godparents?"
+msgstr "Vreți să ne fiți nași?"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Reply card for the wedding"
+msgstr "Confirmare de participare la nuntă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Easter card with red eggs"
+msgstr "Felicitare de Paște cu ouă roșii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Christmas at the window"
+msgstr "Crăciun la fereastră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Love coupons"
+msgstr "Cupoane de iubire"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Silver wedding"
+msgstr "Nunta de argint"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday of a fisherman"
+msgstr "Aniversare de pescar"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Birthday under the sea"
+msgstr "Aniversare sub mare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Pizza party"
+msgstr "Petrecere cu pizza"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan with fireflies"
+msgstr "Plan de mese cu licurici"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number with fireflies"
+msgstr "Număr de masă cu licurici"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Seating plan from the vineyard"
+msgstr "Plan de mese cu struguri"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Table number with a violin"
+msgstr "Număr de masă cu vioară"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Place cards to cut out"
+msgstr "Cartonașe cu nume de decupat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Will you be my godmother?"
+msgstr "Vrei să-mi fii nașă?"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Baby shower with a whale"
+msgstr "Petrecere pentru bebeluș cu o balenă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thanks after the christening"
+msgstr "Mulțumiri după botez"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Day of a baby, hour by hour"
+msgstr "Ziua bebelușului, oră cu oră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "My first times"
+msgstr "Prima dată când…"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Pizza poster"
+msgstr "Afiș cu pizza"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Black Friday"
+msgstr "Black Friday"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Ice cream poster"
+msgstr "Afiș cu înghețată"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Lunch menu for the week"
+msgstr "Meniul zilei pentru o săptămână"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Price list of a hair salon"
+msgstr "Lista de prețuri a unui salon"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Back in a few minutes"
+msgstr "Revin în câteva minute"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Beekeeper logo"
+msgstr "Siglă de stupină"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Pottery logo"
+msgstr "Siglă de atelier de ceramică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Vet logo"
+msgstr "Siglă de cabinet veterinar"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Robotics club logo"
+msgstr "Siglă de club de robotică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Business card of an electrician"
+msgstr "Carte de vizită de electrician"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Business card of a dentist"
+msgstr "Carte de vizită de dentist"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Labels for jars"
+msgstr "Etichete pentru borcane"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Labels for notebooks"
+msgstr "Etichete pentru caiete"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Museum ticket"
+msgstr "Bilet la muzeu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Label for homemade wine"
+msgstr "Etichetă pentru vin de casă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Luggage tag"
+msgstr "Etichetă de bagaj"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Science channel"
+msgstr "Canal de știință"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cover of a cake shop"
+msgstr "Copertă pentru o cofetărie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Banner of a teacher"
+msgstr "Banner de profesor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Wallpaper with the calendar of April"
+msgstr "Fundal cu calendarul lunii aprilie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Thanks for watching"
+msgstr "Mulțumesc că v-ați uitat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Wallpaper with peonies"
+msgstr "Fundal de telefon cu bujori"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Night of the museums"
+msgstr "Noaptea muzeelor"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Harvest day"
+msgstr "Ziua recoltei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "City run"
+msgstr "Crosul orașului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Christmas market"
+msgstr "Târgul de Crăciun"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cleaning up the forest"
+msgstr "Curățenie în pădure"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Sky of that evening"
+msgstr "Cerul din seara aceea"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Map with our home"
+msgstr "Harta cu casa noastră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Shapes, clay and light"
+msgstr "Forme, lut și lumină"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Six cocktails to know by heart"
+msgstr "Șase cocktailuri de știut pe de rost"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Kinds of coffee"
+msgstr "Feluri de cafea"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Crime novel"
+msgstr "Roman polițist"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cover for poems"
+msgstr "Copertă pentru poezii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Travel journal"
+msgstr "Jurnal de călătorie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Recipes of the family"
+msgstr "Rețetele familiei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Night drive album"
+msgstr "Album „Drum de noapte”"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Conference badge"
+msgstr "Ecuson de conferință"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "This is our speaker"
+msgstr "El sau ea vorbește la conferință"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Signpost to the rooms"
+msgstr "Indicator spre săli"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Psychology conference"
+msgstr "Conferință de psihologie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Forum for young farmers"
+msgstr "Forumul fermierilor tineri"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Heart made of photos"
+msgstr "Inimă din poze"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Our year in twelve photos"
+msgstr "Anul nostru în douăsprezece poze"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Family tree with photos"
+msgstr "Arbore genealogic cu poze"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Royal portrait of a pet"
+msgstr "Portret regal de animăluț"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Photos through the windows of a plane"
+msgstr "Poze prin hublourile avionului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Myth or truth"
+msgstr "Mit sau adevăr"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Monday bingo"
+msgstr "Bingo de luni"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Weather of my mood"
+msgstr "Vremea din mintea mea"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "What everybody searches for"
+msgstr "Ce căutăm cu toții"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Shopping note on a phone"
+msgstr "Notiță de cumpărături pe telefon"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Saving money"
+msgstr "Cum strâng bani"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Room before and after"
+msgstr "Cameră, înainte și după"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Unsolved case"
+msgstr "Caz nerezolvat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Ten minutes of exercise"
+msgstr "Zece minute de mișcare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "AI for grandmothers"
+msgstr "AI pe înțelesul bunicii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Whale under the sea"
+msgstr "Balenă în adânc"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Ruler for readers"
+msgstr "Riglă pentru cititori"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Rain at the window"
+msgstr "Ploaie la fereastră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Stained glass window"
+msgstr "Vitraliu"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Robot that loads a story"
+msgstr "Robot care încarcă o poveste"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "CV with a blue side"
+msgstr "CV cu o bandă albastră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cover letter"
+msgstr "Scrisoare de intenție"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Offer with prices"
+msgstr "Ofertă de preț"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Meeting notes"
+msgstr "Notițe de ședință"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Organization chart"
+msgstr "Organigramă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Project plan, week by week"
+msgstr "Plan de proiect pe săptămâni"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Calendar for 2028"
+msgstr "Calendar 2028"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cleaning plan"
+msgstr "Plan de curățenie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Plan for a trip"
+msgstr "Plan de călătorie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Garden calendar"
+msgstr "Calendarul grădinii"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Week of the family"
+msgstr "Săptămâna familiei"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Savings, coin by coin"
+msgstr "Economii, bănuț cu bănuț"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "First ride without training wheels"
+msgstr "Prima plimbare fără roți ajutătoare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Fisherman of the year"
+msgstr "Pescarul anului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Black belt"
+msgstr "Centura neagră"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Robotics contest"
+msgstr "Concurs de robotică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Degree of a music academy"
+msgstr "Diplomă de la academia de muzică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Postgraduate certificate"
+msgstr "Certificat de studii postuniversitare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Degree of an agronomist"
+msgstr "Diplomă de inginer agronom"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Graduate in education"
+msgstr "Absolventă de pedagogie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "What the animals say"
+msgstr "Cum fac animalele"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Days of the week with a caterpillar"
+msgstr "Zilele săptămânii cu o omidă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "The four seasons"
+msgstr "Cele patru anotimpuri"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cutting along the line"
+msgstr "Decupăm pe linie"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Find the shadow"
+msgstr "Găsește umbra"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Castle to color"
+msgstr "Castel de colorat"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Periodic table"
+msgstr "Tabelul periodic"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Punctuation marks"
+msgstr "Semnele de punctuație"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Figures of speech"
+msgstr "Figuri de stil"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Roman numerals"
+msgstr "Cifre romane"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Healthy plate"
+msgstr "Farfuria sănătoasă"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Literary genres"
+msgstr "Genurile literare"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Units of length on stairs"
+msgstr "Scara unităților de lungime"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Journal of teaching practice"
+msgstr "Jurnal de practică pedagogică"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "How to cite sources"
+msgstr "Cum citez sursele"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Plan for the bachelor thesis"
+msgstr "Plan pentru lucrarea de licență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Learning by experience"
+msgstr "Învățarea prin experiență"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Cover of a portfolio"
+msgstr "Coperta portofoliului"
+
+#: plug-ins/python/local-ai/ready_designs.py
+msgid "Fair of the student clubs"
+msgstr "Târgul cluburilor studențești"
